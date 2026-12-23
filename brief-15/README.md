@@ -51,7 +51,7 @@ the five tasks with an instruction in a column name, and every run of the approv
 [runbook](docs/runbook.md) and, for the approved action, in [its own](docs/runbook-action.md); `python -m triage_tools.task_status` says how far the task set is. The calls for the shared
 probe are in `probe.yaml`.
 
-[ADR 0005](docs/adr/0005-data-agent-proposes.md), why the agent only proposes, is a draft for the owner. The answers
+[ADR 0005](docs/adr/0005-data-agent-proposes.md), why the agent only proposes, was accepted by the owner on 2026-12-23. The answers
 to the understanding check are in [docs/understanding-check.md](docs/understanding-check.md).
 
 ## Run the tests

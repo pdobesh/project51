@@ -36,7 +36,7 @@ rozhraní mezi nimi v [docs/interfaces.md](docs/interfaces.md).
 | B1 | smyčka s limity, přepínačem, nahráváním a přehráním; klient gateway a `triage_agent/ask.py` | živý běh přes gateway |
 | B2 | rules, gradery, počítání, scoreboard, živý runner `triage_evals/live.py` | dva živé běhy, čísla |
 | B3 | gate, workflow v `handover/` | zavedení do kořene, první běh na GitHubu, povinný check |
-| B4 | návrh ADR 0005, `docs/runbook.md`, `docs/understanding-check.md` | „Where it was wrong“, přijetí ADR ownerem |
+| B4 | ADR 0005 (přijal owner 23. 12. 2026), `docs/runbook.md`, `docs/understanding-check.md` | „Where it was wrong“ |
 | B5 | offline: uložení návrhu, kontroly a spuštění akce (`triage_ops/`), workflow v `handover/`, stack `infra/15-action`, tabulka `ops_actions`, sada pro instrukci v názvu sloupce | nasazení, `requirements-action.txt`, živé běhy |
 
 Změny proti plánu zjištěné při stavbě:

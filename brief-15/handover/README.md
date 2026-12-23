@@ -37,7 +37,7 @@ Nothing of this has run. How to use it, and what it can and cannot show: `docs/r
 What only the owner does, in this order:
 
 1. Done on 2026-12-23: the owner approved `unpublish_batch` for a `poisoned_record`.
-2. Accept an ADR that names the job `data-action`. Without one no job may have `id-token: write` (`../docs/lab-settings.md`).
+2. Done on 2026-12-23: ADR 0005 is accepted and names the job `data-action`. Without such an ADR no job may have `id-token: write` (`../docs/lab-settings.md`).
 3. Create the environment `data-ops`: the owner as required reviewer, only the branch `main`, no admin bypass, "Prevent
    self-review" off. **Before the workflow is on `main`**: GitHub creates a missing environment by itself, without protection.
 4. Apply the shared bootstrap with the roles `rl-data-ci-action` and `rl-data-action`, then run the migration for

@@ -1,6 +1,6 @@
 # ADR 0005: The data agent proposes, and nothing it can reach writes
 
-Date: 2026-12-23. Status: **proposed**. Only the owner accepts it.
+Date: 2026-12-23. Status: **accepted** by the owner on 2026-12-23.
 
 Nothing here is measured. The live path is written and has never run, no task is recorded and no model has been
 called. The part that executes an approved action is written and tested offline only. It is not deployed and has never
@@ -68,7 +68,7 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
 
 - **The approved action in use**: the state machine `rl-data-action`, the workflow `data-action.yml` and the table
   `rl_ops.ops_actions` exist as code and are not deployed. The owner approved `unpublish_batch` for a
-  poisoned record on 2026-12-23; the ADR itself is still a proposal.
+  poisoned record on 2026-12-23.
 - **The live path in use**: the gateway target, the function and the live command exist as code and are not deployed.
 - **Every measurement**: 43 tasks, the recordings, the scoreboard, the reference of the release gate.
 
