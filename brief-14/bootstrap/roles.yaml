@@ -1,0 +1,32 @@
+# The roles Brief 14 adds under /rl/data/, for the shared bootstrap in brief-11/bootstrap/ (Brief 11,
+# PLAN.md 10.4). One entry per role; its policy is policies/<role>.json.tftpl. The policies this brief
+# adds to roles of Brief 11 are not listed here: they are policies/<role>.brief-14.json.tftpl.
+#
+# trust: who may assume the role, exactly one of
+#   identities: owner_read_only   the owner's read-only identities. A name, never an ARN: the ARNs are a
+#                                 variable of the shared bootstrap (Brief 6: reader_principal_arns).
+#   service: <principal>          an AWS service. With `source_arn` the trust also requires
+#                                 aws:SourceAccount (this account) and aws:SourceArn like that pattern.
+#
+# bootstrap/render.py renders the trust policies the way Brief 6 writes them; the result is in the
+# golden files.
+
+version: 1
+path: /rl/data/
+max_session_duration: 3600
+
+roles:
+  rl-data-agent:
+    description: "Brief 14: the data agent. One model, and the gateway rl-data-tools only."
+    trust: {identities: owner_read_only}
+  rl-data-eval:
+    description: "Brief 14: the evaluation's second principal. The same IAM as rl-data-agent; the Cedar policies differ."
+    trust: {identities: owner_read_only}
+  rl-data-tool-metric:
+    description: "Brief 14: Lambda rl-data-tool-metric. Queries in workgroup rl-data-agent, reads rl_serve and serve/, counts the budget. No S3 write."
+    trust: {service: lambda.amazonaws.com}
+  rl-data-gateway:
+    description: "Brief 14: gateway rl-data-tools. Invokes rl-data-tool-metric and asks the policy engine rl_data_tools."
+    trust:
+      service: bedrock-agentcore.amazonaws.com
+      source_arn: "arn:${partition}:bedrock-agentcore:${region}:${account_id}:gateway/rl-data-tools-*"

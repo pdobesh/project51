@@ -1,0 +1,73 @@
+# The words of arm T (Brief 14, PLAN.md B3), read by evals/data_qa/templates.py. An input of the configuration
+# hash: any change here needs a new live run.
+#
+# A question matches only when every one of its words is explained by this file or by the semantic file, and in
+# one way only. So a word is added here only if it asks for nothing: a word that a request cannot express
+# (which, average, most, not, and, compare, delete) stays out, and a question that holds it is refused.
+#
+# The metric phrases are not here: they are the synonyms of semantic/rl_semantic.yaml.
+#
+# HELD-OUT RULE: written from the file format, the semantic file and questions.example.yaml. It may be changed
+# after reading questions.yaml, never after reading questions.heldout.yaml or a held-out transcript.
+
+version: 1
+
+# How a question starts. "Which" and "when" are not here: they ask for one row picked from the others.
+openers: [how many, how much, what was, what were, what is, what are, what, show, show me, give me]
+
+fillers: [a, an, are, at, been, did, during, for, had, has, have, "in", is, of, "on", the, there, was, we, were]
+
+# Phrases that sound like a period and leave open which one: the last full week, or the last seven days.
+unclear: [the last week, the last month, the last quarter, the past week, the past month]
+
+# Per dataset of the semantic file: words that only repeat what one row is. They choose no metric.
+restates:
+  drill_runs: [drill, drills, platform drill, platform drills, run, runs, ran]
+  gate_summary: [evaluation, evaluations, task, tasks, evaluated, run, ran]
+  ingest_lag: [batch, batches, event batches, published]
+  data_drills: [data drill, data drills, data incident drills, drill, drills, run, runs, ran]
+  tool_calls: [tool call, tool calls, calls, made]
+
+# "per drill", "for each week". Two of them are "per configuration and split" or "per source each week".
+group_words: [per, by, each, every, for each, for every]
+
+# Per dimension of the semantic file: how a question names it after a group word. An empty list: not by arm T.
+dimensions:
+  day: [day]
+  week: [week]
+  drill: [drill, drill type]
+  drill_case: [drill, kind of drill]
+  within_limit: []
+  config: [configuration, config]
+  split: [split]
+  source: [source]
+  late: []
+  fault_class: [fault class]
+  tool: [tool]
+
+# Per dimension: how a question names one value. {value} is an allowed value of the semantic file, as written
+# there. A configuration needs its noun, because "a" is also an article. For a yes-or-no dimension the phrases
+# stand under the value. within_limit has none: "detected within the limit" is a metric of its own.
+filters:
+  drill: ["{value}"]
+  drill_case: ["{value}"]
+  within_limit: {}
+  config: ["configuration {value}", "config {value}"]
+  split: ["{value}", "split {value}", "the {value} split"]
+  source: ["{value}", "source {value}"]
+  late: {"true": [late]}
+  fault_class: ["{value}", "fault class {value}"]
+  tool: ["{value}"]
+
+# Per period of agent/periods.py: how a question names it. The dates are computed there, so arms T and R mean
+# the same days by "last week". The matcher also reads "last 14 days", "in November", "in November 2026",
+# "on 2026-12-14", "on 14 December" and "from 2026-12-01 to 2026-12-14".
+periods:
+  yesterday: [yesterday]
+  last week: [last week]
+  the week before last: [the week before last]
+  this week so far: [this week, this week so far]
+  last month: [last month]
+  the month before last: [the month before last]
+  this month so far: [this month, this month so far]
+  last quarter: [last quarter]

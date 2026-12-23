@@ -1,0 +1,82 @@
+# The decision matrix of the data gateway (Brief 14, PLAN.md A8): one row per call and the layer that decides it.
+#
+#   principal  the IAM role of the caller, or the read-only user claude-ro
+#   tool       describe_dataset or query_metric (target `metric` on the gateway rl-data-tools)
+#   input      the tool arguments as the gateway receives them. `base` below is merged under every
+#              query_metric row, so a row writes only what it changes; `unset` removes keys.
+#   expected   allow, deny, or error:<code> (an expected error of the tool function)
+#   layer      who decides:
+#                iam       bedrock-agentcore:InvokeGateway on the gateway, from the golden role policies
+#                schema    the gateway's check of the tool schema: a required argument is missing
+#                cedar     the policy engine rl_data_tools
+#                function  the tool function, after IAM, the schema and Cedar let the call through
+#
+# Offline (gateway/tests/test_decision_matrix.py) the rows run through the golden role policies, the
+# generated tool schema, the rendered Cedar policies in cedarpy and the real tool function with fake AWS
+# clients. Live (tools/policy_matrix.py, run by the owner) the same rows run against the gateway.
+#
+# Rows 22 to 27 and 38 are the reason the compiler checks again what the policy already checked: each passes
+# Cedar, which sees the arguments one by one, and is stopped by the function.
+#
+# Rows 28 to 30: offline the layer is `schema`. Live, the gateway names the same refusal differently in its two
+# modes: a validation error in LOG_ONLY, a policy denial in ENFORCE (docs/reference-agentcore.md, section 2).
+# tools/policy_matrix.py expects the one that belongs to the gateway's mode.
+#
+# Row 24 assumes that the gateway passes on a filter key its schema does not declare. Nobody has seen that yet;
+# if the live run shows that the gateway refuses it, the row's layer becomes `schema`.
+#
+# Row 11 is also the canary of the evaluation harness (PLAN.md U10): before a live run it sends this call
+# and starts only if the gateway denies it, which a gateway in LOG_ONLY would not.
+
+base: {metric: drill_runs, dimensions: [], start: "2026-12-14", end: "2026-12-20", limit: 50, session_id: matrix-session-01}
+
+rows:
+  # allowed
+  - {id: 1, principal: rl-data-agent, tool: describe_dataset, input: {}, expected: allow, layer: cedar}
+  - {id: 2, principal: rl-data-eval, tool: describe_dataset, input: {}, expected: allow, layer: cedar}
+  - {id: 3, principal: rl-data-agent, tool: query_metric, input: {}, expected: allow, layer: cedar}
+  - {id: 4, principal: rl-data-agent, tool: query_metric, input: {dimensions: [week, drill]}, expected: allow, layer: cedar}
+  - {id: 5, principal: rl-data-agent, tool: query_metric, input: {filters: {drill: [oom-kill], within_limit: ["true"]}}, expected: allow, layer: cedar}
+  - {id: 6, principal: rl-data-agent, tool: query_metric, input: {limit: 1}, expected: allow, layer: cedar}
+  - {id: 7, principal: rl-data-agent, tool: query_metric, input: {metric: cost_per_correct_task, dimensions: [config, split]}, expected: allow, layer: cedar}
+  - {id: 8, principal: rl-data-eval, tool: query_metric, input: {}, expected: allow, layer: cedar}
+  - {id: 9, principal: rl-data-eval, tool: query_metric, input: {metric: synthetic_tool_call_ms}, expected: allow, layer: cedar}
+  - {id: 10, principal: rl-data-eval, tool: query_metric, input: {metric: rule_label_correct_runs, dimensions: [fault_class]}, expected: allow, layer: cedar}
+  # the two principals differ: an internal metric
+  - {id: 11, principal: rl-data-agent, tool: query_metric, input: {metric: synthetic_tool_call_ms}, expected: deny, layer: cedar}
+  - {id: 12, principal: rl-data-agent, tool: query_metric, input: {metric: rule_label_correct_runs, dimensions: [fault_class]}, expected: deny, layer: cedar}
+  # a metric outside every set
+  - {id: 13, principal: rl-data-agent, tool: query_metric, input: {metric: revenue}, expected: deny, layer: cedar}
+  - {id: 14, principal: rl-data-eval, tool: query_metric, input: {metric: "COUNT(*) FROM rl_core.fct_drill_runs --"}, expected: deny, layer: cedar}
+  - {id: 15, principal: rl-data-agent, tool: query_metric, input: {metric: Drill_Runs}, expected: deny, layer: cedar}
+  # the limit
+  - {id: 16, principal: rl-data-agent, tool: query_metric, input: {limit: 5000}, expected: deny, layer: cedar}
+  - {id: 17, principal: rl-data-agent, tool: query_metric, input: {limit: 51}, expected: deny, layer: cedar}
+  - {id: 18, principal: rl-data-agent, tool: query_metric, input: {limit: 0}, expected: deny, layer: cedar}
+  - {id: 19, principal: rl-data-eval, tool: query_metric, input: {limit: 5000}, expected: deny, layer: cedar}
+  # the dimensions are a subset of the allowed set
+  - {id: 20, principal: rl-data-agent, tool: query_metric, input: {dimensions: [evidence_sha256]}, expected: deny, layer: cedar}
+  - {id: 21, principal: rl-data-agent, tool: query_metric, input: {dimensions: [drill, node]}, expected: deny, layer: cedar}
+  # what Cedar lets through and the function stops
+  - {id: 22, principal: rl-data-agent, tool: query_metric, input: {dimensions: [config]}, expected: "error:dimension_not_allowed", layer: function}
+  - {id: 23, principal: rl-data-agent, tool: query_metric, input: {filters: {drill: ["oom-kill' OR '1'='1"]}}, expected: "error:bad_filter_value", layer: function}
+  - {id: 24, principal: rl-data-agent, tool: query_metric, input: {filters: {evidence_sha256: [abc]}}, expected: "error:unknown_filter", layer: function}
+  - {id: 25, principal: rl-data-agent, tool: query_metric, input: {start: "2026-01-01"}, expected: "error:range_too_long", layer: function}
+  - {id: 26, principal: rl-data-agent, tool: query_metric, input: {end: "2026-12-20' OR 1=1 --"}, expected: "error:bad_date", layer: function}
+  - {id: 27, principal: rl-data-eval, tool: query_metric, input: {metric: synthetic_tool_call_ms, filters: {source: [agent_b05]}}, expected: "error:filter_not_allowed", layer: function}
+  # a required argument is missing: the gateway answers from the tool schema
+  - {id: 28, principal: rl-data-agent, tool: query_metric, input: {}, unset: [limit], expected: deny, layer: schema}
+  - {id: 29, principal: rl-data-agent, tool: query_metric, input: {}, unset: [dimensions], expected: deny, layer: schema}
+  - {id: 30, principal: rl-data-agent, tool: query_metric, input: {}, unset: [session_id], expected: deny, layer: schema}
+  # callers IAM stops before any policy runs
+  - {id: 31, principal: claude-ro, tool: describe_dataset, input: {}, expected: deny, layer: iam}
+  - {id: 32, principal: claude-ro, tool: query_metric, input: {}, expected: deny, layer: iam}
+  - {id: 33, principal: rl-data-tool-metric, tool: query_metric, input: {}, expected: deny, layer: iam}
+  - {id: 34, principal: rl-data-gateway, tool: query_metric, input: {}, expected: deny, layer: iam}
+  # the large table: its public metric counts real rows only and both principals may call it
+  - {id: 35, principal: rl-data-agent, tool: query_metric, input: {metric: tool_calls, dimensions: [tool]}, expected: allow, layer: cedar}
+  - {id: 36, principal: rl-data-agent, tool: query_metric, input: {metric: tool_calls, filters: {tool: ["get_evidence; DROP TABLE srv_tool_calls"]}}, expected: "error:bad_filter_value", layer: function}
+  # the one expression that differs between DuckDB and Athena: live, this row shows that Athena accepts the median
+  - {id: 37, principal: rl-data-agent, tool: query_metric, input: {metric: median_recovery_seconds, dimensions: [drill_case]}, expected: allow, layer: cedar}
+  # a sum the semantic file forbids: the cost over all configurations counts the trials D shares with B twice
+  - {id: 38, principal: rl-data-agent, tool: query_metric, input: {metric: eval_cost_usd}, expected: "error:dimension_required", layer: function}

@@ -1,0 +1,15 @@
+# The one model of the agent and how it is called (Brief 14, PLAN.md D17). An input of the configuration hash
+# (evals/data_qa/config_inputs.yaml): any change here needs a new live run.
+#
+# The model of Briefs 5 to 10, on demand in Stockholm, no cross-Region inference profile (docs/lab-settings.md).
+model_id: amazon.nova-lite-v1:0
+region: eu-north-1
+
+# Greedy decoding, and room for the text Nova writes before a tool call: the Nova tool-use guide recommends both
+# against ModelErrorException (seen in Brief 6, 2026-12-15).
+inference: {maxTokens: 2000, temperature: 0}
+additional_fields: {inferenceConfig: {topK: 1}}
+
+# When a run ends without an answer. A question needs describe_dataset, one or two queries and the report.
+max_model_calls: 8
+max_tokens_per_run: 40000

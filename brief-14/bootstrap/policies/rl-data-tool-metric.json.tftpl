@@ -1,0 +1,89 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "QueryInOneWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-agent"
+    },
+    {
+      "Sid": "ReadServeCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_serve",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_serve/*"
+      ]
+    },
+    {
+      "Sid": "ReadServeObjects",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:${partition}:s3:::${lake_bucket}/serve/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ListServePrefix",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:${partition}:s3:::${lake_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        },
+        "StringLike": {
+          "s3:prefix": "serve/*"
+        }
+      }
+    },
+    {
+      "Sid": "LocateLakeBucket",
+      "Effect": "Allow",
+      "Action": "s3:GetBucketLocation",
+      "Resource": "arn:${partition}:s3:::${lake_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "CountBudget",
+      "Effect": "Allow",
+      "Action": "dynamodb:UpdateItem",
+      "Resource": "arn:${partition}:dynamodb:${region}:${account_id}:table/rl-data-agent-budget"
+    },
+    {
+      "Sid": "ReadSwitchAndRelease",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameters",
+      "Resource": [
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/agent/enabled",
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/serve/release"
+      ]
+    },
+    {
+      "Sid": "OwnLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-metric:*"
+    }
+  ]
+}

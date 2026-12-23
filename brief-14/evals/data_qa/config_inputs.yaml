@@ -1,0 +1,64 @@
+# The inputs of the configuration hash of the suite data_qa (Brief 14, PLAN.md B7 and U9). Recordings are
+# stored by this hash: a change of any file below needs a new live run, and nothing outside this list
+# changes the hash.
+#
+# Every file is named, relative to brief-14/. No glob: Brief 15 adds policies and tools to the same gateway,
+# and a file of another brief must not invalidate our recordings. A new file of ours that belongs here is
+# added by hand; for the Cedar templates a test fails when one is forgotten.
+#
+# An empty list means the part is not built yet. While an input is empty, or a file of the list is missing,
+# config_hash() refuses, so nothing can be recorded under an incomplete hash.
+
+# The system prompt and the task text of the agent of arms R and H.
+#
+# The code around them is not listed: agent/loop.py, evals/data_qa/arms.py and grade.py.
+# The rule is "listed, if a replay would not notice the change". Replay runs that code itself. Every request it
+# builds must have the recorded SHA-256 (the system text, the dates of the periods, the schema of report_answer
+# and the form of a tool result are all in it), every tool call must be the recorded one, and the ending and the
+# grades must be the stored ones. So a change that changes anything fails the gate as drift and needs a new live
+# run or new results, and a comment or a new name in the loop does not cost the owner an evening of recording.
+prompt:
+  - agent/prompt.md
+
+# The model ID, its Region, the inference parameters and the budgets of one run.
+model:
+  - agent/model.yaml
+
+# What the gateway shows the model of the two tools.
+tool_schema:
+  - gateway/tools.schema.json
+
+semantic_file:
+  - semantic/rl_semantic.yaml
+
+# The three policies of this brief. The policies of Brief 15 on the same engine are not ours to hash.
+policies:
+  - gateway/policies/metric_describe_dataset.cedar.tftpl
+  - gateway/policies/metric_query_metric_agent.cedar.tftpl
+  - gateway/policies/metric_query_metric_eval.cedar.tftpl
+
+# PLAN.md B7 does not name the compiler; it is here because the recorded rows are the answer to the SQL it
+# wrote. Replay reads the rows from the recording and runs no query, so without this input a compiler that
+# started to write other SQL would keep a green gate on numbers it no longer produces. semantic/model.py
+# belongs to it: it parses the expressions the SQL is built from, and its describe() is the text the agent
+# reads from describe_dataset. The rest of the tool function (gateway/functions/metric/) stays out: the shape
+# of its answer is fixed by gateway/tests/test_metric_handler.py, not by a recording.
+compiler:
+  - semantic/compile.py
+  - semantic/model.py
+
+compare:
+  - evals/data_qa/compare.py
+
+# The words of arm T, the matcher that reads them, and the periods both the matcher and the agent take their
+# dates from. Arm T makes no model call, so no request hash stands behind its choice of a metric and of dates.
+templates:
+  - evals/data_qa/templates.yaml
+  - evals/data_qa/templates.py
+  - agent/periods.py
+
+# The 40 questions, their gold rows and the release they are pinned to. Written by the owner. Only the
+# harness reads the held-out file; this module hashes it and never prints it.
+questions:
+  - evals/data_qa/questions.yaml
+  - evals/data_qa/questions.heldout.yaml

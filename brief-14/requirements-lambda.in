@@ -1,0 +1,5 @@
+# Third-party packages in the zip of rl-data-tool-metric (tools/package_lambda.py). rl-data-fn-boundary has none.
+# boto3 comes with the Lambda runtime. jsonschema is not needed there: the semantic file is checked in full
+# when the zip is built. The versions must be the ones of requirements-ci.in, which the tests run with.
+pyyaml==6.0.5
+sqlglot==30.41.0

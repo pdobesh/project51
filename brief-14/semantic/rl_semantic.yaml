@@ -1,0 +1,431 @@
+# The semantic file of the data product rl_serve (Brief 14, PLAN.md A4).
+#
+# The single source for: the tool schema (semantic/tool_schema.py -> gateway/tools.schema.json), the
+# compiler (semantic/compile.py), the allowed sets of the Cedar policies (gateway/policies/render.py and
+# Terraform's yamldecode), the documentation and the evaluation. Its SHA-256 is part of the configuration
+# hash of every evaluation (semantic/model.py: sha256()).
+#
+# Names, allowed values and definitions follow data-interfaces-v1.md of Brief 11, approved on 2026-12-23
+# (section 8 for the marts). Still PROVISIONAL (PLAN.md Z1, Z2): the tables themselves, because neither the
+# marts nor the result files of Brief 12 exist yet. The contracts in contracts/serve/ then become the check.
+#
+# Where each serving table comes from (PLAN.md section 11, U5 and U6):
+#   srv_drill_runs    rl_core.fct_drill_runs, real runs only
+#   srv_gate_summary  rl_mart.mart_gate_summary, the splits dev and held-out. The rows of the split `all` are
+#                     left out, because a sum would count them twice; so is the name of a suite, which is open
+#                     ended and holds a configuration hash
+#   srv_ingest_lag    rl_ops.ops_batches of Brief 12, the last status row of each published batch, without the
+#                     sources synthetic_drills and synthetic_volume
+#   srv_data_drills   the events data_drill_run (source data_drill_results, collected by Brief 12), without
+#                     aborted runs, which have no verdict, and without the class bad_publish: that drill publishes
+#                     bad rows on purpose, to practise the correction
+#   srv_tool_calls    rl_core.fct_tool_calls without status not_executed, which is the agent's own report; real
+#                     and synthetic rows: the one large table
+# Only srv_tool_calls holds synthetic rows. It is partitioned by `synthetic` and by day, so a metric over
+# real rows does not scan the synthetic ones.
+#
+# Rules the loader enforces (semantic/model.py):
+#   - a metric expression and a `where` are scalar SQL over the columns of the metric's dataset: columns,
+#     literals, CASE, comparison, arithmetic, AND/OR/NOT. No function call, no subquery.
+#   - every dimension and filter of a metric belongs to the metric's dataset, or is a time grain.
+#   - every metric has three sample questions.
+#   - `requires` names dimensions the metric must not be read across: a request groups by each of them or
+#     filters it to exactly one value, or the compiler refuses it.
+
+version: 1
+database: rl_serve
+
+limits:
+  max_rows: 50              # LIMIT of every query, and the cap of the policy
+  max_range_days: 92        # start to end, both inclusive
+  max_dimensions: 3
+  max_filter_values: 20     # values of one filter
+  default_order: dimensions_asc   # ORDER BY the dimensions in the order of the request, ascending
+
+datasets:
+  drill_runs:
+    table: srv_drill_runs
+    grain: One run of a platform failure drill.
+    time_column: run_date
+    columns:
+      run_date: date
+      drill: string
+      drill_case: string               # drill, but restore-db split by fresh_node
+      detection_seconds: double        # null: not detected, or restore-db, where nothing measures it
+      recovery_seconds: double         # null: not recovered
+      detection_limit_seconds: integer # null for restore-db
+      detection_within_limit: boolean  # null for restore-db
+  gate_summary:
+    table: srv_gate_summary
+    grain: One evaluation of one agent configuration on the tasks of one split.
+    time_column: eval_date
+    columns:
+      eval_date: date
+      config: string
+      split: string
+      tasks: integer
+      correct_majority: integer
+      correct_all: integer
+      cost_usd: double
+  ingest_lag:
+    # published_date is the day of published_at, lag_seconds is published_at minus landed_at, and late is
+    # true when the batch carries the label late_data.
+    table: srv_ingest_lag
+    grain: One published batch of events.
+    time_column: published_date
+    columns:
+      published_date: date
+      source: string
+      lag_seconds: double
+      row_count: integer
+      late: boolean
+  data_drills:
+    table: srv_data_drills
+    grain: One run of a data incident drill.
+    time_column: run_date
+    columns:
+      run_date: date
+      fault_class: string
+      caught_at_expected_stage: boolean
+      detection_seconds: double
+      bad_rows_published: integer
+      rule_label_correct: boolean
+  tool_calls:
+    table: srv_tool_calls
+    grain: One tool call that an agent run executed.
+    time_column: call_date
+    columns:
+      call_date: date
+      tool: string
+      duration_ms: double  # null in every real row, because no source records it; synthetic rows have a full double
+      synthetic: boolean
+
+dimensions:
+  day:
+    meaning: The calendar day of the dataset's time column.
+    time_grain: day
+  week:
+    meaning: The Monday of the ISO week of the dataset's time column.
+    time_grain: week
+  drill:
+    meaning: The platform drill that was run.
+    dataset: drill_runs
+    column: drill
+    values: [bad-release, disk-full, oom-kill, restore-db, silent-stop]
+  drill_case:
+    meaning: "The kind of platform drill for recovery times: restore-db on a fresh and on a running node are two kinds."
+    dataset: drill_runs
+    column: drill_case
+    values: [bad-release, disk-full, oom-kill, restore-db-fresh-node, restore-db-running-node, silent-stop]
+  within_limit:
+    meaning: Whether the drill was detected within its limit in seconds; empty for restore-db, which has no such limit.
+    dataset: drill_runs
+    column: detection_within_limit
+    type: boolean
+  config:
+    meaning: "The agent configuration: A rules only, B agent with tools, C single-shot agent, D rules first, else the trials of B."
+    dataset: gate_summary
+    column: config
+    values: [A, B, C, D]
+  split:
+    meaning: The part of the evaluation tasks, for development or held out.
+    dataset: gate_summary
+    column: split
+    values: [dev, held-out]
+  source:
+    meaning: The source of an event batch.
+    dataset: ingest_lag
+    column: source
+    values: [agent_b05, agent_b06, agent_b10, data_drill_results, drills_b03, drills_b04, evals_b10]
+  late:
+    meaning: Whether the batch arrived after the late-data window.
+    dataset: ingest_lag
+    column: late
+    type: boolean
+  fault_class:
+    meaning: The fault a data drill injected; control is a valid batch.
+    dataset: data_drills
+    column: fault_class
+    values: [control, duplicate_batch, late_data, null_explosion, schema_drift, unit_change, upstream_outage]
+  tool:
+    meaning: The tool an agent called.
+    dataset: tool_calls
+    column: tool
+    values: [backup_status, get_evidence, get_runbook, k8s_release, k8s_workload, node_disk, node_kernel]
+
+metrics:
+  drill_runs:
+    dataset: drill_runs
+    meaning: Number of platform drill runs.
+    aggregation: count
+    unit: runs
+    visibility: public
+    dimensions: [day, week, drill, within_limit]
+    filters: [drill, within_limit]
+    synonyms: [drills, drills run, number of drills, platform drills]
+    sample_questions:
+      - How many drills were run last week?
+      - How many disk-full drills ran in November?
+      - How many drills ran each week this month?
+  drills_detected_within_limit:
+    dataset: drill_runs
+    meaning: Number of platform drill runs that were detected within the drill's limit.
+    aggregation: count
+    where: detection_within_limit
+    unit: runs
+    visibility: public
+    dimensions: [day, week, drill]
+    filters: [drill]
+    synonyms: [detected within the limit, detected in time, drills detected on time]
+    sample_questions:
+      - How many drills were detected within the limit last week?
+      - How many bad-release drills were detected in time this month?
+      - How many drills per drill type were detected within the limit in November?
+  share_detected_within_limit:
+    dataset: drill_runs
+    meaning: Share of the platform drill runs with a detection limit that were detected within it, from 0 to 1.
+    aggregation: ratio
+    numerator: "CASE WHEN detection_within_limit THEN 1 ELSE 0 END"
+    denominator: "1"
+    where: detection_limit_seconds IS NOT NULL
+    unit: share
+    visibility: public
+    dimensions: [week, drill]
+    filters: [drill]
+    synonyms: [share within the limit, detection rate, share detected in time]
+    sample_questions:
+      - What share of drills was detected within the limit last week?
+      - What was the detection rate per drill in November?
+      - What share of oom-kill drills was detected in time this month?
+  median_detection_seconds:
+    dataset: drill_runs
+    meaning: Median seconds to the detection of one platform drill. Each drill counts from its own start, so drills are not comparable.
+    aggregation: median
+    expression: detection_seconds
+    unit: seconds
+    visibility: public
+    dimensions: [week, drill]
+    filters: [drill, within_limit]
+    requires: [drill]
+    synonyms: [median time to detection, median detection time, time to detect]
+    sample_questions:
+      - What was the median detection time of silent-stop drills last week?
+      - What was the median time to detection of disk-full drills in November?
+      - What was the median detection time per drill this month?
+  median_recovery_seconds:
+    dataset: drill_runs
+    meaning: Median seconds to the recovery of one kind of platform drill. Each kind counts from its own start, so kinds are not comparable.
+    aggregation: median
+    expression: recovery_seconds
+    unit: seconds
+    visibility: public
+    dimensions: [week, drill_case]
+    filters: [drill_case]
+    requires: [drill_case]
+    synonyms: [median time to recovery, median recovery time, time to recover]
+    sample_questions:
+      - What was the median recovery time of oom-kill drills last week?
+      - What was the median recovery time per drill in November?
+      - How long did a restore-db drill on a running node take to recover, as a median, this month?
+
+  tasks_evaluated:
+    dataset: gate_summary
+    meaning: Number of evaluation tasks; a task counts once per evaluation and configuration, not once per trial.
+    aggregation: sum
+    expression: tasks
+    unit: tasks
+    visibility: public
+    dimensions: [day, week, config, split]
+    filters: [config, split]
+    synonyms: [tasks, evaluation tasks, number of tasks]
+    sample_questions:
+      - How many tasks were evaluated last week?
+      - How many tasks did configuration B run in November?
+      - How many tasks were evaluated per configuration this month?
+  tasks_correct_majority:
+    dataset: gate_summary
+    meaning: Number of evaluation tasks that were correct in more than half of their trials.
+    aggregation: sum
+    expression: correct_majority
+    unit: tasks
+    visibility: public
+    dimensions: [day, week, config, split]
+    filters: [config, split]
+    synonyms: [correct tasks, tasks correct in most trials, correct in the majority]
+    sample_questions:
+      - How many tasks were correct in the majority of trials last week?
+      - How many tasks did configuration D get right in November?
+      - How many correct tasks were there per configuration and split this month?
+  tasks_correct_all:
+    dataset: gate_summary
+    meaning: Number of evaluation tasks that were correct in every trial.
+    aggregation: sum
+    expression: correct_all
+    unit: tasks
+    visibility: public
+    dimensions: [day, week, config, split]
+    filters: [config, split]
+    synonyms: [correct in all trials, correct in three of three, always correct]
+    sample_questions:
+      - How many tasks were correct in all trials last week?
+      - How many tasks did configuration B get right in every trial in November?
+      - How many tasks were always correct per configuration this month?
+  eval_cost_usd:
+    dataset: gate_summary
+    meaning: Token cost of one configuration's evaluations in US dollars, all trials. Not to be added up, because D reuses the trials of B.
+    aggregation: sum
+    expression: cost_usd
+    unit: usd
+    visibility: public
+    dimensions: [day, week, config, split]
+    filters: [config, split]
+    requires: [config]
+    synonyms: [evaluation cost, cost of evaluations, spend]
+    sample_questions:
+      - What was the evaluation cost per configuration last week?
+      - What did configuration C cost in November?
+      - What was the evaluation cost of configuration B on the held-out split this month?
+  cost_per_correct_task:
+    dataset: gate_summary
+    meaning: Token cost of one configuration in US dollars, all trials, divided by its number of tasks that were correct in every trial.
+    aggregation: ratio
+    numerator: cost_usd
+    denominator: correct_all
+    unit: usd_per_task
+    visibility: public
+    dimensions: [week, config, split]
+    filters: [config, split]
+    requires: [config]
+    synonyms: [cost per correct outcome, cost per correct answer, cost per correct task]
+    sample_questions:
+      - What was the cost per correct task per configuration last week?
+      - What was the cost per correct task of configuration D in November?
+      - What was the cost per correct task of configuration B on the held-out split this month?
+
+  batches_published:
+    dataset: ingest_lag
+    meaning: Number of event batches that were published.
+    aggregation: count
+    unit: batches
+    visibility: public
+    dimensions: [day, week, source, late]
+    filters: [source, late]
+    synonyms: [batches, published batches, number of batches]
+    sample_questions:
+      - How many batches were published last week?
+      - How many agent_b05 batches were published in November?
+      - How many batches were published per source this month?
+  rows_published:
+    dataset: ingest_lag
+    meaning: Number of event rows in the published batches.
+    aggregation: sum
+    expression: row_count
+    unit: rows
+    visibility: public
+    dimensions: [day, week, source]
+    filters: [source, late]
+    synonyms: [rows, events published, published rows]
+    sample_questions:
+      - How many rows were published last week?
+      - How many evals_b10 rows were published in November?
+      - How many rows were published per source each week this month?
+  median_ingest_lag_seconds:
+    dataset: ingest_lag
+    meaning: Median seconds from a batch landing in the raw bucket to its publication.
+    aggregation: median
+    expression: lag_seconds
+    unit: seconds
+    visibility: public
+    dimensions: [week, source]
+    filters: [source, late]
+    synonyms: [ingest lag, median lag, landed to published]
+    sample_questions:
+      - What was the median ingest lag last week?
+      - What was the median lag of drills_b03 batches in November?
+      - What was the median ingest lag per source this month?
+
+  tool_calls:
+    dataset: tool_calls
+    meaning: Number of tool calls that agents executed in recorded runs, without the call that delivers the agent's own report.
+    aggregation: count
+    where: "NOT synthetic"
+    unit: calls
+    visibility: public
+    dimensions: [day, week, tool]
+    filters: [tool]
+    synonyms: [tool calls, calls to tools, number of tool calls]
+    sample_questions:
+      - How many tool calls did the agents make last week?
+      - How many get_evidence calls were made in November?
+      - How many tool calls were made per tool this month?
+  synthetic_tool_call_ms:
+    dataset: tool_calls
+    meaning: Total duration in milliseconds of the synthetic tool calls, which exist only for volume tests.
+    aggregation: sum
+    expression: duration_ms
+    where: synthetic
+    unit: milliseconds
+    visibility: internal
+    dimensions: [day, week, tool]
+    filters: [tool]
+    synonyms: [synthetic tool call time, volume rows]
+    sample_questions:
+      - How many milliseconds did the synthetic tool calls take last week?
+      - How long did the synthetic calls take per tool this month?
+      - How many milliseconds of synthetic tool calls were loaded each day last week?
+
+  data_drill_runs:
+    dataset: data_drills
+    meaning: Number of data incident drill runs, controls included.
+    aggregation: count
+    unit: runs
+    visibility: public
+    dimensions: [day, week, fault_class]
+    filters: [fault_class]
+    synonyms: [data drills, data incident drills, number of data drills]
+    sample_questions:
+      - How many data drills were run last week?
+      - How many schema_drift drills ran in November?
+      - How many data drills ran per fault class this month?
+  data_drills_caught_at_expected_stage:
+    dataset: data_drills
+    meaning: Number of data incident drill runs that were caught at the stage the catalogue expects; for a control run that is no finding.
+    aggregation: count
+    where: caught_at_expected_stage
+    unit: runs
+    visibility: public
+    dimensions: [week, fault_class]
+    filters: [fault_class]
+    synonyms: [caught at the expected stage, data drills caught, caught as expected]
+    sample_questions:
+      - How many data drills were caught at the expected stage last week?
+      - How many unit_change drills were caught as expected in November?
+      - How many data drills were caught at the expected stage per fault class this month?
+  bad_rows_published:
+    dataset: data_drills
+    meaning: Number of faulty rows that reached the published table during data incident drills.
+    aggregation: sum
+    expression: bad_rows_published
+    unit: rows
+    visibility: public
+    dimensions: [week, fault_class]
+    filters: [fault_class]
+    synonyms: [bad rows, faulty rows published, rows that got through]
+    sample_questions:
+      - How many bad rows were published during data drills last week?
+      - How many bad rows did null_explosion drills publish in November?
+      - How many bad rows were published per fault class this month?
+  rule_label_correct_runs:
+    dataset: data_drills
+    meaning: Number of data incident drill runs for which the rule diagnoser named the right label.
+    aggregation: count
+    where: rule_label_correct
+    unit: runs
+    visibility: internal
+    dimensions: [week, fault_class]
+    filters: [fault_class]
+    synonyms: [rule label correct, diagnoser correct]
+    sample_questions:
+      - How many data drills did the rule diagnoser label correctly last week?
+      - How many late_data drills were labelled correctly in November?
+      - How many drills were labelled correctly per fault class this month?

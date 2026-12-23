@@ -1,0 +1,2 @@
+Stand-in for a function zip in terraform test: filebase64sha256() needs a file, and the mocked provider
+never reads it. A real plan uses ../../build/lambda/*.zip (tools/package_lambda.py).

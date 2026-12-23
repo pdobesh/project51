@@ -1,0 +1,127 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "B14ReadGateway",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock-agentcore:GetGateway",
+        "bedrock-agentcore:GetGatewayTarget",
+        "bedrock-agentcore:ListGatewayTargets",
+        "bedrock-agentcore:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:bedrock-agentcore:${region}:${account_id}:gateway/rl-data-tools-*"
+    },
+    {
+      "Sid": "B14ReadPolicyEngine",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock-agentcore:GetPolicyEngine",
+        "bedrock-agentcore:GetPolicy",
+        "bedrock-agentcore:ListPolicies",
+        "bedrock-agentcore:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:bedrock-agentcore:${region}:${account_id}:policy-engine/rl_data_tools*"
+    },
+    {
+      "Sid": "B14ReadFunctions",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:ListVersionsByFunction",
+        "lambda:ListTags"
+      ],
+      "Resource": [
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-metric",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-fn-boundary"
+      ]
+    },
+    {
+      "Sid": "B14ReadLogGroupTags",
+      "Effect": "Allow",
+      "Action": "logs:ListTagsForResource",
+      "Resource": [
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-metric",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-boundary",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools"
+      ]
+    },
+    {
+      "Sid": "B14DescribeLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:*"
+    },
+    {
+      "Sid": "B14ReadLogDeliveries",
+      "Effect": "Allow",
+      "Action": [
+        "logs:GetDeliverySource",
+        "logs:GetDeliveryDestination",
+        "logs:GetDelivery",
+        "logs:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:logs:${region}:${account_id}:delivery-source:rl-data-tools-*",
+        "arn:${partition}:logs:${region}:${account_id}:delivery-destination:rl-data-tools-*",
+        "arn:${partition}:logs:${region}:${account_id}:delivery:*"
+      ]
+    },
+    {
+      "Sid": "B14ReadWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:GetWorkGroup",
+        "athena:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-agent"
+    },
+    {
+      "Sid": "B14ReadServeDatabase",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTags"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_serve"
+      ]
+    },
+    {
+      "Sid": "B14ReadBudgetTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:ListTagsOfResource"
+      ],
+      "Resource": "arn:${partition}:dynamodb:${region}:${account_id}:table/rl-data-agent-budget"
+    },
+    {
+      "Sid": "B14ReadParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/agent/enabled",
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/serve/release"
+      ]
+    },
+    {
+      "Sid": "B14DescribeParameters",
+      "Effect": "Allow",
+      "Action": "ssm:DescribeParameters",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    }
+  ]
+}

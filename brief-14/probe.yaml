@@ -1,0 +1,99 @@
+# What Brief 14 asks the shared probe to call (brief-11/tools/probe_data.py; brief-11/PLAN.md 10.4).
+# The owner runs the probe. PLAN.md A0 and U1: it is the gate before infra/14-serve is applied.
+#
+#   service, operation   the boto3 client and the API operation
+#   parameters           the request; no account ID, no ARN, no name of a person
+#   read_only            false when the call is not a pure read
+#   costs                true when AWS bills the call
+#   decides              what the answer changes for this brief
+#
+# A list call that answers shows that the service is reachable for this account and this identity. It does
+# not show that a create call is allowed on the Free plan. That, and the points below, only the first apply
+# or the first call of a deployed tool can show:
+#   - managed query results: athena GetWorkGroup on rl-data-agent must show them enabled, and the tool role
+#     must read a result with athena:GetQueryResults alone, without a result bucket;
+#   - the nested schema of the gateway target: `dimensions` is an array of strings and `filters` an object
+#     of arrays (PLAN.md D3). If CreateGatewayTarget refuses it, D4 applies;
+#   - what the function gets in the Lambda context besides bedrockAgentCoreToolName, a session ID above all
+#     (PLAN.md O5);
+#   - the text of StateChangeReason when the workgroup cancels a query at its scan limit
+#     (gateway/functions/metric/athena.py, SCAN_LIMIT_TEXT).
+
+version: 1
+brief: brief-14
+
+calls:
+  - id: agentcore-gateways
+    service: bedrock-agentcore-control
+    operation: ListGateways
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Critical. If AgentCore does not answer on this plan, the gateway and everything live in Session B cannot be deployed, and the owner decides what to do.
+
+  - id: agentcore-policy-engines
+    service: bedrock-agentcore-control
+    operation: ListPolicyEngines
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Critical. Without a policy engine there is no Cedar layer. The answer also shows whether an engine named rl_data_tools exists already.
+
+  - id: model-offered
+    service: bedrock
+    operation: GetFoundationModel
+    parameters: {modelIdentifier: "amazon.nova-lite-v1:0"}
+    read_only: true
+    costs: false
+    decides: Whether the one model is offered on demand in eu-north-1.
+
+  - id: model-answers
+    service: bedrock-runtime
+    operation: Converse
+    parameters:
+      modelId: "amazon.nova-lite-v1:0"
+      messages: [{role: user, content: [{text: "Answer with the word ok."}]}]
+      inferenceConfig: {maxTokens: 5, temperature: 0}
+    read_only: false   # changes nothing, but it runs the model
+    costs: true        # a few tokens, far below one cent
+    decides: Whether this account may use the model. An offered model can still be refused or throttled.
+
+  - id: athena-workgroups
+    service: athena
+    operation: ListWorkGroups
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Whether the name rl-data-agent is free.
+
+  - id: athena-engine
+    service: athena
+    operation: GetWorkGroup
+    parameters: {WorkGroup: primary}
+    read_only: true
+    costs: false
+    decides: The engine version. Parameterised queries and Iceberg need version 3.
+
+  - id: glue-databases
+    service: glue
+    operation: GetDatabases
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Whether the databases of Briefs 11 and 12 exist, and that rl_serve does not exist yet.
+
+  - id: ssm-parameters
+    service: ssm
+    operation: DescribeParameters
+    parameters: {ParameterFilters: [{Key: Name, Option: BeginsWith, Values: ["/rl/data/"]}]}
+    read_only: true
+    costs: false
+    decides: Whether the switch or the release record exists already.
+
+  - id: dynamodb-tables
+    service: dynamodb
+    operation: ListTables
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Whether the name rl-data-agent-budget is free.

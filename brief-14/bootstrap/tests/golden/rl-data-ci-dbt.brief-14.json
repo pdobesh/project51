@@ -1,0 +1,70 @@
+{
+  "merged_into": "rl-data-ci-dbt",
+  "statements": [
+    {
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:glue:eu-north-1:111122223333:catalog",
+        "arn:aws:glue:eu-north-1:111122223333:database/rl_serve",
+        "arn:aws:glue:eu-north-1:111122223333:table/rl_serve/*"
+      ],
+      "Sid": "B14ServeCatalog"
+    },
+    {
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "111122223333"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/serve/*",
+      "Sid": "B14ServeObjects"
+    },
+    {
+      "Action": "s3:ListBucket",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "111122223333"
+        },
+        "StringLike": {
+          "s3:prefix": "serve/*"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+      "Sid": "B14ListServePrefix"
+    },
+    {
+      "Action": "s3:GetBucketLocation",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "111122223333"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+      "Sid": "B14LocateLakeBucket"
+    },
+    {
+      "Action": "ssm:PutParameter",
+      "Effect": "Allow",
+      "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/serve/release",
+      "Sid": "B14WriteReleaseRecord"
+    }
+  ]
+}

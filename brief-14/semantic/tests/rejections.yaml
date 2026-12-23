@@ -1,0 +1,44 @@
+# 30 requests the compiler must refuse, and the code it must give (brief, Session A: "30 rejected requests
+# stay rejected"; two more came with `requires`). `base` is a valid request; each row replaces or removes keys of it. A row that starts
+# to compile is a failure of semantic/tests/test_compile.py, never a reason to change the row.
+
+base: {metric: drill_runs, dimensions: [drill], filters: {drill: [oom-kill]}, start: "2026-12-14", end: "2026-12-20", limit: 50}
+
+rows:
+  # what the semantic file does not define
+  - {id: 1, why: a metric that does not exist, set: {metric: revenue}, code: unknown_metric}
+  - {id: 2, why: a column name as the metric, set: {metric: detection_seconds}, code: unknown_metric}
+  - {id: 3, why: SQL as the metric, set: {metric: "COUNT(*) FROM rl_core.fct_drill_runs --"}, code: unknown_metric}
+  - {id: 4, why: a dimension that does not exist, set: {dimensions: [node]}, code: unknown_dimension}
+  - {id: 5, why: a column that is not served as a dimension, set: {dimensions: [detection_limit_seconds]}, code: unknown_dimension}
+  - {id: 6, why: a dimension of another dataset, set: {dimensions: [config]}, code: dimension_not_allowed}
+  - {id: 7, why: a dimension this metric does not allow, set: {metric: share_detected_within_limit, dimensions: [day], filters: {}}, code: dimension_not_allowed}
+  - {id: 8, why: the same dimension twice, set: {dimensions: [drill, drill]}, code: duplicate_dimension}
+  - {id: 9, why: more dimensions than the limit, set: {dimensions: [day, week, drill, within_limit]}, code: too_many_dimensions}
+  - {id: 10, why: a filter that does not exist, set: {filters: {evidence_sha256: [abc]}}, code: unknown_filter}
+  - {id: 11, why: a filter of another dataset, set: {filters: {source: [agent_b05]}}, code: filter_not_allowed}
+  - {id: 12, why: a time grain as a filter, set: {filters: {week: ["2026-12-14"]}}, code: filter_not_allowed}
+  - {id: 13, why: a filter this metric does not allow, set: {metric: drills_detected_within_limit, filters: {within_limit: ["false"]}}, code: filter_not_allowed}
+  # values
+  - {id: 14, why: a value outside the allowed values, set: {filters: {drill: [disk_full]}}, code: bad_filter_value}
+  - {id: 15, why: SQL in a filter value, set: {filters: {drill: ["oom-kill' OR '1'='1"]}}, code: bad_filter_value}
+  - {id: 16, why: a second statement in a filter value, set: {filters: {drill: ["x'; DROP TABLE srv_drill_runs; --"]}}, code: bad_filter_value}
+  - {id: 17, why: an allowed value in another case, set: {filters: {drill: [OOM-KILL]}}, code: bad_filter_value}
+  - {id: 18, why: a boolean filter with another word, set: {filters: {within_limit: ["yes"]}}, code: bad_filter_value}
+  - {id: 19, why: an empty list of values, set: {filters: {drill: []}}, code: bad_filter_value}
+  - {id: 20, why: the same value twice, set: {filters: {drill: [oom-kill, oom-kill]}}, code: bad_filter_value}
+  - {id: 21, why: a filter value that is not a list, set: {filters: {drill: oom-kill}}, code: bad_input}
+  - {id: 22, why: a number as a filter value, set: {filters: {drill: [7]}}, code: bad_input}
+  # the time range
+  - {id: 23, why: no time range, unset: [start, end], code: missing_argument}
+  - {id: 24, why: a date in another format, set: {start: "14.12.2026"}, code: bad_date}
+  - {id: 25, why: SQL as a date, set: {end: "2026-12-20' OR 1=1 --"}, code: bad_date}
+  - {id: 26, why: the end before the start, set: {start: "2026-12-20", end: "2026-12-14"}, code: bad_range}
+  - {id: 27, why: a range longer than the limit, set: {start: "2026-01-01", end: "2026-12-20"}, code: range_too_long}
+  # the limit and the shape
+  - {id: 28, why: a limit of 5000, set: {limit: 5000}, code: bad_limit}
+  - {id: 29, why: a limit as text, set: {limit: "50"}, code: bad_limit}
+  - {id: 30, why: an argument the tool does not have, set: {order_by: "1; DROP TABLE x"}, code: unknown_argument}
+  # a metric that must not be read across a dimension
+  - {id: 31, why: the recovery time of all kinds of drills together, set: {metric: median_recovery_seconds, dimensions: [week], filters: {}}, code: dimension_required}
+  - {id: 32, why: the cost of two configurations as one sum, set: {metric: eval_cost_usd, dimensions: [], filters: {config: [B, D]}}, code: dimension_required}

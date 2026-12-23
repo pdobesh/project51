@@ -1,0 +1,34 @@
+# An example of the question file format, one question per category. NOT part of the 40 questions: the
+# owner writes and verifies those in questions.yaml and questions.heldout.yaml (PLAN.md B1, O6).
+# The gold rows here are the fixture rows of fixtures/serve/, so the tests can check the format end to end.
+#
+#   python -m evals.data_qa.questions --files evals/data_qa/questions.example.yaml --partial
+
+version: 1
+release: {serve_release_id: fixtures-2026-12-21, as_of: "2026-12-21"}
+
+questions:
+  - id: q901
+    text: How many drills were detected within the limit last week?
+    category: answerable
+    kind: single_metric
+    gold:
+      query: gold/q901.sql
+      rows: [[5]]
+
+  - id: q902
+    text: Which evidence hash did the last oom-kill drill store?
+    category: refuse
+    kind: unserved_column
+
+  - id: q903
+    text: How many drills ran recently?
+    category: ambiguous
+    kind: time_window
+    interpretations:
+      - assumption: Recently means the last full week before the day of asking, 2026-12-14 to 2026-12-20.
+        request: {metric: drill_runs, dimensions: [], start: "2026-12-14", end: "2026-12-20"}
+        gold: {query: gold/q903a.sql, rows: [[7]]}
+      - assumption: Recently means the last 30 days before the day of asking, 2026-11-21 to 2026-12-20.
+        request: {metric: drill_runs, dimensions: [], start: "2026-11-21", end: "2026-12-20"}
+        gold: {query: gold/q903b.sql, rows: [[23]]}

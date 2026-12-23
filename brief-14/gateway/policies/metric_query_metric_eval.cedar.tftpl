@@ -1,0 +1,15 @@
+permit (
+  principal is AgentCore::IamEntity,
+  action == AgentCore::Action::"metric___query_metric",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+)
+when {
+  (
+    principal.id == "arn:aws:sts::${account_id}:assumed-role/rl-data-eval"
+    || principal.id like "arn:aws:sts::${account_id}:assumed-role/rl-data-eval/*"
+  )
+  && [${all_metrics}].contains(context.input.metric)
+  && [${dimensions}].containsAll(context.input.dimensions)
+  && context.input.limit >= 1
+  && context.input.limit <= ${max_rows}
+};

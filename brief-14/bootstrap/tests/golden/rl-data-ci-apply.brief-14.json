@@ -1,0 +1,224 @@
+{
+  "merged_into": "rl-data-ci-apply",
+  "statements": [
+    {
+      "Action": [
+        "bedrock-agentcore:CreateGateway",
+        "bedrock-agentcore:CreatePolicyEngine"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "aws-reliability-lab",
+          "aws:RequestedRegion": "eu-north-1"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "*",
+      "Sid": "B14CreateTaggedGatewayAndEngine"
+    },
+    {
+      "Action": "bedrock-agentcore:TagResource",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "Project",
+            "Repo",
+            "ManagedBy"
+          ]
+        },
+        "StringEquals": {
+          "aws:RequestTag/Project": "aws-reliability-lab"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/${*}",
+        "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/${*}"
+      ],
+      "Sid": "B14TagNewGatewayAndEngine"
+    },
+    {
+      "Action": "bedrock-agentcore:CreateWorkloadIdentity",
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:bedrock-agentcore:eu-north-1:111122223333:workload-identity-directory/default",
+        "arn:aws:bedrock-agentcore:eu-north-1:111122223333:workload-identity-directory/default/workload-identity/rl-data-tools-*"
+      ],
+      "Sid": "B14GatewayWorkloadIdentity"
+    },
+    {
+      "Action": [
+        "bedrock-agentcore:GetGateway",
+        "bedrock-agentcore:UpdateGateway",
+        "bedrock-agentcore:DeleteGateway",
+        "bedrock-agentcore:CreateGatewayTarget",
+        "bedrock-agentcore:GetGatewayTarget",
+        "bedrock-agentcore:UpdateGatewayTarget",
+        "bedrock-agentcore:DeleteGatewayTarget",
+        "bedrock-agentcore:ListGatewayTargets",
+        "bedrock-agentcore:SynchronizeGatewayTargets",
+        "bedrock-agentcore:InvokeGateway",
+        "bedrock-agentcore:ManageResourceScopedPolicy",
+        "bedrock-agentcore:AllowVendedLogDeliveryForResource",
+        "bedrock-agentcore:TagResource",
+        "bedrock-agentcore:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/rl-data-tools-*",
+      "Sid": "B14Gateway"
+    },
+    {
+      "Action": [
+        "bedrock-agentcore:GetPolicyEngine",
+        "bedrock-agentcore:UpdatePolicyEngine",
+        "bedrock-agentcore:DeletePolicyEngine",
+        "bedrock-agentcore:CreatePolicy",
+        "bedrock-agentcore:GetPolicy",
+        "bedrock-agentcore:UpdatePolicy",
+        "bedrock-agentcore:DeletePolicy",
+        "bedrock-agentcore:ListPolicies",
+        "bedrock-agentcore:TagResource",
+        "bedrock-agentcore:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/rl_data_tools*",
+      "Sid": "B14PolicyEngine"
+    },
+    {
+      "Action": [
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:ListVersionsByFunction",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:TagResource",
+        "lambda:ListTags"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-metric",
+        "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-boundary"
+      ],
+      "Sid": "B14Functions"
+    },
+    {
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric",
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-boundary",
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools"
+      ],
+      "Sid": "B14LogGroups"
+    },
+    {
+      "Action": "logs:DescribeLogGroups",
+      "Effect": "Allow",
+      "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:*",
+      "Sid": "B14DescribeLogGroups"
+    },
+    {
+      "Action": [
+        "logs:PutDeliverySource",
+        "logs:GetDeliverySource",
+        "logs:DeleteDeliverySource",
+        "logs:PutDeliveryDestination",
+        "logs:GetDeliveryDestination",
+        "logs:DeleteDeliveryDestination",
+        "logs:CreateDelivery",
+        "logs:GetDelivery",
+        "logs:DeleteDelivery",
+        "logs:TagResource",
+        "logs:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:logs:eu-north-1:111122223333:delivery-source:rl-data-tools-*",
+        "arn:aws:logs:eu-north-1:111122223333:delivery-destination:rl-data-tools-*",
+        "arn:aws:logs:eu-north-1:111122223333:delivery:*"
+      ],
+      "Sid": "B14LogDeliveries"
+    },
+    {
+      "Action": [
+        "athena:CreateWorkGroup",
+        "athena:UpdateWorkGroup",
+        "athena:DeleteWorkGroup",
+        "athena:GetWorkGroup",
+        "athena:TagResource",
+        "athena:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-agent",
+      "Sid": "B14Workgroup"
+    },
+    {
+      "Action": [
+        "glue:CreateDatabase",
+        "glue:GetDatabase",
+        "glue:UpdateDatabase",
+        "glue:DeleteDatabase",
+        "glue:GetTags",
+        "glue:TagResource"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:glue:eu-north-1:111122223333:catalog",
+        "arn:aws:glue:eu-north-1:111122223333:database/rl_serve",
+        "arn:aws:glue:eu-north-1:111122223333:table/rl_serve/*",
+        "arn:aws:glue:eu-north-1:111122223333:userDefinedFunction/rl_serve/*"
+      ],
+      "Sid": "B14ServeDatabase"
+    },
+    {
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DescribeTable",
+        "dynamodb:UpdateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:UpdateTimeToLive",
+        "dynamodb:TagResource",
+        "dynamodb:ListTagsOfResource"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-data-agent-budget",
+      "Sid": "B14BudgetTable"
+    },
+    {
+      "Action": [
+        "ssm:PutParameter",
+        "ssm:GetParameter",
+        "ssm:DeleteParameter",
+        "ssm:AddTagsToResource",
+        "ssm:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/agent/enabled",
+        "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/serve/release"
+      ],
+      "Sid": "B14Parameters"
+    },
+    {
+      "Action": "ssm:DescribeParameters",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-north-1"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "*",
+      "Sid": "B14DescribeParameters"
+    }
+  ]
+}

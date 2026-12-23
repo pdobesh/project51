@@ -1,0 +1,31 @@
+{
+  "currency": "USD",
+  "model": {
+    "model_id": "amazon.nova-lite-v1:0",
+    "region": "eu-north-1",
+    "usd_per_1k_tokens": {
+      "input": "0.0000650000",
+      "output": "0.0002600000"
+    },
+    "source": {
+      "api": "AWS Price List API, GetProducts, ServiceCode=AmazonBedrock",
+      "page": "https://aws.amazon.com/bedrock/pricing/",
+      "publication_date": "2026-12-11T20:40:13Z",
+      "fetched_at": "2026-12-13T15:36:24Z",
+      "copied_from": "project50, agent/pricing.json, on-demand prices"
+    }
+  },
+  "athena": {
+    "region": "eu-north-1",
+    "usd_per_tb_scanned": "5.00",
+    "bytes_per_tb": 1000000000000,
+    "minimum_bytes_per_query": 10000000,
+    "source": {
+      "api": "AWS Price List API, GetProducts, ServiceCode=AmazonAthena, regionCode=eu-north-1, usage type EUN1-DataScannedInTB",
+      "page": "https://aws.amazon.com/athena/pricing/",
+      "publication_date": "2026-12-01T16:03:06Z",
+      "fetched_at": "2026-12-23T13:00:54Z",
+      "note": "The 10 MB minimum per query is from the price page. A failed query is not billed; the cost here counts it at the scan limit, because its size is not in the tool's answer."
+    }
+  }
+}

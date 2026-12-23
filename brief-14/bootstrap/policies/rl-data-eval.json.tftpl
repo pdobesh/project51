@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeOneModel",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:${partition}:bedrock:${region}::foundation-model/amazon.nova-lite-v1:0"
+    },
+    {
+      "Sid": "InvokeDataGatewayOnly",
+      "Effect": "Allow",
+      "Action": "bedrock-agentcore:InvokeGateway",
+      "Resource": "arn:${partition}:bedrock-agentcore:${region}:${account_id}:gateway/rl-data-tools-*"
+    }
+  ]
+}

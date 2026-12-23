@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeMetricTool",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-metric"
+    },
+    {
+      "Sid": "ReadPolicyEngine",
+      "Effect": "Allow",
+      "Action": "bedrock-agentcore:GetPolicyEngine",
+      "Resource": "arn:${partition}:bedrock-agentcore:${region}:${account_id}:policy-engine/rl_data_tools*"
+    },
+    {
+      "Sid": "AskPolicyEngine",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock-agentcore:AuthorizeAction",
+        "bedrock-agentcore:PartiallyAuthorizeActions"
+      ],
+      "Resource": [
+        "arn:${partition}:bedrock-agentcore:${region}:${account_id}:policy-engine/rl_data_tools*",
+        "arn:${partition}:bedrock-agentcore:${region}:${account_id}:gateway/rl-data-tools-*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Dependencies for CI and local tests of Brief 14. No boto3: CI never calls AWS.
+# Compile with (pip-tools):
+#   pip-compile --generate-hashes --strip-extras --output-file requirements-ci.txt requirements-ci.in
+# The versions are the ones the tests of 2026-12-23 ran with.
+jsonschema==4.26.0
+pytest==9.2.0
+pyyaml==6.0.5
+# The compiler builds every query as a sqlglot tree, and the tests parse it back in the Athena dialect.
+sqlglot==30.41.0
+# The offline stand-in for Athena: the compiled request runs on the serving fixtures.
+duckdb==2.0.1
+# The offline decision matrix asks the Cedar engine itself. Its Cedar release can differ from the one
+# AgentCore runs: the live matrix is the proof, this one catches mistakes before an apply.
+cedarpy==4.12.3

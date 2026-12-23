@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rl_semantic.yaml",
+  "description": "The shape of the semantic file. The cross-checks JSON Schema cannot carry (a metric's dimensions belong to its dataset, an expression reads only columns of its dataset) are in semantic/model.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "database", "limits", "datasets", "dimensions", "metrics"],
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$"},
+    "sentence": {"type": "string", "minLength": 8, "maxLength": 200, "pattern": "^[^\\n]+$"},
+    "names": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true},
+    "expression": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\n;]+$"}
+  },
+  "properties": {
+    "version": {"const": 1},
+    "database": {"$ref": "#/$defs/name"},
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_rows", "max_range_days", "max_dimensions", "max_filter_values", "default_order"],
+      "properties": {
+        "max_rows": {"type": "integer", "minimum": 1, "maximum": 50},
+        "max_range_days": {"type": "integer", "minimum": 1, "maximum": 366},
+        "max_dimensions": {"type": "integer", "minimum": 0, "maximum": 4},
+        "max_filter_values": {"type": "integer", "minimum": 1, "maximum": 50},
+        "default_order": {"const": "dimensions_asc"}
+      }
+    },
+    "datasets": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["table", "grain", "time_column", "columns"],
+        "properties": {
+          "table": {"type": "string", "pattern": "^srv_[a-z0-9_]{1,58}$"},
+          "grain": {"$ref": "#/$defs/sentence"},
+          "time_column": {"$ref": "#/$defs/name"},
+          "columns": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"$ref": "#/$defs/name"},
+            "additionalProperties": {"enum": ["string", "integer", "double", "boolean", "date"]}
+          }
+        }
+      }
+    },
+    "dimensions": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["meaning", "time_grain"],
+            "properties": {
+              "meaning": {"$ref": "#/$defs/sentence"},
+              "time_grain": {"enum": ["day", "week"]}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["meaning", "dataset", "column"],
+            "oneOf": [{"required": ["values"]}, {"required": ["type"]}],
+            "properties": {
+              "meaning": {"$ref": "#/$defs/sentence"},
+              "dataset": {"$ref": "#/$defs/name"},
+              "column": {"$ref": "#/$defs/name"},
+              "values": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$"}
+              },
+              "type": {"enum": ["boolean", "integer"]}
+            }
+          }
+        ]
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dataset", "meaning", "aggregation", "unit", "visibility", "dimensions", "filters", "synonyms", "sample_questions"],
+        "properties": {
+          "dataset": {"$ref": "#/$defs/name"},
+          "meaning": {"$ref": "#/$defs/sentence"},
+          "aggregation": {"enum": ["count", "sum", "avg", "median", "ratio"]},
+          "expression": {"$ref": "#/$defs/expression"},
+          "numerator": {"$ref": "#/$defs/expression"},
+          "denominator": {"$ref": "#/$defs/expression"},
+          "where": {"$ref": "#/$defs/expression"},
+          "unit": {"$ref": "#/$defs/name"},
+          "visibility": {"enum": ["public", "internal"]},
+          "dimensions": {"$ref": "#/$defs/names"},
+          "filters": {"$ref": "#/$defs/names"},
+          "requires": {"$ref": "#/$defs/names", "minItems": 1},
+          "synonyms": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 2, "maxLength": 60}},
+          "sample_questions": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": {"$ref": "#/$defs/sentence"}}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"aggregation": {"const": "count"}}},
+            "then": {"not": {"anyOf": [{"required": ["expression"]}, {"required": ["numerator"]}, {"required": ["denominator"]}]}}
+          },
+          {
+            "if": {"properties": {"aggregation": {"enum": ["sum", "avg", "median"]}}},
+            "then": {"required": ["expression"], "not": {"anyOf": [{"required": ["numerator"]}, {"required": ["denominator"]}]}}
+          },
+          {
+            "if": {"properties": {"aggregation": {"const": "ratio"}}},
+            "then": {"required": ["numerator", "denominator"], "not": {"required": ["expression"]}}
+          }
+        ]
+      }
+    }
+  }
+}

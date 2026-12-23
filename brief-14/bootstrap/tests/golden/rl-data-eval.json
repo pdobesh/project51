@@ -1,0 +1,42 @@
+{
+  "exclusive_inline": [
+    "rl-data-eval"
+  ],
+  "inline_policies": {
+    "rl-data-eval": {
+      "Statement": [
+        {
+          "Action": "bedrock:InvokeModel",
+          "Effect": "Allow",
+          "Resource": "arn:aws:bedrock:eu-north-1::foundation-model/amazon.nova-lite-v1:0",
+          "Sid": "InvokeOneModel"
+        },
+        {
+          "Action": "bedrock-agentcore:InvokeGateway",
+          "Effect": "Allow",
+          "Resource": "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/rl-data-tools-*",
+          "Sid": "InvokeDataGatewayOnly"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policy_arns": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+          "AWS": [
+            "arn:aws:iam::111122223333:user/reader"
+          ]
+        },
+        "Sid": "OwnerReadOnlyIdentities"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}
