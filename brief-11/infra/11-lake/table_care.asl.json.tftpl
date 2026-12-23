@@ -1,0 +1,58 @@
+{
+  "Comment": "OPTIMIZE, then VACUUM, on each core table, one after another. A table that fails does not stop the others; the run fails at the end.",
+  "QueryLanguage": "JSONata",
+  "StartAt": "EachTable",
+  "States": {
+    "EachTable": {
+      "Type": "Map",
+      "Items": ${tables_json},
+      "MaxConcurrency": 1,
+      "ItemProcessor": {
+        "ProcessorConfig": { "Mode": "INLINE" },
+        "StartAt": "Optimize",
+        "States": {
+          "Optimize": {
+            "Type": "Task",
+            "Comment": "Athena also fails a statement that did not finish its work (ICEBERG_OPTIMIZE_MORE_RUNS_NEEDED); the retry goes on from there. Athena stops a statement after 30 minutes, before the timeout here.",
+            "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+            "Arguments": {
+              "QueryString": "{% 'OPTIMIZE rl_core.' & $states.input & ' REWRITE DATA USING BIN_PACK' %}",
+              "WorkGroup": "${workgroup}"
+            },
+            "TimeoutSeconds": 2100,
+            "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+            "Catch": [ { "ErrorEquals": ["States.ALL"], "Output": "{% {'table': $states.input, 'failed': 'OPTIMIZE', 'error': $states.errorOutput.Error} %}", "Next": "TableDone" } ],
+            "Output": "{% $states.input %}",
+            "Next": "Vacuum"
+          },
+          "Vacuum": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+            "Arguments": {
+              "QueryString": "{% 'VACUUM rl_core.' & $states.input %}",
+              "WorkGroup": "${workgroup}"
+            },
+            "TimeoutSeconds": 2100,
+            "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+            "Catch": [ { "ErrorEquals": ["States.ALL"], "Output": "{% {'table': $states.input, 'failed': 'VACUUM', 'error': $states.errorOutput.Error} %}", "Next": "TableDone" } ],
+            "Output": "{% {'table': $states.input, 'failed': null} %}",
+            "Next": "TableDone"
+          },
+          "TableDone": { "Type": "Pass", "End": true }
+        }
+      },
+      "Next": "AnyFailed"
+    },
+    "AnyFailed": {
+      "Type": "Choice",
+      "Choices": [ { "Condition": "{% $count($states.input[failed != null]) > 0 %}", "Next": "Failed" } ],
+      "Default": "Done"
+    },
+    "Failed": {
+      "Type": "Fail",
+      "Error": "TableCareFailed",
+      "Cause": "At least one table failed. The output of EachTable in the execution history names it."
+    },
+    "Done": { "Type": "Succeed" }
+  }
+}
