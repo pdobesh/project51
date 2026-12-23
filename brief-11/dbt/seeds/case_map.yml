@@ -1,0 +1,13 @@
+version: 2
+seeds:
+  - name: case_map
+    description: >
+      Task number to case name and alert, copied from cases/case_map.yaml of pdobesh/project50 at 37c8ed5. Brief 5
+      names a case backup-01, from Brief 6 on it is c001. A number is never reused there.
+    config:
+      column_types: {task_id: varchar, case_name: varchar, alert_name: varchar}
+    columns:
+      - name: task_id
+        data_tests: [not_null, unique]
+      - name: case_name
+        data_tests: [not_null, unique]

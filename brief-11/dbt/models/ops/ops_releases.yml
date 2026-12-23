@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: ops_releases
+    description: One row per successful production build. A failed build has none.
+    config: {tags: [release]}
+    columns:
+      - name: release_id
+        description: Given by the workflow, with the number of the attempt in it. The metric tool of Brief 14 names the same value.
+        data_tests:
+          - not_null
+          - unique
+      - name: dbt_invocation_id
+        description: Of the `dbt build`, not of the run that writes this row.
+      - name: source_commit
+      - name: started_at
+        description: Start of the `dbt build`, UTC. Not of the workflow.
+      - name: finished_at
+        description: End of the `dbt build`, UTC.

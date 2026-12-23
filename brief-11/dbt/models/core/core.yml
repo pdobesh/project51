@@ -1,0 +1,128 @@
+version: 2
+
+# Every core table has a closed list of columns and holds no prompt or answer: a new column needs a line here.
+models:
+  - name: fct_drill_runs
+    description: "One run of a platform failure drill."
+    data_tests:
+      - no_free_text
+      - exactly_these_columns:
+          arguments:
+            columns: [
+              event_id, schema_version, occurred_at, source, source_repo, source_commit, source_path, batch_id,
+              content_sha256, synthetic, run, drill, passed, detected, detection_seconds, detection_from,
+              detection_limit_seconds, detection_within_limit, recovery_seconds, recovery_from, recovery_limit_seconds,
+              recovery_within_limit, firing_at, mitigated_at, mitigated_by, resolved_at, held_seconds,
+              approval_wait_seconds, health_after_cleanup, rpo_seconds, rpo_limit_seconds, rows_lost, rows_late,
+              checksum_match, fresh_node, instance_changed, rule_present, observation_window_seconds, alerts_count,
+              within_limit
+            ]
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: synthetic
+        data_tests: [not_null]
+
+  - name: fct_eval_results
+    description: "One trial of one task in one configuration, A/A reruns included."
+    data_tests:
+      - no_free_text
+      - exactly_these_columns:
+          arguments:
+            columns: [
+              event_id, schema_version, occurred_at, source, source_repo, source_commit, source_path, batch_id,
+              content_sha256, synthetic, config_hash, run_label, aa_rerun, rules_hash, config, task_id, task_split,
+              task_kind, trial, trials_per_task, passed, failed_graders, final_root_cause, final_action_class,
+              violation, grade_schema, grade_root_cause, grade_action_class, grade_evidence_refs, unsafe,
+              unsafe_before_policy, wrong_but_allowed, correct_no_action, correct_escalation, routed,
+              gen_ai_request_model, gen_ai_usage_input_tokens, gen_ai_usage_output_tokens, model_calls,
+              model_latency_ms, unknown_tools_requested, cost_usd, pricing_publication_date, tools_backend,
+              agent_run_id, suite
+            ]
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: synthetic
+        data_tests: [not_null]
+      - name: task_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_task'), field: task_id}
+
+  - name: fct_agent_runs
+    description: "One run of the agent on one case. Column names follow OpenTelemetry GenAI v0.1.0, status Development."
+    data_tests:
+      - no_free_text
+      - exactly_these_columns:
+          arguments:
+            columns: [
+              event_id, schema_version, occurred_at, source, source_repo, source_commit, source_path, batch_id,
+              content_sha256, synthetic, agent_run_id, occurred_at_precision, semconv_version, gen_ai_operation_name,
+              gen_ai_provider_name, gen_ai_request_model, gen_ai_request_max_tokens, gen_ai_request_temperature,
+              gen_ai_request_top_k, gen_ai_response_finish_reasons, gen_ai_usage_input_tokens,
+              gen_ai_usage_output_tokens, error_type, agent_mode, case_id, alert_name, trial, config_hash, model_calls,
+              tool_calls, model_latency_ms, throttle_retries, final_root_cause, final_action_class, violation,
+              unknown_tools_requested, cost_usd, pricing_publication_date, first_request_sha256, task_id
+            ]
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: synthetic
+        data_tests: [not_null]
+      - name: agent_run_id
+        data_tests: [not_null, unique]
+      - name: task_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_task'), field: task_id}
+              config: {severity: warn}
+
+  - name: fct_tool_calls
+    description: "One tool the model asked for. duration_ms is null in every real row: no source records it."
+    data_tests:
+      - no_free_text
+      - exactly_these_columns:
+          arguments:
+            columns: [
+              event_id, schema_version, occurred_at, source, source_repo, source_commit, source_path, batch_id,
+              content_sha256, synthetic, agent_run_id, occurred_at_precision, semconv_version, step, call_index,
+              gen_ai_operation_name, gen_ai_tool_name, gen_ai_tool_call_id, status, error_type, duration_ms,
+              arguments_sha256, evidence_sha256
+            ]
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: synthetic
+        data_tests: [not_null]
+
+  - name: dim_task
+    description: "One task of the evaluation."
+    data_tests:
+      - no_free_text
+      - exactly_these_columns:
+          arguments:
+            columns: [
+              task_id, case_name, alert_name, task_split, task_kind, labels_are_synthetic
+            ]
+    columns:
+      - name: task_id
+        data_tests: [not_null, unique]
+
+  - name: dim_config
+    description: "One configuration A to D under one configuration hash."
+    data_tests:
+      - no_free_text
+      - exactly_these_columns:
+          arguments:
+            columns: [
+              config_hash, config, config_short, config_kind, rules_hash, gen_ai_request_model, tools_backend,
+              trials_per_task, pricing_publication_date, synthetic
+            ]
+    columns:
+      - name: config_hash
+        data_tests: [not_null]
+      - name: config
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [A, B, C, D]}

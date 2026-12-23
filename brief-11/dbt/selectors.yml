@@ -1,0 +1,12 @@
+# `dbt build` without --select, --exclude or --selector takes this one: everything but the release record, which is
+# written on its own after a successful build. Any other selection has to leave out tag:release itself; when it does
+# not, ops_releases stops with an error, because its variables are missing.
+selectors:
+  - name: normal_build
+    default: true
+    definition:
+      method: fqn
+      value: "*"
+      exclude:
+        - method: tag
+          value: release

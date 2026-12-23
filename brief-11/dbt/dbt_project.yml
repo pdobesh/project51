@@ -1,0 +1,55 @@
+# The one dbt project of Briefs 11 to 15. How to run it: README.md.
+name: rl_data
+version: "1.0.0"
+config-version: 2
+profile: rl_data
+
+# Set DBT_TARGET_PATH=../build/dbt-target and DBT_LOG_PATH=../build/dbt-logs: dbt no longer wants them here.
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # DuckDB reads the raw events from this folder (layout source=/dt=/batch=/), relative to this file.
+  raw_path: ../fixtures/raw
+  # Athena reads them from this table. A pull request build and the parity test have their own.
+  raw_schema: rl_raw
+  raw_table: events
+  ops_schema: rl_ops
+  # Optional window of days, YYYY-MM-DD, both ends included. Only for loading a large volume in parts.
+  raw_dt_from: ""
+  raw_dt_to: ""
+  # Batches replaced by a correction (a higher `revision` in collectors/sources.yaml). raw_events() leaves them
+  # out. A list works only on rows not loaded yet, so a new entry needs --full-refresh of stg_events: README.md.
+  replaced_batches: []
+  # Sources the marts never show, next to the column `synthetic` (data-interfaces-v1.md, I18).
+  excluded_sources: [synthetic_drills]
+  # true once Brief 12's pipeline is the only writer of stg_events: dbt then reads the table and never builds it.
+  stg_events_external: false
+  # Set on the command line only:
+  #   scratch_schema   rl_pr_<number>[_<suffix>]: every model goes there and below pr/<number>/ of the lake bucket
+  #   xdb_engine       athena, to compile Athena SQL on the target duckdb (tools/check_athena_sql.py)
+  #   release_id, release_invocation_id, release_commit, release_started_at, release_finished_at   (ops_releases)
+
+models:
+  rl_data:
+    # The adapter's default is Hive. A forgotten model would land in the results bucket, which deletes after 7 days.
+    +table_type: iceberg
+    +materialized: table
+    staging:
+      +schema: rl_stg
+      +materialized: view
+    core:
+      +schema: rl_core
+    marts:
+      +schema: rl_mart
+    ops:
+      +schema: rl_ops
+    serve:
+      +schema: rl_serve
+      # Brief 14's policies cover only serve/. In a scratch build it is the place of all other models.
+      +s3_data_dir: "s3://{{ env_var('RL_LAKE_BUCKET', 'not-set') }}/{{ 'pr/' ~ (var('scratch_schema')[6:] | replace('_', '/')) if var('scratch_schema', '') else 'serve' }}/"
+
+seeds:
+  rl_data:
+    +schema: rl_core
+    +table_type: iceberg

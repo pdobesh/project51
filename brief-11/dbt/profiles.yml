@@ -1,0 +1,22 @@
+# No account ID here: the bucket names come from the environment. Credentials come from there too, never from this file.
+rl_data:
+  target: duckdb
+  outputs:
+    duckdb:
+      type: duckdb
+      path: "{{ env_var('RL_DUCKDB_PATH', '../build/dbt.duckdb') }}"
+      schema: main
+      threads: 1
+      settings:
+        TimeZone: UTC
+    athena:
+      type: athena
+      region_name: eu-north-1
+      database: awsdatacatalog
+      schema: "{{ var('scratch_schema', '') or 'rl_stg' }}"
+      work_group: "{{ env_var('RL_ATHENA_WORKGROUP', 'rl-data-etl') }}"
+      s3_staging_dir: "s3://{{ env_var('RL_RESULTS_BUCKET') }}/{{ env_var('RL_RESULTS_PREFIX', 'etl') }}/"
+      s3_data_dir: "s3://{{ env_var('RL_LAKE_BUCKET') }}/{{ 'pr/' ~ (var('scratch_schema')[6:] | replace('_', '/')) if var('scratch_schema', '') else 'tables' }}/"
+      # The default, written down because the tables must be unique per build (reference-data-stack.md, 2.3).
+      s3_data_naming: schema_table_unique
+      threads: 4

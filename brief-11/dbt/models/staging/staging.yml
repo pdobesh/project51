@@ -1,0 +1,60 @@
+version: 2
+
+# Staging fails on a schema_version it does not know, instead of reading it as the nearest one.
+models:
+  - name: stg_drill_runs
+    description: One row per run of a platform failure drill (Briefs 3 and 4).
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: schema_version
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [1], quote: false}
+      - name: occurred_at
+        data_tests: [not_null]
+      - name: synthetic
+        data_tests: [not_null]
+  - name: stg_eval_results
+    description: One row per trial of one task in one configuration (Brief 10).
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: schema_version
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [1], quote: false}
+      - name: occurred_at
+        data_tests: [not_null]
+      - name: synthetic
+        data_tests: [not_null]
+  - name: stg_agent_runs
+    description: One row per run of the agent on one case (Briefs 5, 6 and 10).
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: schema_version
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [1], quote: false}
+      - name: occurred_at
+        data_tests: [not_null]
+      - name: synthetic
+        data_tests: [not_null]
+  - name: stg_tool_calls
+    description: One row per tool the model asked for in an agent run.
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: schema_version
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [1], quote: false}
+      - name: occurred_at
+        data_tests: [not_null]
+      - name: synthetic
+        data_tests: [not_null]

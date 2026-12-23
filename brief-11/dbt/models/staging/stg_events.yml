@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: stg_events
+    description: >
+      Every event once, all types. The payload is JSON text whose exact form differs between the engines: compare
+      content_sha256, never the text.
+    config:
+      # Brief 12 checks the table itself once its pipeline writes it.
+      enabled: "{{ not var('stg_events_external', false) }}"
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: event_type
+        data_tests: [not_null]
+      - name: schema_version
+        data_tests: [not_null]
+      - name: occurred_at
+        data_tests: [not_null]
+      - name: synthetic
+        data_tests: [not_null]
+      - name: content_sha256
+        data_tests: [not_null]
+      - name: batch_id
+        description: Null here means an object path without batch=<16 hex>.
+        data_tests: [not_null]

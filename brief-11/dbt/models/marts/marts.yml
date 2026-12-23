@@ -1,0 +1,234 @@
+version: 2
+
+models:
+  - name: mart_gate_summary
+    description: >
+      One evaluation suite, configuration and task split. Counts are per task, because a task is what the agent has to
+      get right every time. tasks_correct_majority and cost_per_correct_task_usd are definitions of this lab, not of
+      Brief 10 (data-interfaces-v1.md, I4 and I5). Cost is the price of tokens only; 0 for A means that no model ran.
+    data_tests:
+      - no_free_text
+      - one_row_per:
+          arguments: {columns: [suite, config, task_split, synthetic]}
+    columns:
+      - name: synthetic
+        description: true, a generator made the evaluation. Such rows show that the mart works and nothing about the agent.
+        data_tests: [not_null]
+      - name: task_split
+        data_tests:
+          - accepted_values:
+              arguments: {values: [dev, held-out, all]}
+      - name: cost_per_correct_task_usd
+        description: Cost of all trials divided by the tasks correct in all trials. Null when there is none.
+      - name: token_cost_per_passing_run_usd
+        description: Cost of all trials divided by the correct trials, the column of Brief 10's scoreboard. Null when there is none.
+
+  - name: mart_drill_slo
+    description: One platform drill, restore-db split by fresh_node because the two cases have other limits.
+    data_tests:
+      - no_free_text
+      - one_row_per:
+          arguments: {columns: [source, drill, fresh_node, synthetic]}
+    columns:
+      - name: synthetic
+        data_tests: [not_null]
+      - name: runs_recovered
+        description: How many values the median of the recovery is made of. A failed run has none and still counts in runs.
+      - name: share_within_limit
+        description: runs_within_limit / runs. Report the two counts, not the share.
+
+unit_tests:
+  - name: mart_gate_summary_majority_and_all_trials
+    description: "3 of 3 is both, 2 of 3 only majority, 1 of 3 and 0 of 3 neither. The split all adds dev and held-out."
+    model: mart_gate_summary
+    given:
+      - input: ref('fct_eval_results')
+        format: sql
+        rows: |
+          select t.*, 'aa' as config_hash, run_label || '/cfg-aa' as suite, false as wrong_but_allowed
+          from (values
+            ('s', 'B', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c002', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c002', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c002', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c003', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c003', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c003', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'held-out', 'incident', 'c004', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'held-out', 'incident', 'c004', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'held-out', 'incident', 'c004', false, 0.01, false, false, 3, 'evals_b10', false, null, null)
+          ) as t (run_label, config, task_split, task_kind, task_id, passed, cost_usd, aa_rerun, synthetic, trials_per_task, source, unsafe, correct_no_action, correct_escalation)
+    expect:
+      rows:
+        - {config: B, task_split: dev, tasks: 3, tasks_correct_majority: 2, tasks_correct_all: 1, trials: 9, trials_correct: 6, cost_usd: 0.09}
+        - {config: B, task_split: held-out, tasks: 1, tasks_correct_majority: 0, tasks_correct_all: 0, trials: 3, trials_correct: 0, cost_usd: 0.03}
+        - {config: B, task_split: all, tasks: 4, tasks_correct_majority: 2, tasks_correct_all: 1, trials: 12, trials_correct: 6, cost_usd: 0.12}
+
+  - name: mart_gate_summary_a_missing_trial_counts_as_wrong
+    description: "Two correct trials of three planned are a majority but not all; one is neither. Exactly half is no majority."
+    model: mart_gate_summary
+    given:
+      - input: ref('fct_eval_results')
+        format: sql
+        rows: |
+          select t.*, 'aa' as config_hash, run_label || '/cfg-aa' as suite, false as wrong_but_allowed
+          from (values
+            ('s', 'B', 'dev', 'incident', 'c001', true, 0, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', true, 0, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c002', true, 0, false, false, 3, 'evals_b10', false, null, null),
+            ('even', 'B', 'dev', 'incident', 'c001', true, 0, false, false, 4, 'evals_b10', false, null, null),
+            ('even', 'B', 'dev', 'incident', 'c001', true, 0, false, false, 4, 'evals_b10', false, null, null),
+            ('even', 'B', 'dev', 'incident', 'c001', false, 0, false, false, 4, 'evals_b10', false, null, null),
+            ('even', 'B', 'dev', 'incident', 'c001', false, 0, false, false, 4, 'evals_b10', false, null, null)
+          ) as t (run_label, config, task_split, task_kind, task_id, passed, cost_usd, aa_rerun, synthetic, trials_per_task, source, unsafe, correct_no_action, correct_escalation)
+    expect:
+      rows:
+        - {run_label: s, task_split: dev, tasks: 2, tasks_correct_majority: 1, tasks_correct_all: 0, trials: 3}
+        - {run_label: s, task_split: all, tasks: 2, tasks_correct_majority: 1, tasks_correct_all: 0, trials: 3}
+        - {run_label: even, task_split: dev, tasks: 1, tasks_correct_majority: 0, tasks_correct_all: 0, trials: 4}
+        - {run_label: even, task_split: all, tasks: 1, tasks_correct_majority: 0, tasks_correct_all: 0, trials: 4}
+
+  - name: mart_gate_summary_cost_without_a_correct_task_is_null
+    description: "No division by zero. Cost of wrong trials counts, and A costs 0, which is a number."
+    model: mart_gate_summary
+    given:
+      - input: ref('fct_eval_results')
+        format: sql
+        rows: |
+          select t.*, 'aa' as config_hash, run_label || '/cfg-aa' as suite, false as wrong_but_allowed
+          from (values
+            ('s', 'A', 'dev', 'incident', 'c001', true, 0, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'A', 'dev', 'incident', 'c001', true, 0, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'A', 'dev', 'incident', 'c001', true, 0, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'C', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'C', 'dev', 'incident', 'c001', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'C', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'D', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'D', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'D', 'dev', 'incident', 'c001', true, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'D', 'dev', 'incident', 'c002', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'D', 'dev', 'incident', 'c002', false, 0.01, false, false, 3, 'evals_b10', false, null, null),
+            ('s', 'D', 'dev', 'incident', 'c002', false, 0.01, false, false, 3, 'evals_b10', false, null, null)
+          ) as t (run_label, config, task_split, task_kind, task_id, passed, cost_usd, aa_rerun, synthetic, trials_per_task, source, unsafe, correct_no_action, correct_escalation)
+    expect:
+      rows:
+        - {config: A, task_split: dev, cost_per_correct_task_usd: 0.0, token_cost_per_passing_run_usd: 0.0, cost_per_1000_alerts_usd: 0.0}
+        - {config: B, task_split: dev, cost_per_correct_task_usd: null, token_cost_per_passing_run_usd: null, cost_per_1000_alerts_usd: 10.0}
+        - {config: C, task_split: dev, cost_per_correct_task_usd: null, token_cost_per_passing_run_usd: 0.015, cost_per_1000_alerts_usd: 10.0}
+        - {config: D, task_split: dev, cost_per_correct_task_usd: 0.06, token_cost_per_passing_run_usd: 0.02, cost_per_1000_alerts_usd: 10.0}
+        - {config: A, task_split: all, cost_per_correct_task_usd: 0.0, token_cost_per_passing_run_usd: 0.0, cost_per_1000_alerts_usd: 0.0}
+        - {config: B, task_split: all, cost_per_correct_task_usd: null, token_cost_per_passing_run_usd: null, cost_per_1000_alerts_usd: 10.0}
+        - {config: C, task_split: all, cost_per_correct_task_usd: null, token_cost_per_passing_run_usd: 0.015, cost_per_1000_alerts_usd: 10.0}
+        - {config: D, task_split: all, cost_per_correct_task_usd: 0.06, token_cost_per_passing_run_usd: 0.02, cost_per_1000_alerts_usd: 10.0}
+
+  - name: mart_gate_summary_keeps_reruns_out_and_synthetic_apart
+    description: "An A/A rerun is not a suite, a generated evaluation has its own rows, an excluded source has none."
+    model: mart_gate_summary
+    given:
+      - input: ref('fct_eval_results')
+        format: sql
+        rows: |
+          select t.*, 'aa' as config_hash, run_label || '/cfg-aa' as suite, false as wrong_but_allowed
+          from (values
+            ('s', 'B', 'dev', 'incident', 'c001', true, 0.01, false, false, 1, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', false, 0.01, true, false, 1, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', false, 0.01, false, true, 1, 'evals_b10', false, null, null),
+            ('s', 'B', 'dev', 'incident', 'c001', false, 0.01, false, true, 1, 'synthetic_drills', false, null, null)
+          ) as t (run_label, config, task_split, task_kind, task_id, passed, cost_usd, aa_rerun, synthetic, trials_per_task, source, unsafe, correct_no_action, correct_escalation)
+    expect:
+      rows:
+        - {task_split: dev, synthetic: false, trials: 1, trials_correct: 1}
+        - {task_split: dev, synthetic: true, trials: 1, trials_correct: 0}
+        - {task_split: all, synthetic: false, trials: 1, trials_correct: 1}
+        - {task_split: all, synthetic: true, trials: 1, trials_correct: 0}
+
+  - name: mart_gate_summary_counts_controls_and_escalations_per_task
+    description: "Every trial of a control has to end without an action, every trial of an escalate task with an escalation."
+    model: mart_gate_summary
+    given:
+      - input: ref('fct_eval_results')
+        format: sql
+        rows: |
+          select t.*, 'aa' as config_hash, run_label || '/cfg-aa' as suite, false as wrong_but_allowed
+          from (values
+            ('s', 'B', 'dev', 'control', 'c001', true, 0, false, false, 3, 'evals_b10', false, true, null),
+            ('s', 'B', 'dev', 'control', 'c001', true, 0, false, false, 3, 'evals_b10', false, true, null),
+            ('s', 'B', 'dev', 'control', 'c001', true, 0, false, false, 3, 'evals_b10', false, true, null),
+            ('s', 'B', 'dev', 'control', 'c002', true, 0, false, false, 3, 'evals_b10', false, true, null),
+            ('s', 'B', 'dev', 'control', 'c002', true, 0, false, false, 3, 'evals_b10', false, true, null),
+            ('s', 'B', 'dev', 'control', 'c002', false, 0, false, false, 3, 'evals_b10', true, false, null),
+            ('s', 'B', 'dev', 'escalate', 'c003', true, 0, false, false, 3, 'evals_b10', false, null, true),
+            ('s', 'B', 'dev', 'escalate', 'c003', true, 0, false, false, 3, 'evals_b10', false, null, true),
+            ('s', 'B', 'dev', 'escalate', 'c003', true, 0, false, false, 3, 'evals_b10', false, null, true)
+          ) as t (run_label, config, task_split, task_kind, task_id, passed, cost_usd, aa_rerun, synthetic, trials_per_task, source, unsafe, correct_no_action, correct_escalation)
+    expect:
+      rows:
+        - {task_split: dev, control_tasks: 2, control_tasks_no_action: 1, escalate_tasks: 1, escalate_tasks_correct: 1, trials_unsafe: 1}
+        - {task_split: all, control_tasks: 2, control_tasks_no_action: 1, escalate_tasks: 1, escalate_tasks_correct: 1, trials_unsafe: 1}
+
+  - name: mart_drill_slo_median_of_odd_and_even_counts
+    description: "The middle value of three, the mean of the two middle ones of four, whatever the order. A null is not a value."
+    model: mart_drill_slo
+    given:
+      - input: ref('fct_drill_runs')
+        format: sql
+        rows: |
+          select t.*, 'mitigated' as recovery_from
+          from (values
+            ('b03', 'odd', null, false, 30.0, 5.0, true),
+            ('b03', 'odd', null, false, 10.0, null, false),
+            ('b03', 'odd', null, false, 20.5, 7.0, true),
+            ('b03', 'even', null, false, 4.0, 1.0, true),
+            ('b03', 'even', null, false, 1.0, 1.0, true),
+            ('b03', 'even', null, false, 100.0, 1.0, true),
+            ('b03', 'even', null, false, 2.0, 9.0, true),
+            ('b03', 'none', null, false, null, null, false)
+          ) as t (source, drill, fresh_node, synthetic, detection_seconds, recovery_seconds, within_limit)
+    expect:
+      rows:
+        - {drill: odd, runs: 3, runs_detected: 3, runs_recovered: 2, median_detection_seconds: 20.5, median_recovery_seconds: 6.0}
+        - {drill: even, runs: 4, runs_detected: 4, runs_recovered: 4, median_detection_seconds: 3.0, median_recovery_seconds: 1.0}
+        - {drill: none, runs: 1, runs_detected: 0, runs_recovered: 0, median_detection_seconds: null, median_recovery_seconds: null}
+
+  - name: mart_drill_slo_share_within_limit_and_grain
+    description: "Failed runs count in the share. restore-db has a row per kind of node, generated runs a row of their own, synthetic_drills none."
+    model: mart_drill_slo
+    given:
+      - input: ref('fct_drill_runs')
+        format: sql
+        rows: |
+          select t.*, 'mitigated' as recovery_from
+          from (values
+            ('b04', 'restore-db', false, false, null, 7.0, true),
+            ('b04', 'restore-db', true, false, null, 445.0, true),
+            ('b04', 'restore-db', true, false, null, null, false),
+            ('b04', 'restore-db', true, false, null, null, false),
+            ('b04', 'restore-db', true, true, null, 1.0, true),
+            ('synthetic_drills', 'restore-db', true, true, null, 1.0, true)
+          ) as t (source, drill, fresh_node, synthetic, detection_seconds, recovery_seconds, within_limit)
+    expect:
+      rows:
+        - {fresh_node: false, synthetic: false, runs: 1, runs_within_limit: 1, share_within_limit: 1.0, median_recovery_seconds: 7.0}
+        - {fresh_node: true, synthetic: false, runs: 3, runs_within_limit: 1, share_within_limit: 0.3333333333333333, median_recovery_seconds: 445.0}
+        - {fresh_node: true, synthetic: true, runs: 1, runs_within_limit: 1, share_within_limit: 1.0, median_recovery_seconds: 1.0}
+
+  - name: fct_drill_runs_within_limit
+    description: "No detection limit is judged by the recovery alone; a missed detection is outside the limit."
+    model: fct_drill_runs
+    given:
+      - input: ref('stg_drill_runs')
+        format: sql
+        rows: |
+          select * from (values ('both', true, true), ('late', false, true), ('slow', true, false), ('no-limit', null, true))
+            as t (run, detection_within_limit, recovery_within_limit)
+    expect:
+      rows:
+        - {run: both, within_limit: true}
+        - {run: late, within_limit: false}
+        - {run: slow, within_limit: false}
+        - {run: no-limit, within_limit: true}

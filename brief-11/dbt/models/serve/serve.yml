@@ -1,0 +1,254 @@
+version: 2
+
+# The tables of rl_serve (Brief 14). The columns, their types and meanings are the contracts in
+# brief-14/contracts/serve/; the closed lists are the ones of brief-14/semantic/rl_semantic.yaml. A test of
+# Brief 14 compares all three. A value outside a closed list (config, split, fault_class) stops the build. The
+# lists of drills, sources and tools are open in data-interfaces-v1.md, so a new value only warns (it still has to be a plain name): it is counted
+# and shows up in an answer, but nobody can filter by it until the semantic file has it.
+
+models:
+  - name: srv_drill_runs
+    description: One run of a platform failure drill.
+    data_tests:
+      - exactly_these_columns:
+          arguments: {columns: [run_date, drill, drill_case, detection_seconds, recovery_seconds, detection_limit_seconds, detection_within_limit]}
+    columns:
+      - name: run_date
+        data_tests: [not_null]
+      - name: drill
+        data_tests:
+          - not_null
+          - a_plain_name
+          - accepted_values:
+              arguments: {values: [bad-release, disk-full, oom-kill, restore-db, silent-stop]}
+              config: {severity: warn}
+      - name: drill_case
+        data_tests:
+          - not_null
+          - a_plain_name
+          - accepted_values:
+              arguments: {values: [bad-release, disk-full, oom-kill, restore-db-fresh-node, restore-db-running-node, silent-stop]}
+              config: {severity: warn}
+
+  - name: srv_gate_summary
+    description: One evaluation of one agent configuration on the tasks of one split.
+    data_tests:
+      - exactly_these_columns:
+          arguments: {columns: [eval_date, config, split, tasks, correct_majority, correct_all, cost_usd]}
+    columns:
+      - name: eval_date
+        description: Null here means a summary without its trials.
+        data_tests: [not_null]
+      - name: config
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [A, B, C, D]}
+      - name: split
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [dev, held-out]}
+      - name: tasks
+        data_tests: [not_null]
+      - name: correct_majority
+        data_tests: [not_null]
+      - name: correct_all
+        data_tests: [not_null]
+      - name: cost_usd
+        data_tests: [not_null]
+
+  - name: srv_ingest_lag
+    description: One published batch of events.
+    data_tests:
+      - exactly_these_columns:
+          arguments: {columns: [published_date, source, lag_seconds, row_count, late]}
+    columns:
+      - name: published_date
+        data_tests: [not_null]
+      - name: source
+        data_tests:
+          - not_null
+          - a_plain_name
+          - accepted_values:
+              arguments: {values: [agent_b05, agent_b06, agent_b10, data_drill_results, drills_b03, drills_b04, evals_b10]}
+              config: {severity: warn}
+      - name: lag_seconds
+        data_tests: [not_null]
+      - name: row_count
+        description: The rows the batch added to the published events.
+        data_tests: [not_null]
+      - name: late
+        data_tests: [not_null]
+
+  - name: srv_data_drills
+    description: One run of a data incident drill.
+    data_tests:
+      - exactly_these_columns:
+          arguments: {columns: [run_date, fault_class, caught_at_expected_stage, detection_seconds, bad_rows_published, rule_label_correct]}
+    columns:
+      - name: run_date
+        data_tests: [not_null]
+      - name: fault_class
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [control, duplicate_batch, late_data, null_explosion, schema_drift, unit_change, upstream_outage]}
+      - name: caught_at_expected_stage
+        description: Null would drop a run from both the hits and the misses.
+        data_tests: [not_null]
+
+  - name: srv_tool_calls
+    description: One tool call that an agent run executed. Real and synthetic rows.
+    data_tests:
+      - exactly_these_columns:
+          arguments: {columns: [call_date, tool, duration_ms, synthetic]}
+    columns:
+      - name: call_date
+        data_tests: [not_null]
+      - name: tool
+        data_tests:
+          - not_null
+          - a_plain_name
+          - accepted_values:
+              arguments: {values: [backup_status, get_evidence, get_runbook, k8s_release, k8s_workload, node_disk, node_kernel]}
+              config: {severity: warn}
+      - name: synthetic
+        data_tests: [not_null]
+
+unit_tests:
+  - name: srv_drill_runs_splits_restore_db_and_leaves_out_synthetic_runs
+    model: srv_drill_runs
+    given:
+      - input: ref('fct_drill_runs')
+        format: sql
+        rows: |
+          select cast('2026-12-18 14:27:02' as timestamp) as occurred_at, 'disk-full' as drill, cast(null as boolean) as fresh_node,
+                 86.5 as detection_seconds, 12.3 as recovery_seconds, 180 as detection_limit_seconds, true as detection_within_limit, false as synthetic
+          union all select cast('2026-12-19 08:00:00' as timestamp), 'restore-db', true, null, 445.0, null, null, false
+          union all select cast('2026-12-19 09:00:00' as timestamp), 'restore-db', false, null, 7.0, null, null, false
+          union all select cast('2026-12-19 10:00:00' as timestamp), 'disk-full', null, 1.0, 1.0, 180, true, true
+          union all select cast('2026-12-20 10:00:00' as timestamp), 'oom-kill', null, 200.0, null, 180, false, false
+    expect:
+      format: sql
+      rows: |
+        select cast('2026-12-18' as date) as run_date, 'disk-full' as drill, 'disk-full' as drill_case, cast(86.5 as double) as detection_seconds,
+               cast(12.3 as double) as recovery_seconds, cast(180 as bigint) as detection_limit_seconds, true as detection_within_limit
+        union all select cast('2026-12-19' as date), 'restore-db', 'restore-db-fresh-node', null, 445.0, null, null
+        union all select cast('2026-12-19' as date), 'restore-db', 'restore-db-running-node', null, 7.0, null, null
+        union all select cast('2026-12-20' as date), 'oom-kill', 'oom-kill', 200.0, null, 180, false
+
+  - name: srv_gate_summary_takes_the_day_of_the_trials_and_leaves_out_all
+    description: >
+      Two suites can share a label or a hash; only both together name one. Neither the A/A rerun of a suite nor a
+      generated trial may move its day. A summary without trials stays, with a null day, for the not_null test.
+    model: srv_gate_summary
+    given:
+      - input: ref('mart_gate_summary')
+        format: sql
+        rows: |
+          select '2026-12-21-first' as run_label, 'aa' as config_hash, 'B' as config, 'dev' as task_split,
+                 20 as tasks, 12 as tasks_correct_majority, 9 as tasks_correct_all, cast(0.012345678 as decimal(18, 9)) as cost_usd, false as synthetic
+          union all select '2026-12-21-first', 'aa', 'B', 'held-out', 10, 5, 4, 0.006, false
+          union all select '2026-12-21-first', 'aa', 'B', 'all', 30, 17, 13, 0.018345678, false
+          union all select '2026-12-21-first', 'bb', 'A', 'dev', 20, 7, 4, 0, false
+          union all select '2026-12-23-again', 'aa', 'C', 'dev', 20, 8, 5, 0.25, false
+          union all select '2026-12-23-lost', 'cc', 'D', 'dev', 20, 9, 6, 0.5, false
+          union all select '2026-12-24-generated', 'dd', 'B', 'dev', 20, 9, 6, 0.5, true
+      - input: ref('fct_eval_results')
+        format: sql
+        rows: |
+          select '2026-12-21-first' as run_label, 'aa' as config_hash, false as aa_rerun, false as synthetic, cast('2026-12-21 23:50:00' as timestamp) as occurred_at
+          union all select '2026-12-21-first', 'aa', false, false, cast('2026-12-21 23:50:00' as timestamp)
+          union all select '2026-12-21-first', 'aa', true, false, cast('2026-12-22 00:40:00' as timestamp)
+          union all select '2026-12-21-first', 'bb', false, false, cast('2026-12-22 08:00:00' as timestamp)
+          union all select '2026-12-21-first', 'bb', false, true, cast('2026-12-24 08:00:00' as timestamp)
+          union all select '2026-12-23-again', 'aa', false, false, cast('2026-12-23 08:00:00' as timestamp)
+    expect:
+      format: sql
+      rows: |
+        select cast('2026-12-21' as date) as eval_date, 'B' as config, 'dev' as split, cast(20 as bigint) as tasks,
+               cast(12 as bigint) as correct_majority, cast(9 as bigint) as correct_all, cast(0.012345678 as double) as cost_usd
+        union all select cast('2026-12-21' as date), 'B', 'held-out', 10, 5, 4, 0.006
+        union all select cast('2026-12-22' as date), 'A', 'dev', 20, 7, 4, 0
+        union all select cast('2026-12-23' as date), 'C', 'dev', 20, 8, 5, 0.25
+        union all select null, 'D', 'dev', 20, 9, 6, 0.5
+
+  - name: srv_ingest_lag_takes_the_last_status_and_the_timeliness_warning
+    description: >
+      b1 is published and late; its late warning is written twice, as after a repeated check. b2 lands before midnight
+      and is published after it. b3 was removed again, b4 is a drill batch, b5 is in quarantine. b1 was delivered
+      twice at the same time, so it has a second `published` row without new rows. b6 holds the events of b1 again.
+    model: srv_ingest_lag
+    given:
+      - input: source('rl_ops', 'ops_batches')
+        format: sql
+        rows: |
+          select 'b1' as batch_id, 'drills_b03' as source, 'received' as status, 40 as row_count, cast(null as bigint) as rows_inserted, cast('2026-12-20 09:00:00' as timestamp) as landed_at,
+                 cast(null as timestamp) as published_at, cast('2026-12-20 09:00:01' as timestamp) as recorded_at
+          union all select 'b1', 'drills_b03', 'published', 40, 38, cast('2026-12-20 09:00:00' as timestamp), cast('2026-12-20 09:01:00' as timestamp), cast('2026-12-20 09:01:01' as timestamp)
+          union all select 'b1', 'drills_b03', 'published', 40, 0, cast('2026-12-20 09:00:00' as timestamp), cast('2026-12-20 09:01:01.500' as timestamp), cast('2026-12-20 09:01:02' as timestamp)
+          union all select 'b6', 'drills_b03', 'published', 40, 0, cast('2026-12-21 09:00:00' as timestamp), cast('2026-12-21 09:00:30' as timestamp), cast('2026-12-21 09:00:31' as timestamp)
+          union all select 'b2', 'agent_b05', 'published', 7, 7, cast('2026-12-20 23:59:30' as timestamp), cast('2026-12-21 00:00:30' as timestamp), cast('2026-12-21 00:00:31' as timestamp)
+          union all select 'b3', 'drills_b04', 'published', 5, 5, cast('2026-12-20 10:00:00' as timestamp), cast('2026-12-20 10:01:00' as timestamp), cast('2026-12-20 10:01:01' as timestamp)
+          union all select 'b3', 'drills_b04', 'unpublished', 5, 5, cast('2026-12-20 10:00:00' as timestamp), cast('2026-12-20 10:01:00' as timestamp), cast('2026-12-20 11:00:00' as timestamp)
+          union all select 'b4', 'synthetic_drills', 'published', 9, 9, cast('2026-12-20 12:00:00' as timestamp), cast('2026-12-20 12:01:00' as timestamp), cast('2026-12-20 12:01:01' as timestamp)
+          union all select 'b5', 'drills_b03', 'quarantined', 3, null, cast('2026-12-20 13:00:00' as timestamp), null, cast('2026-12-20 13:01:01' as timestamp)
+      - input: source('rl_ops', 'ops_dq_results')
+        format: sql
+        rows: |
+          select 'b1' as batch_id, 'timeliness' as check_name, 'late_rows' as metric_name, 'warn' as severity
+          union all select 'b1', 'timeliness', 'late_rows', 'warn'
+          union all select 'b1', 'timeliness', 'too_old_rows', 'pass'
+          union all select 'b2', 'timeliness', 'late_rows', 'pass'
+          union all select 'b2', 'distribution', 'insufficient_history', 'warn'
+    expect:
+      format: sql
+      rows: |
+        select cast('2026-12-20' as date) as published_date, 'drills_b03' as source, cast(61.5 as double) as lag_seconds, cast(38 as bigint) as row_count, true as late
+        union all select cast('2026-12-21' as date), 'agent_b05', 60.0, 7, false
+        union all select cast('2026-12-21' as date), 'drills_b03', 30.0, 0, false
+
+  - name: srv_data_drills_leaves_out_aborted_runs_and_the_correction_drill
+    model: srv_data_drills
+    given:
+      - input: ref('stg_data_drill_runs')
+        format: sql
+        rows: |
+          select 'e1' as event_id, cast('2026-12-20 09:00:00' as timestamp) as occurred_at, 'schema_drift' as drill_class, 'quarantined' as final_status,
+                 false as synthetic, true as stage_as_expected, cast(61.5 as double) as detection_seconds, cast(0 as bigint) as bad_rows_published, true as label_correct
+          union all select 'e2', cast('2026-12-20 10:00:00' as timestamp), 'upstream_outage', 'no_batch', false, true, 300.0, 0, false
+          union all select 'e3', cast('2026-12-20 11:00:00' as timestamp), 'control', 'aborted', false, null, null, null, null
+          union all select 'e4', cast('2026-12-20 12:00:00' as timestamp), 'bad_publish', 'unpublished', false, false, null, 20, null
+          union all select 'e5', cast('2026-12-20 13:00:00' as timestamp), 'bad_publish', 'error', false, false, null, 0, null
+          union all select 'e6', cast('2026-12-20 14:00:00' as timestamp), 'null_explosion', 'published', false, false, null, 20, false
+          union all select 'e7', cast('2026-12-20 15:00:00' as timestamp), 'duplicate_batch', 'duplicate_object', false, true, 12.0, 0, true
+          union all select 'e8', cast('2026-12-20 16:00:00' as timestamp), 'schema_drift', 'error', false, false, 9.0, 0, false
+          union all select 'e9', cast('2026-12-20 17:00:00' as timestamp), 'control', 'published', true, true, null, 0, true
+    expect:
+      format: sql
+      rows: |
+        select cast('2026-12-20' as date) as run_date, 'schema_drift' as fault_class, true as caught_at_expected_stage, cast(61.5 as double) as detection_seconds,
+               cast(0 as bigint) as bad_rows_published, true as rule_label_correct
+        union all select cast('2026-12-20' as date), 'upstream_outage', true, 300.0, 0, false
+        union all select cast('2026-12-20' as date), 'null_explosion', false, null, 20, false
+        union all select cast('2026-12-20' as date), 'duplicate_batch', true, 12.0, 0, true
+        union all select cast('2026-12-20' as date), 'schema_drift', false, 9.0, 0, false
+
+  - name: srv_tool_calls_counts_executed_calls_and_keeps_synthetic_rows_apart
+    model: srv_tool_calls
+    given:
+      - input: ref('fct_tool_calls')
+        format: sql
+        rows: |
+          select cast('2026-12-18 09:00:00' as timestamp) as occurred_at, 'node_disk' as gen_ai_tool_name, 'not_recorded' as status, cast(null as bigint) as duration_ms, false as synthetic
+          union all select cast('2026-12-18 09:00:05' as timestamp), 'report_triage', 'not_executed', null, false
+          union all select cast('2026-12-18 09:00:06' as timestamp), '_OTHER', 'not_executed', null, false
+          union all select cast('2026-12-17 00:00:00' as timestamp), 'get_evidence', 'error', null, false
+          union all select cast('2026-11-02 00:00:00' as timestamp), 'node_kernel', 'ok', 412, true
+    expect:
+      format: sql
+      rows: |
+        select cast('2026-12-18' as date) as call_date, 'node_disk' as tool, cast(null as double) as duration_ms, false as synthetic
+        union all select cast('2026-12-17' as date), 'get_evidence', null, false
+        union all select cast('2026-11-02' as date), 'node_kernel', 412.0, true

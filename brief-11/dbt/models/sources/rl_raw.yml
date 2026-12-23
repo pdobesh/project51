@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: rl_raw
+    schema: "{{ var('raw_schema', 'rl_raw') }}"
+    tables:
+      - name: events
+        identifier: "{{ var('raw_table', 'events') }}"
+        description: >
+          External table over incoming/ of the raw bucket, created by Terraform (infra/11-lake). Only the macro
+          raw_events() reads it. On DuckDB the macro reads the files below the variable raw_path instead.

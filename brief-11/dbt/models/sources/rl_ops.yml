@@ -1,0 +1,60 @@
+version: 2
+
+# Tables Brief 12's pipeline writes (brief-12/ops/migrations/0001_ops_tables.sql). dbt reads them,
+# never builds them. On the DuckDB target each source is a fixture file under dbt/fixtures/ops/
+# (dbt-duckdb external_location; {name} is the table name), relative to the dbt project folder.
+
+sources:
+  - name: rl_ops
+    description: "Operational tables of the ingestion pipeline (Brief 12). Append-only status log, data-quality rows, quarantine records."
+    schema: "{{ var('ops_schema', 'rl_ops') }}"
+    meta:
+      external_location: "read_ndjson('fixtures/ops/{name}.ndjson')"
+    tables:
+      - name: ops_batches
+        description: "One row per status change of a batch; the last row per batch_id is its final status (view v_batch_status on Athena)."
+        columns:
+          - name: batch_id
+            data_type: varchar
+            description: "Opaque 16-hex id from the object key (batch=<id>)."
+          - name: source
+            data_type: varchar
+          - name: dt
+            data_type: varchar
+            description: "The dt= part of the object key: the day of the events, not of the landing."
+          - name: status
+            data_type: varchar
+            description: "received | validated | audited | published | quarantined | duplicate_object | error | unpublished"
+          - name: reason
+            data_type: varchar
+          - name: label
+            data_type: varchar
+            description: "Diagnoser label, set on quarantined rows only."
+          - name: row_count
+            data_type: bigint
+          - name: landed_at
+            data_type: timestamp
+          - name: published_at
+            data_type: timestamp
+          - name: rows_inserted
+            data_type: bigint
+          - name: rows_existing
+            data_type: bigint
+          - name: rows_deleted
+            data_type: bigint
+            description: "Set on unpublished rows only: rows the removal took out of stg_events."
+          - name: recorded_at
+            data_type: timestamp
+      - name: ops_dq_results
+        description: "One row per check, event type and column per batch (brief-12/checks/README.md)."
+      - name: ops_quarantine
+        description: "One row per quarantined object."
+
+  - name: rl_stg
+    description: "Staging tables. stg_events is dbt's own model until stg_events_external is true; then the pipeline's Iceberg table."
+    schema: rl_stg
+    meta:
+      external_location: "read_ndjson('fixtures/ops/{name}.ndjson')"
+    tables:
+      - name: stg_events
+        description: "Published events (MERGE on event_id by rl-data-ingest). Columns as the dbt model, plus batch_id and content_sha256."
