@@ -1,4 +1,4 @@
-name: data-action
+name: brief-15-data-action
 # The approval page shows this title and not the inputs, so the title holds what the owner has to compare.
 run-name: "data-action: ${{ inputs.action }} ${{ inputs.proposal_id }} sha256 ${{ inputs.sha256 }}"
 
@@ -29,7 +29,8 @@ on:
         options: [rebuild_marts, unpublish_batch]
         required: true
 
-permissions: {}
+permissions:
+  contents: read
 
 # One run at a time, and a run that has begun is never cancelled. GitHub keeps only one more waiting: a third start
 # replaces the second. So start the next run after the last one has ended.
@@ -91,11 +92,12 @@ jobs:
           ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
         run: bash ../tools/oidc_env.sh rl-data-ci-action
 
-      # GitHub masks the account ID in the log, also inside these two names. The program prints neither.
+      # oidc_env.sh sets MASK_ACCOUNT_ID for the steps after it, so the secret goes to that one step only. The program
+      # prints neither of the two names.
       - name: compare the hash, check the proposal and the switch, start the action
-        env:
-          LAKE_BUCKET: rl-data-lake-${{ secrets.ACCOUNT_ID }}-eu-north-1
-          STATE_MACHINE_ARN: arn:aws:states:eu-north-1:${{ secrets.ACCOUNT_ID }}:stateMachine:rl-data-action
         run: |
+          account="${MASK_ACCOUNT_ID:?the step before sets it}"
+          export LAKE_BUCKET="rl-data-lake-${account}-eu-north-1"
+          export STATE_MACHINE_ARN="arn:aws:states:eu-north-1:${account}:stateMachine:rl-data-action"
           python -m triage_ops.start_action --proposal-id "$PROPOSAL_ID" --sha256 "$SHA256" --action "$ACTION"
           echo "- started: yes. How it ended is in the table rl_ops.ops_actions, not here." >> "$GITHUB_STEP_SUMMARY"

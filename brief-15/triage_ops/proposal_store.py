@@ -184,7 +184,7 @@ def _client(profile: str) -> object:
 def text(value: dict) -> str:
     lines = [json.dumps(value["proposal"], indent=2, sort_keys=True), ""]
     if (names := actions.startable(value["proposal"])):
-        return "\n".join([*lines, "Enter in the workflow data-action:", f"proposal_id  {value['proposal_id']}",
+        return "\n".join([*lines, "Enter in the workflow brief-15-data-action:", f"proposal_id  {value['proposal_id']}",
                           f"sha256       {sha256(to_bytes(value))}", f"action       {' or '.join(names)}"])
     return "\n".join([*lines, f"proposal_id  {value['proposal_id']}", f"sha256       {sha256(to_bytes(value))}",
                       f"No action can be started for the action {value['proposal']['action']} with the diagnosis {value['proposal']['diagnosis']}."])

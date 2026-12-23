@@ -100,7 +100,7 @@ computer.
    - `summary` is written by a model that read untrusted data. It is an argument, not a fact. Look at the evidence yourself.
    - For `unpublish_batch`: `escalate` says only that a person has to look. That this batch should be removed is **your**
      decision. The job refuses it for every diagnosis but `poisoned_record`: for an outage the batch is the last good one.
-3. On GitHub: Actions, `data-action`, "Run workflow", branch `main`. Enter the ID, the hash **from step 1** and the action.
+3. On GitHub: Actions, `brief-15-data-action`, "Run workflow", branch `main`. Enter the ID, the hash **from step 1** and the action.
 4. The run waits for `data-ops`. Its title shows the action, the ID and the hash. Compare the whole hash with step 1, not
    only its first characters. If one of the three differs, reject.
 5. Approve. Start the next run only after this one has ended: a third start would replace a waiting second one.

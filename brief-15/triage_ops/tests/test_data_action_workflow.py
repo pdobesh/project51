@@ -25,9 +25,11 @@ PINNED = {
     "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
 }
 SECRET = "${{ secrets.ACCOUNT_ID }}"
+# What the last step sets for the program. oidc_env.sh gives MASK_ACCOUNT_ID to the steps after it.
+ACCOUNT = 'account="${MASK_ACCOUNT_ID:?the step before sets it}"'
 START_ENV = {
-    "LAKE_BUCKET": f"rl-data-lake-{SECRET}-eu-north-1",
-    "STATE_MACHINE_ARN": f"arn:aws:states:eu-north-1:{SECRET}:stateMachine:rl-data-action",
+    "LAKE_BUCKET": "rl-data-lake-${account}-eu-north-1",
+    "STATE_MACHINE_ARN": "arn:aws:states:eu-north-1:${account}:stateMachine:rl-data-action",
 }
 INPUT_ENV = {"PROPOSAL_ID": "${{ inputs.proposal_id }}", "SHA256": "${{ inputs.sha256 }}", "ACTION": "${{ inputs.action }}"}
 
@@ -54,6 +56,10 @@ def step(w: dict, text: str) -> dict:
     return job(w)["steps"][position(w, text)]
 
 
+def exports(w: dict) -> dict[str, str]:
+    return dict(re.findall(r'^export (\w+)="(.*)"$', step(w, "triage_ops.start_action")["run"], re.M))
+
+
 def quoted(w: dict) -> bool:
     """Unquoted, an input with a space could add an argument."""
     script = "\n".join(runs(w))
@@ -66,13 +72,14 @@ def summary_lines(w: dict) -> str:
 
 
 RULES = {
+    "the name says the brief": lambda w: w["name"] == f"brief-15-{NAME}",
     "started by hand only": lambda w: set(w[True]) == {"workflow_dispatch"},
     "three required inputs": lambda w: list(inputs(w)) == ["proposal_id", "sha256", "action"] and all(i["required"] is True for i in inputs(w).values()),
     "the actions of the table": lambda w: inputs(w)["action"]["type"] == "choice" and inputs(w)["action"]["options"] == list(actions.ACTIONS),
     "no release of a batch": lambda w: "release_batch" not in yaml.safe_dump(w),
     "no preselected action": lambda w: "default" not in inputs(w)["action"],
     "the approver sees the inputs": lambda w: all(value in w["run-name"] for value in INPUT_ENV.values()),
-    "no permission at the top": lambda w: w["permissions"] == {},
+    "only reading at the top": lambda w: w["permissions"] == {"contents": "read"},
     "one job": lambda w: list(w["jobs"]) == [NAME] and "strategy" not in job(w) and "uses" not in job(w),
     "the token on this job": lambda w: job(w)["permissions"] == {"contents": "read", "id-token": "write"},
     "approval": lambda w: job(w).get("environment") == "data-ops",
@@ -89,9 +96,9 @@ RULES = {
     == ["--quiet --disable-pip-version-check --require-hashes --no-deps -r requirements-action.txt"],
     "packages before the role": lambda w: 0 <= position(w, "pip install") < position(w, "oidc_env.sh") < position(w, "triage_ops.start_action"),
     "the one role": lambda w: step(w, "oidc_env.sh")["run"].split() == ["bash", "../tools/oidc_env.sh", "rl-data-ci-action"],
-    "the secret in two steps": lambda w: step(w, "oidc_env.sh")["env"] == {"ACCOUNT_ID": SECRET}
-    and step(w, "triage_ops.start_action")["env"] == START_ENV
-    and str(w).count("secrets.") == 3,
+    "the secret in one step": lambda w: step(w, "oidc_env.sh")["env"] == {"ACCOUNT_ID": SECRET} and str(w).count("secrets.") == 1,
+    "the two names for the program": lambda w: exports(w) == START_ENV and "env" not in step(w, "triage_ops.start_action")
+    and step(w, "triage_ops.start_action")["run"].splitlines()[0] == ACCOUNT,
     "one program of ours, last": lambda w: re.findall(r"python -m (?!pip\b)(\S+)", "\n".join(runs(w))) == ["triage_ops.start_action"]
     and position(w, "triage_ops.start_action") == len(job(w)["steps"]) - 1,
     "every failure stops the run": lambda w: not any({"if", "continue-on-error"} & set(s) for s in job(w)["steps"]) and "continue-on-error" not in job(w)
@@ -110,13 +117,14 @@ def replace_in(w: dict, text: str, old: str, new: str) -> None:
 
 # One way to break each rule. A rule without an entry fails test_every_rule_can_fail.
 BREAK = {
+    "the name says the brief": lambda w: w.update(name=NAME),
     "started by hand only": lambda w: w[True].update(workflow_call={}),
     "three required inputs": lambda w: inputs(w)["sha256"].update(required=False),
     "the actions of the table": lambda w: inputs(w)["action"].update(options=["rebuild_marts"]),
     "no release of a batch": lambda w: inputs(w)["action"]["options"].append("release_batch"),
     "no preselected action": lambda w: inputs(w)["action"].update(default="unpublish_batch"),
     "the approver sees the inputs": lambda w: w.update({"run-name": "data-action"}),
-    "no permission at the top": lambda w: w.update(permissions={"id-token": "write"}),
+    "only reading at the top": lambda w: w.update(permissions={"id-token": "write"}),
     "one job": lambda w: w["jobs"].update(other={"steps": []}),
     "the token on this job": lambda w: job(w)["permissions"].update(contents="write"),
     "approval": lambda w: job(w).pop("environment"),
@@ -132,7 +140,8 @@ BREAK = {
     "packages with hashes": lambda w: replace_in(w, "pip install", "--require-hashes ", ""),
     "packages before the role": lambda w: job(w)["steps"].insert(0, job(w)["steps"].pop(position(w, "oidc_env.sh"))),
     "the one role": lambda w: replace_in(w, "oidc_env.sh", "rl-data-ci-action", "rl-data-ci-apply"),
-    "the secret in two steps": lambda w: job(w)["env"].update(X=SECRET),
+    "the secret in one step": lambda w: job(w)["env"].update(X=SECRET),
+    "the two names for the program": lambda w: replace_in(w, "start_action", "stateMachine:rl-data-action", "stateMachine:rl-data-unpublish"),
     "one program of ours, last": lambda w: job(w)["steps"].append({"run": "python -m triage_ops.proposal_store"}),
     "every failure stops the run": lambda w: step(w, "start_action").update({"continue-on-error": True}),
     "the summary names the three inputs": lambda w: replace_in(w, "=~", "- sha256: \\`$SHA256\\`", "- sha256"),
@@ -176,7 +185,7 @@ def test_the_form_check_accepts_what_the_program_accepts(workflow):
 
 def test_the_program_accepts_the_environment_of_the_step(workflow):
     """A changed name of the bucket or of the machine would stop every run with invalid_environment."""
-    env = {name: value.replace(SECRET, "111122223333") for name, value in step(workflow, "start_action")["env"].items()}
+    env = {name: value.replace("${account}", "111122223333") for name, value in exports(workflow).items()}
     given_by_github = {"GITHUB_RUN_ID", "GITHUB_ACTOR"}
     assert set(env) | given_by_github == set(start_action.ENVIRONMENT)
     assert all(start_action.ENVIRONMENT[name].fullmatch(value) for name, value in env.items())
