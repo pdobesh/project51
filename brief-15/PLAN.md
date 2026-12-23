@@ -2,12 +2,18 @@
 
 Stav: **schválen ownerem 23. 12. 2026**; téhož dne zapracováno rozhodnutí o sdíleném repozitáři
 a ownerem schválené úpravy **U1–U12** z kontroly plánů (`review/kontrola-planu-2026-12-23.md`).
-Zadání je v [BRIEF.md](BRIEF.md).
+Zadání je v [BRIEF.md](BRIEF.md). **Nastavení AWS, GitHubu a Terraformu určuje
+`docs/lab-settings.md`** (rozhodnutí ownera 23. 12. 2026: převzato z Briefu 10 / project50); kde se
+tento plán liší, platí ten soubor, a odchylka se žádá u ownera a zapisuje do ADR.
 
 **Repozitář a pravidla sdíleného checkoutu:** implementace proběhne v tomto repozitáři,
 `pdobesh/project51` (GitHub, veřejný; remote `origin` nastaven, zatím prázdný). Tato session edituje
-jen `brief-15/`; commituje jen svou složku, nepřepíná větve a **nepushuje** — první push až po
-kontrole maskování (ID účtu, ARN, e-maily) a jen na pokyn ownera. Soubory `data-interfaces-v1.md`
+jen `brief-15/`; commituje jen svou složku, nepřepíná větve a **nepushuje** — před prvním pushem
+běží subagent `public-repo-security` a kontrola maskování (ID účtu, ARN, e-maily), push jen na
+pokyn ownera. Commity od 23. 12. 2026 používají GitHub noreply adresu (lokální git config, neměnit);
+starší commity nesou osobní adresu a před prvním pushem je přepíše owner, ne tato session. Po
+zavedení rulesetu `main-protection` půjde každá změna přes větev a pull request (owner rozhodne
+o worktree na brief). Soubory `data-interfaces-v1.md`
 a `reference-data-stack.md` vzniknou v tomto repozitáři (Brief 11); přečíst je před prvním kódem,
 jakmile existují. Workflow soubory musí ležet v kořeni (`.github/workflows/`), tedy mimo
 `brief-15/` — společné soubory (ci.yml, terraform.yml, bootstrap, probe, tabulka jmen) vlastní
@@ -87,9 +93,15 @@ Kvůli kolizím jmen balíčků (U4) používá Brief 15 vlastní jména: `triag
   `ev:athena:<query id>`);
 - vzorky ořez na 80 znaků, obalené jako data („untrusted“), nikdy celé řádky;
 - `get_batch_summary` nikdy nevrací třídu poruchy.
-- Infra: stack `brief-15/infra/15-triage/`, klíč stavu
-  `project51/brief-15/15-triage/terraform.tfstate`, `use_lockfile = true`, společný pin verze
-  AWS provideru; hodnoty cizích stacků přes data sources podle jmen.
+- Infra: stack `brief-15/infra/15-triage/` dle `docs/lab-settings.md`: `required_version "~> 1.17"`
+  (`.terraform-version` 1.17.0), provider AWS `>= 6.75.0, < 7.0.0` s lockem 6.75.0
+  (`.terraform.lock.hcl` commitnutý), `backend "s3" {}` s hodnotami z gitignorovaného `backend.hcl`
+  (commituje se jen `.example`), klíč stavu `project51/brief-15/15-triage/terraform.tfstate`,
+  `use_lockfile = true`; tagy `Project = aws-reliability-lab`, `Repo = project51`,
+  `ManagedBy = 15-triage`. Hodnoty cizích stacků přes data sources podle jmen. Po každé změně:
+  `fmt -check -recursive`, `init -backend=false -lockfile=readonly`, `validate`, `test`
+  s mockovaným providerem a golden soubory. Role: šablona `policies/<role>.json.tftpl` + golden
+  file, session max 3600 s, exkluzivní inline policies a attachmenty.
 
 ### A3. Schéma návrhu + output policy (~1 h)
 - `brief-15/contracts/data-proposal-v1.schema.json`: schema_version, batch_id, diagnosis (9 tříd),
@@ -154,7 +166,12 @@ a větu „a data check needs triage“.
 
 ### B3. Gate `evals-data` (~1 h)
 - Jeden workflow (kořen `.github/workflows/`, zapojený dle společného CI návrhu Briefu 11, U12),
-  běží vždy, required check; na PR replay bez AWS.
+  převzatý podle vzoru `project50/.github/workflows/evals.yml`: required check **bez path filtru
+  a bez matice**, běží vždy, o potřebě přehrání rozhoduje uvnitř; na PR replay bez AWS.
+- Konvence Actions dle `docs/lab-settings.md`: `runs-on: ubuntu-24.04`, `timeout-minutes`,
+  `permissions: contents: read`, `persist-credentials: false`, akce pinované na commit SHA,
+  Python 3.12, `pip install --require-hashes --no-deps`, `concurrency`. **Žádné `id-token: write`,
+  secrets, `AWS_*` proměnné ani `boto3` — job failne, když je najde.**
 - Config hash (LF text) **z výslovného seznamu souborů Briefu 15 (U2)**: prompt, model ID, tool
   schémata, `brief-15/triage_ops/policy.py`, Cedar šablony v `brief-15/gateway/policies/`, limity
   — tak, aby změna Briefu 14 nezneplatnila nahrávky Briefu 15 a naopak. Změna hashe ⇒ fail, dokud
@@ -180,9 +197,13 @@ a větu „a data check needs triage“.
   martů se nespouští ze state machine (žádný nový runtime) — po úspěšné akci ho spustí existující
   dbt-deploy workflow.
 - Workflow `.github/workflows/data-action.yml` (kořen, koordinace s Briefem 11 — jediný workflow
-  Briefu 15, který potřebuje OIDC trust: role `rl-data-ci-action` vázaná na tento soubor
-  a environment `data-ops`), ruční start: vstup proposal ID
-  + SHA-256; environment `data-ops` se schválením ownera; job čte návrh z S3 (ne audit bucket
+  Briefu 15, který potřebuje OIDC trust). Trust role `rl-data-ci-action` podle řádku „Environment“
+  v `docs/lab-settings.md`: `StringEquals`, `aud = sts.amazonaws.com`, subjekt s číselnými ID
+  (prefix `repo:pdobesh@…/project51@…:`) a `environment:data-ops`, připnuté `job_workflow_ref`
+  a `ref = refs/heads/main`; `id-token: write` jen na tomto jobu a jen s přijatým ADR; roli
+  přebírá `tools/oidc_env.sh`, jediný repository secret je `ACCOUNT_ID`. Ruční start: vstup
+  proposal ID + SHA-256; environment `data-ops` (owner required reviewer, jen větev `main`,
+  bez admin bypassu — zakládá owner); job čte návrh z S3 (ne audit bucket
   Briefu 8!), porovná hash, zkontroluje přepínač, startuje state machine rolí `rl-data-ci-action`
   (smí startovat jen tenhle stroj). Každý start zapíše záznam do `rl_ops.ops_actions`.
 - 6 end-to-end běhů (drill → návrh → schválení → akce → verifikace), měřit
@@ -192,7 +213,9 @@ a větu „a data check needs triage“.
 
 ### OPTIONAL (jen na výslovné přání ownera)
 AgentCore Runtime endpoint (Brief 7, je-li hotov); `propose_contract_change` jako hotový text PR
-s diffem kontraktu; druhý model přes EU inference profile po probe a rozhodnutí ownera.
+s diffem kontraktu. ~~Druhý model přes EU inference profile~~ — **koliduje s `docs/lab-settings.md`
+(„žádný cross-Region inference profile“)**; šlo by jen jako odchylka schválená ownerem a zapsaná
+v ADR.
 
 ## Cena a čas (U10)
 Odhad pod 5 USD. Ale ~4 600 volání modelu při 10 požadavcích za minutu ≈ 8 hodin živé evaluace:
