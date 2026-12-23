@@ -63,10 +63,11 @@ ANSWERS = {
             },
         }
     },
-    ("athena", "ListEngineVersions"): {
+    ("athena", "ListEngineVersions"): {  # as AWS answered on 2026-12-23: no effective version in this list
         "EngineVersions": [
-            {"SelectedEngineVersion": "AUTO", "EffectiveEngineVersion": "Athena engine version 3"},
-            {"SelectedEngineVersion": "Athena engine version 3", "EffectiveEngineVersion": "Athena engine version 3"},
+            {"SelectedEngineVersion": "Apache Spark version 3.5"},
+            {"SelectedEngineVersion": "AUTO"},
+            {"SelectedEngineVersion": "Athena engine version 3"},
         ]
     },
     ("athena", "ListWorkGroups"): {"WorkGroups": [{"Name": "primary"}, {"Name": FOREIGN}, {"Name": "rl-data-etl"}]},

@@ -310,7 +310,8 @@ def _plan_state(response: dict, masker: Masker) -> dict:
 
 
 def _engine_versions(response: dict, masker: Masker) -> dict:
-    versions = {entry.get("EffectiveEngineVersion") for entry in response["EngineVersions"]}
+    # The list names a version only as "selected"; "effective" belongs to a workgroup (seen on AWS on 2026-12-23).
+    versions = {entry.get("SelectedEngineVersion") for entry in response["EngineVersions"]}
     return {"engine_versions": sorted(version for version in versions if version)}
 
 

@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "tool": "brief-11/tools/probe_data.py",
+  "when": "start",
+  "region": "eu-north-1",
+  "started_at": "2026-12-23T20:27:02Z",
+  "finished_at": "2026-12-23T20:27:24Z",
+  "calls": [
+    {
+      "ids": [
+        "brief-11/plan-state"
+      ],
+      "service": "freetier",
+      "operation": "GetAccountPlanState",
+      "region": "us-east-1",
+      "started_at": "2026-12-23T20:27:02Z",
+      "seconds": 1.62,
+      "ok": true,
+      "facts": {
+        "plan_type": "FREE",
+        "plan_status": "ACTIVE",
+        "plan_end_date": "2027-05-09"
+      }
+    },
+    {
+      "ids": [
+        "brief-11/athena-engine-versions"
+      ],
+      "service": "athena",
+      "operation": "ListEngineVersions",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:03Z",
+      "seconds": 1.08,
+      "ok": false,
+      "facts": {
+        "engine_versions": []
+      },
+      "unmet": [
+        "engine_versions: [], expected to contain Athena engine version 3"
+      ]
+    },
+    {
+      "ids": [
+        "brief-11/athena-workgroups",
+        "brief-12/athena-workgroups",
+        "brief-14/athena-workgroups"
+      ],
+      "service": "athena",
+      "operation": "ListWorkGroups",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:04Z",
+      "seconds": 0.09,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-11/athena-quotas"
+      ],
+      "service": "service-quotas",
+      "operation": "ListServiceQuotas",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:05Z",
+      "seconds": 1.25,
+      "ok": true,
+      "facts": {
+        "quota_active_dml": 20,
+        "quota_active_ddl": 20
+      }
+    },
+    {
+      "ids": [
+        "brief-11/glue-databases",
+        "brief-14/glue-databases"
+      ],
+      "service": "glue",
+      "operation": "GetDatabases",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:06Z",
+      "seconds": 0.92,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-11/state-bucket"
+      ],
+      "service": "s3",
+      "operation": "HeadBucket",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:07Z",
+      "seconds": 1.22,
+      "ok": true,
+      "facts": {
+        "exists": true,
+        "bucket_region": "eu-north-1"
+      }
+    },
+    {
+      "ids": [
+        "brief-11/github-oidc-provider"
+      ],
+      "service": "iam",
+      "operation": "ListOpenIDConnectProviders",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:08Z",
+      "seconds": 1.42,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "github_actions": true
+      }
+    },
+    {
+      "ids": [
+        "brief-11/step-functions",
+        "brief-12/step-functions",
+        "brief-15/step-functions"
+      ],
+      "service": "stepfunctions",
+      "operation": "ListStateMachines",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:09Z",
+      "seconds": 1.16,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-11/step-functions-validate",
+        "brief-12/step-functions-validate"
+      ],
+      "service": "stepfunctions",
+      "operation": "ValidateStateMachineDefinition",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:11Z",
+      "seconds": 0.05,
+      "ok": true,
+      "facts": {
+        "result": "OK",
+        "diagnostics": 0
+      }
+    },
+    {
+      "ids": [
+        "brief-11/scheduler",
+        "brief-12/scheduler"
+      ],
+      "service": "scheduler",
+      "operation": "ListSchedules",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:11Z",
+      "seconds": 1.16,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-12/event-rules"
+      ],
+      "service": "events",
+      "operation": "ListRules",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:12Z",
+      "seconds": 1.17,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-12/lambda-concurrency"
+      ],
+      "service": "lambda",
+      "operation": "GetAccountSettings",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:13Z",
+      "seconds": 1.24,
+      "ok": true,
+      "facts": {
+        "concurrent_executions": 400
+      }
+    },
+    {
+      "ids": [
+        "brief-12/dynamodb-tables",
+        "brief-14/dynamodb-tables"
+      ],
+      "service": "dynamodb",
+      "operation": "ListTables",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:14Z",
+      "seconds": 1.34,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-12/athena-engine",
+        "brief-14/athena-engine"
+      ],
+      "service": "athena",
+      "operation": "GetWorkGroup",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:16Z",
+      "seconds": 0.08,
+      "ok": true,
+      "facts": {
+        "state": "ENABLED",
+        "engine_version": "Athena engine version 3",
+        "settings_enforced": false,
+        "scan_limit_bytes": null,
+        "managed_results": false
+      }
+    },
+    {
+      "ids": [
+        "brief-13/s3vectors-buckets"
+      ],
+      "service": "s3vectors",
+      "operation": "ListVectorBuckets",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:16Z",
+      "seconds": 1.09,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-13/knowledge-bases"
+      ],
+      "service": "bedrock-agent",
+      "operation": "ListKnowledgeBases",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:17Z",
+      "seconds": 1.23,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-14/agentcore-gateways",
+        "brief-15/agentcore-gateways"
+      ],
+      "service": "bedrock-agentcore-control",
+      "operation": "ListGateways",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:18Z",
+      "seconds": 1.33,
+      "ok": true,
+      "facts": {
+        "count": 2,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-14/agentcore-policy-engines",
+        "brief-15/agentcore-policy-engines"
+      ],
+      "service": "bedrock-agentcore-control",
+      "operation": "ListPolicyEngines",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:19Z",
+      "seconds": 0.11,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-14/model-offered"
+      ],
+      "service": "bedrock",
+      "operation": "GetFoundationModel",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:19Z",
+      "seconds": 1.14,
+      "ok": true,
+      "facts": {
+        "inference_types": [
+          "INFERENCE_PROFILE",
+          "ON_DEMAND"
+        ],
+        "lifecycle": "ACTIVE"
+      }
+    },
+    {
+      "ids": [
+        "brief-14/ssm-parameters"
+      ],
+      "service": "ssm",
+      "operation": "DescribeParameters",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:21Z",
+      "seconds": 1.14,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-13/titan-embedding"
+      ],
+      "service": "bedrock-runtime",
+      "operation": "InvokeModel",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:22Z",
+      "seconds": 1.75,
+      "ok": true,
+      "facts": {
+        "embedding_length": 512,
+        "input_tokens": 4
+      }
+    },
+    {
+      "ids": [
+        "brief-14/model-answers"
+      ],
+      "service": "bedrock-runtime",
+      "operation": "Converse",
+      "region": "eu-north-1",
+      "started_at": "2026-12-23T20:27:23Z",
+      "seconds": 0.25,
+      "ok": true,
+      "facts": {
+        "answered": true,
+        "stop_reason": "max_tokens",
+        "input_tokens": 6,
+        "output_tokens": 5
+      }
+    }
+  ],
+  "not_run": [],
+  "tests": [],
+  "clean_up": [],
+  "left_behind": [],
+  "stopped_by": "read call failed: athena",
+  "interrupted": false
+}
