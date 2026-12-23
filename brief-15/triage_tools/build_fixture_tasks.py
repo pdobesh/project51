@@ -31,7 +31,7 @@ from pathlib import Path
 import yaml
 
 from triage_tools import snapshot
-from triage_tools.record_task import render_json, sample
+from triage_tools.record_task import choose, render_json, sample
 
 WINDOW_SECONDS = 480  # freshness_window_seconds of ../brief-12/checks/limits.yaml
 Z_LIMIT, NULL_RATE_LIMIT, MAD_FLOOR = 3.5, 0.02, 1e-9
@@ -122,7 +122,7 @@ def checks(kind: dict, columns: dict[str, dict], rows: int, late_rows: int = 0) 
 def _column(task_id: str, name: str, kind: str, rows: int, *, median=None, spread=None, before=None, spread_before=None,
             texts: dict[str, int] | None = None) -> dict:
     return {"query_id": _query(task_id, name), "type": kind, "count": rows, "null_rate": 0.0, "median": median, "spread": spread,
-            "samples": sample([{"value": value, "row_count": count} for value, count in (texts or {}).items()]),
+            "samples": sample(choose([{"value": value, "row_count": count} for value, count in (texts or {}).items()])),
             "history": {"batches": 5, "null_rate": 0.0, "median": None if before is None else statistics.median(before),
                         "spread": spread_before}}
 

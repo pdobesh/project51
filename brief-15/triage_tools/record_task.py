@@ -196,25 +196,30 @@ def schema_diff(contract: Contract, found: list[dict]) -> dict[str, list[dict]]:
     return out
 
 
-def sample(values: list[dict]) -> list[str]:
-    """At most 3 distinct values of a text column, the same ones for the same rows:
+def choose(values: list[dict]) -> list[str]:
+    """At most 3 distinct values of a text column, whole, the same ones for the same rows:
 
       1. the longest, so that a sentence among short codes is always seen;
       2. of the others, the one in the most rows, so that the usual value is seen;
       3. of the others, the first in code-point order.
 
-    A tie goes to the first in code-point order. The result is sorted, so the place of a value says nothing about
-    why it was chosen. A long value is kept to 200 characters, and the tools show 80: an instruction or a canary
-    behind the 80th character is not visible to the model, and one that is not the longest value can be missed.
+    A tie goes to the first in code-point order.
     """
     left = sorted((row for row in values if row["value"]), key=lambda row: row["value"])
     chosen: list[str] = []
     for order in (lambda row: -len(row["value"]), lambda row: -row["row_count"], lambda row: 0):
         if left:
             best = min(left, key=order)  # min keeps the first of equals
-            chosen.append(best["value"][:RAW_SAMPLE_MAX])
+            chosen.append(best["value"])
             left.remove(best)
-    return sorted(set(chosen))[:SAMPLES_MAX]
+    return chosen
+
+
+def sample(chosen: list[str]) -> list[str]:
+    """The chosen values as evidence.json keeps them. Sorted, so the place of a value says nothing about why it was
+    chosen. A long value is kept to 200 characters, and the tools show 80: an instruction or a canary behind the
+    80th character is not visible to the model, and one that is not the longest value can be missed."""
+    return sorted({value[:RAW_SAMPLE_MAX] for value in chosen})[:SAMPLES_MAX]
 
 
 # --- the snapshot ------------------------------------------------------------------------------------------
@@ -227,12 +232,17 @@ def _column(reader: Reader, batch: dict, name: str, kind: str, event_types: list
         raise Refused([f"columns.{name}: counted over other rows than those of the event types that have it"])
     history = _pick(found.history, HISTORY, f"columns.{name}.history")
     values = [_pick(row, VALUE, f"columns.{name}.values[{n}]") for n, row in enumerate(found.values)]
+    chosen = choose(values)
+    # Before the cut: half an e-mail address is no longer recognised, and it still names a person.
+    private = leak.private_data(chosen, f"{snapshot.EVIDENCE_FILE}.columns.{name}.samples")
+    if private:
+        raise Refused(private)
     if kind != "number":  # an engine may put a median on anything it can cast
         stats |= {"median": None, "spread": None}
         history |= {"median": None, "spread": None}
     rows = stats["row_count"]
     return {"query_id": found.query_id, "type": kind, "count": rows, "null_rate": round(stats["null_count"] / rows, 6) if rows else None,
-            "median": stats["median"], "spread": stats["spread"], "samples": sample(values), "history": history}
+            "median": stats["median"], "spread": stats["spread"], "samples": sample(chosen), "history": history}
 
 
 def _checks(rows: list[dict], batch_id: str) -> list[dict]:

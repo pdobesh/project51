@@ -7,7 +7,7 @@ every argument the tools can tell apart, and the tool names and descriptions. A 
 case and with any separators ("schema drift", "SchemaDrift", "SCHEMA-DRIFT"), or a key of
 vocabulary.FORBIDDEN_KEYS, which would hold one.
 
-The same walk finds what must not be in a public repository: every text of task.json and evidence.json that the
+The same walk finds what must not be in a public repository: every text and number of task.json and evidence.json that the
 redaction of the recordings would change (an account ID, a key, an e-mail address). It is refused, not redacted:
 a changed value would no longer be the evidence. A finding names the kind and the place, never the value.
 
@@ -25,7 +25,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from triage_agent.redact import redact, redact_text
+from triage_agent.redact import number_text, redact, redact_text
 from triage_tools import schema, snapshot, vocabulary
 
 # Between two words: up to 8 characters that are neither letters nor digits. A quote ends a JSON text, so the
@@ -70,7 +70,9 @@ def value_leaks(value: object, place: str) -> list[str]:
 
 
 def private_data(value: object, place: str) -> list[str]:
-    """What the redaction would take out of the keys and texts of a JSON value."""
+    """What the redaction would take out of the keys, texts and numbers of a JSON value."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = number_text(value)
     if isinstance(value, str):
         return [f"{place}: holds private data ({kind})" for kind in redact(value)[1]]
     if isinstance(value, list):

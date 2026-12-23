@@ -29,8 +29,8 @@ _RULES: list[tuple[str, re.Pattern[str], int]] = [
         0,
     ),
     # A dot is part of a number only with a digit on its other side: 0.123456789012 stays, an ID at the end of a
-    # sentence or at the start of a host name goes.
-    ("account-id", re.compile(rf"(?<![0-9A-Za-z])(?<![0-9]\.)(?<!{_UUID_HEAD})[0-9]{{12}}(?![0-9A-Za-z])(?!\.[0-9])"), 0),
+    # sentence or at the start of a host name goes. In a URL the character before the ID can be escaped: %3A.
+    ("account-id", re.compile(rf"(?:(?<![0-9A-Za-z])|(?<=%[0-9A-Fa-f]{{2}}))(?<![0-9]\.)(?<!{_UUID_HEAD})[0-9]{{12}}(?![0-9A-Za-z])(?!\.[0-9])"), 0),
     ("aws-key-id", re.compile(r"\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b"), 0),
     ("aws-secret", re.compile(r"(?i)\baws_secret_access_key" + _VALUE), 1),
     ("bearer", re.compile(r"(?i)\bBearer[ \t]+((?!\[REDACTED)[A-Za-z0-9._~+/=-]{8,})"), 1),
@@ -66,6 +66,11 @@ def redact(text: str) -> tuple[str, dict[str, int]]:
 
         text = pattern.sub(replace, text)
     return text, dict(counts)
+
+
+def number_text(value: int | float) -> str:
+    """A number as the text to redact: 111122223333.0 is the same account as 111122223333."""
+    return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
 
 
 def redact_text(text: str) -> str:

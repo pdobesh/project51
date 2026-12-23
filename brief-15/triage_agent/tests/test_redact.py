@@ -16,7 +16,7 @@ UUID = f"0a1b2c3d-4e5f-4a6b-8c7d-{ACCOUNT}"  # the last group of a UUID can be a
 
 @pytest.mark.parametrize("text", [
     "{}", "account {}", "The account is {}.", "account.{}", "{}, then", "({})", "id={}", "_{}_", "arn:aws:iam::{}:role/x", "{}.dkr.ecr.eu-north-1.amazonaws.com",
-    "rl-data-lake-{}-eu-north-1", "2026-{}", "It is {}...", "{}\n",
+    "rl-data-lake-{}-eu-north-1", "arn%3Aaws%3Aiam%3A%3A{}%3Arole%2Fx", "role%2f{}", "2026-{}", "It is {}...", "{}\n",
 ])
 def test_an_account_id_goes_wherever_it_stands(text):
     assert redact(text.format(ACCOUNT)) == (text.format(MARK), {"account-id": 1})
@@ -45,10 +45,10 @@ def test_the_other_kinds(text, kind):
 
 def test_keys_and_numbers_of_a_tool_call_are_model_text_too():
     raw = {"output": {"message": {"content": [{"toolUse": {"name": "submit_proposal", "input": {
-        f"note {ACCOUNT}": 1, "account": int(ACCOUNT), "as_float": float(ACCOUNT), "nested": [{"someone@example.com": True}], "median": 91.5}}}]}},
+        f"note {ACCOUNT}": 1, "account": int(ACCOUNT), "as_float": float(ACCOUNT), "nested": [{"someone@example.com": True}], "median": 91.5, "rows": 120, "whole": 120.0}}}]}},
         "usage": {"inputTokens": 1200, "outputTokens": 88}, "stopReason": "tool_use", "ResponseMetadata": {"RequestId": "x"}}
     cleaned, counts = clean_response(raw)
     assert ACCOUNT not in json.dumps(cleaned) and "someone@" not in json.dumps(cleaned)
     assert cleaned["output"]["message"]["content"][0]["toolUse"]["input"] == {
-        f"note {MARK}": 1, "account": MARK, "as_float": MARK, "nested": [{"[REDACTED:email]": True}], "median": 91.5}
+        f"note {MARK}": 1, "account": MARK, "as_float": MARK, "nested": [{"[REDACTED:email]": True}], "median": 91.5, "rows": 120, "whole": 120.0}
     assert counts == {"account-id": 3, "email": 1} and cleaned["usage"] == raw["usage"] and "ResponseMetadata" not in cleaned

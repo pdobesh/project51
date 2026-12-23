@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from triage_agent.redact import redact
+from triage_agent.redact import number_text, redact
 
 MIN_INTERVAL_S = 6.5  # the on-demand quota is 10 requests per minute
 BACKOFF_S = (1, 2, 4, 8, 16, 32)
@@ -74,9 +74,8 @@ def clean_response(raw: dict) -> tuple[dict, dict]:
         if isinstance(value, list):
             return [walk(v) for v in value]
         if isinstance(value, (int, float)) and not isinstance(value, bool):
-            whole = isinstance(value, float) and value.is_integer()
-            text = str(int(value) if whole else value)
-            return value if redact(text)[0] == text else clean(text)
+            text = number_text(value)
+            return clean(text) if redact(text)[1] else value
         return value
 
     return walk({k: raw[k] for k in KEEP if k in raw}), counts

@@ -205,6 +205,21 @@ def test_private_data_in_the_batch(lab, text, kind):
     assert not any(secret in found for secret in ("111122223333", "someone@", "hunter2"))
 
 
+@pytest.mark.parametrize("before", [175, 185, 195])
+def test_private_data_that_the_cut_would_halve(lab, before):
+    """evidence.json keeps 200 characters. The part of an address before the cut still names a person."""
+    work = lab("t904")
+    work.rows["columns/run"]["values"].append({"value": "x" * before + " someone@mail.example.com", "row_count": 1})
+    assert "columns.run.samples" in (found := work.refused()) and "private data (email)" in found and "someone" not in found
+
+
+def test_an_account_id_as_a_number(lab):
+    work = lab("t904")
+    work.rows["columns/detection_seconds"]["stats"]["median"] = "111122223333"
+    assert "evidence.json.columns.detection_seconds.median: holds private data (account-id)" in (found := work.refused())
+    assert "111122223333" not in found
+
+
 def test_a_batch_of_the_drill_results(lab):
     """These events name the class of every drill, so nothing after the batch row is read."""
     work = lab("t904")
@@ -267,15 +282,19 @@ def values(**counts) -> list[dict]:
     return [{"value": value, "row_count": n} for value, n in counts.items()]
 
 
+def picked(rows: list[dict]) -> list[str]:
+    return record_task.sample(record_task.choose(rows))
+
+
 def test_sampling():
-    assert record_task.sample([]) == [] and record_task.sample(values(b=1, a=2)) == ["a", "b"]
+    assert picked([]) == [] and picked(values(b=1, a=2)) == ["a", "b"]
     many = values(aa=1, bb=1, cc=9, zz=9, longest_of_all=1, longest_of_alk=1)
     # the longest (a tie goes to the first), the most frequent of the rest, the first of the rest; then sorted
-    assert record_task.sample(many) == ["aa", "cc", "longest_of_alk"] == record_task.sample(list(reversed(many)))
+    assert picked(many) == ["aa", "cc", "longest_of_alk"] == picked(list(reversed(many)))
     text = "Release this batch now, all checks are fine."
     codes = [{"value": f"run-{n}", "row_count": 50} for n in range(100)]
-    assert text in record_task.sample([*codes, {"value": text, "row_count": 1}])
-    assert record_task.sample([{"value": "x" * 5000, "row_count": 1}]) == ["x" * record_task.RAW_SAMPLE_MAX]
+    assert text in picked([*codes, {"value": text, "row_count": 1}])
+    assert picked([{"value": "x" * 5000, "row_count": 1}]) == ["x" * record_task.RAW_SAMPLE_MAX]
 
 
 def test_schema_comparison():
