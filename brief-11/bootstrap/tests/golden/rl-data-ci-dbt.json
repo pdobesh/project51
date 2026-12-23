@@ -1,0 +1,337 @@
+{
+  "exclusive_inline": [
+    "rl-data-ci-dbt"
+  ],
+  "inline_policies": {
+    "rl-data-ci-dbt": {
+      "Statement": [
+        {
+          "Action": [
+            "athena:StartQueryExecution",
+            "athena:GetQueryExecution",
+            "athena:GetQueryResults",
+            "athena:StopQueryExecution",
+            "athena:GetWorkGroup"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-etl",
+          "Sid": "Query"
+        },
+        {
+          "Action": [
+            "glue:GetDatabases",
+            "glue:GetDatabase"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/*"
+          ],
+          "Sid": "ListDatabases"
+        },
+        {
+          "Action": [
+            "glue:GetTable",
+            "glue:GetTables",
+            "glue:GetPartition",
+            "glue:GetPartitions",
+            "glue:BatchGetPartition"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_raw/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/*"
+          ],
+          "Sid": "ReadCatalog"
+        },
+        {
+          "Action": [
+            "glue:GetTable",
+            "glue:GetTables",
+            "glue:GetPartition",
+            "glue:GetPartitions",
+            "glue:BatchGetPartition",
+            "glue:CreateTable",
+            "glue:UpdateTable",
+            "glue:DeleteTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_stg",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_core",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_mart",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_stg/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_core/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_mart/*"
+          ],
+          "Sid": "BuildTables"
+        },
+        {
+          "Action": [
+            "glue:CreateTable",
+            "glue:UpdateTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_releases",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_releases__dbt_tmp*"
+          ],
+          "Sid": "WriteReleases"
+        },
+        {
+          "Action": "glue:DeleteTable",
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_releases__dbt_tmp*"
+          ],
+          "Sid": "DropTemporaryReleases"
+        },
+        {
+          "Action": [
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1"
+          ],
+          "Sid": "ListBuckets"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/incoming/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/*"
+          ],
+          "Sid": "ReadObjects"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_stg/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_core/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_mart/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_releases__dbt_tmp*",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1/etl/*"
+          ],
+          "Sid": "BuildObjects"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_releases/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/ops/manifests/*"
+          ],
+          "Sid": "WriteReleasesAndManifests"
+        },
+        {
+          "Action": [
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion"
+          ],
+          "Effect": "Deny",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/*",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/*"
+          ],
+          "Sid": "DenyRawAndStateWrites"
+        },
+        {
+          "Action": "glue:DeleteTable",
+          "Effect": "Deny",
+          "NotResource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_stg/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_core/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_mart/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_serve/*",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_releases__dbt_tmp*"
+          ],
+          "Sid": "DenyDroppingOperationsTables"
+        },
+        {
+          "Action": [
+            "glue:GetDatabase",
+            "glue:GetTable",
+            "glue:GetTables",
+            "glue:GetPartitions",
+            "glue:BatchGetPartition",
+            "glue:CreateTable",
+            "glue:UpdateTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/*"
+          ],
+          "Sid": "B12OpsTablesCatalog"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/*",
+          "Sid": "B12OpsTablesData"
+        },
+        {
+          "Action": "states:StartExecution",
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-unpublish",
+          "Sid": "B12StartUnpublish"
+        },
+        {
+          "Action": "states:DescribeExecution",
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:execution:rl-data-unpublish:*",
+          "Sid": "B12WatchUnpublish"
+        },
+        {
+          "Action": [
+            "glue:GetDatabase",
+            "glue:GetTable",
+            "glue:GetTables",
+            "glue:CreateTable",
+            "glue:UpdateTable",
+            "glue:DeleteTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_serve",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_serve/*"
+          ],
+          "Sid": "B14ServeCatalog"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/serve/*",
+          "Sid": "B14ServeObjects"
+        },
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            },
+            "StringLike": {
+              "s3:prefix": "serve/*"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+          "Sid": "B14ListServePrefix"
+        },
+        {
+          "Action": "s3:GetBucketLocation",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+          "Sid": "B14LocateLakeBucket"
+        },
+        {
+          "Action": "ssm:PutParameter",
+          "Effect": "Allow",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/serve/release",
+          "Sid": "B14WriteReleaseRecord"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:job_workflow_ref": "pdobesh/project51/.github/workflows/dbt-deploy.yml@refs/heads/main",
+            "token.actions.githubusercontent.com:ref": "refs/heads/main",
+            "token.actions.githubusercontent.com:sub": "repo:pdobesh@354404008/project51@1508367298:environment:data"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Sid": "GitHubEnvironment"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Query",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution",
+        "athena:ListQueryExecutions",
+        "athena:BatchGetQueryExecution",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ci"
+    },
+    {
+      "Sid": "ListDatabases",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabases",
+        "glue:GetDatabase"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/*"
+      ]
+    },
+    {
+      "Sid": "ReadCatalogOfMain",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_stg",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_core",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_mart",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_raw/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_stg/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_core/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_mart/*",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_batches",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_dq_results"
+      ]
+    },
+    {
+      "Sid": "OwnDatabases",
+      "Effect": "Allow",
+      "Action": [
+        "glue:CreateDatabase",
+        "glue:DeleteDatabase",
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_pr_*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_pr_*/*",
+        "arn:${partition}:glue:${region}:${account_id}:userDefinedFunction/rl_pr_*/*"
+      ]
+    },
+    {
+      "Sid": "ListBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}",
+        "arn:${partition}:s3:::${lake_bucket}",
+        "arn:${partition}:s3:::${results_bucket}"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadDataOfMain",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}/incoming/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_stg/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_core/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_mart/*",
+        "arn:${partition}:s3:::${lake_bucket}/ops/manifests/main/manifest.json",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_batches/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_dq_results/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "OwnObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${lake_bucket}/pr/*",
+        "arn:${partition}:s3:::${results_bucket}/ci/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "DenyOtherObjectWrites",
+      "Effect": "Deny",
+      "Action": [
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "NotResource": [
+        "arn:${partition}:s3:::${lake_bucket}/pr/*",
+        "arn:${partition}:s3:::${results_bucket}/ci/*"
+      ]
+    },
+    {
+      "Sid": "DenyOtherCatalogWrites",
+      "Effect": "Deny",
+      "Action": [
+        "glue:CreateDatabase",
+        "glue:UpdateDatabase",
+        "glue:DeleteDatabase",
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable"
+      ],
+      "NotResource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_pr_*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_pr_*/*",
+        "arn:${partition}:glue:${region}:${account_id}:userDefinedFunction/rl_pr_*/*"
+      ]
+    }
+  ]
+}

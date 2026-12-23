@@ -1,0 +1,102 @@
+{
+  "exclusive_inline": [
+    "rl-data-table-care"
+  ],
+  "inline_policies": {
+    "rl-data-table-care": {
+      "Statement": [
+        {
+          "Action": [
+            "athena:StartQueryExecution",
+            "athena:GetQueryExecution",
+            "athena:GetQueryResults",
+            "athena:StopQueryExecution"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-etl",
+          "Sid": "Query"
+        },
+        {
+          "Action": "athena:GetDataCatalog",
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:datacatalog/AwsDataCatalog",
+          "Sid": "NameTheCatalog"
+        },
+        {
+          "Action": [
+            "glue:GetDatabase",
+            "glue:GetTable",
+            "glue:UpdateTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_core",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_core/*"
+          ],
+          "Sid": "MaintainCoreCatalog"
+        },
+        {
+          "Action": [
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1"
+          ],
+          "Sid": "ListBuckets"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_core/*",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1/etl/*"
+          ],
+          "Sid": "MaintainCoreObjects"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "StringEquals": {
+            "aws:SourceAccount": "111122223333",
+            "aws:SourceArn": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-table-care"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "states.amazonaws.com"
+        },
+        "Sid": "StatesService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

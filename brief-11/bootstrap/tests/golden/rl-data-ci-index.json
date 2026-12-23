@@ -1,0 +1,118 @@
+{
+  "exclusive_inline": [
+    "rl-data-ci-index"
+  ],
+  "inline_policies": {
+    "rl-data-ci-index": {
+      "Statement": [
+        {
+          "Action": "bedrock:InvokeModel",
+          "Effect": "Allow",
+          "Resource": "arn:aws:bedrock:eu-north-1::foundation-model/amazon.titan-embed-text-v2:0",
+          "Sid": "EmbedWithTheOneModel"
+        },
+        {
+          "Action": [
+            "s3vectors:GetVectorBucket",
+            "s3vectors:ListIndexes"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3vectors:eu-north-1:111122223333:bucket/rl-data-kb-111122223333-eu-north-1",
+          "Sid": "ReadTheVectorBucket"
+        },
+        {
+          "Action": [
+            "s3vectors:CreateIndex",
+            "s3vectors:GetIndex",
+            "s3vectors:DeleteIndex",
+            "s3vectors:TagResource",
+            "s3vectors:PutVectors",
+            "s3vectors:GetVectors",
+            "s3vectors:ListVectors",
+            "s3vectors:QueryVectors"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3vectors:eu-north-1:111122223333:bucket/rl-data-kb-111122223333-eu-north-1/index/rl-kb-*",
+          "Sid": "BuildAndRetireIndexVersions"
+        },
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1",
+          "Sid": "ListTheDocumentsBucket"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1/*",
+          "Sid": "ReadDocuments"
+        },
+        {
+          "Action": "s3:PutObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1/docs/*",
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1/cache/*",
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1/kb/manifests/*"
+          ],
+          "Sid": "WriteDocumentsCacheAndManifests"
+        },
+        {
+          "Action": [
+            "ssm:GetParameter",
+            "ssm:PutParameter"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/kb/index_live",
+          "Sid": "SwitchTheLiveVersion"
+        },
+        {
+          "Action": "lambda:InvokeFunction",
+          "Effect": "Allow",
+          "Resource": "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-kb-search",
+          "Sid": "SmokeTestTheSearchFunction"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:job_workflow_ref": "pdobesh/project51/.github/workflows/kb-release.yml@refs/heads/main",
+            "token.actions.githubusercontent.com:ref": "refs/heads/main",
+            "token.actions.githubusercontent.com:sub": "repo:pdobesh@354404008/project51@1508367298:environment:data"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Sid": "GitHubEnvironment"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

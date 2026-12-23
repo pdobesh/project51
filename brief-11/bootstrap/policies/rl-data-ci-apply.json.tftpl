@@ -1,0 +1,157 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StateBucketList",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:${partition}:s3:::${state_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "StateAndLock",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-11/11-lake/terraform.tfstate",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-12/12-ingest/terraform.tfstate",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-13/13-kb/terraform.tfstate",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-14/14-serve/terraform.tfstate",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-15/15-triage/terraform.tfstate"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "StateLock",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-11/11-lake/terraform.tfstate.tflock",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-12/12-ingest/terraform.tfstate.tflock",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-13/13-kb/terraform.tfstate.tflock",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-14/14-serve/terraform.tfstate.tflock",
+        "arn:${partition}:s3:::${state_bucket}/project51/brief-15/15-triage/terraform.tfstate.tflock"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "PlanFilesDownloadAndDelete",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:${partition}:s3:::${state_bucket}/project51/plans/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ValidateDefinition",
+      "Effect": "Allow",
+      "Action": "states:ValidateStateMachineDefinition",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    },
+    {
+      "Sid": "FindRoles",
+      "Effect": "Allow",
+      "Action": "iam:GetRole",
+      "Resource": "arn:${partition}:iam::${account_id}:role/rl/data/rl-data-*"
+    },
+    {
+      "Sid": "DenyIamWrites",
+      "Effect": "Deny",
+      "NotAction": [
+        "iam:PassRole",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRoleTags"
+      ],
+      "Resource": "arn:${partition}:iam::${account_id}:*"
+    },
+    {
+      "Sid": "DenyBootstrapState",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": "arn:${partition}:s3:::${state_bucket}/project51/brief-11/bootstrap/*"
+    },
+    {
+      "Sid": "DenyData",
+      "Effect": "Deny",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}/*",
+        "arn:${partition}:s3:::${lake_bucket}/*",
+        "arn:${partition}:s3:::${results_bucket}/*",
+        "arn:${partition}:s3:::${kb_docs_bucket}/*"
+      ]
+    },
+    {
+      "Sid": "DenyDeletingDataStores",
+      "Effect": "Deny",
+      "Action": [
+        "s3:DeleteBucket",
+        "glue:DeleteDatabase"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}",
+        "arn:${partition}:s3:::${lake_bucket}",
+        "arn:${partition}:s3:::${results_bucket}",
+        "arn:${partition}:s3:::${kb_docs_bucket}",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_stg",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_core",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_mart",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops"
+      ]
+    },
+    {
+      "Sid": "DenyOpeningToOthers",
+      "Effect": "Deny",
+      "Action": [
+        "lambda:AddPermission",
+        "lambda:AddLayerVersionPermission",
+        "lambda:CreateFunctionUrlConfig",
+        "lambda:UpdateFunctionUrlConfig",
+        "s3:PutAccountPublicAccessBlock",
+        "s3:PutBucketAcl",
+        "s3:PutObjectAcl"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "exclusive_inline": [
+    "rl-data-fn-diagnose"
+  ],
+  "inline_policies": {
+    "rl-data-fn-diagnose": {
+      "Statement": [
+        {
+          "Action": [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-diagnose:*",
+          "Sid": "OwnLogs"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "lambda.amazonaws.com"
+        },
+        "Sid": "LambdaService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

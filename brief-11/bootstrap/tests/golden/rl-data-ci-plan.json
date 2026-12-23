@@ -1,0 +1,158 @@
+{
+  "exclusive_inline": [
+    "rl-data-ci-plan"
+  ],
+  "inline_policies": {
+    "rl-data-ci-plan": {
+      "Statement": [
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1",
+          "Sid": "StateBucketList"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-11/11-lake/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-12/12-ingest/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-13/13-kb/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-14/14-serve/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-15/15-triage/terraform.tfstate"
+          ],
+          "Sid": "StateRead"
+        },
+        {
+          "Action": "s3:PutObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/plans/*",
+          "Sid": "PlanFilesUpload"
+        },
+        {
+          "Action": "states:ValidateStateMachineDefinition",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "eu-north-1"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "*",
+          "Sid": "ValidateDefinition"
+        },
+        {
+          "Action": "iam:GetRole",
+          "Effect": "Allow",
+          "Resource": "arn:aws:iam::111122223333:role/rl/data/rl-data-*",
+          "Sid": "FindRoles"
+        },
+        {
+          "Effect": "Deny",
+          "NotAction": [
+            "iam:GetRole",
+            "iam:GetRolePolicy",
+            "iam:ListRolePolicies",
+            "iam:ListAttachedRolePolicies",
+            "iam:ListRoleTags"
+          ],
+          "Resource": "arn:aws:iam::111122223333:*",
+          "Sid": "DenyIamWrites"
+        },
+        {
+          "Action": "s3:*",
+          "Effect": "Deny",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-11/bootstrap/*",
+          "Sid": "DenyBootstrapState"
+        },
+        {
+          "Action": [
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion"
+          ],
+          "Effect": "Deny",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1/*/terraform.tfstate",
+          "Sid": "DenyStateWrites"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:GetObjectVersion",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion"
+          ],
+          "Effect": "Deny",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/*",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1/*",
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1/*"
+          ],
+          "Sid": "DenyData"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [
+    "rl-data-ci-plan-brief-11",
+    "rl-data-ci-plan-brief-12",
+    "rl-data-ci-plan-brief-13",
+    "rl-data-ci-plan-brief-14",
+    "rl-data-ci-plan-brief-15"
+  ],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:sub": "repo:pdobesh@354404008/project51@1508367298:pull_request",
+            "token.actions.githubusercontent.com:workflow": "brief-11-terraform"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Sid": "GitHubPullRequest"
+      },
+      {
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:job_workflow_ref": "pdobesh/project51/.github/workflows/terraform.yml@refs/heads/main",
+            "token.actions.githubusercontent.com:ref": "refs/heads/main",
+            "token.actions.githubusercontent.com:sub": "repo:pdobesh@354404008/project51@1508367298:ref:refs/heads/main"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Sid": "GitHubMain"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

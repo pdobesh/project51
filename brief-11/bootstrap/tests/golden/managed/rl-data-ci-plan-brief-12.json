@@ -1,0 +1,116 @@
+{
+  "attached_to": "rl-data-ci-plan",
+  "path": "/rl/data/",
+  "policy": {
+    "Statement": [
+      {
+        "Action": [
+          "states:DescribeStateMachine",
+          "states:ListStateMachineVersions",
+          "states:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-ingest",
+          "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-freshness",
+          "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-unpublish"
+        ],
+        "Sid": "B12ReadStateMachines"
+      },
+      {
+        "Action": [
+          "lambda:GetFunction",
+          "lambda:GetFunctionConfiguration",
+          "lambda:GetFunctionCodeSigningConfig",
+          "lambda:GetPolicy",
+          "lambda:ListVersionsByFunction",
+          "lambda:ListTags"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-validate",
+          "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-diagnose"
+        ],
+        "Sid": "B12ReadFunctions"
+      },
+      {
+        "Action": [
+          "events:DescribeRule",
+          "events:ListTargetsByRule",
+          "events:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:events:eu-north-1:111122223333:rule/rl-data-ingest",
+          "arn:aws:events:eu-north-1:111122223333:rule/rl-data-freshness"
+        ],
+        "Sid": "B12ReadEventRules"
+      },
+      {
+        "Action": [
+          "scheduler:GetSchedule",
+          "scheduler:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:scheduler:eu-north-1:111122223333:schedule/default/rl-data-freshness",
+        "Sid": "B12ReadSchedules"
+      },
+      {
+        "Action": [
+          "dynamodb:DescribeTable",
+          "dynamodb:DescribeContinuousBackups",
+          "dynamodb:DescribeTimeToLive",
+          "dynamodb:ListTagsOfResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-data-locks",
+        "Sid": "B12ReadLockTable"
+      },
+      {
+        "Action": [
+          "athena:GetWorkGroup",
+          "athena:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-ingest",
+        "Sid": "B12ReadIngestWorkgroup"
+      },
+      {
+        "Action": [
+          "glue:GetTable",
+          "glue:GetPartitionIndexes"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:glue:eu-north-1:111122223333:catalog",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
+          "arn:aws:glue:eu-north-1:111122223333:table/rl_raw/quarantine_events"
+        ],
+        "Sid": "B12ReadQuarantineTable"
+      },
+      {
+        "Action": "logs:ListTagsForResource",
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-validate",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-validate:*",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-diagnose",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-diagnose:*"
+        ],
+        "Sid": "B12ReadFunctionLogGroups"
+      },
+      {
+        "Action": "logs:DescribeLogGroups",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "eu-north-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": "*",
+        "Sid": "B12DescribeLogGroups"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

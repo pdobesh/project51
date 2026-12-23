@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StartTableCare",
+      "Effect": "Allow",
+      "Action": "states:StartExecution",
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-table-care"
+    }
+  ]
+}

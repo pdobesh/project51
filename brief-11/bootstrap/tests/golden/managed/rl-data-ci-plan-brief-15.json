@@ -1,0 +1,26 @@
+{
+  "attached_to": "rl-data-ci-plan",
+  "path": "/rl/data/",
+  "policy": {
+    "Statement": [
+      {
+        "Action": [
+          "lambda:GetFunction",
+          "lambda:GetFunctionCodeSigningConfig",
+          "lambda:ListVersionsByFunction",
+          "lambda:ListTags"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-evidence",
+        "Sid": "B15ReadEvidenceFunction"
+      },
+      {
+        "Action": "logs:ListTagsForResource",
+        "Effect": "Allow",
+        "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-evidence",
+        "Sid": "B15ReadEvidenceLogGroupTags"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

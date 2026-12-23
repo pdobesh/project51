@@ -1,0 +1,99 @@
+{
+  "attached_to": "rl-data-ci-plan",
+  "path": "/rl/data/",
+  "policy": {
+    "Statement": [
+      {
+        "Action": [
+          "s3:ListBucket",
+          "s3:GetBucketAcl",
+          "s3:GetBucketCORS",
+          "s3:GetBucketWebsite",
+          "s3:GetAccelerateConfiguration",
+          "s3:GetBucketRequestPayment",
+          "s3:GetBucketLogging",
+          "s3:GetLifecycleConfiguration",
+          "s3:GetReplicationConfiguration",
+          "s3:GetBucketObjectLockConfiguration",
+          "s3:GetBucketTagging",
+          "s3:GetBucketVersioning",
+          "s3:GetEncryptionConfiguration",
+          "s3:GetBucketPublicAccessBlock",
+          "s3:GetBucketOwnershipControls",
+          "s3:GetBucketPolicy",
+          "s3:GetBucketNotification"
+        ],
+        "Condition": {
+          "StringEquals": {
+            "s3:ResourceAccount": "111122223333"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1",
+          "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+          "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1"
+        ],
+        "Sid": "B11ReadBuckets"
+      },
+      {
+        "Action": [
+          "glue:GetDatabase",
+          "glue:GetTags"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:glue:eu-north-1:111122223333:catalog",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_stg",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_core",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_mart",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_ops"
+        ],
+        "Sid": "B11ReadDatabases"
+      },
+      {
+        "Action": [
+          "glue:GetTable",
+          "glue:GetPartitionIndexes"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:glue:eu-north-1:111122223333:catalog",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
+          "arn:aws:glue:eu-north-1:111122223333:table/rl_raw/events"
+        ],
+        "Sid": "B11ReadRawEvents"
+      },
+      {
+        "Action": [
+          "athena:GetWorkGroup",
+          "athena:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-etl",
+          "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-ci"
+        ],
+        "Sid": "B11ReadWorkgroups"
+      },
+      {
+        "Action": [
+          "states:DescribeStateMachine",
+          "states:ListStateMachineVersions",
+          "states:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-table-care",
+        "Sid": "B11ReadTableCare"
+      },
+      {
+        "Action": "scheduler:GetSchedule",
+        "Effect": "Allow",
+        "Resource": "arn:aws:scheduler:eu-north-1:111122223333:schedule/default/rl-data-table-care",
+        "Sid": "B11ReadTableCareSchedule"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Query",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-etl"
+    },
+    {
+      "Sid": "ListDatabases",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabases",
+        "glue:GetDatabase"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/*"
+      ]
+    },
+    {
+      "Sid": "ReadCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_raw/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/*"
+      ]
+    },
+    {
+      "Sid": "BuildTables",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition",
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_stg",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_core",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_mart",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_stg/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_core/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_mart/*"
+      ]
+    },
+    {
+      "Sid": "WriteReleases",
+      "Effect": "Allow",
+      "Action": [
+        "glue:CreateTable",
+        "glue:UpdateTable"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_releases",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_releases__dbt_tmp*"
+      ]
+    },
+    {
+      "Sid": "DropTemporaryReleases",
+      "Effect": "Allow",
+      "Action": "glue:DeleteTable",
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_releases__dbt_tmp*"
+      ]
+    },
+    {
+      "Sid": "ListBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}",
+        "arn:${partition}:s3:::${lake_bucket}",
+        "arn:${partition}:s3:::${results_bucket}"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadObjects",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}/incoming/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "BuildObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_stg/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_core/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_mart/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_releases__dbt_tmp*",
+        "arn:${partition}:s3:::${results_bucket}/etl/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "WriteReleasesAndManifests",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_releases/*",
+        "arn:${partition}:s3:::${lake_bucket}/ops/manifests/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "DenyRawAndStateWrites",
+      "Effect": "Deny",
+      "Action": [
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}/*",
+        "arn:${partition}:s3:::${state_bucket}/*"
+      ]
+    },
+    {
+      "Sid": "DenyDroppingOperationsTables",
+      "Effect": "Deny",
+      "Action": "glue:DeleteTable",
+      "NotResource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_stg/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_core/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_mart/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_serve/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_releases__dbt_tmp*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+# The roles of Brief 11 under /rl/data/. Same format as brief-12 to brief-15/bootstrap/roles.yaml; the
+# whole format is described in policies/README.md.
+
+version: 1
+path: /rl/data/
+max_session_duration: 3600
+
+roles:
+  rl-data-ci-plan:
+    description: "Brief 11: terraform.yml plans the stacks of Briefs 11 to 15. Reads, and writes only the saved plan. No state lock."
+    trust:
+      - github: {event: pull_request, workflow: brief-11-terraform}
+      - github: {workflow_file: terraform.yml, ref: refs/heads/main}
+  rl-data-ci-apply:
+    description: "Brief 11: terraform.yml applies the saved plans of the stacks of Briefs 11 to 15 after the owner's approval. No IAM writes, no reading of objects or tables."
+    trust:
+      github: {environment: data, workflow_file: terraform.yml, ref: refs/heads/main}
+  rl-data-ci-pr:
+    description: "Brief 11: dbt-pr.yml builds changed models in databases rl_pr_* under the prefix pr/, workgroup rl-data-ci. Reads the tables of main."
+    trust:
+      github: {event: pull_request, workflow: brief-11-dbt-pr}
+  rl-data-ci-dbt:
+    description: "Brief 11: dbt-deploy.yml builds the dbt project in workgroup rl-data-etl after the owner's approval."
+    trust:
+      github: {environment: data, workflow_file: dbt-deploy.yml, ref: refs/heads/main}
+  rl-data-table-care:
+    description: "Brief 11: state machine rl-data-table-care. OPTIMIZE and VACUUM on rl_core in workgroup rl-data-etl."
+    trust:
+      service: states.amazonaws.com
+      source_arn: "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-table-care"
+  rl-data-events-care:
+    description: "Brief 11: the weekly schedule starts rl-data-table-care. Nothing else."
+    trust:
+      # Scheduler puts the ARN of the schedule group in aws:SourceArn, never the schedule's.
+      service: scheduler.amazonaws.com
+      source_arn: "arn:${partition}:scheduler:${region}:${account_id}:schedule-group/default"

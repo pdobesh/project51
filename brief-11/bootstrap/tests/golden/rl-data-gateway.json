@@ -1,0 +1,66 @@
+{
+  "exclusive_inline": [
+    "rl-data-gateway"
+  ],
+  "inline_policies": {
+    "rl-data-gateway": {
+      "Statement": [
+        {
+          "Action": "lambda:InvokeFunction",
+          "Effect": "Allow",
+          "Resource": "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-metric",
+          "Sid": "InvokeMetricTool"
+        },
+        {
+          "Action": "bedrock-agentcore:GetPolicyEngine",
+          "Effect": "Allow",
+          "Resource": "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/rl_data_tools*",
+          "Sid": "ReadPolicyEngine"
+        },
+        {
+          "Action": [
+            "bedrock-agentcore:AuthorizeAction",
+            "bedrock-agentcore:PartiallyAuthorizeActions"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/rl_data_tools*",
+            "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/rl-data-tools-*"
+          ],
+          "Sid": "AskPolicyEngine"
+        },
+        {
+          "Action": "lambda:InvokeFunction",
+          "Effect": "Allow",
+          "Resource": "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-evidence",
+          "Sid": "B15InvokeEvidenceTool"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "ArnLike": {
+            "aws:SourceArn": "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/rl-data-tools-*"
+          },
+          "StringEquals": {
+            "aws:SourceAccount": "111122223333"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "bedrock-agentcore.amazonaws.com"
+        },
+        "Sid": "AgentCoreGateway"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

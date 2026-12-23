@@ -1,0 +1,134 @@
+{
+  "attached_to": "rl-data-ci-plan",
+  "path": "/rl/data/",
+  "policy": {
+    "Statement": [
+      {
+        "Action": [
+          "bedrock-agentcore:GetGateway",
+          "bedrock-agentcore:GetGatewayTarget",
+          "bedrock-agentcore:ListGatewayTargets",
+          "bedrock-agentcore:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/rl-data-tools-*",
+        "Sid": "B14ReadGateway"
+      },
+      {
+        "Action": [
+          "bedrock-agentcore:GetPolicyEngine",
+          "bedrock-agentcore:GetPolicy",
+          "bedrock-agentcore:ListPolicies",
+          "bedrock-agentcore:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/rl_data_tools*",
+        "Sid": "B14ReadPolicyEngine"
+      },
+      {
+        "Action": [
+          "lambda:GetFunction",
+          "lambda:GetFunctionCodeSigningConfig",
+          "lambda:ListVersionsByFunction",
+          "lambda:ListTags"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-metric",
+          "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-boundary"
+        ],
+        "Sid": "B14ReadFunctions"
+      },
+      {
+        "Action": "logs:ListTagsForResource",
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric:*",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-boundary",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-boundary:*",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools:*"
+        ],
+        "Sid": "B14ReadLogGroupTags"
+      },
+      {
+        "Action": "logs:DescribeLogGroups",
+        "Effect": "Allow",
+        "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:*",
+        "Sid": "B14DescribeLogGroups"
+      },
+      {
+        "Action": [
+          "logs:GetDeliverySource",
+          "logs:GetDeliveryDestination",
+          "logs:GetDelivery",
+          "logs:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:logs:eu-north-1:111122223333:delivery-source:rl-data-tools-*",
+          "arn:aws:logs:eu-north-1:111122223333:delivery-destination:rl-data-tools-*",
+          "arn:aws:logs:eu-north-1:111122223333:delivery:*"
+        ],
+        "Sid": "B14ReadLogDeliveries"
+      },
+      {
+        "Action": [
+          "athena:GetWorkGroup",
+          "athena:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-agent",
+        "Sid": "B14ReadWorkgroup"
+      },
+      {
+        "Action": [
+          "glue:GetDatabase",
+          "glue:GetTags"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:glue:eu-north-1:111122223333:catalog",
+          "arn:aws:glue:eu-north-1:111122223333:database/rl_serve"
+        ],
+        "Sid": "B14ReadServeDatabase"
+      },
+      {
+        "Action": [
+          "dynamodb:DescribeTable",
+          "dynamodb:DescribeContinuousBackups",
+          "dynamodb:DescribeTimeToLive",
+          "dynamodb:ListTagsOfResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-data-agent-budget",
+        "Sid": "B14ReadBudgetTable"
+      },
+      {
+        "Action": [
+          "ssm:GetParameter",
+          "ssm:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/agent/enabled",
+          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/serve/release"
+        ],
+        "Sid": "B14ReadParameters"
+      },
+      {
+        "Action": "ssm:DescribeParameters",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "eu-north-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": "*",
+        "Sid": "B14DescribeParameters"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

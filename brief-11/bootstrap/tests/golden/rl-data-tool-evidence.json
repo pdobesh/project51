@@ -1,0 +1,154 @@
+{
+  "exclusive_inline": [
+    "rl-data-tool-evidence"
+  ],
+  "inline_policies": {
+    "rl-data-tool-evidence": {
+      "Statement": [
+        {
+          "Action": [
+            "athena:StartQueryExecution",
+            "athena:GetQueryExecution",
+            "athena:GetQueryResults",
+            "athena:StopQueryExecution"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-agent",
+          "Sid": "QueryInOneWorkgroup"
+        },
+        {
+          "Action": [
+            "glue:GetDatabase",
+            "glue:GetTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_stg",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_batches",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/v_batch_status",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_dq_results",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_quarantine",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_raw/events",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_stg/stg_events"
+          ],
+          "Sid": "ReadEvidenceCatalog"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/incoming/*",
+          "Sid": "ReadIncomingObjects"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Effect": "Deny",
+          "Resource": "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/incoming/source=data_drill_results/*",
+          "Sid": "NeverReadDrillResults"
+        },
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            },
+            "StringLike": {
+              "s3:prefix": "incoming/*"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1",
+          "Sid": "ListIncomingPrefix"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_batches/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_dq_results/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_quarantine/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_stg/stg_events/*"
+          ],
+          "Sid": "ReadLakeTables"
+        },
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            },
+            "StringLike": {
+              "s3:prefix": [
+                "tables/rl_ops/ops_batches/*",
+                "tables/rl_ops/ops_dq_results/*",
+                "tables/rl_ops/ops_quarantine/*",
+                "tables/rl_stg/stg_events/*"
+              ]
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+          "Sid": "ListLakeTables"
+        },
+        {
+          "Action": "s3:GetBucketLocation",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1"
+          ],
+          "Sid": "LocateDataBuckets"
+        },
+        {
+          "Action": "ssm:GetParameters",
+          "Effect": "Allow",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/agent/enabled",
+          "Sid": "ReadSwitch"
+        },
+        {
+          "Action": [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-evidence:*",
+          "Sid": "OwnLogs"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "lambda.amazonaws.com"
+        },
+        "Sid": "LambdaService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

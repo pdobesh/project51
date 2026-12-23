@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored) and fill in. The two lists must not share an ARN.
+
+# Who may assume rl-data-agent and rl-data-eval: the user behind the read-only profile that Claude uses.
+owner_read_only_arns = ["arn:aws:iam::<ACCOUNT_ID>:user/<read-only-user>"]
+
+# Who may assume rl-data-operator: the owner's own user, never the read-only one.
+owner_operator_arns = ["arn:aws:iam::<ACCOUNT_ID>:user/<owner-user>"]

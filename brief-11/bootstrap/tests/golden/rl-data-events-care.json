@@ -1,0 +1,40 @@
+{
+  "exclusive_inline": [
+    "rl-data-events-care"
+  ],
+  "inline_policies": {
+    "rl-data-events-care": {
+      "Statement": [
+        {
+          "Action": "states:StartExecution",
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-table-care",
+          "Sid": "StartTableCare"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "StringEquals": {
+            "aws:SourceAccount": "111122223333",
+            "aws:SourceArn": "arn:aws:scheduler:eu-north-1:111122223333:schedule-group/default"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "scheduler.amazonaws.com"
+        },
+        "Sid": "SchedulerService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

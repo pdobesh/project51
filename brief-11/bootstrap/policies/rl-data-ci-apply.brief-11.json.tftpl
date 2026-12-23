@@ -1,0 +1,133 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "B11CreateBuckets",
+      "Effect": "Allow",
+      "Action": "s3:CreateBucket",
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}",
+        "arn:${partition}:s3:::${lake_bucket}",
+        "arn:${partition}:s3:::${results_bucket}"
+      ]
+    },
+    {
+      "Sid": "B11Buckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:TagResource",
+        "s3:PutBucketTagging",
+        "s3:PutBucketVersioning",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketOwnershipControls",
+        "s3:PutBucketPolicy",
+        "s3:PutLifecycleConfiguration",
+        "s3:PutBucketNotification",
+        "s3:ListBucket",
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketWebsite",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetBucketRequestPayment",
+        "s3:GetBucketLogging",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketTagging",
+        "s3:GetBucketVersioning",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketOwnershipControls",
+        "s3:GetBucketPolicy",
+        "s3:GetBucketNotification"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}",
+        "arn:${partition}:s3:::${lake_bucket}",
+        "arn:${partition}:s3:::${results_bucket}"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "B11Databases",
+      "Effect": "Allow",
+      "Action": [
+        "glue:CreateDatabase",
+        "glue:GetDatabase",
+        "glue:UpdateDatabase",
+        "glue:TagResource",
+        "glue:GetTags"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_stg",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_core",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_mart",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops"
+      ]
+    },
+    {
+      "Sid": "B11RawEvents",
+      "Effect": "Allow",
+      "Action": [
+        "glue:CreateTable",
+        "glue:GetTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable",
+        "glue:GetPartitionIndexes"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_raw/events"
+      ]
+    },
+    {
+      "Sid": "B11Workgroups",
+      "Effect": "Allow",
+      "Action": [
+        "athena:CreateWorkGroup",
+        "athena:UpdateWorkGroup",
+        "athena:DeleteWorkGroup",
+        "athena:GetWorkGroup",
+        "athena:TagResource",
+        "athena:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-etl",
+        "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ci"
+      ]
+    },
+    {
+      "Sid": "B11TableCare",
+      "Effect": "Allow",
+      "Action": [
+        "states:CreateStateMachine",
+        "states:UpdateStateMachine",
+        "states:DeleteStateMachine",
+        "states:DescribeStateMachine",
+        "states:ListStateMachineVersions",
+        "states:TagResource",
+        "states:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-table-care"
+    },
+    {
+      "Sid": "B11TableCareSchedule",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:CreateSchedule",
+        "scheduler:UpdateSchedule",
+        "scheduler:DeleteSchedule",
+        "scheduler:GetSchedule"
+      ],
+      "Resource": "arn:${partition}:scheduler:${region}:${account_id}:schedule/default/rl-data-table-care"
+    }
+  ]
+}

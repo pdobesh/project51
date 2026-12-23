@@ -1,0 +1,346 @@
+{
+  "exclusive_inline": [
+    "rl-data-ci-apply"
+  ],
+  "inline_policies": {
+    "rl-data-ci-apply": {
+      "Statement": [
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1",
+          "Sid": "StateBucketList"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-11/11-lake/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-12/12-ingest/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-13/13-kb/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-14/14-serve/terraform.tfstate",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-15/15-triage/terraform.tfstate"
+          ],
+          "Sid": "StateAndLock"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-11/11-lake/terraform.tfstate.tflock",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-12/12-ingest/terraform.tfstate.tflock",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-13/13-kb/terraform.tfstate.tflock",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-14/14-serve/terraform.tfstate.tflock",
+            "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-15/15-triage/terraform.tfstate.tflock"
+          ],
+          "Sid": "StateLock"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:DeleteObject"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/plans/*",
+          "Sid": "PlanFilesDownloadAndDelete"
+        },
+        {
+          "Action": "states:ValidateStateMachineDefinition",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "eu-north-1"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "*",
+          "Sid": "ValidateDefinition"
+        },
+        {
+          "Action": "iam:GetRole",
+          "Effect": "Allow",
+          "Resource": "arn:aws:iam::111122223333:role/rl/data/rl-data-*",
+          "Sid": "FindRoles"
+        },
+        {
+          "Effect": "Deny",
+          "NotAction": [
+            "iam:PassRole",
+            "iam:GetRole",
+            "iam:GetRolePolicy",
+            "iam:ListRolePolicies",
+            "iam:ListAttachedRolePolicies",
+            "iam:ListRoleTags"
+          ],
+          "Resource": "arn:aws:iam::111122223333:*",
+          "Sid": "DenyIamWrites"
+        },
+        {
+          "Action": "s3:*",
+          "Effect": "Deny",
+          "Resource": "arn:aws:s3:::tfstate-111122223333-eu-north-1/project51/brief-11/bootstrap/*",
+          "Sid": "DenyBootstrapState"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:GetObjectVersion",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion"
+          ],
+          "Effect": "Deny",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/*",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1/*",
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1/*"
+          ],
+          "Sid": "DenyData"
+        },
+        {
+          "Action": [
+            "s3:DeleteBucket",
+            "glue:DeleteDatabase"
+          ],
+          "Effect": "Deny",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_stg",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_core",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_mart",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops"
+          ],
+          "Sid": "DenyDeletingDataStores"
+        },
+        {
+          "Action": [
+            "lambda:AddPermission",
+            "lambda:AddLayerVersionPermission",
+            "lambda:CreateFunctionUrlConfig",
+            "lambda:UpdateFunctionUrlConfig",
+            "s3:PutAccountPublicAccessBlock",
+            "s3:PutBucketAcl",
+            "s3:PutObjectAcl"
+          ],
+          "Effect": "Deny",
+          "Resource": "*",
+          "Sid": "DenyOpeningToOthers"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "ArnEquals": {
+              "iam:AssociatedResourceArn": [
+                "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-diagnose"
+              ]
+            },
+            "StringEquals": {
+              "iam:PassedToService": "lambda.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:iam::111122223333:role/rl/data/rl-data-fn-diagnose",
+          "Sid": "PassRlDataFnDiagnose"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "ArnEquals": {
+              "iam:AssociatedResourceArn": [
+                "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-kb-search"
+              ]
+            },
+            "StringEquals": {
+              "iam:PassedToService": "lambda.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:iam::111122223333:role/rl/data/rl-data-fn-kb-search",
+          "Sid": "PassRlDataFnKbSearch"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "ArnEquals": {
+              "iam:AssociatedResourceArn": [
+                "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-validate"
+              ]
+            },
+            "StringEquals": {
+              "iam:PassedToService": "lambda.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:iam::111122223333:role/rl/data/rl-data-fn-validate",
+          "Sid": "PassRlDataFnValidate"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "ArnEquals": {
+              "iam:AssociatedResourceArn": [
+                "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-evidence"
+              ]
+            },
+            "StringEquals": {
+              "iam:PassedToService": "lambda.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:iam::111122223333:role/rl/data/rl-data-tool-evidence",
+          "Sid": "PassRlDataToolEvidence"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "ArnEquals": {
+              "iam:AssociatedResourceArn": [
+                "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-metric",
+                "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-boundary"
+              ]
+            },
+            "StringEquals": {
+              "iam:PassedToService": "lambda.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:iam::111122223333:role/rl/data/rl-data-tool-metric",
+          "Sid": "PassRlDataToolMetric"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "bedrock-agentcore.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-gateway"
+          ],
+          "Sid": "PassToAgentCoreGateway"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "events.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-events-ingest"
+          ],
+          "Sid": "PassToEventsService"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "scheduler.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-events-care",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-events-ingest"
+          ],
+          "Sid": "PassToSchedulerService"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Condition": {
+            "StringEquals": {
+              "iam:PassedToService": "states.amazonaws.com"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-sfn-ingest",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-table-care"
+          ],
+          "Sid": "PassToStatesService"
+        },
+        {
+          "Action": "iam:PassRole",
+          "Effect": "Deny",
+          "NotResource": [
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-events-care",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-events-ingest",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-fn-diagnose",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-fn-kb-search",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-fn-validate",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-gateway",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-sfn-ingest",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-table-care",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-tool-evidence",
+            "arn:aws:iam::111122223333:role/rl/data/rl-data-tool-metric"
+          ],
+          "Sid": "DenyPassingAnyOtherRole"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [
+    "rl-data-ci-apply-brief-11",
+    "rl-data-ci-apply-brief-12",
+    "rl-data-ci-apply-brief-13",
+    "rl-data-ci-apply-brief-14",
+    "rl-data-ci-apply-brief-15"
+  ],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:job_workflow_ref": "pdobesh/project51/.github/workflows/terraform.yml@refs/heads/main",
+            "token.actions.githubusercontent.com:ref": "refs/heads/main",
+            "token.actions.githubusercontent.com:sub": "repo:pdobesh@354404008/project51@1508367298:environment:data"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Sid": "GitHubEnvironment"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "exclusive_inline": [
+    "rl-data-tool-metric"
+  ],
+  "inline_policies": {
+    "rl-data-tool-metric": {
+      "Statement": [
+        {
+          "Action": [
+            "athena:StartQueryExecution",
+            "athena:GetQueryExecution",
+            "athena:GetQueryResults",
+            "athena:StopQueryExecution"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-agent",
+          "Sid": "QueryInOneWorkgroup"
+        },
+        {
+          "Action": [
+            "glue:GetDatabase",
+            "glue:GetTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_serve",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_serve/*"
+          ],
+          "Sid": "ReadServeCatalog"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/serve/*",
+          "Sid": "ReadServeObjects"
+        },
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            },
+            "StringLike": {
+              "s3:prefix": "serve/*"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+          "Sid": "ListServePrefix"
+        },
+        {
+          "Action": "s3:GetBucketLocation",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+          "Sid": "LocateLakeBucket"
+        },
+        {
+          "Action": "dynamodb:UpdateItem",
+          "Effect": "Allow",
+          "Resource": "arn:aws:dynamodb:eu-north-1:111122223333:table/rl-data-agent-budget",
+          "Sid": "CountBudget"
+        },
+        {
+          "Action": "ssm:GetParameters",
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/agent/enabled",
+            "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/serve/release"
+          ],
+          "Sid": "ReadSwitchAndRelease"
+        },
+        {
+          "Action": [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric:*",
+          "Sid": "OwnLogs"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "lambda.amazonaws.com"
+        },
+        "Sid": "LambdaService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}
