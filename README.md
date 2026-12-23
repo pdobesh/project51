@@ -1,8 +1,9 @@
-# project51: Briefy 11 až 15
+# project51: Briefs 11 to 15
 
-Pokračování série (Brief 10 je v `../project50`). Každý brief má svou složku a svou session.
+Continuation of the lab series (Brief 10 is `project50`). Every brief has its own folder and its own
+Claude Code session.
 
-| Brief | Složka | Zadání |
+| Brief | Folder | Assignment |
 |---|---|---|
 | 11 | `brief-11/` | [BRIEF.md](brief-11/BRIEF.md) |
 | 12 | `brief-12/` | [BRIEF.md](brief-12/BRIEF.md) |
@@ -10,10 +11,18 @@ Pokračování série (Brief 10 je v `../project50`). Každý brief má svou slo
 | 14 | `brief-14/` | [BRIEF.md](brief-14/BRIEF.md) |
 | 15 | `brief-15/` | [BRIEF.md](brief-15/BRIEF.md) |
 
-## Repozitář
+## Repository
 
-Jeden git repozitář (`project51`, větev `main`) sdílí všech pět briefů.
+One Git repository (`project51`, branch `main`) is shared by all five briefs.
 
-- Session briefu pracuje a commituje jen ve své složce `brief-NN/` (žádné `git add -A`).
-- Sessions sdílejí jeden checkout, proto žádná nepřepíná větev.
-- Soubory v kořeni (`.gitignore`, `.github/`, `CLAUDE.md`, tento README) jsou společné; změnu schvaluje vlastník.
+| Shared document | What it holds |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | rules for the Claude Code sessions |
+| [docs/lab-settings.md](docs/lab-settings.md) | AWS, GitHub and Terraform settings, taken from Brief 10 |
+| [data-interfaces-v1.md](data-interfaces-v1.md) | event envelope, event types and fields |
+| [reference-data-stack.md](reference-data-stack.md) | versions, limits, probes and the table of names |
+
+- The session of a brief works and commits only in its own folder `brief-NN/` (no `git add -A`).
+- The sessions share one checkout, so none of them switches the branch.
+- The files in the root (`.gitignore`, `.github/`, `CLAUDE.md`, this README) are shared; the owner
+  approves every change.

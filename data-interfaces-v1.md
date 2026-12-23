@@ -1,19 +1,19 @@
 # Data interfaces v1
 
-**Status: approved by the owner on 2026-12-23**, with the recommendations of section 10. It moves to the
-repository root in phase A0 of Brief 11. The decisions **I1** to **I21** are listed in section 10; a mark
-such as **[I1]** in the text points there.
+**Status: approved by the owner on 2026-12-23 and in force**, with the recommendations of section 10.
+The decisions **I1** to **I21** are listed in section 10; a mark such as **[I1]** in the text points there.
 
 This document fixes the event envelope, the fields of every event type, the hash inputs, the object
-layout and the definitions the marts use. The JSON Schemas in `contracts/`, the collectors, the dbt
-models and Briefs 12 to 15 are built from it.
+layout and the definitions the marts use. The JSON Schemas in `brief-11/contracts/`, the collectors,
+the dbt models and Briefs 12 to 15 are built from it.
 
 Out of scope: tables in `rl_ops`. The release record `rl_ops.ops_releases` is a dbt model of Brief 11;
-every other table in `rl_ops` comes from Brief 12's migrations.
+every other table in `rl_ops` comes from a migration, run by Brief 12's `tools/migrate.py`
+(`rl_ops.ops_actions` from the folder of Brief 15).
 
 Source citations have the form `project43: tools/drill.py:597` and are valid at these commits, the
 heads of the `main` branches on GitHub on 2026-12-23. They are not yet the pins of
-`collectors/sources.yaml`; the owner sets those. `project43` has moved on by three commits since
+`brief-11/collectors/sources.yaml`; the owner sets those. `project43` has moved on by three commits since
 (`04c02a6`); its results and drill limits are unchanged.
 
 | Repository | Commit | What is read |
@@ -114,7 +114,7 @@ JSON booleans. The commit and the path are not in it, so a moved pin keeps the I
 ### 3.2 `batch_id`
 
 The first 16 hex characters of SHA-256 of `[source, dt, source_commit, revision]`. `dt` is the UTC day of
-`occurred_at`, `YYYY-MM-DD`. `revision` is an integer per source in `collectors/sources.yaml`, starting
+`occurred_at`, `YYYY-MM-DD`. `revision` is an integer per source in `brief-11/collectors/sources.yaml`, starting
 at 1. One object is one batch: all events of one source, one day, one commit and one revision.
 
 This derivation is for collectors. Brief 12's drill generator draws batch IDs from a seed, so that an ID
@@ -326,7 +326,7 @@ the pages on opentelemetry.io now only point to the new one. The current release
 [**v0.1.0**](https://github.com/open-telemetry/semantic-conventions-genai/tree/v0.1.0) of
 `open-telemetry/semantic-conventions-genai`, published 2026-11-21. Its status is **Development**: names
 can still change. Its `main` branch already held 14 unreleased notes marked as breaking on that day.
-Every event stores `semconv_version` = `semantic-conventions-genai/v0.1.0` **[I16]**.
+Every `agent_run` and `tool_call` stores `semconv_version` = `semantic-conventions-genai/v0.1.0` **[I16]**.
 
 The rule for a column is: attribute name with dots turned into underscores.
 
@@ -468,7 +468,7 @@ Tool names today: `node_disk`, `node_kernel`, `k8s_workload`, `k8s_release`, `ba
 incoming/source=<source>/dt=<YYYY-MM-DD>/batch=<batch_id>/events.ndjson
 ```
 
-The same layout below `build/raw/` and `fixtures/raw/`, without `incoming/`. `dt` is the UTC day of
+The same layout below `brief-11/build/raw/` and `brief-11/fixtures/raw/`, without `incoming/`. `dt` is the UTC day of
 `occurred_at`; every event of the object has that day, that `source` and that `batch_id`. An existing key
 is never overwritten. A day without events has no object. One object may hold several event types
 (`agent_run` and `tool_call`).
@@ -493,12 +493,12 @@ External table over `incoming/`, created by Terraform, OpenX JSON SerDe, partiti
 | `occurred_at` | string | envelope, ISO 8601 text; `from_iso8601_timestamp()` in staging |
 | `synthetic` | boolean | envelope |
 | `payload` | string | envelope, the nested object as JSON text **[I17]** |
-| `source` (partition) | string, projection type `enum` | object key; the list comes from `collectors/sources.yaml` |
+| `source` (partition) | string, projection type `enum` | object key; the list comes from `brief-11/collectors/sources.yaml` |
 | `dt` (partition) | string, projection type `date` | object key |
 
 - `source` is both a partition and an envelope field. A Glue table cannot have it twice, so only the
   partition is declared. Brief 12's validator checks that both agree.
-- `batch_id` is not a column here. It is read from `"$path"`, as the brief says. The validator should also
+- `batch_id` is not a column here. It is read from `"$path"`, as `brief-11/BRIEF.md` says. The validator should also
   compare it with the envelope.
 - `stg_events` has all these columns with `occurred_at` as a timestamp in UTC, plus `batch_id`. Brief 12
   depends on `event_id`, `event_type`, `occurred_at`, `payload`, `content_sha256`, `batch_id`, `source`
@@ -508,7 +508,7 @@ External table over `incoming/`, created by Terraform, OpenX JSON SerDe, partiti
 declares nested objects as `string` with the same OpenX SerDe and reads them with `json_extract_scalar`
 ([example](https://docs.aws.amazon.com/athena/latest/ug/querying-guardduty.html)). No page says what the
 text looks like exactly, so the probe has to show it with real lines, including an empty array, a `null`
-and a `174.0`. If it fails, the fallback of `PLAN.md` section 5
+and a `174.0`. If it fails, the fallback of `brief-11/PLAN.md` section 5
 applies: `rl_raw.events` gets one text column with the whole line, and `stg_events` takes the envelope
 apart through the `xdb` macros. The files do not change in either case. Brief 12 must be told, because its
 checks read `json_extract(payload, '$.<field>')`.
@@ -603,12 +603,12 @@ The `alerts` list holds both, so the README table can be reproduced too.
 
 ## 9. Versions
 
-1. This document is `data-interfaces-v1`. After approval it changes only together with `contracts/`.
+1. This document is `data-interfaces-v1`. After approval it changes only together with `brief-11/contracts/`.
 2. Every change of a field, type, unit, nullability, closed list, natural key, `occurred_at` rule or hash
-   input needs a **new `schema_version`** of that event type and an entry in `contracts/CHANGELOG.md`:
+   input needs a **new `schema_version`** of that event type and an entry in `brief-11/contracts/CHANGELOG.md`:
    date, event type, old and new version, what changed, why, who has to act.
 3. A new envelope field, or a change of a hash input, is a new envelope version. It raises the version of
-   all four types.
+   every type.
 4. A new file name per version, `drill_run-v2.schema.json`. An old schema is never edited or deleted;
    old objects must stay valid against it. Only a wording fix in a `description` needs no new version.
 5. A new event type starts at version 1 and changes nothing for the others.
@@ -625,7 +625,7 @@ All recommendations below were approved on 2026-12-23.
 
 | | Question | Decision |
 |---|---|---|
-| **I1** | `PLAN.md` section 4 lists `agent_b05` … `agent_b10`. The recordings are identical copies of one set of 90 runs, the gateway log one run copied to four repositories. | Read each run only where it was made: `agent_b05`, `agent_b06`, later `agent_b10`. |
+| **I1** | `brief-11/PLAN.md` section 4 lists `agent_b05` … `agent_b10`. The recordings are identical copies of one set of 90 runs, the gateway log one run copied to four repositories. | Read each run only where it was made: `agent_b05`, `agent_b06`, later `agent_b10`. |
 | **I2** | The key proposed for `eval_result` (`config_hash`, task, configuration, trial) collides for an A/A rerun and for a second run under the same hash. | Add `run_label` and `aa_rerun`. |
 | **I3** | A record that was loaded and later changes (tasks relabelled and graded again, a corrected file) has the same `event_id` and another `content_sha256`. Brief 12's uniqueness check blocks that batch. | Loaded events are final. A new grading needs a new label, so new IDs. Brief 11's test also fails on one ID with two hashes. A real correction is a rebuild of the table, decided by you. |
 | **I4** | "Correct in the majority of trials" is asked for in the brief but does not exist in Brief 10. | Correct trials × 2 > `trials_per_task`; a missing trial counts as wrong. The README says it is ours. |
@@ -634,7 +634,7 @@ All recommendations below were approved on 2026-12-23.
 | **I7** | `bad-release` raises two alerts per run, and Brief 3 stores two kinds of seconds. | Slowest alert, and `checked` seconds. It is the same rule as `within_max`. |
 | **I8** | Brief 4's results have no limits, and `silent-stop` has no recovery seconds. | Limits from `expected.json` at the same commit; recovery from fault removed to alert resolved, which is what its limit of 90 s is defined for. |
 | **I9** | Names differ. Brief 12 uses `drill.completed`, `eval.result`, `drill_results`, `eval_results` as placeholders. Brief 14 assumes sources `agent_runs`, `drill_results`, `eval_results`, `tool_calls`, drills such as `backup_stale`, `pod_oom_kill` and suites `triage_dev`, `triage_heldout`; none of these exist. | Keep the names of this document. Briefs 12 and 14 take them and the real drill names over. |
-| **I10** | `batch_id` does not change when a collector or schema is corrected at the same commit. The key exists already, so `load_raw.py` skips it and the correction never arrives. | Add a fourth input before the first load: an integer `revision` per source in `collectors/sources.yaml`, starting at 1. Sections 3.2 and 3.4 already use it. |
+| **I10** | `batch_id` does not change when a collector or schema is corrected at the same commit. The key exists already, so `load_raw.py` skips it and the correction never arrives. | Add a fourth input before the first load: an integer `revision` per source in `brief-11/collectors/sources.yaml`, starting at 1. Sections 3.2 and 3.4 already use it. |
 | **I11** | `schema_version` is inside `content_sha256`. A new version gives old records a new hash, which Brief 12 blocks as a conflict. | Keep it inside: another version is other content. Old records are not sent again (rule 9.9). |
 | **I12** | Two of five `restore-db` runs failed and have no recovery time. A median alone hides that. | Median over existing values, with `runs_recovered` next to it. Failed runs count as outside the limit. |
 | **I13** | Brief 12 blocks events older than 30 days. The history of 15 to 21 December 2026 can pass its pipeline only until the middle of January 2027, and always with the warning `late_data`. | Load the history in Session B, before Brief 12 turns its rule on, as the plan already orders it. Brief 12 needs a documented way for a later backfill. |
@@ -662,7 +662,7 @@ still needs its own schema and an entry in the changelog before anyone uses it.
   rule 2 of section 1. It is allowed only with the source `synthetic_drills` and `synthetic = true`. Its text
   is untrusted data: no model below `stg_events` may read this type, and a dbt test checks that.
 
-  Both payload schemas are proposed in `brief-12/handover/brief-11/contracts/` and go to `contracts/` in
+  Both payload schemas are proposed in `brief-12/handover/brief-11/contracts/` and go to `brief-11/contracts/` in
   phase A2 as version 1. Brief 12's point D16 is settled (2026-12-23): `data_drill_run` has two more
   required fields, `marts_corrected_at` and `mart_correction_seconds`, null for every class but `late_data`.
 - **Brief 13, event `kb.chunk_indexed`:** a later type. The rules of sections 1 to 3 apply; the name should

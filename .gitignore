@@ -1,6 +1,80 @@
+# Terraform working directories and state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform plans in JSON form (terraform show -json) hold the account ID
+plan.json
+tfplan.json
+*.plan.json
+*.tfplan.json
+
+# Terraform CLI configuration can hold registry tokens
+.terraformrc
+terraform.rc
+
+# Terraform inputs stay on the owner's machine (account ID, principal ARNs, state bucket name)
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.auto.tfvars
+*.auto.tfvars.json
+backend.hcl
+
+# Build output (the agent zip is rebuilt from source by the release job)
+build/
+dist/
+*.zip
+
+# Demo video: a release asset after the frame check, never a commit
+*.mp4
+*.mov
+*.webm
+*.mkv
+
+# Python
 .venv/
 venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
+
+# dbt: compiled SQL and logs can hold bucket names with the account ID; .user.yml is a local dbt user ID
+target/
+dbt_packages/
+logs/
+*.duckdb
+.user.yml
+
+# Local scratch output of trial runs and prompt dumps (evals/recordings/ and evals/results/ are committed on purpose)
+.scratch/
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+credentials*
+
+# Local tooling
+.env
+.env.*
+!.env.example
 .claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+.tools/

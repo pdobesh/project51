@@ -1,0 +1,17 @@
+# Local gate before every commit: no secrets, account IDs or personal e-mails in staged changes.
+# Install once in WSL bash (Ubuntu-24.04):  pre-commit install
+# Run by hand:                              pre-commit run --all-files   (reads staged changes only)
+# The hook then runs for every commit in this checkout, whichever session makes it. It is written for
+# WSL: git.exe on Windows does not find pre-commit and refuses the commit. Install it only when all
+# sessions commit from WSL.
+# The whole tree and the history are scanned by the security gate (.claude/agents/public-repo-security.md).
+
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      # Uses the gitleaks binary installed in ~/.local/bin of WSL (no Go build). It reads
+      # .gitleaks.toml. Without pass_filenames: false gitleaks gets file names as arguments and
+      # fails ("accepts at most 1 arg(s)"), as found in aws_devops.
+      - id: gitleaks-system
+        pass_filenames: false

@@ -1,0 +1,70 @@
+# gitleaks rules for this public repository: the default rules plus what CLAUDE.md forbids and
+# the default rules do not see. Taken from project50; the entries for its evidence are left out.
+# Every value in an allowlist below is an exact documented one; widen none of them to a pattern class.
+# The default rules skip a file with this name: nothing scans it, so never write a real value here.
+title = "project51"
+
+[extend]
+useDefault = true
+
+# Ignored tool folders. "gitleaks dir" does not read .gitignore, and none of these can be committed.
+[[allowlists]]
+description = "ignored tool folders"
+paths = [
+  '''(^|/)\.venv/''',
+  '''(^|/)\.terraform/''',
+  '''(^|/)\.pytest_cache/''',
+  '''(^|/)\.ruff_cache/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.tools/''',
+]
+
+[[rules]]
+id = "aws-arn-with-account"
+description = "AWS ARN that contains an account ID"
+regex = '''arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:'''
+keywords = ["arn:aws"]
+[rules.allowlist]
+regexes = [''':(111122223333|123456789012|444455556666):''']
+
+[[rules]]
+id = "aws-account-id"
+description = "12-digit number (AWS account ID)"
+regex = '''(?:^|[^0-9A-Za-z_.-])([0-9]{12})(?:$|[^0-9A-Za-z_])'''
+secretGroup = 1
+[rules.allowlist]
+# The AWS documentation example IDs. Tests and golden files use 111122223333.
+regexes = ['''^(111122223333|123456789012|444455556666)$''']
+
+# The rule above skips a number after "-", "_" or ".", because the last group of a UUID can be 12
+# digits. A bucket or role name puts the account ID in the same place, but after a word: a group with a
+# letter that no hexadecimal number has.
+[[rules]]
+id = "aws-account-id-in-name"
+description = "AWS account ID inside a name, for example <bucket>-<account ID>-<region>"
+regex = '''[0-9A-Za-z]*[g-zG-Z][0-9A-Za-z]*[_.-]([0-9]{12})(?:$|[^0-9A-Za-z])'''
+secretGroup = 1
+[rules.allowlist]
+regexes = ['''^(111122223333|123456789012|444455556666)$''']
+
+[[rules]]
+id = "personal-email"
+description = "E-mail address other than a GitHub noreply or example address"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'''
+keywords = ["@"]
+[rules.allowlist]
+regexes = [
+  '''@users\.noreply\.github\.com$''',
+  '''@example\.(com|org|net)$''',
+  '''^noreply@''',
+  '''^git@github\.com''',
+  # Made-up user names in clone URLs that the tests of Brief 13 and the security agent use
+  '''^user@github\.com$''',
+  '''^x-oauth-basic@github\.com$''',
+  # Test addresses of Brief 15 (test_record_task.py) and Brief 11 (test_probe_safety.py); example.com is
+  # reserved for examples
+  '''^someone@mail\.example\.com$''',
+  '''^someone\.else@mail\.example\.com$''',
+  # A systemd journal file name in a comment of the redaction code of Briefs 13 and 15, not an address
+  '''^system@0005f1\.\.\.-7e8f\.\.\.\.journal$''',
+]

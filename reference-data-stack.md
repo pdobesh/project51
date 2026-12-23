@@ -1,10 +1,9 @@
 # Reference: data stack of project51 (Briefs 11 to 15)
 
-> **Status: approved by the owner on 2026-12-23**, with the recommendations of section 7.2. It moves to
-> the repository root as `reference-data-stack.md` in phase A0 of Brief 11.
+> **Status: approved by the owner on 2026-12-23 and in force**, with the recommendations of section 7.2.
 
 Binding settings (Region, Terraform and provider pins, tags, backend, GitHub, trust policies) are in
-[`docs/lab-settings.md`](../../../docs/lab-settings.md). This document links to them and does not repeat
+[`docs/lab-settings.md`](docs/lab-settings.md). This document links to them and does not repeat
 them; where the two differ, the settings win.
 
 **How to read the sources.** Every fact was checked on 2026-12-23 and carries one of these marks:
@@ -24,14 +23,14 @@ them; where the two differ, the settings win.
 
 | Component | Pin | Released | Source |
 |---|---|---|---|
-| Python | 3.12 (`.python-version`) | | [`docs/lab-settings.md`](../../../docs/lab-settings.md) |
+| Python | 3.12 (`.python-version`) | | [`docs/lab-settings.md`](docs/lab-settings.md) |
 | dbt-core | 1.12.8 | 2026-12-02 | [PyPI](https://pypi.org/project/dbt-core/1.12.8/) |
 | dbt-athena | 1.11.3 | 2026-12-03 | [PyPI](https://pypi.org/project/dbt-athena/1.11.3/) |
 | dbt-duckdb | 1.12.0 | 2026-12-14 | [PyPI](https://pypi.org/project/dbt-duckdb/1.12.0/) |
 | dbt-adapters | 1.25.0 | 2026-12-03 | [PyPI](https://pypi.org/project/dbt-adapters/1.25.0/) |
 | duckdb | 2.0.1 | 2026-11-20 | [PyPI](https://pypi.org/project/duckdb/2.0.1/) |
 | sqlglot | 30.41.0 | 2026-12-17 | [PyPI](https://pypi.org/project/sqlglot/30.41.0/) |
-| Terraform, AWS provider | see the settings | | [`docs/lab-settings.md`](../../../docs/lab-settings.md) |
+| Terraform, AWS provider | see the settings | | [`docs/lab-settings.md`](docs/lab-settings.md) |
 
 There is no dbt-athena 1.12: the newest release is 1.11.3. `dbt-athena-community` 1.11.3 only requires
 `dbt-athena==1.11.3` ([PyPI](https://pypi.org/project/dbt-athena-community/1.11.3/)); do not install it.
@@ -48,9 +47,10 @@ Declared ranges, from the package metadata on PyPI:
 | dbt-adapters 1.25.0 | `protobuf <7.0,>=6.0` |
 
 The full set for Python 3.12 on Linux (71 packages) was compared range by range: no conflict. The
-shared upper bound that matters is `protobuf <7.0`. This shows that the metadata allows the combination.
-It does not show that it works: `dbt parse` and `dbt debug` on both targets are the first step of phase
-A4 `[not verified]`.
+shared upper bound that matters is `protobuf <7.0`. On 2026-12-23 both sets were installed on Linux with
+hashes (`brief-11/requirements-ci.txt`, `requirements-athena.txt`): `pip check` finds no conflict, both
+adapters import under dbt-core 1.12.8, and a small project builds on DuckDB. `dbt parse` and `dbt debug`
+with the target `athena` are the first step of phase A4 `[not verified]`.
 
 **One package needs attention.** `dbt-core` 1.12 requires `dbt-core-experimental-parser`. PyPI has no
 wheel for it, only a source archive whose build step downloads a wheel from the GitHub releases of dbt
@@ -59,10 +59,19 @@ and checks its SHA-256 against a list inside the archive
 Consequences for CI:
 
 - `pip install --only-binary=:all:` fails. `--require-hashes --no-deps` works, and the hash of the
-  archive also covers the downloaded wheel, but the build requirement `packaging>=24` is fetched without
-  a hash.
-- The job needs the network to GitHub, not only to PyPI. The installed program is about 277 MB on
-  Windows; cache it.
+  archive also covers the downloaded wheel, but the build requirement `packaging>=24` would be fetched
+  without a hash. So CI installs the pinned `packaging` first (tried on Linux, 2026-12-23):
+
+  ```bash
+  awk '/^packaging==/{p=1} p{print} p&&!/\\$/{exit}' requirements-ci.txt > "$RUNNER_TEMP/build-backend.txt"
+  pip install --require-hashes --no-deps --only-binary=:all: -r "$RUNNER_TEMP/build-backend.txt"
+  pip install --require-hashes --no-deps --no-build-isolation --only-binary=:all: \
+    --no-binary=dbt-core-experimental-parser -r requirements-ci.txt
+  ```
+
+- The job needs the network to GitHub, not only to PyPI. On Linux the program is a download of 56 MB and
+  takes 176 MB installed (277 MB on Windows). Pip's cache keeps the built wheel, but pip then checks only
+  the recorded hash of the archive, not the wheel: no job with other code may write that cache.
 
 ---
 
@@ -96,7 +105,7 @@ Athena reads Iceberg tables only through the Glue Data Catalog
 
 | Fact | Source | What it means here |
 |---|---|---|
-| `enum`: `projection.source.values` is a comma-separated list, white space counts. No fixed limit; AWS recommends "a few dozen or less", and the table metadata must stay under about 1 MB compressed. | [Supported types](https://docs.aws.amazon.com/athena/latest/ug/partition-projection-supported-types.html) | Generate the list from `collectors/sources.yaml`, without spaces. |
+| `enum`: `projection.source.values` is a comma-separated list, white space counts. No fixed limit; AWS recommends "a few dozen or less", and the table metadata must stay under about 1 MB compressed. | [Supported types](https://docs.aws.amazon.com/athena/latest/ug/partition-projection-supported-types.html) | Generate the list from `brief-11/collectors/sources.yaml`, without spaces. |
 | `date`: `range` and `format` are required and must use the same format; `NOW` and offsets such as `NOW+1DAYS` work; dates are generated in UTC. | same | `projection.dt.format = yyyy-MM-dd`, `dt` in UTC. |
 | A value outside the enum or the date range gives **no error and no rows**. | [Considerations](https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html) | A new source or an old `dt` disappears silently. `load_raw.py` must refuse a source or day that the table does not project. |
 | Many empty partitions are slow; above one half, AWS recommends ordinary partitions. | same | Start the date range at the first real day, not at 2020. Queries always filter `source` and `dt`. |
@@ -119,7 +128,7 @@ So `rl_raw.events` can have the columns of the envelope with `payload string`, a
 - The OpenX SerDe has `case.insensitive = true` by default
   ([OpenX](https://docs.aws.amazon.com/athena/latest/ug/openx-json-serde.html)), and the GuardDuty page
   tells the reader to keep all JSON keys in lower case. **Keys in `payload` must be lower case with
-  underscores, on every level.** That belongs in `data-interfaces-v1.md`.
+  underscores, on every level.** `data-interfaces-v1.md` requires it (section 1, rule 5).
 - No page promises the exact text: key order, spaces, number format, `null` against a missing key. Do not
   hash `payload` in Athena; use `content_sha256` from the collector. Probe C6 records the text.
 
@@ -252,7 +261,7 @@ exists, no Glue database and no vector bucket, so nothing collides.
 | `rl-data-kb-<account>-eu-north-1` | 13 | plan | S3 **vector** bucket |
 | `rl-data-kb-docs-<account>-eu-north-1` | 13 | plan | documents and embedding cache |
 | `rl-data-probe-<account>-eu-north-1` | 11 | plan | temporary, only while the probe runs |
-| `tfstate-<account>-eu-north-1` | shared | exists | see [`docs/lab-settings.md`](../../../docs/lab-settings.md) |
+| `tfstate-<account>-eu-north-1` | shared | exists | see [`docs/lab-settings.md`](docs/lab-settings.md) |
 
 ### 4.2 Prefixes
 
@@ -311,7 +320,7 @@ All of them: engine version 3 set explicitly, CloudWatch metrics on.
 | `rl-data-ci-pr` | 11 | BRIEF | GitHub OIDC: pull request |
 | `rl-data-ci-dbt` | 11 | BRIEF | GitHub OIDC: environment `data`, `dbt-deploy.yml` |
 | `rl-data-table-care` | 11 | plan | Step Functions |
-| `rl-data-events-care` | 11 | plan, new here | EventBridge Scheduler; starts the table care. The plan needs this role but gives it no name. |
+| `rl-data-events-care` | 11 | plan | EventBridge Scheduler; starts the table care (`brief-11/PLAN.md`, 10.2 and 10.6) |
 | `rl-data-sfn-ingest` | 12 | plan | Step Functions |
 | `rl-data-fn-validate`, `rl-data-fn-diagnose` | 12 | BRIEF | Lambda |
 | `rl-data-events-ingest` | 12 | plan | EventBridge and EventBridge Scheduler |
@@ -346,11 +355,13 @@ A stack reads another one by name through data sources, never through `terraform
 | SSM parameter | `/rl/data/serve/release` | 14 | plan |
 | GitHub environment | `data` | 11 | BRIEF |
 | GitHub environment | `data-ops` | 15 | BRIEF (SHOULD) |
-| Tags | see [`docs/lab-settings.md`](../../../docs/lab-settings.md) | | |
+| Tags | see [`docs/lab-settings.md`](docs/lab-settings.md) | | |
 | State machine | `rl-data-table-care` | 11 | plan, new here |
 | State machine | `rl-data-ingest` | 12 | BRIEF |
 | State machine | `rl-data-freshness`, `rl-data-unpublish` (Q6 of Brief 12, accepted 2026-12-23) | 12 | plan |
 | State machine | `rl-data-action` | 15 | BRIEF (SHOULD) |
+| EventBridge rule | `rl-data-ingest`; `rl-data-freshness` only if Scheduler is refused | 12 | plan |
+| Schedule, in the group `default` | `rl-data-freshness` | 12 | plan |
 | DynamoDB table | `rl-data-locks` | 12 | BRIEF |
 | DynamoDB table | `rl-data-agent-budget` | 14 | plan |
 | Lambda | same name as its role; also `rl-data-fn-boundary` | 12 to 15; 14 | plan |
@@ -361,7 +372,7 @@ A stack reads another one by name through data sources, never through `terraform
 | Template variables | `partition`, `region`, `account_id`, `raw_bucket`, `lake_bucket`, `results_bucket`, `state_bucket` | 11 | plan |
 | Template variables, asked for | `kb_vector_bucket`, `kb_docs_bucket` | 13 | plan |
 
-**Values of `source`.** The only list is `collectors/sources.yaml`; Terraform reads it for the projection
+**Values of `source`.** The only list is `brief-11/collectors/sources.yaml`; Terraform reads it for the projection
 (section 2.2). Brief 12 takes these values over, see decision 5:
 
 | Value | Content | Asked for by |
@@ -372,6 +383,7 @@ A stack reads another one by name through data sources, never through `terraform
 | `synthetic_volume` | the generated million events (the plan gives no name; new here) | 11 |
 | `synthetic_drills` | faulty batches of the data drills | 12 |
 | `data_drill_results` | results of the data drills | 12, 14 |
+| `kb_index` | chunks of a knowledge index version; nothing loads it yet. Its events can be years old, outside the range of `dt` (7.2, decision 9) | 13 |
 
 ---
 
@@ -384,14 +396,14 @@ costs money, and waits for a yes before those.
 ### 5.1 One key set
 
 The four files already use the same keys: `id`, `service` (the boto3 client), `operation`, `parameters`,
-`read_only`, `costs`, `decides`. Keep them. Proposed additions, all optional:
+`read_only`, `costs`, `decides`. Keep them. Additions, all optional:
 
 | Key | Meaning | Why |
 |---|---|---|
-| `when` | `start` (default), `after 11-lake`, `after 12-ingest`, `after 14-serve` | Brief 15 writes this into `decides` today, where a program cannot read it. |
+| `when` | `start` (default), `after 11-lake`, `after 12-ingest`, `after 14-serve` | Brief 15 uses it for the calls that need a deployed stack. |
 | `region` | default `eu-north-1` | The plan state is read in `us-east-1`. |
 | `pass` | one sentence: what a good answer looks like | The tool prints it next to the result. |
-| `record` | the only response fields that may be saved | See 5.6. |
+| `expect` | only in `brief-11/probe.yaml`: a check the tool makes on the saved facts | What may be saved is a list in `brief-11/tools/probe_calls.py`, not in these files; see 5.6. |
 
 ### 5.2 Read calls, first run
 
@@ -502,7 +514,7 @@ empty.
 Four lines in the object; field order, spaces and values are chosen on purpose:
 
 ```json
-{"event_id":"p1","event_type":"probe","occurred_at":"2026-12-23T10:00:00Z","payload":{"b_key":1,"a_key":"x","price":1.50,"nested":{"k":[1,2,{"z":null}]},"text":"žluť","Upper":"U"}}
+{"event_id":"p1","event_type":"probe","occurred_at":"2026-12-23T10:00:00Z","payload":{"b_key":1,"a_key":"x","price":1.50,"nested": {"k": [1, 2, {"z": null}]},"text":"žluť","Upper":"U"}}
 {"event_id":"p2","event_type":"probe","occurred_at":"2026-12-23T10:00:01Z","payload":[1,{"a":"b"}]}
 {"event_id":"p3","event_type":"probe","occurred_at":"2026-12-23T10:00:02Z","payload":null}
 {"event_id":"p4","event_type":"probe","occurred_at":"2026-12-23T10:00:03Z"}
@@ -603,7 +615,7 @@ Read 2026-12-23 with `freetier:GetAccountPlanState` (endpoint in `us-east-1`):
 
 | # | What | How it gets answered |
 |---|---|---|
-| 1 | dbt-athena 1.11.3 running under dbt-core 1.12.8. Only the declared ranges were compared; nothing was installed together. | `dbt debug` and `dbt parse` in A4, first build in A7 |
+| 1 | dbt-athena 1.11.3 running under dbt-core 1.12.8. They install together and import (1.2); no project was parsed or built with the target `athena`. | `dbt debug` and `dbt parse` in A4, first build in A7 |
 | 2 | The exact text of a nested object in a `string` column, and whether nested upper-case keys survive. | C6 |
 | 3 | Whether a `MERGE` that changes nothing still creates a snapshot. | C9 |
 | 4 | Whether the 100-partition limit counts for `MERGE` exactly as for `INSERT INTO`. The documentation does not say. | the first large merge; keep below 100 until then |
@@ -612,10 +624,9 @@ Read 2026-12-23 with `freetier:GetAccountPlanState` (endpoint in `us-east-1`):
 | 7 | Whether the account may run Nova Lite and Titan V2. Both are offered on demand and ACTIVE in `eu-north-1` `[account]`. | M1, M2 |
 | 8 | Managed query results in `eu-north-1`. | C13 |
 | 9 | The error code of a refused conditional write (412 expected), and the behaviour when the current version is a delete marker. | C4; the delete marker is not tested |
-| 10 | Prices of Titan V2, Nova Lite, DynamoDB, Lambda, AgentCore and S3 Vectors requests. | Price List API, before Briefs 13 and 14 estimate costs |
+| 10 | Prices of Nova Lite, DynamoDB, Lambda and AgentCore. Brief 13 read these for `eu-north-1` from the AWS price list in December 2026: Titan V2 0.021 USD per million tokens (batch 0.0105); S3 Vectors 0.06 USD per GB-month, 0.20 USD per GB written, 2.50 USD per million queries, 0.055 USD per thousand other requests. | Price List API, before Brief 14 estimates costs |
 | 11 | "dbt version 2 has no Athena adapter" (assignment). | not needed while 1.12 is pinned |
 | 12 | That no parameter under `/rl/data/` exists. The OIDC provider is taken from the lab settings, and the missing roles from section 1 of the Brief 11 plan. | R8, R15 |
-| 13 | The size of the parser package on Linux; 277 MB is the Windows file. | first CI run |
 
 ### 7.2 Decisions of the owner
 
