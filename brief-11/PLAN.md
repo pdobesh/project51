@@ -271,7 +271,7 @@ navrhuji je přijmout. Body v 10.3 dělají z Briefu 11 vlastníka společných 
 | # | Nález | Navržená změna | Fáze |
 |---|---|---|---|
 | 1 | X3: `batch_id` nemá pevný tvar; Brief 12 čeká hexa. | 16 malých hexa znaků, jeden objekt = jedna dávka (už opraveno v oddílu 4). Zapíše se do `data-interfaces-v1.md`. | A2, A3 |
-| 2 | Destroy „nenechá nic“ neprojde: verzované buckety, workgroupy s historií, databáze `rl_pr_<n>`, tabulky `rl_ops`, stacky Briefů 12 až 15 nad `11-lake`. | Popsané pořadí úklidu: zavřít pull requesty (smaže `rl_pr_*`) → stack 15 → `DROP TABLE` tabulek v `rl_serve` a vyprázdnění prefixu `serve/` (databázi zakládá `14-serve`, upozornil Brief 14) → stacky 14, 13, 12 → `DROP TABLE` všech tabulek dbt (`dbt run-operation`) → vyprázdnění bucketů včetně verzí nástrojem `tools/empty_buckets.py`, který spouštíš jen ty (buckety mají podle nastavení labu vždy `force_destroy = false`) → `destroy` `11-lake` → bootstrap. Workgroupy mají `force_destroy = true`, jinak je s historií dotazů smazat nejde. `tools/teardown.py --check` čtecím profilem vypíše, co zbylo. | B14 |
+| 2 | Destroy „nenechá nic“ neprojde: verzované buckety, workgroupy s historií, databáze `rl_pr_<n>`, tabulky `rl_ops`, stacky Briefů 12 až 15 nad `11-lake`. | Popsané pořadí úklidu: zavřít pull requesty (smaže `rl_pr_*`) → stack 15 → `DROP TABLE` tabulek v `rl_serve` a vyprázdnění prefixu `serve/` (databázi zakládá `14-serve`, upozornil Brief 14) → stacky 14, 13, 12 → `DROP TABLE` všech tabulek dbt (příkazy v `docs/runbook-owner.md`) → vyprázdnění bucketů včetně verzí nástrojem `tools/empty_buckets.py`, který spouštíš jen ty (buckety mají podle nastavení labu vždy `force_destroy = false`) → `destroy` `11-lake` → bootstrap. Workgroupy mají `force_destroy = true`, jinak je s historií dotazů smazat nejde. `tools/teardown.py --check` čtecím profilem vypíše, co zbylo. | B14 |
 | 3 | Vazba role pro pull request na claim `workflow` je slabá (stejný název může mít jiný soubor). | Statementy pro `main` a prostředí `data`: přesný `sub` + `job_workflow_ref` + `ref`. Statementy pro pull request: přesný `sub` + `workflow` se jménem s prefixem (`brief-11-dbt-pr`, `brief-11-terraform`) a test `tools/check_workflows.py` v `ci.yml`, že každé `name:` patří právě jednomu souboru. `job_workflow_ref` u pull requestu nepoužiji: má v sobě číslo PR, takže by potřeboval `StringLike`, a soubor workflow tam stejně ovládá autor PR. Skutečnou hranicí role pro PR zůstává její politika. Claimy přečtu z prvního tokenu. | A1, B9 |
 | 4 | B11 proti limitům: načtení syntetické sady do `stg_events` může ve workgroup `rl-data-etl` (1 GB na dotaz) spadnout; zápis má limit 100 partition. | Syntetická sada rozdělená do dávek po dnech, nejvýš 60 dní. `stg_events` se pro ni staví po oknech `dt` (proměnná dbt), aby každý dotaz zůstal pod 1 GB a pod 100 partition. Test zrušení dotazu míří na `rl_raw.events` bez filtru ve workgroup `rl-data-ci` (100 MB): nekomprimovaný NDJSON milionu událostí je spolehlivě větší. Vše změřím, než to zapíšu jako fakt. | B11 |
 | 5 | `tools/check_golden.py` potřebuje AWS, ale byl mezi offline testy. | Opraveno v A1: jen lokálně čtecím profilem. V `ci.yml` běží jen `terraform test`. | A1, A5 |
@@ -546,6 +546,12 @@ zámek smazat nebo držet; plány proto běží s `-lock=false`.
 
 Čeká na vlastníka: probe, přijetí obou ADR, připnuté commity, schválení workflow, blokace veřejného přístupu k S3 na úrovni
 účtu (dnes není nastavená) a první apply. Teprve potom jdou A7, živá parita, měření B11, README a `what-changes-at-100x.md`.
+
+Probe 2026-12-23: 21 z 22 volání podle očekávání. Kontrola `ListEngineVersions` četla špatné pole odpovědi, takže celý běh
+skončil před testy Icebergu; oprava je v `tools/probe_calls.py`. Probe se musí pustit znovu, A0 proto ještě není uzavřená.
+
+Role `rl-data-action` a `rl-data-ci-action` Briefu 15 jsou uvolněné a stack `15-action` je poslední v pipeline. Workflow
+`data-action.yml` čeká na prostředí `data-ops` a na rozhodnutí o přesunu do kořene; ADR 0005 Briefu 15 je přijaté (`dd3e66f`).
 
 ### 12.5 Co zůstává neověřené
 
