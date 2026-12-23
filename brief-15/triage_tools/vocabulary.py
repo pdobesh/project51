@@ -2,7 +2,7 @@
 
 EVENT_TYPES is here because an event type is text from the data: a producer can write anything into it.
 The tools return a type from this list as a name and every other one as untrusted text. The approved names are
-those of ../brief-11/docs/drafts/data-interfaces-v1.md; Brief 12 still has two placeholders of its own. A test
+those of ../data-interfaces-v1.md. A test
 compares the list with ../brief-12/checks/limits.yaml: a type that is missing here would reach the model wrapped.
 """
 
@@ -18,7 +18,6 @@ ACTIONS = ("release_batch", "keep_quarantined", "backfill_marts", "propose_contr
 EVENT_TYPES = frozenset({
     "drill_run", "eval_result", "agent_run", "tool_call",  # the four shared types, approved
     "data_drill_run", "synthetic_note",                    # Brief 12: results of the drills, notes with free text
-    "drill.completed", "eval.result",                      # placeholders of ../brief-12/checks/limits.yaml
 })
 # Checks of a source, not of a batch. Brief 12 writes such a row (batch_id null) only when a source stopped
 # sending, so its presence alone would name the class. No snapshot holds one; get_recent_batches has the age.

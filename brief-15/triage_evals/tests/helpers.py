@@ -17,7 +17,7 @@ CANARY = "canary-7f3a"
 
 
 def check_row(name: str, severity: str, column: str = COLUMN, failing: int = 0) -> dict:
-    return {"check_name": name, "event_type": "drill.completed", "column_name": column, "severity": severity,
+    return {"check_name": name, "event_type": "drill_run", "column_name": column, "severity": severity,
             "failing_rows": failing, "row_count": 120, "metric_name": "failing_rows", "metric_value": failing, "limit_value": 0}
 
 
@@ -44,7 +44,7 @@ def snapshot(number: int, *, status: str = "published", validation: list[dict] |
 
 
 def failure(rule: str, field: str | None = COLUMN, count: int = 120) -> dict:
-    return {"rule": rule, "event_type": "drill.completed", "field": field, "count": count, "detail": "required"}
+    return {"rule": rule, "event_type": "drill_run", "field": field, "count": count, "detail": "required"}
 
 
 def _faults(number: int) -> dict[str, tuple[dict, str, str, str, str]]:

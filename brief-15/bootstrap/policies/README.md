@@ -5,8 +5,10 @@ JSON has no comments, so the reasons live here. Brief 11 owns the one bootstrap 
 
 | File | What it is | What the shared bootstrap does with it |
 |---|---|---|
-| `rl-data-tool-evidence.json.tftpl` + `../roles.yaml` | the one role of this brief: the execution role of the evidence function | creates the role |
+| `rl-data-tool-evidence.json.tftpl` + `../roles.yaml` | the execution role of the evidence function | creates the role |
+| `rl-data-action.json.tftpl`, `rl-data-ci-action.json.tftpl` + `../roles.yaml` | the two roles of the approved action: [ACTION_ROLES.md](ACTION_ROLES.md) | creates the roles |
 | `rl-data-gateway.brief-15.json.tftpl` | a fragment: one statement for the gateway role of Brief 14 | merges it into that role's one inline policy |
+| `rl-data-ci-apply.brief-15.json.tftpl`, `rl-data-ci-plan.brief-15.json.tftpl` | fragments for the two CI roles of Brief 11, for the stack `infra/15-triage` | makes a managed policy of its own from each (`docs/lab-settings.md`, Roles) |
 
 The render for account `111122223333` is in `../tests/golden/`. `python -m bootstrap.render --write` rewrites
 it, `--check` compares. The placeholders are Brief 11's seven and nothing else.
@@ -44,7 +46,7 @@ new tools are targets on that gateway. A test fails if a template for that role 
 
 The role can read all of them. Only the list of allowed columns in the function keeps them from the model.
 
-No action has a wildcard and no resource is `"*"`. Every S3 statement requires `s3:ResourceAccount`, because a
+No action has a wildcard, and in this role and the fragments no resource is `"*"`. Every S3 statement requires `s3:ResourceAccount`, because a
 bucket ARN names no account.
 
 ## The gateway fragment
@@ -52,22 +54,63 @@ bucket ARN names no account.
 Brief 14's `rl-data-gateway` may invoke `rl-data-tool-metric` only, by exact name. Without
 `B15InvokeEvidenceTool` the target `evidence` cannot be called.
 
-## Still to write: the fragments for the CI roles
+## The fragments for the CI roles
 
-`infra/15-triage` manages one function, its log group, one gateway target and the Cedar policies. On 2026-12-23
-the fragments for `rl-data-ci-apply` and `rl-data-ci-plan` cover half of it:
+`infra/15-triage` manages one function, its log group, one gateway target and five Cedar policies. The fragments
+hold the first two, by exact name. A role that can change the code of any `rl-data-*` function can run its own code
+under the role of another brief, so there is no pattern (`brief-11/PLAN.md`, 10.6).
 
-| Resource | Covered by |
+| Resource | `rl-data-ci-apply` | `rl-data-ci-plan` |
+|---|---|---|
+| function `rl-data-tool-evidence` | `B15EvidenceFunction` | `B15ReadEvidenceFunction` |
+| log group `/aws/lambda/rl-data-tool-evidence` | `B15EvidenceLogGroup` | `B15ReadEvidenceLogGroupTags` |
+| finding a log group (`logs:DescribeLogGroups`) | Brief 14: `B14DescribeLogGroups` | Brief 14: `B14DescribeLogGroups` |
+| target `evidence` on `rl-data-tools` | Brief 14: `B14Gateway` | Brief 14: `B14ReadGateway` |
+| policies `evidence_*` in `rl_data_tools` | Brief 14: `B14PolicyEngine`, and `InvokeGateway` in `B14Gateway` | Brief 14: `B14ReadPolicyEngine` |
+
+Brief 14's statements name `gateway/rl-data-tools-*` and `policy-engine/rl_data_tools*`. A target has no ARN of its
+own, its actions are checked on the gateway, and a policy's ARN lies below its engine. So they cover our target and
+our five policy names, and nothing is repeated here. `infra/15-triage/tests/policies.tftest.hcl` asks both golden
+files about the names the stack really uses, and fails if Brief 14 narrows its fragments.
+
+Every action, with its reason. The calls are those in the source of provider 6.75.0, read on 2026-12-23. The plan
+fragment has the actions marked "read".
+
+| Action | Why |
 |---|---|
-| function `rl-data-tool-evidence` | nobody |
-| log group `/aws/lambda/rl-data-tool-evidence` | nobody |
-| target `evidence` on `rl-data-tools` | Brief 14: `B14Gateway`, `B14ReadGateway` |
-| policies in `rl_data_tools` | Brief 14: `B14PolicyEngine`, `B14ReadPolicyEngine` |
+| `lambda:CreateFunction`, `lambda:DeleteFunction` | the function comes and goes with the stack |
+| `lambda:UpdateFunctionCode` | a new zip |
+| `lambda:UpdateFunctionConfiguration` | a changed setting, for example the memory |
+| `lambda:TagResource` | `CreateFunction` sends the three tags, and then AWS asks for this action too |
+| `lambda:GetFunction` (read) | the state of the function in every plan, and the wait after each change |
+| `lambda:ListTags` (read) | The provider never calls it. `GetFunction` returns the tags only to a caller that has this right, so without it every plan would show the tags as missing. |
+| `lambda:ListVersionsByFunction` (read) | every refresh looks up the latest version |
+| `lambda:GetFunctionCodeSigningConfig` (read) | every refresh of a zip function asks for it, in Regions with AWS Signer |
+| `logs:CreateLogGroup`, `logs:DeleteLogGroup` | the stack owns the log group, so Lambda does not create one without a retention |
+| `logs:PutRetentionPolicy` | the 7 days are a call of their own after the creation |
+| `logs:TagResource` | `CreateLogGroup` sends the three tags |
+| `logs:ListTagsForResource` (read) | `DescribeLogGroups` returns no tags, so every refresh reads them with this call |
 
-A fragment names exact functions and state machines, never the pattern `rl-data-*` (`brief-11/PLAN.md`, 10.6). A role that can change the code of any `rl-data-*` function can run its own code under the role of
-another brief. So Brief 15 needs a fragment of its own for both roles, with the exact names of the first two rows.
-It is written together with `infra/15-triage`, when the actions are known. It has no `iam:PassRole`: the shared
-bootstrap derives the exact pairs of role and service from `trust.service` in `../roles.yaml`.
+Left out on purpose:
+
+- `iam:PassRole`: the shared bootstrap derives the exact pair of role and service from `trust.service` in
+  `../roles.yaml`.
+- `lambda:AddPermission`: the gateway calls the function with its own role, so the function has no resource policy.
+- `lambda:UntagResource`, `logs:UntagResource`: the three tags never change.
+- `lambda:GetFunctionConfiguration`: the provider calls it only after it publishes a version, and the stack publishes
+  none.
+
+**Two forms of the log group's ARN.** The service authorization reference gives `log-group:<name>`. The CloudWatch
+Logs API reference (type `LogGroup`) asks for `log-group:<name>:*` in a policy, except for the tag actions. An exact
+name without `:*` does not match the second form. The apply fragment therefore names both; both mean this one group.
+Brief 6 does not settle it: its pattern `/aws/lambda/rl-*` matched either form.
+
+Only the first apply can confirm:
+
+- which of the two ARN forms IAM checks for `CreateLogGroup`, `PutRetentionPolicy` and `DeleteLogGroup`; then remove the
+  other one;
+- that the list above is complete. It comes from reading the provider and the documentation, not from a denied call;
+- whether creating a policy needs `InvokeGateway` and `ManageResourceScopedPolicy`, both in Brief 14's fragment.
 
 ## What the shared bootstrap has to provide
 
@@ -77,12 +120,17 @@ bootstrap derives the exact pairs of role and service from `trust.service` in `.
    derived from `../roles.yaml`.
 3. **The Deny guardrails** let through the function and the log group above.
 4. **State**: the key `project51/brief-15/15-triage/terraform.tfstate` and its lock file, for both CI roles.
-5. **The gateway ID.** It has a random suffix. If the stack finds it by listing, both CI roles need
-   `bedrock-agentcore:ListGateways`, which takes only `"Resource": "*"`. A variable avoids that.
+5. **The gateway ID and the policy engine ID** for the plan and the apply job of `infra/15-triage`, as the variables
+   `gateway_id` and `policy_engine_id`. Both have a random suffix, provider 6.75.0 has no data source for them, and they
+   do not belong in this public repository. Variables also spare both roles `ListGateways` and `ListPolicyEngines`,
+   which take only `"Resource": "*"`.
+6. **This order**: the statement `B15InvokeEvidenceTool` has to be on the gateway's role before the stack is applied.
+   The provider retries `CreateGatewayTarget` on the error "Gateway execution role lacks permission", so the service
+   seems to check that role when the target is created.
 
 ## Names
 
-The owner approved the names in `brief-11/docs/drafts/reference-data-stack.md`, section 4, on 2026-12-23. What dbt
+The owner approved the names in `reference-data-stack.md`, section 4, on 2026-12-23. What dbt
 and the migrations really create is still to be seen. A change changes the template and the golden file.
 
 | Name | Source |

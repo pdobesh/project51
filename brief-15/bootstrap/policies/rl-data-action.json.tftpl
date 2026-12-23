@@ -1,0 +1,142 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "QueryInTheWorkgroupOfThePipeline",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ingest"
+    },
+    {
+      "Sid": "ReadActionCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_actions",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_batches",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/v_batch_status"
+      ]
+    },
+    {
+      "Sid": "CommitActionRows",
+      "Effect": "Allow",
+      "Action": "glue:UpdateTable",
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_actions"
+      ]
+    },
+    {
+      "Sid": "ReadBatchFiles",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_batches/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadAndAddActionFiles",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_actions/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ListActionTables",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:${partition}:s3:::${lake_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        },
+        "StringLike": {
+          "s3:prefix": [
+            "tables/rl_ops/ops_actions/*",
+            "tables/rl_ops/ops_batches/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "QueryResults",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:${partition}:s3:::${results_bucket}/ingest/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ListQueryResults",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:${partition}:s3:::${results_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        },
+        "StringLike": {
+          "s3:prefix": "ingest/*"
+        }
+      }
+    },
+    {
+      "Sid": "LocateActionBuckets",
+      "Effect": "Allow",
+      "Action": "s3:GetBucketLocation",
+      "Resource": [
+        "arn:${partition}:s3:::${lake_bucket}",
+        "arn:${partition}:s3:::${results_bucket}"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "StartUnpublish",
+      "Effect": "Allow",
+      "Action": "states:StartExecution",
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-unpublish"
+    },
+    {
+      "Sid": "SeeHowUnpublishEnded",
+      "Effect": "Allow",
+      "Action": "states:DescribeExecution",
+      "Resource": "arn:${partition}:states:${region}:${account_id}:execution:rl-data-unpublish:*"
+    }
+  ]
+}

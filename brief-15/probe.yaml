@@ -7,7 +7,7 @@
 #   costs                true when AWS bills the call
 #   decides              what the answer changes for this brief
 #   when                 the stack that has to be applied first; without the key the call can run at the start
-#                        (brief-11/docs/drafts/reference-data-stack.md, 5.1)
+#                        (reference-data-stack.md, 5.1)
 #
 # This brief builds on what Briefs 11, 12 and 14 deploy. All calls with `when` run before infra/15-triage is
 # applied. The answers hold ARNs, so the probe has to mask the account ID.

@@ -1,0 +1,240 @@
+{
+  "Comment": "rl-data-action: one approved action on one batch, recorded in rl_ops.ops_actions (docs/interfaces.md, section 9). Started only by triage_ops/start_action.py in data-action.yml. Rendered by Terraform templatefile().",
+  "StartAt": "CheckInput",
+  "States": {
+    "CheckInput": {
+      "Type": "Choice",
+      "Comment": "Athena reads an execution parameter as an SQL literal, so a value with a quote could end the literal. Such a value, a missing one or one that is no text stops here: nothing has started, and no row can be written about it.",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.proposal_id", "IsPresent": true },
+            { "Variable": "$.proposal_id", "IsString": true },
+            { "Not": {"Variable": "$.proposal_id", "StringMatches": "*'*"} },
+            { "Variable": "$.proposal_sha256", "IsPresent": true },
+            { "Variable": "$.proposal_sha256", "IsString": true },
+            { "Not": {"Variable": "$.proposal_sha256", "StringMatches": "*'*"} },
+            { "Variable": "$.batch_id", "IsPresent": true },
+            { "Variable": "$.batch_id", "IsString": true },
+            { "Not": {"Variable": "$.batch_id", "StringMatches": "*'*"} },
+            { "Variable": "$.action", "IsPresent": true },
+            { "Variable": "$.action", "IsString": true },
+            { "Not": {"Variable": "$.action", "StringMatches": "*'*"} },
+            { "Variable": "$.proposed_at", "IsPresent": true },
+            { "Variable": "$.proposed_at", "IsString": true },
+            { "Not": {"Variable": "$.proposed_at", "StringMatches": "*'*"} },
+            { "Variable": "$.requested_at", "IsPresent": true },
+            { "Variable": "$.requested_at", "IsString": true },
+            { "Not": {"Variable": "$.requested_at", "StringMatches": "*'*"} },
+            { "Variable": "$.approved_run", "IsPresent": true },
+            { "Variable": "$.approved_run", "IsString": true },
+            { "Not": {"Variable": "$.approved_run", "StringMatches": "*'*"} },
+            { "Variable": "$.requested_by", "IsPresent": true },
+            { "Variable": "$.requested_by", "IsString": true },
+            { "Not": {"Variable": "$.requested_by", "StringMatches": "*'*"} },
+            { "Not": {"Variable": "$$.Execution.Name", "StringMatches": "*'*"} }
+          ],
+          "Next": "LiteralForm"
+        }
+      ],
+      "Default": "InvalidInput"
+    },
+    "LiteralForm": {
+      "Type": "Pass",
+      "Comment": "The template of a literal lives in the data, because a quote inside States.Format needs two levels of escapes.",
+      "Result": "'{}'",
+      "ResultPath": "$.literal",
+      "Next": "Init"
+    },
+    "Init": {
+      "Type": "Pass",
+      "Comment": "Takes the eight inputs and nothing else. sql holds the values as SQL literals; outcome is the status and the detail of the next row.",
+      "Parameters": {
+        "batch_id.$": "$.batch_id",
+        "action.$": "$.action",
+        "sql": {
+          "proposal_id.$": "States.Format($.literal, $.proposal_id)",
+          "proposal_sha256.$": "States.Format($.literal, $.proposal_sha256)",
+          "batch_id.$": "States.Format($.literal, $.batch_id)",
+          "action.$": "States.Format($.literal, $.action)",
+          "proposed_at.$": "States.Format($.literal, $.proposed_at)",
+          "requested_at.$": "States.Format($.literal, $.requested_at)",
+          "approved_run.$": "States.Format($.literal, $.approved_run)",
+          "requested_by.$": "States.Format($.literal, $.requested_by)",
+          "execution_name.$": "States.Format($.literal, $$.Execution.Name)"
+        },
+        "outcome": { "status": "'started'", "detail": "'started'" },
+        "polls": { "count": 0 }
+      },
+      "Next": "WriteStarted"
+    },
+    "WriteStarted": {
+      "Type": "Task",
+      "Comment": "Before anything else: an action without its first row must not run. The statement skips a row that is there already, so a repeat is harmless.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${write_action_sql_json},
+        "WorkGroup": "${workgroup}",
+        "ExecutionParameters.$": "States.Array($.sql.proposal_id, $.sql.proposal_sha256, $.sql.batch_id, $.sql.action, $.outcome.status, $.sql.proposed_at, $.sql.requested_at, $.sql.approved_run, $.sql.requested_by, $.sql.execution_name, $.outcome.detail)",
+        "ResultConfiguration": { "OutputLocation": "${output_location}" }
+      },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 300,
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "StartNotRecorded"}],
+      "Next": "ReadStatus"
+    },
+    "StartNotRecorded": { "Type": "Pass", "Result": {"status": "'failed'", "detail": "'start_not_recorded'"}, "ResultPath": "$.outcome", "Next": "WriteEnd" },
+    "ReadStatus": {
+      "Type": "Task",
+      "Comment": "Again, although the owner saw a status: between the proposal and now it can have changed.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${batch_status_sql_json},
+        "WorkGroup": "${workgroup}",
+        "ExecutionParameters.$": "States.Array($.sql.batch_id)",
+        "ResultConfiguration": { "OutputLocation": "${output_location}" }
+      },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.status_query",
+      "TimeoutSeconds": 300,
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "StatusNotRead"}],
+      "Next": "ReadStatusResult"
+    },
+    "ReadStatusResult": {
+      "Type": "Task",
+      "Comment": "Always one row under the header: the query answers unknown for a batch it does not find.",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.status_query.query_id", "MaxResults": 2 },
+      "ResultSelector": { "status.$": "$.ResultSet.Rows[1].Data[0].VarCharValue" },
+      "ResultPath": "$.batch",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "StatusNotRead"}],
+      "Next": "IsPublished"
+    },
+    "StatusNotRead": { "Type": "Pass", "Result": {"status": "'failed'", "detail": "'status_not_read'"}, "ResultPath": "$.outcome", "Next": "WriteEnd" },
+    "IsPublished": {
+      "Type": "Choice",
+      "Comment": "Fail-closed: only an explicit published continues.",
+      "Choices": [{"Variable": "$.batch.status", "StringEquals": "published", "Next": "WhichAction"}],
+      "Default": "NotPublished"
+    },
+    "NotPublished": { "Type": "Pass", "Result": {"status": "'refused'", "detail": "'not_published'"}, "ResultPath": "$.outcome", "Next": "WriteEnd" },
+    "WhichAction": {
+      "Type": "Choice",
+      "Comment": "The fixed list. There is no release_batch (docs/interfaces.md, section 9).",
+      "Choices": [
+        { "Variable": "$.action", "StringEquals": "rebuild_marts", "Next": "MartsMayBeRebuilt" },
+        { "Variable": "$.action", "StringEquals": "unpublish_batch", "Next": "StartUnpublish" }
+      ],
+      "Default": "UnknownAction"
+    },
+    "UnknownAction": { "Type": "Pass", "Result": {"status": "'refused'", "detail": "'unknown_action'"}, "ResultPath": "$.outcome", "Next": "WriteEnd" },
+    "MartsMayBeRebuilt": {
+      "Type": "Pass",
+      "Comment": "Builds nothing: the owner starts dbt-deploy, which has the lock and the rights for it.",
+      "Result": { "status": "'succeeded'", "detail": "'checked'" },
+      "ResultPath": "$.outcome",
+      "Next": "WriteEnd"
+    },
+    "StartUnpublish": {
+      "Type": "Task",
+      "Comment": "Brief 12's machine deletes, under its own lock. The name is ours, so a repeated call finds the execution that runs and starts no second one. Not .sync: see README.md.",
+      "Resource": "arn:aws:states:::states:startExecution",
+      "Parameters": {
+        "StateMachineArn": "${unpublish_arn}",
+        "Name.$": "$$.Execution.Name",
+        "Input": { "batch_id.$": "$.batch_id", "reason.$": "States.Format('approved action {}', $$.Execution.Name)" }
+      },
+      "ResultSelector": { "arn.$": "$.ExecutionArn" },
+      "ResultPath": "$.unpublish",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "UnpublishNotConfirmed"}],
+      "Next": "WaitForUnpublish"
+    },
+    "WaitForUnpublish": { "Type": "Wait", "Seconds": 20, "Next": "DescribeUnpublish" },
+    "DescribeUnpublish": {
+      "Type": "Task",
+      "Comment": "METADATA_ONLY: the input and output of the other execution stay out of this one.",
+      "Resource": "arn:aws:states:::aws-sdk:sfn:describeExecution",
+      "Parameters": { "ExecutionArn.$": "$.unpublish.arn", "IncludedData": "METADATA_ONLY" },
+      "ResultSelector": { "status.$": "$.Status" },
+      "ResultPath": "$.unpublish_now",
+      "TimeoutSeconds": 60,
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 5, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "UnpublishNotConfirmed"}],
+      "Next": "HasUnpublishEnded"
+    },
+    "HasUnpublishEnded": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.unpublish_now.status", "StringEquals": "SUCCEEDED", "Next": "Unpublished" },
+        { "Variable": "$.unpublish_now.status", "StringEquals": "FAILED", "Next": "UnpublishFailed" },
+        { "Variable": "$.unpublish_now.status", "StringEquals": "TIMED_OUT", "Next": "UnpublishFailed" },
+        { "Variable": "$.unpublish_now.status", "StringEquals": "ABORTED", "Next": "UnpublishFailed" }
+      ],
+      "Default": "CountPoll"
+    },
+    "CountPoll": {
+      "Type": "Pass",
+      "Comment": "Every way back to the wait passes here, so the waiting always ends.",
+      "Parameters": { "count.$": "States.MathAdd($.polls.count, 1)" },
+      "ResultPath": "$.polls",
+      "Next": "MayWaitLonger"
+    },
+    "MayWaitLonger": {
+      "Type": "Choice",
+      "Comment": "180 rounds of 20 s: one hour. Brief 12's machine waits up to 15 minutes for its lock alone.",
+      "Choices": [{"Variable": "$.polls.count", "NumericLessThan": 180, "Next": "WaitForUnpublish"}],
+      "Default": "UnpublishNotConfirmed"
+    },
+    "Unpublished": { "Type": "Pass", "Result": {"status": "'succeeded'", "detail": "'unpublished'"}, "ResultPath": "$.outcome", "Next": "WriteEnd" },
+    "UnpublishFailed": { "Type": "Pass", "Result": {"status": "'failed'", "detail": "'unpublish_failed'"}, "ResultPath": "$.outcome", "Next": "WriteEnd" },
+    "UnpublishNotConfirmed": {
+      "Type": "Pass",
+      "Comment": "The other execution may still run or have succeeded: rl_ops.v_batch_status knows, this machine does not.",
+      "Result": { "status": "'failed'", "detail": "'unpublish_not_confirmed'" },
+      "ResultPath": "$.outcome",
+      "Next": "WriteEnd"
+    },
+    "WriteEnd": {
+      "Type": "Task",
+      "Comment": "The one end row. Every path after CheckInput comes here.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${write_action_sql_json},
+        "WorkGroup": "${workgroup}",
+        "ExecutionParameters.$": "States.Array($.sql.proposal_id, $.sql.proposal_sha256, $.sql.batch_id, $.sql.action, $.outcome.status, $.sql.proposed_at, $.sql.requested_at, $.sql.approved_run, $.sql.requested_by, $.sql.execution_name, $.outcome.detail)",
+        "ResultConfiguration": { "OutputLocation": "${output_location}" }
+      },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 300,
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "EndNotRecorded"}],
+      "Next": "HowItEnded"
+    },
+    "HowItEnded": {
+      "Type": "Choice",
+      "Comment": "A green execution means: the action was done and is recorded.",
+      "Choices": [
+        { "Variable": "$.outcome.status", "StringEquals": "'succeeded'", "Next": "Done" },
+        { "Variable": "$.outcome.status", "StringEquals": "'refused'", "Next": "ActionRefused" }
+      ],
+      "Default": "ActionFailed"
+    },
+    "Done": { "Type": "Succeed" },
+    "InvalidInput": { "Type": "Fail", "Error": "InvalidInput", "Cause": "nothing was started and no row was written: a value is missing, is no text or holds a quote" },
+    "ActionRefused": { "Type": "Fail", "Error": "ActionRefused", "Cause": "nothing was changed; the reason is in the column detail of rl_ops.ops_actions" },
+    "ActionFailed": { "Type": "Fail", "Error": "ActionFailed", "Cause": "see the column detail of rl_ops.ops_actions, and rl_ops.v_batch_status before a new approval" },
+    "EndNotRecorded": {
+      "Type": "Fail",
+      "Error": "EndNotRecorded",
+      "Cause": "the end row could not be written, and the action may have been done: see the execution history and rl_ops.v_batch_status"
+    }
+  }
+}

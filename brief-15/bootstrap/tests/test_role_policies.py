@@ -1,5 +1,5 @@
 """The role policies of Brief 15: the golden files are the render, the evidence role reads what its tools need and
-writes nothing, and the agent's role is not touched. No AWS.
+writes nothing, the CI roles get one function and one log group, and the agent's role is not touched. No AWS.
 
 This reads the policies as text. What IAM decides is shown live, by denied calls of the role.
 """
@@ -10,11 +10,14 @@ import json
 import re
 
 import pytest
+import yaml
 
 from bootstrap import render
 
 ROLE = "rl-data-tool-evidence"
+ACTION_ROLES = ["rl-data-action", "rl-data-ci-action"]  # their policies: ../../infra/15-action/tests/test_action_policies.py
 GATEWAY = "rl-data-gateway.brief-15"
+APPLY, PLAN = "rl-data-ci-apply.brief-15", "rl-data-ci-plan.brief-15"
 ACCOUNT = render.TEST_VALUES["account_id"]
 RAW, LAKE = (f"arn:aws:s3:::{render.TEST_VALUES[name]}" for name in ("raw_bucket", "lake_bucket"))
 TABLE_PREFIXES = ["tables/rl_ops/ops_batches/*", "tables/rl_ops/ops_dq_results/*", "tables/rl_ops/ops_quarantine/*", "tables/rl_stg/stg_events/*"]
@@ -47,8 +50,8 @@ def resources(name: str, prefix: str) -> set[str]:
     }
 
 
-def test_the_golden_files_are_the_render_of_one_role_and_one_fragment():
-    assert render.roles() == [ROLE] and render.fragments() == [GATEWAY]
+def test_the_golden_files_are_the_render_of_three_roles_and_three_fragments():
+    assert render.roles() == [*ACTION_ROLES, ROLE] and render.fragments() == [APPLY, PLAN, GATEWAY]
     assert render.differences() == [] and render.main(["--check"]) == 0
 
 
@@ -67,7 +70,7 @@ def test_a_template_with_other_syntax_or_another_variable_is_refused(text):
         render.substitute(text, "x")
 
 
-@pytest.mark.parametrize("name", render.names())
+@pytest.mark.parametrize("name", [ROLE, *render.fragments()])
 def test_a_policy_allows_exact_actions_on_named_resources(name):
     for statement in statements(name):
         assert statement["Effect"] == "Allow" and set(statement) <= {"Sid", "Effect", "Action", "Resource", "Condition"}
@@ -87,8 +90,8 @@ def test_the_evidence_role_holds_exactly_these_actions():
     }
 
 
-@pytest.mark.parametrize("name", render.names())
-def test_nothing_here_writes_to_s3_or_starts_an_execution(name):
+@pytest.mark.parametrize("name", [ROLE, *render.fragments()])
+def test_nothing_for_the_evidence_writes_to_s3_or_starts_an_execution(name):
     s3 = {action for action in actions(name) if action.startswith("s3:")}
     assert s3 <= {"s3:GetObject", "s3:ListBucket", "s3:GetBucketLocation"}
     assert not {action.split(":")[0] for action in actions(name)} & {"states", "iam", "sts", "bedrock", "bedrock-agentcore", "events", "dynamodb"}
@@ -134,23 +137,69 @@ def test_only_lambda_assumes_the_evidence_role():
     assert (golden["path"], golden["max_session_duration"], golden["managed_policy_arns"]) == ("/rl/data/", 3600, [])
 
 
+def test_only_the_one_state_machine_assumes_the_action_role():
+    (statement,) = render.golden("rl-data-action")["trust_policy"]["Statement"]
+    assert (statement["Principal"], statement["Action"]) == ({"Service": "states.amazonaws.com"}, "sts:AssumeRole")
+    assert statement["Condition"] == {"StringEquals": {
+        "aws:SourceAccount": ACCOUNT, "aws:SourceArn": f"arn:aws:states:eu-north-1:{ACCOUNT}:stateMachine:rl-data-action"}}
+
+
+def test_only_the_approved_job_on_main_assumes_the_ci_role():
+    (statement,) = render.golden("rl-data-ci-action")["trust_policy"]["Statement"]
+    assert statement["Action"] == "sts:AssumeRoleWithWebIdentity" and set(statement["Condition"]) == {"StringEquals"}
+    wanted = {name.removeprefix(f"{render.ISSUER}:"): value for name, value in statement["Condition"]["StringEquals"].items()}
+    assert wanted == {"aud": "sts.amazonaws.com", "sub": "repo:pdobesh@354404008/project51@1508367298:environment:data-ops",
+                      "job_workflow_ref": "pdobesh/project51/.github/workflows/data-action.yml@refs/heads/main", "ref": "refs/heads/main"}
+    workflow = yaml.safe_load((render.HERE.parent / "handover" / ".github" / "workflows" / "data-action.yml").read_text(encoding="utf-8"))
+    assert [job["environment"] for job in workflow["jobs"].values()] == ["data-ops"]
+
+
+@pytest.mark.parametrize("trust", [{}, {"account": "root"}, {"github": {"environment": "data-ops"}}, {"service": "lambda.amazonaws.com", "x": 1}])
+def test_another_form_of_trust_is_refused(trust):
+    with pytest.raises(ValueError):
+        render.trust_policy(trust)
+
+
 def test_the_gateway_fragment_invokes_the_evidence_function_and_nothing_else():
     golden = render.golden(GATEWAY)
     assert golden["merged_into"] == "rl-data-gateway" and actions(GATEWAY) == {"lambda:InvokeFunction"}
     assert resources(GATEWAY, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:{ROLE}"}
 
 
+def test_the_apply_fragment_manages_one_function_and_one_log_group_and_nothing_else():
+    """Exact lists: whoever may change the code of a function runs code under its role (brief-11/PLAN.md, 10.6). So no
+    function of another brief, no iam:PassRole (the shared bootstrap derives it from roles.yaml), and no
+    lambda:AddPermission, which could open the function to another account."""
+    assert render.golden(APPLY)["merged_into"] == "rl-data-ci-apply"
+    assert actions(APPLY) == {
+        "lambda:CreateFunction", "lambda:DeleteFunction", "lambda:GetFunction", "lambda:GetFunctionCodeSigningConfig",
+        "lambda:ListVersionsByFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration",
+        "lambda:TagResource", "lambda:ListTags",
+        "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "logs:ListTagsForResource",
+    }
+    assert resources(APPLY, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:{ROLE}"}
+    group = f"arn:aws:logs:eu-north-1:{ACCOUNT}:log-group:/aws/lambda/{ROLE}"
+    assert resources(APPLY, "logs:") == {group, f"{group}:*"}
+
+
+def test_the_plan_fragment_only_reads_what_the_apply_fragment_manages():
+    assert render.golden(PLAN)["merged_into"] == "rl-data-ci-plan"
+    assert actions(PLAN) == {action for action in actions(APPLY) if action.split(":")[1].startswith(("Get", "List"))}
+    for service in ("lambda:", "logs:"):
+        assert resources(PLAN, service) and resources(PLAN, service) <= resources(APPLY, service)
+
+
 def test_the_agents_role_gets_no_policy_and_no_fragment():
     """Acceptance check: rl-data-agent has the same policy as after Brief 14."""
     targets = {name.removesuffix(render.FRAGMENT) for name in render.names()} | set(render.role_entries()["roles"])
-    assert targets == {ROLE, "rl-data-gateway"}
+    assert targets == {ROLE, *ACTION_ROLES, "rl-data-gateway", "rl-data-ci-apply", "rl-data-ci-plan"}
     files = [path.name for folder in (render.TEMPLATES, render.GOLDEN) for path in folder.iterdir()]
     assert files and not [name for name in files if name.startswith("rl-data-agent")]
 
 
 def test_the_templates_name_no_account_and_the_readme_names_every_statement():
-    readme = (render.TEMPLATES / "README.md").read_text(encoding="utf-8")
+    readme = "".join((render.TEMPLATES / name).read_text(encoding="utf-8") for name in ("README.md", "ACTION_ROLES.md"))
     for name in render.names():
         assert not re.search(r"\d{12}", (render.TEMPLATES / f"{name}{render.SUFFIX}").read_text(encoding="utf-8"))
         assert all(f"`{statement['Sid']}`" in readme for statement in render.render(name)["Statement"])
-    assert set(re.findall(r"\d{12}", readme + json.dumps(render.role_entries()))) == {ACCOUNT}
+    assert set(re.findall(r"(?<!\d)\d{12}(?!\d)", readme + json.dumps(render.role_entries()))) == {ACCOUNT}

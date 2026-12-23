@@ -1,0 +1,13 @@
+# Live runs of Brief 15 by the owner: triage_agent.ask, triage_evals.live and gateway.live_matrix.
+# Never installed in CI, which has no AWS access and uses requirements-ci.txt.
+# Not compiled yet. Before the first live run (pip-tools, on Windows, where the owner runs it):
+#   pip-compile --generate-hashes --strip-extras --output-file requirements-agent.txt requirements-agent.in
+#   pip install --require-hashes --no-deps -r requirements-agent.txt
+# The pins of ../brief-14/requirements-agent.in: both briefs talk to the same gateway. mcp and httpx2 come with the proxy.
+mcp-proxy-for-aws==2.0.1
+boto3==1.45.7
+# The same versions as in requirements-ci.in.
+pyyaml==6.0.5
+jsonschema==4.26.0
+# Only for the live matrix, which works out the expected decisions offline first.
+cedarpy==4.12.3

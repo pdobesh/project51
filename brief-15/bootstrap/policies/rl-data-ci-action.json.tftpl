@@ -1,0 +1,28 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadStoredProposals",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:${partition}:s3:::${lake_bucket}/ops/proposals/brief-15/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadActionSwitch",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameters",
+      "Resource": "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/agent/enabled"
+    },
+    {
+      "Sid": "StartApprovedAction",
+      "Effect": "Allow",
+      "Action": "states:StartExecution",
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-action"
+    }
+  ]
+}

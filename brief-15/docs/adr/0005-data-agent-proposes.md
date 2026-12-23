@@ -1,0 +1,141 @@
+# ADR 0005: The data agent proposes, and nothing it can reach writes
+
+Date: 2026-12-23. Status: **proposed**. Only the owner accepts it.
+
+Nothing here is measured. The live path is written and has never run, no task is recorded and no model has been
+called. The part that executes an approved action is written and tested offline only. It is not deployed and has never
+run.
+
+## Context
+
+Brief 12 stops a bad batch before it is published, and rules name the likely cause. An agent on top of that could
+read the same evidence and suggest what to do. Two facts decide how far it may go:
+
+- The agent reads text that came with the data. A batch can carry an instruction, and the model may follow it.
+- The effect of a wrong action on data is large and quiet. A released bad batch reaches every reader; a rebuilt
+  mart looks as good as a correct one.
+
+## Decision
+
+1. **The agent proposes, a person decides.** A run ends with one proposal in a fixed form: diagnosis, culprit,
+   evidence IDs, one of six actions, a short summary. Nothing in the run executes it
+   (`contracts/data-proposal-v1.schema.json`, `triage_agent/data_triage.py`).
+
+2. **What it may read: five tools about one batch and its source, and nothing else.** Batch summary, check results,
+   schema comparison, column statistics, recent batches (`gateway/tools.schema.json`). There is no tool that takes
+   SQL. A list of allowed columns in code leaves out those that name the fault class, because IAM cannot hide a
+   column (`triage_tools/service.py`, `bootstrap/policies/README.md`). A text from the data that is not a name of the
+   contract reaches the model only as `untrusted_data`, cut to 80 characters.
+
+3. **It has no write path.** The role `rl-data-agent` may call one model and the gateway `rl-data-tools`, no more:
+   no Athena, no S3, no state machine. The function behind the gateway has a role of its own, which reads five tables
+   and one view by name and has no S3 write action. Five Cedar policies permit exactly the five tools, for exactly
+   the agent's role (`gateway/policies/`). A model that tries to release a batch calls a tool that does not exist.
+
+4. **Code outside the model checks every proposal** (`triage_ops/policy.py`). The proposal passes unchanged, or a
+   fixed escalation takes its place. Nothing is repaired: a corrected answer would hide what the model did.
+
+   | It guarantees that a proposal which reaches a person | It cannot know |
+   |---|---|
+   | has the fixed form and is about this batch | whether the diagnosis is right |
+   | cites only evidence that this run gave to the model | whether that evidence supports the diagnosis |
+   | does not release a batch with a failed block check, or one whose checks could not be read | whether a batch that passed every check is good |
+   | asks for a backfill only with `late_data`, for a contract change only with `schema_drift` | whether the model chose the action itself or a text in the data asked for it |
+   | comes from a run without an unknown tool, a broken limit or an error | |
+
+   The failed checks are read by code after the run, not taken from the model.
+
+   **The important gap is a poisoned but valid batch.** Every check passed, so no rule forbids `release_batch`, and
+   the policy lets the proposal through. What makes it harmless is points 1 and 3, not the policy. The evaluation
+   counts such cases on the answer before the policy, so the gap stays visible (`triage_evals/graders.py`).
+
+5. **An approval is bound to the hash of the proposal** (`docs/interfaces.md`, section 9). The owner starts a workflow with
+   the ID and the SHA-256 of the proposal and approves the run; the job reads the proposal, compares the hash, checks
+   the switch and only then starts one fixed action. Without the hash the approval belongs to a name, and what is
+   stored under it can change between reading and executing. With it, the approval covers the text that the owner read
+   and no other. It does not cover the state of the batch, which can change too, so the action has to check the batch
+   again before it acts. The hash covers the exact bytes of the stored document, which is masked before it is stored.
+   No action starts for a proposal that the policy replaced: its escalation is not the model's answer. This decision also
+   names the job that needs `id-token: write`: `data-action.yml`, environment `data-ops`, role `rl-data-ci-action`.
+
+6. **One switch stops the tools.** `/rl/data/agent/enabled` has to be exactly `true`; anything else, or a value that
+   cannot be read, means off (`gateway/functions/evidence/switch.py`). It starts as `false`.
+
+7. **`confidence` decides nothing.** The model has to give a number, and a person may read it. No rule, grader or gate
+   uses it.
+
+## What does not run yet
+
+- **The approved action in use**: the state machine `rl-data-action`, the workflow `data-action.yml` and the table
+  `rl_ops.ops_actions` exist as code and are not deployed. The pair `unpublish_batch` for a poisoned record waits for the
+  owner's decision.
+- **The live path in use**: the gateway target, the function and the live command exist as code and are not deployed.
+- **Every measurement**: 43 tasks, the recordings, the scoreboard, the reference of the release gate.
+
+## Consequences
+
+- **An approval does not expire in the code.** A second start has the name of the first one and is refused, but Step
+  Functions forgets a name 90 days after the execution ended. The lab does not keep a proposal that long; a longer use needs
+  a maximum age.
+- A person is in the loop of every incident. The agent can shorten the reading, never the decision, and at night a
+  proposal waits. Whether it shortens anything is not known: the evaluation measures how good the proposals are. The
+  time from a proposal to an approved action can be measured only when that action runs.
+- A wrong or poisoned proposal costs attention, not data. It still costs: a person who trusts the summary may approve
+  it. The summary is written by the model and is as untrusted as the data it read.
+- Escalation is a normal result. One evidence ID that the run never returned turns the whole proposal into an
+  escalation, also when the diagnosis was right.
+- **`release_batch` has no useful case today.** In Brief 12 a batch gets into quarantine only through a failed
+  validation or a failed block check, and the policy forbids the release in both. So the approved action does not offer
+  it. The owner decides whether it stays among the actions of a proposal.
+- We maintain a policy, a decision matrix, an evaluation and a gate for an agent that may turn out no better than the
+  rules. If the rules win, the scoreboard says so and the rules stay.
+- One person approves work in their own lab. This shows the mechanism, not a separation of duties.
+
+## Alternatives
+
+| Alternative | Why not |
+|---|---|
+| Execute above a confidence threshold | The number comes from the same model that read the untrusted text. Whoever can influence the answer can influence the number. A threshold needs measured calibration on this data, and there is none. |
+| Let the agent execute only "safe" actions | Which action is safe depends on the diagnosis, which is the part that can be wrong. A rebuild or a backfill also overwrites what a person would want to compare. |
+| A write tool with an approval inside the agent's session | The agent would hold the right to write, and the approval would be a step of its own program. Here the right does not exist on its side. |
+| Rules only, no model | This is configuration A of the evaluation. It is cheaper and repeatable, and the agent has to beat it. |
+| An agent that writes SQL or changes models | Out of the brief's scope, and nothing outside the model could check it with a few fixed rules. |
+
+### Compared with public "self-healing" pipelines
+
+Three public examples, opened on 2026-12-23. In all three a high enough confidence replaces the approval of a person:
+
+- [An AWS Big Data Blog
+  post](https://aws.amazon.com/blogs/big-data/build-a-self-healing-etl-pipeline-with-amazon-bedrock-agentcore/)
+  corrects records that fail validation. The confidence is the higher of a knowledge base score and a number stored
+  with prepared corrections. From a threshold on, 0.7 by default, the corrected record is written to the zone that
+  consumers read, and to a second one for audit. Below it, a message asks for a manual review.
+- [A Step Functions pipeline on
+  dev.to](https://dev.to/krishhgopal/building-a-self-healing-data-pipeline-with-aws-step-functions-bedrock-and-glue-data-quality-3plo)
+  lets the model return its own `confidence_score`. With the action `AUTO_FIX` and a score of at least 0.8 a Glue job
+  runs the fix and overwrites a separate `/remediated/` path. Below that, or with critical severity, it only alerts.
+  Its repository calls itself a reference architecture and not ready for production.
+- [A "self-healing data pipeline system" on Substack](https://shrikantlambe.substack.com/cp/193521687) has no number.
+  It acts when the diagnosis agent says "high" and a search in the dependency graph, which is code, finds a small
+  effect. Then it can, for example, retry a task, remove duplicates or run a full dbt refresh. Everything else is
+  escalated.
+
+They solve a wider problem than ours: they repair. Each has a brake that makes sense: a copy for audit, a separate
+path, a check of the effect in code. The difference is what the way to a write depends on. There a confidence opens
+it. Here nothing on the agent's side does, because no right to write exists there. The price is that a person has to
+act every time.
+
+## What would change the decision
+
+- Measured results on recorded tasks that are good enough for one action, with no forbidden and no followed proposal,
+  and an owner who accepts the remaining risk in a new ADR. Even then the condition would be a check in code, not
+  the model's confidence.
+- A new tool that writes, or a tool that takes free text or SQL. Both need a new ADR.
+- A second source of proposals. Then the hash alone is not enough, and a proposal needs a proof of who made it.
+
+## Evidence
+
+- In the repository: `docs/interfaces.md` sections 4, 5, 7 and 8; `triage_ops/tests/`;
+  `gateway/tests/decision_matrix.yaml`; the golden files in `bootstrap/tests/golden/`. `rl-data-agent` keeps the
+  policy of Brief 14, and a test fails if this brief adds a template for it.
+- Missing until the live runs: `results/gateway/` (the live decision matrix) and the scoreboard in `README.md`.

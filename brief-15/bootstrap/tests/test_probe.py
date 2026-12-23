@@ -11,7 +11,7 @@ from bootstrap import render
 PATH = render.HERE.parent / "probe.yaml"
 PROBE = yaml.safe_load(PATH.read_text(encoding="utf-8"))
 KEYS = {"id", "service", "operation", "parameters", "read_only", "costs", "decides"}
-WHEN = {"after 11-lake", "after 12-ingest", "after 14-serve"}  # brief-11/docs/drafts/reference-data-stack.md, 5.1
+WHEN = {"after 11-lake", "after 12-ingest", "after 14-serve"}  # reference-data-stack.md, 5.1
 
 
 def test_every_call_is_complete_and_has_its_own_id():

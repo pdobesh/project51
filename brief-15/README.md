@@ -22,6 +22,7 @@ There is no result yet: configurations A, B and D have not all run over the whol
 |---|---|---|
 | Proposal schema and output policy: the proposal passes unchanged, or a fixed escalation takes its place | `contracts/`, `triage_ops/` | an allowed and a blocked case per rule; three [hand-made blocked examples](triage_ops/examples/README.md) |
 | Five read-only evidence tools, pure functions over one snapshot | `triage_tools/service.py`, `schema.py` | wrong arguments, wrong types, text from the data only as `untrusted_data` |
+| Live reader: the queries over Athena | `triage_tools/readers.py`, `athena_reader.py` | a fake client; the SQL runs on DuckDB |
 | Recorder: from the rows of a drill run to a task folder | `triage_tools/record_task.py` | it writes nothing when a row is missing, of another type, or names the class |
 | Leak check: nothing on the model's side names a fault class | `triage_tools/leak.py` | every tool result for every argument the tools can tell apart |
 | Agent loop with recording and replay | `triage_agent/` | a scripted model: budgets, unknown tools, no proposal, changed prompt |
@@ -29,21 +30,29 @@ There is no result yet: configurations A, B and D have not all run over the whol
 | Live runner: records three trials per task, continues after an interruption | `triage_evals/live.py` | a scripted model; what it records replays without a difference |
 | Release gate `evals-data` | `triage_evals/gate.py`, `handover/` | every rule failing once |
 | Cedar policies of the target `evidence` | `gateway/policies/` | golden files; decision matrix in cedarpy |
-| Role of the evidence function, one statement for the gateway role | `bootstrap/` | golden files; no S3 write, no `"*"`; `rl-data-agent` gets nothing |
+| Lambda function behind the target, and its reproducible zip | `gateway/functions/evidence/`, `gateway/package_lambda.py` | every hand-made task: the live path gives the answer of the replay |
+| Gateway client, one live triage, live decision matrix | `triage_agent/gateway_client.py`, `ask.py`, `gateway/live_matrix.py` | a fake gateway |
+| Terraform stack: the function, the target, the policies | `infra/15-triage/` | `terraform test` with a mocked provider |
+| Role of the evidence function, one statement for the gateway role, the parts for the CI roles | `bootstrap/` | golden files; no S3 write, no `"*"`; `rl-data-agent` gets nothing |
+| The approved action (SHOULD): a proposal stored under its hash, the checks before the start, the measurement | `triage_ops/{actions,proposal_store,start_action,action_report}.py`, `handover/.github/workflows/data-action.yml` | fakes: another hash, a proposal the policy replaced, a switch that is off, a repeated start |
+| The approved action: state machine and its table | `infra/15-action/`, `ops/migrations/` | `terraform test` with a mocked provider; the state machine and the SQL in Python |
+| A separate set for an instruction in a column name (SHOULD) | `triage_evals/column_injection.py`, [evals/column_injection](evals/column_injection/README.md) | three hand-made tasks; the 43 tasks and their gate stay the same |
 
 ## What is made up or provisional
 
 - **The tasks in `fixtures/tasks/`** are written by hand for the tests. They never count: the scoreboard accepts
   only a full set of 43 from `evals/data_incident/tasks/`.
-- **The SQL in `triage_tools/readers.py`** is a draft. No engine has parsed it, and the live reader is not built.
-- **Two event type names in the fixtures**, `drill.completed` and `eval.result`, are placeholders that Brief 12 still
-  uses. The approved names are `drill_run` and `eval_result`.
+- **Everything live has never run**: the queries on Athena, the function, the gateway client, both stacks, the workflows.
 
 ## What does not exist yet
 
-The stack `infra/15-triage` and the Lambda, the live reader for the recorder, the 43 tasks with the owner's two rounds of labels,
-the recordings, the reference of the gate, "Where it was wrong", ADR 0005, and the whole SHOULD part. All of it
-waits for the deployment of Briefs 11, 12 and 14. The calls for the shared probe are in `probe.yaml`.
+The 43 tasks with the owner's two rounds of labels, the recordings, the reference of the gate, "Where it was wrong",
+the five tasks with an instruction in a column name, and every run of the approved action. All of it waits for the deployment of Briefs 11, 12 and 14. The steps are in the
+[runbook](docs/runbook.md) and, for the approved action, in [its own](docs/runbook-action.md); `python -m triage_tools.task_status` says how far the task set is. The calls for the shared
+probe are in `probe.yaml`.
+
+[ADR 0005](docs/adr/0005-data-agent-proposes.md), why the agent only proposes, is a draft for the owner. The answers
+to the understanding check are in [docs/understanding-check.md](docs/understanding-check.md).
 
 ## Run the tests
 
@@ -58,7 +67,9 @@ After a change of a source, rewrite the generated files:
 
 ```bash
 python -m triage_tools.schema --write
+python -m triage_tools.event_contract --write
 python -m triage_tools.build_fixture_tasks --write
+python -m triage_tools.build_column_injection_tasks --write
 python -m triage_ops.blocked_examples --write
 python -m gateway.policies.render --write
 python -m bootstrap.render --write

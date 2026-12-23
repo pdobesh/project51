@@ -1,0 +1,171 @@
+{
+  "exclusive_inline": [
+    "rl-data-action"
+  ],
+  "inline_policies": {
+    "rl-data-action": {
+      "Statement": [
+        {
+          "Action": [
+            "athena:StartQueryExecution",
+            "athena:GetQueryExecution",
+            "athena:GetQueryResults",
+            "athena:StopQueryExecution",
+            "athena:GetWorkGroup"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-ingest",
+          "Sid": "QueryInTheWorkgroupOfThePipeline"
+        },
+        {
+          "Action": [
+            "glue:GetDatabase",
+            "glue:GetTable"
+          ],
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_actions",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_batches",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/v_batch_status"
+          ],
+          "Sid": "ReadActionCatalog"
+        },
+        {
+          "Action": "glue:UpdateTable",
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:glue:eu-north-1:111122223333:catalog",
+            "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_actions"
+          ],
+          "Sid": "CommitActionRows"
+        },
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_batches/*",
+          "Sid": "ReadBatchFiles"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_actions/*",
+          "Sid": "ReadAndAddActionFiles"
+        },
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            },
+            "StringLike": {
+              "s3:prefix": [
+                "tables/rl_ops/ops_actions/*",
+                "tables/rl_ops/ops_batches/*"
+              ]
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+          "Sid": "ListActionTables"
+        },
+        {
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:AbortMultipartUpload",
+            "s3:ListMultipartUploadParts"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1/ingest/*",
+          "Sid": "QueryResults"
+        },
+        {
+          "Action": "s3:ListBucket",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            },
+            "StringLike": {
+              "s3:prefix": "ingest/*"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1",
+          "Sid": "ListQueryResults"
+        },
+        {
+          "Action": "s3:GetBucketLocation",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1"
+          ],
+          "Sid": "LocateActionBuckets"
+        },
+        {
+          "Action": "states:StartExecution",
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-unpublish",
+          "Sid": "StartUnpublish"
+        },
+        {
+          "Action": "states:DescribeExecution",
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:execution:rl-data-unpublish:*",
+          "Sid": "SeeHowUnpublishEnded"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policy_arns": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "StringEquals": {
+            "aws:SourceAccount": "111122223333",
+            "aws:SourceArn": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-action"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "states.amazonaws.com"
+        },
+        "Sid": "StatesService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

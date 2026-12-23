@@ -22,7 +22,7 @@
   "checks": [
     {
       "check_name": "schema",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "drill",
       "severity": "pass",
       "failing_rows": 0,
@@ -33,7 +33,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "drill",
       "severity": "pass",
       "failing_rows": 0,
@@ -44,7 +44,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "run",
       "severity": "pass",
       "failing_rows": 0,
@@ -55,7 +55,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "run",
       "severity": "pass",
       "failing_rows": 0,
@@ -66,8 +66,8 @@
     },
     {
       "check_name": "schema",
-      "event_type": "drill.completed",
-      "column_name": "detection_seconds",
+      "event_type": "drill_run",
+      "column_name": "recovery_within_limit",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 100,
@@ -77,52 +77,8 @@
     },
     {
       "check_name": "schema",
-      "event_type": "drill.completed",
-      "column_name": "detection_seconds",
-      "severity": "pass",
-      "failing_rows": 0,
-      "row_count": 100,
-      "metric_name": "retyped_rows",
-      "metric_value": 0,
-      "limit_value": 0
-    },
-    {
-      "check_name": "schema",
-      "event_type": "drill.completed",
-      "column_name": "resolve_seconds",
-      "severity": "pass",
-      "failing_rows": 0,
-      "row_count": 100,
-      "metric_name": "missing_rows",
-      "metric_value": 0,
-      "limit_value": 0
-    },
-    {
-      "check_name": "schema",
-      "event_type": "drill.completed",
-      "column_name": "resolve_seconds",
-      "severity": "pass",
-      "failing_rows": 0,
-      "row_count": 100,
-      "metric_name": "retyped_rows",
-      "metric_value": 0,
-      "limit_value": 0
-    },
-    {
-      "check_name": "schema",
-      "event_type": "drill.completed",
-      "column_name": "within_max",
-      "severity": "pass",
-      "failing_rows": 0,
-      "row_count": 100,
-      "metric_name": "missing_rows",
-      "metric_value": 0,
-      "limit_value": 0
-    },
-    {
-      "check_name": "schema",
-      "event_type": "drill.completed",
-      "column_name": "within_max",
+      "event_type": "drill_run",
+      "column_name": "recovery_within_limit",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 100,
@@ -132,52 +88,30 @@
     },
     {
       "check_name": "completeness",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "drill",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 100,
       "metric_name": "null_rate",
       "metric_value": 0.0,
-      "limit_value": 0.02
+      "limit_value": 0.0
     },
     {
       "check_name": "completeness",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "run",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 100,
       "metric_name": "null_rate",
       "metric_value": 0.0,
-      "limit_value": 0.02
+      "limit_value": 0.0
     },
     {
       "check_name": "completeness",
-      "event_type": "drill.completed",
-      "column_name": "detection_seconds",
-      "severity": "pass",
-      "failing_rows": 0,
-      "row_count": 100,
-      "metric_name": "null_rate",
-      "metric_value": 0.0,
-      "limit_value": 0.02
-    },
-    {
-      "check_name": "completeness",
-      "event_type": "drill.completed",
-      "column_name": "resolve_seconds",
-      "severity": "pass",
-      "failing_rows": 0,
-      "row_count": 100,
-      "metric_name": "null_rate",
-      "metric_value": 0.0,
-      "limit_value": 0.02
-    },
-    {
-      "check_name": "completeness",
-      "event_type": "drill.completed",
-      "column_name": "within_max",
+      "event_type": "drill_run",
+      "column_name": "recovery_within_limit",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 100,
@@ -198,7 +132,7 @@
     },
     {
       "check_name": "timeliness",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "occurred_at",
       "severity": "pass",
       "failing_rows": 0,
@@ -209,7 +143,7 @@
     },
     {
       "check_name": "timeliness",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "occurred_at",
       "severity": "pass",
       "failing_rows": 0,
@@ -220,7 +154,7 @@
     },
     {
       "check_name": "timeliness",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "occurred_at",
       "severity": "pass",
       "failing_rows": 0,
@@ -231,7 +165,7 @@
     },
     {
       "check_name": "distribution",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "detection_seconds",
       "severity": "info",
       "failing_rows": 0,
@@ -242,7 +176,7 @@
     },
     {
       "check_name": "distribution",
-      "event_type": "drill.completed",
+      "event_type": "drill_run",
       "column_name": "detection_seconds",
       "severity": "pass",
       "failing_rows": 0,
@@ -253,8 +187,8 @@
     },
     {
       "check_name": "distribution",
-      "event_type": "drill.completed",
-      "column_name": "resolve_seconds",
+      "event_type": "drill_run",
+      "column_name": "recovery_seconds",
       "severity": "info",
       "failing_rows": 0,
       "row_count": 100,
@@ -264,8 +198,8 @@
     },
     {
       "check_name": "distribution",
-      "event_type": "drill.completed",
-      "column_name": "resolve_seconds",
+      "event_type": "drill_run",
+      "column_name": "recovery_seconds",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 100,
@@ -308,7 +242,7 @@
       "median": null,
       "spread": null,
       "samples": [
-        "drill.completed"
+        "drill_run"
       ],
       "history": {
         "batches": 5,
@@ -388,8 +322,8 @@
         "spread": 4.9
       }
     },
-    "resolve_seconds": {
-      "query_id": "a7f39130-4a78-4483-c616-6709071bdd7f",
+    "recovery_seconds": {
+      "query_id": "8005b520-bc19-bf5e-2801-244e9a3de280",
       "type": "number",
       "count": 100,
       "null_rate": 0.0,
@@ -403,8 +337,8 @@
         "spread": 1.7
       }
     },
-    "within_max": {
-      "query_id": "d8dab6e0-0bc9-afe3-a3ee-70faed4eaa4b",
+    "recovery_within_limit": {
+      "query_id": "37daae99-6d84-0aa2-db05-d887436e5df6",
       "type": "boolean",
       "count": 100,
       "null_rate": 0.0,

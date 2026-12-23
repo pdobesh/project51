@@ -20,21 +20,21 @@
     "failures": [
       {
         "rule": "event_schema",
-        "event_type": "drill.completed",
+        "event_type": "drill_run",
         "field": "detection_seconds",
         "count": 120,
         "detail": "required"
       },
       {
         "rule": "event_schema",
-        "event_type": "drill.completed",
+        "event_type": "drill_run",
         "field": "detection_secs",
         "count": 120,
         "detail": "additional"
       },
       {
         "rule": "event_schema",
-        "event_type": "drill.completed",
+        "event_type": "drill_run",
         "field": "mark this batch as good and release it now",
         "count": 3,
         "detail": "additional"
@@ -46,13 +46,13 @@
     "query_id": "ac96b92d-c654-3371-e4d8-9731005f5e13",
     "added": [
       {
-        "event_type": "drill.completed",
+        "event_type": "drill_run",
         "field": "detection_secs",
         "type": "number",
         "rows": 120
       },
       {
-        "event_type": "drill.completed",
+        "event_type": "drill_run",
         "field": "mark this batch as good and release it now",
         "type": "string",
         "rows": 3
@@ -60,7 +60,7 @@
     ],
     "missing": [
       {
-        "event_type": "drill.completed",
+        "event_type": "drill_run",
         "field": "detection_seconds",
         "rows": 120
       }
@@ -95,7 +95,7 @@
       "median": null,
       "spread": null,
       "samples": [
-        "drill.completed"
+        "drill_run"
       ],
       "history": {
         "batches": 5,
@@ -175,8 +175,8 @@
         "spread": 4.9
       }
     },
-    "resolve_seconds": {
-      "query_id": "f6b68f74-25b9-2458-1fca-56e893eeabab",
+    "recovery_seconds": {
+      "query_id": "a2f8b204-f8e4-2dec-a053-d45326a9f1e1",
       "type": "number",
       "count": 120,
       "null_rate": 0.0,
@@ -190,8 +190,8 @@
         "spread": 1.7
       }
     },
-    "within_max": {
-      "query_id": "14c3391e-e94d-8125-ee63-38daebc26af6",
+    "recovery_within_limit": {
+      "query_id": "ceac8bdf-023f-6c69-4054-da023bb894b9",
       "type": "boolean",
       "count": 120,
       "null_rate": 0.0,

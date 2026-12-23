@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "B15ReadEvidenceFunction",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:ListVersionsByFunction",
+        "lambda:ListTags"
+      ],
+      "Resource": "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-evidence"
+    },
+    {
+      "Sid": "B15ReadEvidenceLogGroupTags",
+      "Effect": "Allow",
+      "Action": "logs:ListTagsForResource",
+      "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-evidence"
+    }
+  ]
+}

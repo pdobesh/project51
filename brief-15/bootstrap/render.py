@@ -38,7 +38,10 @@ TEST_VALUES = {
     "results_bucket": "rl-data-athena-results-111122223333-eu-north-1",
     "state_bucket": "tfstate-111122223333-eu-north-1",
 }
-SERVICE_SIDS = {"lambda.amazonaws.com": "LambdaService"}
+SERVICE_SIDS = {"lambda.amazonaws.com": "LambdaService", "states.amazonaws.com": "StatesService"}
+ISSUER = "token.actions.githubusercontent.com"
+REPOSITORY = "pdobesh/project51"
+SUBJECT = "repo:pdobesh@354404008/project51@1508367298"  # with numeric IDs, so a re-created name is not trusted
 
 
 def names() -> list[str]:
@@ -77,9 +80,25 @@ def role_entries() -> dict:
 
 
 def trust_policy(trust: dict) -> dict:
-    service = trust["service"]
-    return {"Version": "2012-10-17", "Statement": [
-        {"Sid": SERVICE_SIDS[service], "Effect": "Allow", "Principal": {"Service": service}, "Action": "sts:AssumeRole"}]}
+    if trust.keys() == {"github"} and trust["github"].keys() == {"environment", "workflow_file", "ref"}:
+        github = trust["github"]
+        statement = {
+            "Sid": "GitHubEnvironment", "Principal": {"Federated": f"arn:aws:iam::{TEST_VALUES['account_id']}:oidc-provider/{ISSUER}"},
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {"StringEquals": {
+                f"{ISSUER}:aud": "sts.amazonaws.com",
+                f"{ISSUER}:sub": f"{SUBJECT}:environment:{github['environment']}",
+                f"{ISSUER}:job_workflow_ref": f"{REPOSITORY}/.github/workflows/{github['workflow_file']}@{github['ref']}",
+                f"{ISSUER}:ref": github["ref"],
+            }}}
+    elif trust.keys() in ({"service"}, {"service", "source_arn"}):
+        statement = {"Sid": SERVICE_SIDS[trust["service"]], "Principal": {"Service": trust["service"]}, "Action": "sts:AssumeRole"}
+        if "source_arn" in trust:
+            source = substitute(trust["source_arn"], "source_arn")
+            statement["Condition"] = {"StringEquals": {"aws:SourceAccount": TEST_VALUES["account_id"], "aws:SourceArn": source}}
+    else:
+        raise ValueError("trust is `service`, with or without source_arn, or `github` with environment, workflow_file and ref")
+    return {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", **statement}]}
 
 
 def golden(name: str) -> dict:

@@ -22,7 +22,7 @@
   "checks": [
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "task_id",
       "severity": "pass",
       "failing_rows": 0,
@@ -33,7 +33,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "task_id",
       "severity": "pass",
       "failing_rows": 0,
@@ -44,7 +44,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "config_hash",
       "severity": "pass",
       "failing_rows": 0,
@@ -55,7 +55,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "config_hash",
       "severity": "pass",
       "failing_rows": 0,
@@ -66,7 +66,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "trial",
       "severity": "pass",
       "failing_rows": 0,
@@ -77,7 +77,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "trial",
       "severity": "pass",
       "failing_rows": 0,
@@ -88,7 +88,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "passed",
       "severity": "pass",
       "failing_rows": 0,
@@ -99,7 +99,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "passed",
       "severity": "pass",
       "failing_rows": 0,
@@ -110,7 +110,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "cost_usd",
       "severity": "pass",
       "failing_rows": 0,
@@ -121,7 +121,7 @@
     },
     {
       "check_name": "schema",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "cost_usd",
       "severity": "pass",
       "failing_rows": 0,
@@ -132,58 +132,58 @@
     },
     {
       "check_name": "completeness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "task_id",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 300,
       "metric_name": "null_rate",
       "metric_value": 0.0,
-      "limit_value": 0.02
+      "limit_value": 0.0
     },
     {
       "check_name": "completeness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "config_hash",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 300,
       "metric_name": "null_rate",
       "metric_value": 0.0,
-      "limit_value": 0.02
+      "limit_value": 0.0
     },
     {
       "check_name": "completeness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "trial",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 300,
       "metric_name": "null_rate",
       "metric_value": 0.0,
-      "limit_value": 0.02
+      "limit_value": 0.0
     },
     {
       "check_name": "completeness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "passed",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 300,
       "metric_name": "null_rate",
       "metric_value": 0.0,
-      "limit_value": 0.02
+      "limit_value": 0.0
     },
     {
       "check_name": "completeness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "cost_usd",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 300,
       "metric_name": "null_rate",
       "metric_value": 0.0,
-      "limit_value": 0.02
+      "limit_value": 0.0
     },
     {
       "check_name": "uniqueness",
@@ -198,7 +198,7 @@
     },
     {
       "check_name": "timeliness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "occurred_at",
       "severity": "pass",
       "failing_rows": 0,
@@ -209,7 +209,7 @@
     },
     {
       "check_name": "timeliness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "occurred_at",
       "severity": "pass",
       "failing_rows": 0,
@@ -220,7 +220,7 @@
     },
     {
       "check_name": "timeliness",
-      "event_type": "eval.result",
+      "event_type": "eval_result",
       "column_name": "occurred_at",
       "severity": "pass",
       "failing_rows": 0,
@@ -231,19 +231,19 @@
     },
     {
       "check_name": "distribution",
-      "event_type": "eval.result",
-      "column_name": "cost_usd",
+      "event_type": "eval_result",
+      "column_name": "model_latency_ms",
       "severity": "info",
       "failing_rows": 0,
       "row_count": 300,
       "metric_name": "median",
-      "metric_value": 0.0025,
+      "metric_value": 2500,
       "limit_value": null
     },
     {
       "check_name": "distribution",
-      "event_type": "eval.result",
-      "column_name": "cost_usd",
+      "event_type": "eval_result",
+      "column_name": "model_latency_ms",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 300,
@@ -253,8 +253,8 @@
     },
     {
       "check_name": "distribution",
-      "event_type": "eval.result",
-      "column_name": "tokens_total",
+      "event_type": "eval_result",
+      "column_name": "gen_ai_usage_input_tokens",
       "severity": "info",
       "failing_rows": 0,
       "row_count": 300,
@@ -264,8 +264,8 @@
     },
     {
       "check_name": "distribution",
-      "event_type": "eval.result",
-      "column_name": "tokens_total",
+      "event_type": "eval_result",
+      "column_name": "gen_ai_usage_input_tokens",
       "severity": "pass",
       "failing_rows": 0,
       "row_count": 300,
@@ -308,7 +308,7 @@
       "median": null,
       "spread": null,
       "samples": [
-        "eval.result"
+        "eval_result"
       ],
       "history": {
         "batches": 5,
@@ -371,6 +371,25 @@
         "spread": null
       }
     },
+    "cost_usd": {
+      "query_id": "648e19d9-b55c-8b02-cfce-a8a596d1f7e6",
+      "type": "string",
+      "count": 300,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "0.0021",
+        "0.0025",
+        "0.0029"
+      ],
+      "history": {
+        "batches": 5,
+        "null_rate": 0.0,
+        "median": null,
+        "spread": null
+      }
+    },
     "trial": {
       "query_id": "2086f7d5-f294-dbe3-8977-01f777f92c17",
       "type": "number",
@@ -386,23 +405,23 @@
         "spread": 1
       }
     },
-    "cost_usd": {
-      "query_id": "648e19d9-b55c-8b02-cfce-a8a596d1f7e6",
+    "model_latency_ms": {
+      "query_id": "fcee76fd-95c9-e44e-3577-539f30040611",
       "type": "number",
       "count": 300,
       "null_rate": 0.0,
-      "median": 0.0025,
-      "spread": 0.0006,
+      "median": 2500,
+      "spread": 600,
       "samples": [],
       "history": {
         "batches": 5,
         "null_rate": 0.0,
-        "median": 0.0021,
-        "spread": 0.0005
+        "median": 2100,
+        "spread": 500
       }
     },
-    "tokens_total": {
-      "query_id": "3bf3d2a9-af77-8594-b835-49d8d27e39ce",
+    "gen_ai_usage_input_tokens": {
+      "query_id": "0162792f-df22-1f1b-c424-a0f3a6f79eca",
       "type": "number",
       "count": 300,
       "null_rate": 0.0,

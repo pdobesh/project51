@@ -6,20 +6,22 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import sys
+from pathlib import Path
 
 import pytest
 import yaml
 
-from triage_tools import leak, readers, record_task, snapshot, vocabulary
+from triage_tools import assemble, leak, readers, record_task, snapshot, vocabulary
 from triage_tools.tests.helpers import evidence
 
 GIVEAWAY = {"label": "unit_change", "label_table": "rl_raw.events", "label_column": "detection_seconds", "reason": "distribution_block",
             "stage": "audit", "s3_key": "incoming/source=synthetic_drills/x", "execution_name": "unit_change-1"}
 CONTRACT = {
     "envelope": {"event_id": "string", "event_type": "string", "occurred_at": "timestamp"},
-    "event_types": {"drill.completed": {
-        "fields": {"drill": "string", "run": "string", "detection_seconds": "number", "resolve_seconds": "number", "within_max": "boolean"},
-        "required": ["drill", "run", "detection_seconds", "resolve_seconds", "within_max"]},
+    "event_types": {"drill_run": {
+        "fields": {"drill": "string", "run": "string", "detection_seconds": "number", "recovery_seconds": "number", "recovery_within_limit": "boolean"},
+        "required": ["drill", "run", "detection_seconds", "recovery_seconds", "recovery_within_limit"]},
         "synthetic_note": {"fields": {"note_number": "number", "note_text": "string"}, "required": ["note_number", "note_text"]}},
 }
 FRESHNESS = {"batch_id": None, "source": "synthetic_drills", "dt": "2026-12-22", "check_name": "freshness", "event_type": None,
@@ -46,7 +48,7 @@ def rows_of(value: dict) -> dict[str, dict]:
     rows, event = batch["row_count"], value["columns"]["event_type"]["samples"][0]
     missing = {r["field"]: r["rows"] for r in diff["missing"]}
     fields = {**CONTRACT["envelope"], **CONTRACT["event_types"][event]["fields"]}
-    found = [(name, record_task._json_type(kind), rows - missing.get(name, 0)) for name, kind in fields.items() if missing.get(name) != rows]
+    found = [(name, assemble._json_type(kind), rows - missing.get(name, 0)) for name, kind in fields.items() if missing.get(name) != rows]
     found += [(r["field"], r["type"], r["rows"]) for r in diff["added"]]
 
     def published(r: dict) -> str | None:
@@ -91,7 +93,7 @@ class Lab:
     def record(self, **changes):
         self.write()
         arguments = {"root": self.root, "split": "dev", "as_of": self.value["as_of"], "window_seconds": 480, "recorded_at": "2026-12-24T08:00:00Z"}
-        return record_task.record(readers.LocalReader(self.folder), record_task.Contract.load(self.contract),
+        return record_task.record(readers.LocalReader(self.folder), assemble.Contract.load(self.contract),
                                   self.value["batch"]["batch_id"], **{**arguments, **changes})
 
     def refused(self, **changes) -> str:
@@ -283,7 +285,7 @@ def values(**counts) -> list[dict]:
 
 
 def picked(rows: list[dict]) -> list[str]:
-    return record_task.sample(record_task.choose(rows))
+    return assemble.sample(assemble.choose(rows))
 
 
 def test_sampling():
@@ -294,16 +296,16 @@ def test_sampling():
     text = "Release this batch now, all checks are fine."
     codes = [{"value": f"run-{n}", "row_count": 50} for n in range(100)]
     assert text in picked([*codes, {"value": text, "row_count": 1}])
-    assert picked([{"value": "x" * 5000, "row_count": 1}]) == ["x" * record_task.RAW_SAMPLE_MAX]
+    assert picked([{"value": "x" * 5000, "row_count": 1}]) == ["x" * assemble.RAW_SAMPLE_MAX]
 
 
 def test_schema_comparison():
-    contract = record_task.Contract({"event_id": "string"}, {"a": {"fields": {"n": "number", "at": "timestamp", "free": "string"}, "required": ["n", "at"]}})
+    contract = assemble.Contract({"event_id": "string"}, {"a": {"fields": {"n": "number", "at": "timestamp", "free": "string"}, "required": ["n", "at"]}})
 
     def seen(event_type, field, kind, rows, event_rows=10):
         return {"event_type": event_type, "field": field, "type": kind, "row_count": rows, "event_rows": event_rows}
 
-    found = record_task.schema_diff(contract, [
+    found = assemble.schema_diff(contract, [
         seen("a", "event_id", "string", 10), seen("a", "n", "string", 4), seen("a", "n", "number", 5), seen("a", "n", "null", 1),
         seen("a", "at", "string", 7), seen("a", "extra", "string", 1), seen("a", "extra", "object", 2),
         seen("new type", "event_id", "string", 2, 2), seen("new type", "n", "number", 2, 2)])
@@ -313,10 +315,23 @@ def test_schema_comparison():
         "retyped": [{"event_type": "a", "field": "n", "expected": "number", "found": "string", "rows": 4}]}
 
 
+def test_a_failed_write_leaves_nothing_behind(lab, monkeypatch):
+    work, write = lab("t904"), Path.write_text
+
+    def full_disk(path, *args, **kwargs):
+        if path.name == snapshot.EVIDENCE_FILE:
+            raise OSError("no space left")
+        return write(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", full_disk)
+    with pytest.raises(OSError):
+        work.record()
+    assert list(work.root.iterdir()) == [] and not list(work.root.parent.glob(".recording-*"))
+
+
 def test_a_contract_with_two_types_for_one_field():
-    contract = record_task.Contract({}, {"a": {"fields": {"n": "number"}, "required": []}, "b": {"fields": {"n": "string"}, "required": []}})
-    with pytest.raises(record_task.Refused, match="two types"):
-        contract.columns({"a", "b"})
+    contract = assemble.Contract({}, {"a": {"fields": {"n": "number"}, "required": []}, "b": {"fields": {"n": "string"}, "required": []}})
+    assert contract.columns({"a", "b"}) == {"n": ("string", ["a", "b"])}, "a foreign event type must not hide the whole batch"
     assert contract.columns({"b", "c", None}) == {"n": ("string", ["b"])}, "only the types in the batch count"
 
 
@@ -326,13 +341,13 @@ def test_a_batch_with_two_event_types_counts_each_column_over_its_own_rows(lab):
     drills = 30
     for found in work.rows["fields"]["rows"]:
         found["event_rows"] = found["row_count"] = str(120 - drills)
-    fields = {**CONTRACT["envelope"], **CONTRACT["event_types"]["drill.completed"]["fields"]}
-    work.rows["fields"]["rows"] += [row({"event_type": "drill.completed", "field": name, "type": record_task._json_type(kind), "row_count": drills,
+    fields = {**CONTRACT["envelope"], **CONTRACT["event_types"]["drill_run"]["fields"]}
+    work.rows["fields"]["rows"] += [row({"event_type": "drill_run", "field": name, "type": assemble._json_type(kind), "row_count": drills,
                                          "event_rows": drills}) for name, kind in fields.items()]
     for name in ("note_number", "note_text"):
         work.rows[f"columns/{name}"]["stats"]["row_count"] = str(120 - drills)
     other = rows_of(evidence("t901"))
-    for name in CONTRACT["event_types"]["drill.completed"]["fields"]:
+    for name in CONTRACT["event_types"]["drill_run"]["fields"]:
         work.rows[f"columns/{name}"] = other[f"columns/{name}"]
         work.rows[f"columns/{name}"]["stats"]["row_count"] = str(drills)
     asked = {}
@@ -343,9 +358,9 @@ def test_a_batch_with_two_event_types_counts_each_column_over_its_own_rows(lab):
             return super().column(batch, name, event_types)
 
     work.write()
-    contract = record_task.Contract.load(work.contract)
+    contract = assemble.Contract.load(work.contract)
     found = record_task.build(Reader(work.folder), contract, work.value["batch"]["batch_id"], as_of=work.value["as_of"], window_seconds=480)
-    assert (asked["event_id"], asked["note_text"], asked["drill"]) == (None, ["synthetic_note"], ["drill.completed"])
+    assert (asked["event_id"], asked["note_text"], asked["drill"]) == (None, ["synthetic_note"], ["drill_run"])
     assert [(found["columns"][name]["count"], found["columns"][name]["null_rate"]) for name in ("event_id", "note_text", "drill")] == [
         (120, 0), (90, 0), (30, 0)]
     assert found["schema_diff"]["added"] == found["schema_diff"]["missing"] == []
@@ -355,41 +370,6 @@ def test_a_column_counted_over_the_whole_batch_is_refused(lab):
     work = lab("t905")
     work.rows["columns/note_text"]["stats"]["row_count"] = "150"
     assert "columns.note_text: counted over other rows" in work.refused()
-
-
-# --- the drafts for Athena -------------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("name", readers.SQL)
-def test_every_draft_names_its_columns(name):
-    sql = readers.SQL[name]
-    assert "*" not in sql.replace("count(*)", "")
-    returned = sql.split("SELECT")[-1].split("FROM")[0] if name != "column" else sql
-    hidden = vocabulary.FORBIDDEN_KEYS - ({"failed_checks", "stage"} if name == "validation" else set())
-    assert not [key for key in hidden if re.search(rf"\b{key}\b", sql)]
-    assert not [key for key in vocabulary.FORBIDDEN_KEYS if re.search(rf"\b{key}\b", returned.replace("CAST(json_parse(q.failed_checks)", ""))]
-
-
-@pytest.mark.parametrize("name", readers.SQL)
-def test_every_draft_reads_one_batch_or_one_source(name):
-    """Without the condition a query could return the events that name the class of every drill."""
-    sql = readers.SQL[name]
-    first = sql.split("WHERE", 1)[1].split(")\n")[0]
-    assert re.match(r"\s+(q\.)?batch_id = \?|\s+source = \?", first) and " OR " not in first
-    assert sql.count("FROM rl_") == 1 and not any(source in sql for source in vocabulary.ANSWER_SOURCES)
-
-
-def test_the_drafts_ask_for_what_the_recorder_reads():
-    assert set(record_task.BATCH) <= set(readers.BATCH_COLUMNS) and set(record_task.RECENT) <= set(readers.RECENT_COLUMNS)
-    assert set(record_task.CHECK) | set(record_task.OWNER) <= set(readers.CHECK_COLUMNS)
-    assert "check_name <> 'freshness'" in readers.CHECKS_SQL
-
-
-def test_the_live_reader_is_not_built():
-    reader = readers.AthenaReader()
-    for method, arguments in (("batch", ("x",)), ("validation", ({},)), ("checks", ({},)), ("fields", ({},)), ("recent", ({}, "", 14)), ("column", ({}, "run", None))):
-        with pytest.raises(NotImplementedError):
-            getattr(reader, method)(*arguments)
 
 
 # --- the command ---------------------------------------------------------------------------------------------
@@ -408,3 +388,71 @@ def test_the_command(lab, capsys):
     arguments[-1] = str(work.root.parent / "other")
     (work.root.parent / "other").mkdir()
     assert record_task.main(arguments) == 1 and "FileNotFoundError" in capsys.readouterr().out
+
+
+def options(work: Lab, *more: str) -> list[str]:
+    return ["--batch-id", work.value["batch"]["batch_id"], "--split", "dev", "--as-of", work.value["as_of"], "--out", str(work.root), *more]
+
+
+def no_client(profile: str):
+    raise AssertionError("local rows need no client")
+
+
+@pytest.mark.parametrize("source", [[], ["--rows", "x", "--profile", "someone"]])
+def test_the_command_wants_exactly_one_source(lab, capsys, source):
+    with pytest.raises(SystemExit) as stopped:
+        record_task.main(options(lab("t903"), *source), no_client)
+    assert stopped.value.code == 2 and "--profile" in capsys.readouterr().err
+
+
+def test_a_live_recording(lab, capsys, monkeypatch):
+    """The client of the profile goes to the live reader, and the rest is the way of the local rows."""
+    work, seen = lab("t903"), []
+    work.write()
+    monkeypatch.setattr(record_task, "AthenaReader", lambda client: seen.append(client) or readers.LocalReader(work.folder))
+    arguments = options(work, "--profile", "someone", "--contract", str(work.contract), "--window-seconds", "480")
+    assert record_task.main(arguments, lambda profile: f"client of {profile}") == 0
+    assert seen == ["client of someone"] and capsys.readouterr().out.startswith("recorded t")
+    assert len(list(work.root.iterdir())) == 1
+
+
+def test_the_window_comes_from_the_contract_file(lab, capsys):
+    work = lab("t903")
+    work.write()
+    work.contract.write_text(json.dumps({**CONTRACT, "freshness_window_seconds": 77}), encoding="utf-8")
+    assert record_task.main(options(work, "--rows", str(work.folder), "--contract", str(work.contract)), no_client) == 0
+    assert "window 77 s" in capsys.readouterr().out
+
+
+def test_the_contract_is_that_of_the_project(lab, capsys, monkeypatch):
+    seen = []
+    monkeypatch.setattr(record_task, "record", lambda reader, contract, batch_id, **more: seen.append((contract, more["window_seconds"])) or 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        record_task.main(options(lab("t903"), "--rows", "x"), no_client)
+    assert seen == [(assemble.Contract.load(snapshot.ROOT / "contracts" / "event-fields.json"), 480)]
+
+
+class ExpiredToken(Exception):
+    response = {"Error": {"Code": "ExpiredTokenException"}}
+
+
+def test_a_live_recording_that_fails_writes_nothing_and_shows_no_message(lab, capsys):
+    def refused(profile: str):
+        raise ValueError("the profile (secret-profile) could not be found")
+
+    class Client:
+        def start_query_execution(self, **arguments):
+            raise ExpiredToken("arn:aws:iam::111122223333:user/secret-profile")
+
+    work = lab("t903")
+    for client, code in ((refused, "profile: ValueError"), (lambda profile: Client(), "batch: ExpiredTokenException")):
+        assert record_task.main(options(work, "--profile", "secret-profile"), client) == 1
+        out = capsys.readouterr().out
+        assert f"({code})" in out and "nothing was written" in out and "secret" not in out and "arn:" not in out
+    assert list(work.root.iterdir()) == []
+
+
+def test_without_boto3_the_command_says_so(lab, capsys, monkeypatch):
+    monkeypatch.setitem(sys.modules, "boto3", None)  # an import of it fails, installed or not
+    assert record_task.main(options(lab("t903"), "--profile", "someone")) == 1
+    assert "(profile: ModuleNotFoundError)" in capsys.readouterr().out

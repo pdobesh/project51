@@ -26,6 +26,7 @@ from pathlib import Path
 import yaml
 
 from triage_agent.bedrock import Recorder
+from triage_agent.gateway_client import GatewayError
 from triage_ops import policy
 from triage_tools import schema, service as evidence
 
@@ -125,6 +126,8 @@ class _Run:
         """A read by the code. Not counted, and its IDs are not ones the model has received."""
         try:
             result = self.backend.call(tool, arguments)
+        except GatewayError:  # live only: without its evidence the run would pay for model calls and learn nothing
+            raise
         except Exception:  # noqa: BLE001 - the policy fails closed on a missing read; the reason must not reach a log
             return {"error": "unavailable", "retryable": True}
         return result if isinstance(result, dict) else {"error": "unavailable", "retryable": True}

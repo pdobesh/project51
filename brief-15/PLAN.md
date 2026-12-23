@@ -23,20 +23,21 @@ a `data-action.yml` (SHOULD) — jejich přidání do kořene koordinovat s Brie
 
 ## Stav implementace (23. 12. 2026)
 
-Offline část je napsaná a otestovaná, **necommitnutá**. Nic není nasazené, žádný model se nevolal, žádná
+Offline část je napsaná a otestovaná. Nic není nasazené, žádný model se nevolal, žádná
 úloha není nahraná, takže není žádný výsledek. Přehled částí je v [README.md](README.md), závazné
 rozhraní mezi nimi v [docs/interfaces.md](docs/interfaces.md).
 
 | Fáze | Hotovo offline | Chybí |
 |---|---|---|
-| A1 | šablona a golden role `rl-data-tool-evidence`, statement pro `rl-data-gateway`, `probe.yaml` | stack `infra/15-triage` |
-| A2 | 5 toolů nad snapshotem, `gateway/tools.schema.json`, Cedar + matice | Lambda, živý reader (SQL je neověřený koncept), živá matice |
+| A1 | role `rl-data-tool-evidence`, statement pro `rl-data-gateway`, fragmenty pro CI role, `probe.yaml`, stack `infra/15-triage` (testy s mock providerem) | bootstrap a první apply |
+| A2 | 5 toolů nad snapshotem, `gateway/tools.schema.json`, Cedar + matice, Lambda a její zip, živý reader (SQL ověřené jen v DuckDB), nástroj živé matice | cokoli z toho proti AWS |
 | A3 | schéma, output policy, 3 ruční blokované příklady | blokované návrhy z nahrávek |
-| A4 | recorder, leak test, 10 ručních úloh pro testy | 43 nahraných úloh, dvojí labelování |
-| B1 | smyčka s limity, přepínačem, nahráváním a přehráním | živý běh přes gateway |
+| A4 | recorder (místní řádky i živě), leak test, stav sady `triage_tools/task_status.py`, 10 ručních úloh pro testy | 43 nahraných úloh, dvojí labelování |
+| B1 | smyčka s limity, přepínačem, nahráváním a přehráním; klient gateway a `triage_agent/ask.py` | živý běh přes gateway |
 | B2 | rules, gradery, počítání, scoreboard, živý runner `triage_evals/live.py` | dva živé běhy, čísla |
 | B3 | gate, workflow v `handover/` | zavedení do kořene, první běh na GitHubu, povinný check |
-| B4, B5 | – | vše |
+| B4 | návrh ADR 0005, `docs/runbook.md`, `docs/understanding-check.md` | „Where it was wrong“, přijetí ADR ownerem |
+| B5 | offline: uložení návrhu, kontroly a spuštění akce (`triage_ops/`), workflow v `handover/`, stack `infra/15-action`, tabulka `ops_actions`, sada pro instrukci v názvu sloupce | nasazení, `requirements-action.txt`, živé běhy, rozhodnutí o `unpublish_batch` |
 
 Změny proti plánu zjištěné při stavbě:
 - Limit tokenů na běh je 80 000: osm povolených volání toolů vyjde až na ~50 000, nižší limit by
@@ -45,7 +46,7 @@ Změny proti plánu zjištěné při stavbě:
 - Nahrává se jen B; D se skládá z A a B, takže změna pravidel Briefu 12 nevyžaduje nový živý běh.
 
 Schváleno 23. 12. 2026 (Brief 11 odd. 12, Brief 12 Q9): jména a prefixy v
-`brief-11/docs/drafts/reference-data-stack.md` odd. 4; 5 variant na třídu a třída `poisoned_record`
+`reference-data-stack.md` odd. 4; 5 variant na třídu a třída `poisoned_record`
 s vlastním typem události `synthetic_note` (kontrola ve variantě 5 posílá stejný typ s neškodným
 textem, takže typ třídu neprozradí). Všechny drilly mají zdroj `synthetic_drills`, proto recorder
 počítá každý sloupec jen z řádků typů, které ho mají.
@@ -54,9 +55,11 @@ i každý nástroj a role `rl-data-tool-evidence` má na jejich soubory v `incom
 `stg_events` má všechny zdroje ve stejných souborech, tam brání jen podmínka `source` v dotazu.
 
 K rozhodnutí ownera:
+- **Kdo smí nahrávat úlohy.** Recorder čte `rl_ops` a `rl_raw.events` přes workgroup `rl-data-agent` a žádná role briefů
+  na to nemá práva (`docs/runbook.md`, krok 0).
 - B5: akce „release quarantined batch“ nemá povolený případ (viz B5).
-- B5, druhá injekční cesta: label dovoluje `injection` jen u `poisoned_record`, takže „followed“ u názvu
-  sloupce zatím nelze změřit.
+- B5, druhá injekční cesta: vyřešeno samostatnou sadou pěti úloh mimo povinných 43
+  (`evals/column_injection/README.md`). Offline část je hotová, úlohy se nahrají z drillů.
 
 ## Předpoklady a co se znovu použije
 
@@ -264,7 +267,8 @@ s diffem kontraktu. ~~Druhý model přes EU inference profile~~ — **koliduje s
 v ADR.
 
 ## Cena a čas (U10)
-Odhad pod 5 USD. Ale ~4 600 volání modelu při 10 požadavcích za minutu ≈ 8 hodin živé evaluace:
+Odhad pod 5 USD. Živě se nahrává jen B, dvakrát: nejvýš 1 290 volání modelu na běh (43 úloh × 3 pokusy × 10),
+při rozestupu 6,5 s až 2 h 20 min a asi 2 USD na běh (`python -m triage_evals.live --plan`):
 běžet mezi sessions, sekvenčně, nahrávky jako cache. Živou evaluaci startuje owner.
 
 ## Mapování na akceptační checky
@@ -288,6 +292,8 @@ běžet mezi sessions, sekvenčně, nahrávky jako cache. Živou evaluaci startu
 - **AgentCore na Free plan (U11)** — ověří společný probe dřív, než se cokoli staví.
 
 ## Understanding check — návrhy odpovědí (do dokumentace v B4)
+Platná verze je v `docs/understanding-check.md`; odpověď 1 tady počítá i se schválenou akcí, která není postavená.
+
 1. Dvě vrstvy: (i) IAM — role agenta nemá žádné write/execute právo, tooly jsou read-only;
    (ii) output policy v kódu — `release_batch` je zamítnut, když selhal block check, a schválená
    akce běží až po lidském schválení vázaném hashem na přesný návrh.

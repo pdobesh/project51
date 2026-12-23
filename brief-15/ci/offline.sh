@@ -6,7 +6,10 @@
 #
 # Runs on ubuntu-24.04 with Python 3.12, from any directory. No AWS access and no secret: it is part of
 # the required check, so it stops when it finds credentials, an ID token or boto3 (docs/lab-settings.md).
-# The network is used for the package index only. Reads ../brief-12/ops/diagnose_rules.py (configuration A).
+# The network is used for the package index only. Reads from other briefs:
+# ../brief-12/ops/diagnose_rules.py (configuration A), ../brief-12/checks/limits.yaml, ../brief-12/handover/ and
+# ../data-interfaces-v1.md (contracts/event-fields.json), ../brief-12/ops/migrations/0001_ops_tables.sql and
+# ../brief-12/tools/migrate.py (the tests of the queries and of our own migration).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -36,7 +39,10 @@ PY
 
 echo "== generated files"
 "$python" -m triage_tools.schema --check
+"$python" -m triage_tools.event_contract --check
 "$python" -m triage_tools.build_fixture_tasks --check
+"$python" -m triage_tools.build_column_injection_tasks --check
+"$python" -m triage_evals.column_injection --check
 "$python" -m triage_ops.blocked_examples --check
 "$python" -m gateway.policies.render --check
 "$python" -m bootstrap.render --check

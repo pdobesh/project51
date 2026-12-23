@@ -6,3 +6,7 @@ pyyaml==6.0.5
 # The offline decision matrix asks the Cedar engine itself. Its Cedar release can differ from the one
 # AgentCore runs: the live matrix is the proof, this one catches mistakes before an apply.
 cedarpy==4.12.3
+# The queries of triage_tools/readers.py run on DuckDB, translated from Trino. It is not Athena, but it finds a wrong
+# column, a wrong join and a wrong count.
+duckdb==2.0.1
+sqlglot==30.41.0

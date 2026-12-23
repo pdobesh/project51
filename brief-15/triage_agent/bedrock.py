@@ -49,7 +49,7 @@ class Call:
 
 def request_sha256(request: dict) -> str:
     canonical = json.dumps(request, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return hashlib.sha256(canonical.encode("utf-8", "surrogatepass")).hexdigest()  # the model can send half a character
 
 
 def clean_response(raw: dict) -> tuple[dict, dict]:
@@ -101,7 +101,7 @@ class Recorder:
             "redactions": call.redactions,
             "response": call.response,
         }
-        path.write_text(json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         return path
 
 

@@ -1,9 +1,11 @@
-# The role Brief 15 adds under /rl/data/, for the shared bootstrap in brief-11/bootstrap/ (Brief 11,
-# PLAN.md 10.4). Its policy is policies/<role>.json.tftpl. What this brief adds to a role of another brief is
+# The roles Brief 15 adds under /rl/data/, for the shared bootstrap in brief-11/bootstrap/ (Brief 11,
+# PLAN.md 10.4). The policy is policies/<role>.json.tftpl. What this brief adds to a role of another brief is
 # not listed here: it is policies/<role>.brief-15.json.tftpl.
 #
-# trust: who may assume the role. The keys are those of brief-14/bootstrap/roles.yaml; this brief needs one:
+# trust: who may assume the role. The keys are those of the other briefs:
 #   service: <principal>    an AWS service
+#   source_arn: <arn>       with service: only for this one resource, and only in this account
+#   github: {environment, workflow_file, ref}    one GitHub Actions job
 
 version: 1
 path: /rl/data/
@@ -13,3 +15,12 @@ roles:
   rl-data-tool-evidence:
     description: "Brief 15: Lambda rl-data-tool-evidence. Queries in workgroup rl-data-agent, reads the ops tables, the raw events and the published events. No S3 write."
     trust: {service: lambda.amazonaws.com}
+  rl-data-action:
+    description: "Brief 15: state machine rl-data-action. Reads the status of a batch, writes rl_ops.ops_actions in workgroup rl-data-ingest, starts rl-data-unpublish and reads its status. No delete."
+    trust:
+      service: states.amazonaws.com
+      source_arn: "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-action"
+  rl-data-ci-action:
+    description: "Brief 15: data-action.yml after the owner's approval. Reads stored proposals and the switch, starts rl-data-action. Nothing else."
+    trust:
+      github: {environment: data-ops, workflow_file: data-action.yml, ref: refs/heads/main}
