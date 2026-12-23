@@ -48,8 +48,10 @@ a `data-action.yml` (SHOULD) — jejich přidání do kořene koordinovat s Brie
   `project51/brief-15/15-triage/terraform.tfstate`; společný pin verze AWS provideru.
 - **Probe:** čtecí volání k ověření do `brief-15/probe.yaml` (služba, operace, parametry).
 - **Jména** bucketů, prefixů a databází navrhovat Briefu 11 do tabulky jmen
-  v `reference-data-stack.md` (Brief 15 nové buckety nepotřebuje; navrhne prefix pro návrhy
-  k akci v B5).
+  v `reference-data-stack.md`. Brief 15 nové buckety nepotřebuje; pro návrhy k akci (B5) je
+  navržen prefix `ops/proposals/brief-15/` v bucketu lake — bucket výsledků Atheny má lifecycle
+  7 dní a návrh je auditní artefakt vázaný hashem na schválení, nesmí po týdnu zmizet. Platí po
+  schválení vlastníkem v tabulce jmen.
 
 Kvůli kolizím jmen balíčků (U4) používá Brief 15 vlastní jména: `triage_ops/`, `triage_agent/`,
 `triage_tools/`.
