@@ -231,7 +231,9 @@ def report(profile: str, principal: str, mode: str, rows: list[dict]) -> dict:
     ran = [row for row in rows if "expected" in row]
     return mask_tree({
         "check": "decision matrix against the live gateway rl-data-tools",
-        "date": dt.date.today().isoformat(),
+        # Both are in the file name, so a second run on a day does not replace the evidence of the first.
+        "date": dt.datetime.now(dt.timezone.utc).date().isoformat(),
+        "time_utc": dt.datetime.now(dt.timezone.utc).strftime("%H%M%S"),
         "profile": profile,
         "principal": principal,
         "mode": mode,
@@ -242,7 +244,7 @@ def report(profile: str, principal: str, mode: str, rows: list[dict]) -> dict:
 
 def save(document: dict, results: Path = RESULTS) -> Path:
     results.mkdir(parents=True, exist_ok=True)
-    path = results / f"{document['mode'].lower()}-{document['principal']}-{document['date']}.json"
+    path = results / f"{document['mode'].lower()}-{document['principal']}-{document['date']}T{document['time_utc']}.json"
     path.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return path
 

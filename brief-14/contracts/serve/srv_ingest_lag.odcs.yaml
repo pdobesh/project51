@@ -1,0 +1,83 @@
+# Data contract of the serving table srv_ingest_lag (Brief 14, PLAN.md A3), Open Data Contract Standard v3.1.0.
+# The rows come from the status log rl_ops.ops_batches of Brief 12. contracts/tests/ compares the columns with
+# semantic/rl_semantic.yaml, and the rules with the tests of the dbt model. How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_serve.srv_ingest_lag
+name: Published event batches and their lag
+status: draft
+description:
+  purpose: >-
+    One row per batch of events that the pipeline of Brief 12 published, for the metric tool of Brief 14. The table
+    srv_ingest_lag of the database rl_serve.
+  limitations: >-
+    Only batches that are published now. A batch in quarantine is not here, and a batch that is removed after its
+    publication disappears with the next build, so an old number can change. Do not read the number of batches as
+    the number of deliveries. The generated batches of the drills and of the volume tests are left out. The table
+    has no key, so do not remove duplicates.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository and of the tables in rl_serve.
+schema:
+  - name: srv_ingest_lag
+    physicalName: srv_ingest_lag
+    logicalType: object
+    physicalType: table
+    description: One published batch of events.
+    dataGranularityDescription: One row per published batch.
+    properties:
+      - name: published_date
+        logicalType: date
+        physicalType: date
+        required: true
+        partitioned: true
+        partitionKeyPosition: 1
+        description: >-
+          Day (UTC) on which the batch was published in rl_stg.stg_events. A batch that landed before midnight can
+          have the next day here. mart_ingest_lag counts by the day of landing, so its days differ.
+      - name: source
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          The source of the batch: agent runs of Briefs 5, 6 and 10 (agent_*), platform drills of Briefs 3 and 4
+          (drills_*), evaluations of Brief 10 (evals_b10), and the results of the data drills (data_drill_results).
+          A new source can bring a value that is not in the list below.
+        quality:
+          - name: source_is_known
+            description: The sources known today, an open list. Another value can appear, and the dbt build only warns about it.
+            severity: warning
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [agent_b05, agent_b06, agent_b10, data_drill_results, drills_b03, drills_b04, evals_b10]
+            mustBe: 0
+      - name: lag_seconds
+        logicalType: number
+        physicalType: double
+        required: true
+        description: Seconds from the landing of the batch in the raw bucket to its publication, to the millisecond.
+      - name: row_count
+        logicalType: integer
+        physicalType: bigint
+        required: true
+        description: >-
+          Number of event rows this batch added to the published events. Rows that were published before do not
+          count, so a batch that was sent again has 0. It is not the size of the batch.
+      - name: late
+        logicalType: boolean
+        physicalType: boolean
+        required: true
+        description: >-
+          True when some events of the batch were already older than the late window of Brief 12 (one day) when it
+          landed. It says that the events were old, not that the pipeline was slow; lag_seconds says that.
+slaProperties:
+  - property: latency
+    value: 1
+    unit: d
+    element: srv_ingest_lag.published_date
+    description: >-
+      A proposal to the owner, not approved yet. A batch is in this table at most one day after it is published in
+      rl_stg.stg_events. It holds only while the lab runs: only dbt-deploy.yml rebuilds the table, a person starts
+      it, and there is no schedule. This is the lag of the table; lag_seconds is the lag of the batch.

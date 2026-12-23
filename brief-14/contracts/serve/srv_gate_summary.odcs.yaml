@@ -1,0 +1,97 @@
+# Data contract of the serving table srv_gate_summary (Brief 14, PLAN.md A3), Open Data Contract Standard v3.1.0.
+# The meanings follow data-interfaces-v1.md of Brief 11, sections 5 and 8.1. contracts/tests/ compares the columns
+# with semantic/rl_semantic.yaml, and the rules with the tests of the dbt model. How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_serve.srv_gate_summary
+name: Evaluations of the triage agent
+status: draft
+description:
+  purpose: >-
+    One row per evaluation of Brief 10, agent configuration and split of the tasks, for the metric tool of Brief 14.
+    The table srv_gate_summary of the database rl_serve.
+  limitations: >-
+    Never add up cost_usd over configurations: D reuses the trials of B, so B and D together count the same tokens
+    twice. Tasks and correct tasks of several configurations are answers to the same tasks, not more tasks. Not in
+    the table: the split `all` (a sum would count its tasks twice), the A/A reruns, which only measure noise, and
+    the name of the evaluation. Two evaluations of one day are therefore separate rows that cannot be told apart.
+    The table has no key, so do not remove duplicates.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository and of the tables in rl_serve.
+schema:
+  - name: srv_gate_summary
+    physicalName: srv_gate_summary
+    logicalType: object
+    physicalType: table
+    description: One evaluation of one agent configuration on the tasks of one split.
+    dataGranularityDescription: One row per evaluation, configuration and split.
+    properties:
+      - name: eval_date
+        logicalType: date
+        physicalType: date
+        required: true
+        partitioned: true
+        partitionKeyPosition: 1
+        description: Day (UTC) on which the results file of the evaluation was written. All its trials share this time.
+      - name: config
+        logicalType: string
+        physicalType: string
+        required: true
+        description: "The agent configuration: A rules only, B agent with tools, C single-shot agent, D rules first, else the trials of B."
+        quality:
+          - name: config_is_known
+            description: Only these configurations. Another value stops the dbt build.
+            severity: error
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [A, B, C, D]
+            mustBe: 0
+      - name: split
+        logicalType: string
+        physicalType: string
+        required: true
+        description: "The part of the evaluation tasks: dev for development, held-out for the tasks that were kept apart."
+        quality:
+          - name: split_is_known
+            description: Only these splits. Another value stops the dbt build.
+            severity: error
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [dev, held-out]
+            mustBe: 0
+      - name: tasks
+        logicalType: integer
+        physicalType: bigint
+        required: true
+        description: Number of tasks of this split in the evaluation. A task counts once, not once per trial.
+      - name: correct_majority
+        logicalType: integer
+        physicalType: bigint
+        required: true
+        description: Number of tasks that were correct in more than half of their trials. A missing trial counts as wrong.
+      - name: correct_all
+        logicalType: integer
+        physicalType: bigint
+        required: true
+        description: Number of tasks that were correct in every trial.
+      - name: cost_usd
+        logicalType: number
+        physicalType: double
+        required: true
+        description: >-
+          Token cost in US dollars of all trials of this row, the wrong ones included. Only tokens: no node, gateway,
+          log or work time. 0 for A means that no model ran, not that A is free. A rounded copy of an exact decimal,
+          so compare it with a tolerance.
+slaProperties:
+  - property: latency
+    value: 1
+    unit: d
+    element: srv_gate_summary.eval_date
+    description: >-
+      A proposal to the owner, not approved yet. An evaluation is in this table at most one day after its events are
+      published in rl_stg.stg_events, not one day after eval_date. It holds only while the lab runs: only
+      dbt-deploy.yml rebuilds the table, a person starts it, and there is no schedule.

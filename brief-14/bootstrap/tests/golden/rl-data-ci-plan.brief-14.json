@@ -42,8 +42,11 @@
       "Effect": "Allow",
       "Resource": [
         "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric",
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric:*",
         "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-boundary",
-        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools"
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-boundary:*",
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools",
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools:*"
       ],
       "Sid": "B14ReadLogGroupTags"
     },

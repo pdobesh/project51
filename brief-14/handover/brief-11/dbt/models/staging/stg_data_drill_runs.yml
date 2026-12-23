@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: stg_data_drill_runs
+    description: One row per run of a data drill of Brief 12, from the events data_drill_run.
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: schema_version
+        description: Staging fails on a version it does not know, instead of reading it as the nearest one.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [1], quote: false}
+      - name: occurred_at
+        description: The start of the run, UTC.
+        data_tests: [not_null]
+      - name: synthetic
+        description: Whether a generator made the event. False for a drill run. Null means that whoever wrote stg_events left the column out.
+        data_tests: [not_null]
+      - name: drill_class
+        data_tests: [not_null]
+      - name: final_status
+        data_tests: [not_null]
+
+unit_tests:
+  - name: stg_data_drill_runs_reads_the_payload
+    description: Types and JSON nulls of the payload; other event types are left out.
+    model: stg_data_drill_runs
+    config:
+      # With the switch on, the model stg_events is disabled and dbt cannot find this input.
+      enabled: "{{ not var('stg_events_external', false) }}"
+    given:
+      - input: ref('stg_events')
+        format: sql
+        rows: |
+          select 'e1' as event_id, 1 as schema_version, 'data_drill_run' as event_type,
+                 cast('2026-12-20 09:00:00' as timestamp) as occurred_at, false as synthetic,
+                 '{"bad_rows_published":0,"detection_seconds":61.5,"drill_class":"schema_drift","final_status":"quarantined","label_correct":true,"stage_as_expected":true}' as payload
+          union all
+          select 'e2', 1, 'data_drill_run', cast('2026-12-20 10:00:00' as timestamp), false,
+                 '{"bad_rows_published":null,"detection_seconds":null,"drill_class":"control","final_status":"aborted","label_correct":null,"stage_as_expected":null}'
+          union all
+          select 'e3', 1, 'data_drill_run', cast('2026-12-20 11:00:00' as timestamp), true,
+                 '{"bad_rows_published":20.0,"drill_class":"control","final_status":"published"}'
+          union all
+          select 'e4', 1, 'drill_run', cast('2026-12-20 12:00:00' as timestamp), false,
+                 '{"drill":"disk-full"}'
+    expect:
+      format: sql
+      rows: |
+        select 'e1' as event_id, 1 as schema_version, cast('2026-12-20 09:00:00' as timestamp) as occurred_at, false as synthetic,
+               'schema_drift' as drill_class, 'quarantined' as final_status, true as stage_as_expected,
+               cast(61.5 as double) as detection_seconds, cast(0 as bigint) as bad_rows_published, true as label_correct
+        union all
+        select 'e2', 1, cast('2026-12-20 10:00:00' as timestamp), false, 'control', 'aborted', null, null, null, null
+        union all
+        select 'e3', 1, cast('2026-12-20 11:00:00' as timestamp), true, 'control', 'published', null, null, 20, null

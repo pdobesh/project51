@@ -17,7 +17,7 @@
       "additionalProperties": false,
       "required": ["query", "rows"],
       "properties": {
-        "query": {"type": "string", "pattern": "^gold/q[0-9]{3}[a-z]?\\.sql$", "description": "The reviewed query, relative to evals/data_qa/."},
+        "query": {"type": "string", "pattern": "^gold/(heldout/)?q[0-9]{3}[a-z]?\\.sql$", "description": "The reviewed query, relative to evals/data_qa/. A held-out question has it under gold/heldout/."},
         "rows": {"$ref": "#/$defs/rows"}
       }
     },

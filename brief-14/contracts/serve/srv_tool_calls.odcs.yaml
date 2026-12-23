@@ -1,0 +1,74 @@
+# Data contract of the serving table srv_tool_calls (Brief 14, PLAN.md A3), Open Data Contract Standard v3.1.0.
+# The meanings follow data-interfaces-v1.md of Brief 11, section 6.2. contracts/tests/ compares the columns with
+# semantic/rl_semantic.yaml, and the rules with the tests of the dbt model. How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_serve.srv_tool_calls
+name: Tool calls of the triage agents
+status: draft
+description:
+  purpose: >-
+    One row per tool call that an agent run executed, for the metric tool of Brief 14, and generated rows for the
+    volume tests. The table srv_tool_calls of the database rl_serve, the only one with generated rows.
+  limitations: >-
+    Always filter on synthetic, and never count or add up real and synthetic rows together. A duration exists in
+    synthetic rows only, so never present it as the speed of a tool. Not in the table: the call that delivers the
+    agent's own report, and calls of a tool that the agent was never offered. A call that is here was executed; the
+    table does not say whether it succeeded. The table has no key, so do not remove duplicates.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository and of the tables in rl_serve.
+schema:
+  - name: srv_tool_calls
+    physicalName: srv_tool_calls
+    logicalType: object
+    physicalType: table
+    description: One tool call that an agent run executed. Real and synthetic rows.
+    dataGranularityDescription: One row per executed tool call.
+    properties:
+      - name: call_date
+        logicalType: date
+        physicalType: date
+        required: true
+        partitioned: true
+        partitionKeyPosition: 2
+        description: Day (UTC) of the agent's step that asked for the tool. In a synthetic row a generated day.
+      - name: tool
+        logicalType: string
+        physicalType: string
+        required: true
+        description: The tool that was called. A new tool can bring a value that is not in the list below.
+        quality:
+          - name: tool_is_known
+            description: The tools known today, an open list. Another value can appear, and the dbt build only warns about it.
+            severity: warning
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [backup_status, get_evidence, get_runbook, k8s_release, k8s_workload, node_disk, node_kernel]
+            mustBe: 0
+      - name: duration_ms
+        logicalType: number
+        physicalType: double
+        description: >-
+          Duration of the call in milliseconds. Null in every real row, because no source records it. Only generated
+          rows have a value, and it comes from the generator, not from a measurement.
+      - name: synthetic
+        logicalType: boolean
+        physicalType: boolean
+        required: true
+        partitioned: true
+        partitionKeyPosition: 1
+        description: >-
+          True when the volume generator made the row, false when it records a real agent run. A real run on a
+          generated evaluation task is false.
+slaProperties:
+  - property: latency
+    value: 1
+    unit: d
+    element: srv_tool_calls.call_date
+    description: >-
+      A proposal to the owner, not approved yet. A call is in this table at most one day after its event is published
+      in rl_stg.stg_events, not one day after call_date. It holds only while the lab runs: only dbt-deploy.yml
+      rebuilds the table, a person starts it, and there is no schedule.

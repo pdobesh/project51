@@ -1,0 +1,13 @@
+{
+  "database": "rl_core",
+  "table": "fct_agent_runs",
+  "hidden_column": "first_request_sha256",
+  "filter": "fct_agent_runs_no_request_hash",
+  "reader_role": "rl-data-core-reader",
+  "location_role": "rl-data-lf-access",
+  "table_builder_role": "rl-data-ci-dbt",
+  "workgroup": "rl-data-governance",
+  "visible_columns": ["agent_run_id", "gen_ai_request_model", "cost_usd"],
+  "unchanged_tables": ["rl_core.fct_tool_calls", "rl_core.fct_drill_runs", "rl_serve.srv_drill_runs"],
+  "project_databases": ["rl_raw", "rl_stg", "rl_core", "rl_mart", "rl_ops", "rl_serve"]
+}

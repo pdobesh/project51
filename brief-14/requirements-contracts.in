@@ -1,0 +1,5 @@
+# The checks of the data contracts (contracts/serve/), in an environment of their own: datacontract-cli needs an
+# older sqlglot than the compiler and brings boto3, which ci/offline.sh does not allow next to the tests.
+# Compile with (pip-tools):
+#   pip-compile --generate-hashes --strip-extras --output-file requirements-contracts.txt requirements-contracts.in
+datacontract-cli==1.3.1

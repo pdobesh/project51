@@ -1,0 +1,102 @@
+# Data contract of the serving table srv_drill_runs (Brief 14, PLAN.md A3), Open Data Contract Standard v3.1.0.
+# The meanings follow data-interfaces-v1.md of Brief 11, sections 4 and 8.2. contracts/tests/ compares the columns
+# with semantic/rl_semantic.yaml, and the rules with the tests of the dbt model. How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_serve.srv_drill_runs
+name: Platform failure drills
+status: draft
+description:
+  purpose: >-
+    One row per run of a platform failure drill of Briefs 3 and 4, for the metric tool of Brief 14. The table
+    srv_drill_runs of the database rl_serve. Failed runs are included.
+  limitations: >-
+    Do not compare seconds between drills, and do not average over them: each drill counts from its own start.
+    Read detection times per drill and recovery times per drill_case. A median leaves out the runs without a
+    value, so show the number of runs next to it. The table has no key: two equal rows are two runs, so do not
+    remove duplicates.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository and of the tables in rl_serve.
+schema:
+  - name: srv_drill_runs
+    physicalName: srv_drill_runs
+    logicalType: object
+    physicalType: table
+    description: One run of a platform failure drill. Real runs only, no generated rows.
+    dataGranularityDescription: One row per run.
+    properties:
+      - name: run_date
+        logicalType: date
+        physicalType: date
+        required: true
+        partitioned: true
+        partitionKeyPosition: 1
+        description: Day (UTC) on which the fault was injected; for restore-db the day of the disaster.
+      - name: drill
+        logicalType: string
+        physicalType: string
+        required: true
+        description: The drill that was run. A new drill can bring a value that is not in the list below.
+        quality:
+          - name: drill_is_known
+            description: The drills known today, an open list. Another value can appear, and the dbt build only warns about it.
+            severity: warning
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [bad-release, disk-full, oom-kill, restore-db, silent-stop]
+            mustBe: 0
+      - name: drill_case
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          The drill, but restore-db is split in two: restored on a new node or on a running one. The two cases have
+          other limits, and one median over both describes neither. A new drill can bring a value that is not in the
+          list below.
+        quality:
+          - name: drill_case_is_known
+            description: The cases known today, an open list. Another value can appear, and the dbt build only warns about it.
+            severity: warning
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [bad-release, disk-full, oom-kill, restore-db-fresh-node, restore-db-running-node, silent-stop]
+            mustBe: 0
+      - name: detection_seconds
+        logicalType: number
+        physicalType: double
+        description: >-
+          Seconds until the alert fires, with one decimal; with two alerts, until the last one. Counted from the
+          injection (bad-release, disk-full), from the first kill (oom-kill) or from the last successful backup
+          (silent-stop). Null when an expected alert did not fire, and always for restore-db, where nothing
+          measures it.
+      - name: recovery_seconds
+        logicalType: number
+        physicalType: double
+        description: >-
+          Seconds until the last alert is resolved, with one decimal, counted from the removal of the fault
+          (bad-release, disk-full, silent-stop) or from the first kill (oom-kill). For restore-db the seconds from
+          the disaster until the restored data are verified, the wait for the approval included. Null when the run
+          did not recover.
+      - name: detection_limit_seconds
+        logicalType: integer
+        physicalType: bigint
+        description: The longest allowed detection_seconds of this drill, in seconds. Null for restore-db, which has no such limit.
+      - name: detection_within_limit
+        logicalType: boolean
+        physicalType: boolean
+        description: >-
+          True when detection_seconds is not above the limit. False also when the drill was not detected. Null for
+          restore-db, which has no such limit.
+slaProperties:
+  - property: latency
+    value: 1
+    unit: d
+    element: srv_drill_runs.run_date
+    description: >-
+      A proposal to the owner, not approved yet. A run is in this table at most one day after its event is
+      published in rl_stg.stg_events, not one day after run_date. It holds only while the lab runs: only
+      dbt-deploy.yml rebuilds the table, a person starts it, and there is no schedule.

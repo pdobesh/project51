@@ -6,7 +6,7 @@ JSON has no comments, so the reasons live here. Brief 11 owns the one bootstrap 
 | File | What it is | What the shared bootstrap does with it |
 |---|---|---|
 | `<role>.json.tftpl` + `../roles.yaml` | a role of this brief: its policy, its description, who may assume it | creates the role |
-| `<role>.brief-14.json.tftpl` | a fragment: statements this brief adds to a role of Brief 11 | merges them into that role's one inline policy |
+| `<role>.brief-14.json.tftpl` | a fragment: statements this brief adds to a role of Brief 11 | makes a managed policy of its own for `rl-data-ci-apply` and `rl-data-ci-plan`, and merges the part of `rl-data-ci-dbt` into its one inline policy |
 
 The render for account `111122223333` is in `../tests/golden/`. `python -m bootstrap.render --write`
 rewrites it, `--check` compares, `--sizes` prints the size of each policy. A golden file is the reviewed
@@ -22,7 +22,7 @@ the two agent templates: it is public, and one fixed model is part of the design
 |---|---|---|---|
 | `rl-data-agent` | call the one model; call the gateway `rl-data-tools` | The agent reaches data only through the gateway. It has no Athena, Glue or S3 action, so it cannot query anything itself. | the owner's read-only identities |
 | `rl-data-eval` | the same two statements | A second principal for the evaluation. What it may do beyond `rl-data-agent` (the internal metrics) is decided by the Cedar policy, not by IAM. | the owner's read-only identities |
-| `rl-data-tool-metric` | query in the workgroup `rl-data-agent`; read the Glue database `rl_serve`; read S3 under `serve/`; update the budget table; read two SSM parameters; write its own log | The function of the tools. No S3 write action at all: the workgroup has managed query results, so there is no result bucket. Glue names `rl_serve` only, so a query on `rl_core` fails in Athena even if the compiler wrote one. | Lambda |
+| `rl-data-tool-metric` | query in the workgroup `rl-data-agent`; read the Glue database `rl_serve`; read S3 under `serve/`; update the budget table; read two SSM parameters; write its own log | The function of the tools. No S3 write action at all: the workgroup has managed query results, so there is no result bucket. Glue names `rl_serve` only, so a query on `rl_core` must fail in Athena even if the compiler wrote one (`tools/layers.py` proves it live). | Lambda |
 | `rl-data-gateway` | invoke the tool function; ask the policy engine | The gateway's own role. | AgentCore, for a gateway of this account named `rl-data-tools-*` only |
 
 ## The fragments
@@ -36,8 +36,12 @@ the two agent templates: it is public, and one fixed model is part of the design
 The AgentCore, Lambda, log and SSM actions start from the apply and plan roles of Brief 6, which built a
 gateway like this one. Three points about them:
 
-- `InvokeGateway` in the apply role: Brief 6 records that creating a policy calls the gateway. It does not
-  open the tools to that role, because no Cedar policy names it.
+- `InvokeGateway` in the apply role: AWS requires it of the identity that creates or updates a Cedar policy, on the
+  gateway's ARN. Without it the policy ends as `CREATE_FAILED`
+  ([policy permissions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-permissions.html), read
+  2026-12-23). The page names no narrower right and no condition for this use. In `ENFORCE` it
+  does not open the tools to that role, because no Cedar policy names it. In `LOG_ONLY`, the default of the stack,
+  Cedar refuses nothing: while the switch is on, the apply role could call every tool, the internal metrics too.
 - `UntagResource` is left out everywhere. The lab's three tags never change, and the fragment has to stay small.
 - `ManageResourceScopedPolicy` comes from Brief 6 without a written reason. Try the first apply without it if
   characters are short.
@@ -73,10 +77,18 @@ Every S3 statement requires `s3:ResourceAccount`: a bucket ARN names no account 
    needs the same two for the log group `.../APPLICATION_LOGS/rl-data-tools` and the gateway `rl-data-tools-*`.
 4. **State.** `rl-data-ci-apply` and `rl-data-ci-plan` need the key
    `project51/brief-14/14-serve/terraform.tfstate` and its lock file.
-5. **dbt.** Reading the sources of the serving models (`rl_core`, `rl_mart`, `rl_ops`), the Athena workgroup and
-   listing databases come from the base policy of `rl-data-ci-dbt` or from Brief 12, not from this fragment.
-6. **One managed policy per fragment** (owner's decision N1 in `brief-11/PLAN.md`, 2026-12-23). A managed policy
-   holds 6,144 characters without white space. The apply fragment is the largest; a test keeps it under 5,500.
+5. **dbt.** The fragment covers every call of dbt-athena 1.11.3 on `rl_serve` and `serve/` (checked in the source of
+   the adapter on 2026-12-23, not live). The base policy of `rl-data-ci-dbt` has to add:
+   - `glue:GetDatabases` and `glue:GetDatabase` on the catalog and `database/*`. dbt lists the databases first, and a
+     refusal stops every build.
+   - `glue:GetTables` on every database of the project, because dbt lists them all at the start, and `glue:GetTable`
+     with `s3:GetObject` and `s3:ListBucket` on what the serving models read: `rl_stg`, `rl_core`, `rl_mart`, `rl_ops`.
+   - `athena:StartQueryExecution`, `GetQueryExecution`, `GetQueryResults`, `StopQueryExecution` and `GetWorkGroup` on
+     `rl-data-etl`, and reading and writing its results under `etl/`. `tools/serve_release.py` uses the same rights.
+   - No `Deny` guardrail may stop the deletion of tables of `rl_serve` and of objects under `serve/`: dbt replaces a
+     table by dropping the old one.
+6. **One managed policy per fragment of the apply and the plan role** (owner's decision N1 in `brief-11/PLAN.md`, 2026-12-23). A managed policy
+   holds 6,144 characters without white space. The apply fragment is the largest; a test keeps it under 5,800.
 7. **`s3:ListBucket` on the lake bucket, without a condition on the prefix,** for `rl-data-ci-plan` and
    `rl-data-ci-apply`. `14-serve` reads the bucket through a data source, which sends `HeadBucket`. The stack
    `11-lake` needs the same right, so it belongs to the base policies of Brief 11 and not to a fragment here.
@@ -87,6 +99,7 @@ Every S3 statement requires `s3:ResourceAccount`: a bucket ARN names no account 
   `s3:GetObject` alone is enough. They are granted for the prefix `serve/` only; remove what is not needed.
 - Whether a workgroup with managed query results needs any action beyond `athena:GetQueryResults` to
   read a result.
-- Whether `glue:GetDatabase` and `glue:GetTable` are enough for a query on one Iceberg table, and whether the
-  six Glue actions of the dbt fragment are enough for dbt to build and replace one.
+- Whether `glue:GetDatabase` and `glue:GetTable` are enough for a query on one Iceberg table.
+- Whether the six Glue actions of the dbt fragment are enough for dbt to build and replace one. Build twice: only the
+  second build renames and drops. If Athena asks for `glue:GetPartitions`, add only that.
 - An action that the first apply misses is added on its own, never as a wildcard.

@@ -6,8 +6,9 @@
 # hash of every evaluation (semantic/model.py: sha256()).
 #
 # Names, allowed values and definitions follow data-interfaces-v1.md of Brief 11, approved on 2026-12-23
-# (section 8 for the marts). Still PROVISIONAL (PLAN.md Z1, Z2): the tables themselves, because neither the
-# marts nor the result files of Brief 12 exist yet. The contracts in contracts/serve/ then become the check.
+# (section 8 for the marts). The models that build the tables are in handover/brief-11/dbt/, their contracts in
+# contracts/serve/; tests compare all three. Still PROVISIONAL (PLAN.md Z1, Z2): what the models read, because
+# neither the marts nor the result files of Brief 12 exist yet.
 #
 # Where each serving table comes from (PLAN.md section 11, U5 and U6):
 #   srv_drill_runs    rl_core.fct_drill_runs, real runs only
@@ -68,8 +69,10 @@ datasets:
       correct_all: integer
       cost_usd: double
   ingest_lag:
-    # published_date is the day of published_at, lag_seconds is published_at minus landed_at, and late is
-    # true when the batch carries the label late_data.
+    # published_date is the day of published_at, lag_seconds is published_at minus landed_at, row_count is the
+    # number of rows the batch added (0 for events that were published before), and late is
+    # true when the timeliness check of the batch warned (ops_dq_results: late_rows). The label late_data does not
+    # say that: only a quarantined batch gets a label.
     table: srv_ingest_lag
     grain: One published batch of events.
     time_column: published_date
@@ -97,7 +100,7 @@ datasets:
     columns:
       call_date: date
       tool: string
-      duration_ms: double  # null in every real row, because no source records it; synthetic rows have a full double
+      duration_ms: double  # null in every real row, because no source records it
       synthetic: boolean
 
 dimensions:
@@ -138,7 +141,7 @@ dimensions:
     column: source
     values: [agent_b05, agent_b06, agent_b10, data_drill_results, drills_b03, drills_b04, evals_b10]
   late:
-    meaning: Whether the batch arrived after the late-data window.
+    meaning: Whether the batch held events that were more than one day old when it landed.
     dataset: ingest_lag
     column: late
     type: boolean
@@ -317,7 +320,7 @@ metrics:
       - How many batches were published per source this month?
   rows_published:
     dataset: ingest_lag
-    meaning: Number of event rows in the published batches.
+    meaning: Number of event rows that the published batches added; events that were sent again count once.
     aggregation: sum
     expression: row_count
     unit: rows

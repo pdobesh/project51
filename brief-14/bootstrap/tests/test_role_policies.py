@@ -77,7 +77,7 @@ def test_every_role_has_the_path_and_the_session_length_of_the_lab_settings():
 # --- what this brief adds to the roles of Brief 11 -------------------------------------------------------
 
 READS = ("Get", "List", "Describe")
-LARGEST = {APPLY: 5_500, PLAN: 3_000, DBT: 1_400}
+LARGEST = {APPLY: 5_800, PLAN: 3_300, DBT: 1_400}
 assert max(LARGEST.values()) < render.MANAGED_POLICY_LIMIT
 
 
@@ -95,7 +95,7 @@ def test_a_fragment_only_allows_names_exact_actions_and_can_be_merged(fragment):
 
 
 @pytest.mark.parametrize("fragment", render.fragments())
-def test_a_fragment_stays_small_enough_to_share_one_inline_policy(fragment):
+def test_a_fragment_stays_small_enough_for_a_managed_policy(fragment):
     assert render.size(fragment) <= LARGEST[fragment]
 
 

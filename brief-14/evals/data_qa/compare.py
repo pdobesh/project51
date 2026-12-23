@@ -14,8 +14,8 @@ is a list of values. The rules:
      unless the question asks for an order (`ordered: true` in the question set); then the rows must
      match in sequence.
   3. Numbers: two integers are equal only if they are the same integer. If either is a float, they are
-     equal within REL_TOL of the larger magnitude, or within ABS_TOL near zero. A median on Athena is
-     approximate and a ratio is a double; the tolerance is for them, not for counts.
+     equal within REL_TOL of the larger magnitude, or within ABS_TOL near zero. An average, a
+     median and a ratio are doubles, rounded differently by each engine; the tolerance is for them.
   4. A boolean equals only the same boolean (true is not 1). Text equals only the same text, case and all
      (a date is its ISO text). A number never equals text ("5" is not 5). Null equals only null.
   5. A gold result is never empty (the question set's validator enforces it), so an empty actual result

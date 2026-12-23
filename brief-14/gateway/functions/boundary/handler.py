@@ -14,8 +14,8 @@ ignored, so whoever may invoke it can only repeat these attempts.
                           partition predicate               scan limit has to cancel it.
 
 Each attempt returns {"attempt", "stopped", "by", "code", "detail"}. `stopped` is true only for the refusal the
-attempt is about: a timeout or a missing table is not a proof. `detail` may hold the account ID; tools/layers.py
-masks it before anything is printed or saved. The role cannot write this function's own log group.
+attempt is about: a timeout or a missing table is not a proof. `detail` may hold the account ID, so it is returned
+whole: tools/layers.py masks it and only then cuts it, before anything is printed or saved. The role cannot write this function's own log group.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def attempts(client: Callable[[str], object], lake_bucket: str, clock: Callable[
 
 
 def _result(attempt: str, by: str, stopped: bool, code: str, detail: str) -> dict:
-    return {"attempt": attempt, "stopped": stopped, "by": by if stopped else None, "code": code, "detail": detail[:400]}
+    return {"attempt": attempt, "stopped": stopped, "by": by if stopped else None, "code": code, "detail": detail}
 
 
 def _error(exc: Exception) -> tuple[str, str]:

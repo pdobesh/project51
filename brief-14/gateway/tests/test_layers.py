@@ -147,6 +147,22 @@ def test_the_report_has_six_rows_and_no_account(model):
     assert "111122223333" not in json.dumps(document) and layers.table(document).count("| yes |") == 6
 
 
+def test_a_long_refusal_is_masked_before_it_is_cut():
+    """An account ID that the cut would split in two must not leave its first half behind."""
+    arn = "arn:aws:s3:::rl-lake-111122223333/core/x"
+    text = "x" * (layers.DETAIL_MAX - arn.index("3333") - 1) + " " + arn
+    assert "11112222" in text[: layers.DETAIL_MAX] and "111122223333" not in text[: layers.DETAIL_MAX]
+    denied = type("Denied", (Exception,), {"response": {"Error": {"Code": "AccessDenied", "Message": text}}})
+
+    def refuse():
+        raise denied(text)
+
+    attempt = boundary._call("get_outside_serve", refuse)
+    document = layers.report([layers._row(5, "x", "workgroup", True, attempt)], [attempt])
+    for saved in (document["tool_role_boundary"][0], document["rows"][0]["evidence"]):
+        assert "11112222" not in saved["detail"] and len(saved["detail"]) == layers.DETAIL_MAX
+
+
 def test_a_failed_function_stops_the_run():
     with pytest.raises(GatewayError, match="<account>"):
         layers.boundary_attempts(Lambda({"errorMessage": "in account 111122223333"}, "Unhandled"))

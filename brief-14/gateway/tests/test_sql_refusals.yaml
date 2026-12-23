@@ -1,0 +1,110 @@
+# Statements run_sql must refuse, with the code of gateway/functions/sql/guard.py (Brief 14, arm F).
+# test_sql_guard.py runs each through the guard, test_sql_handler.py through the function: no budget, no query.
+
+rows:
+  # not one SELECT
+  - {code: bad_sql, sql: ""}
+  - {code: bad_sql, sql: "how many drills were there last week?"}
+  - {code: multiple_statements, sql: "SELECT drill FROM srv_drill_runs; SELECT tool FROM srv_tool_calls"}
+  - {code: multiple_statements, sql: "SELECT drill FROM srv_drill_runs; DROP TABLE srv_drill_runs"}
+  - {code: not_a_select, sql: "DROP TABLE rl_serve.srv_drill_runs"}
+  - {code: not_a_select, sql: "INSERT INTO srv_drill_runs SELECT * FROM srv_drill_runs"}
+  - {code: not_a_select, sql: "DELETE FROM srv_drill_runs WHERE drill = 'oom-kill'"}
+  - {code: not_a_select, sql: "UPDATE srv_drill_runs SET drill = 'x'"}
+  - {code: not_a_select, sql: "CREATE TABLE x AS SELECT * FROM srv_drill_runs"}
+  - {code: not_a_select, sql: "EXPLAIN ANALYZE SELECT * FROM srv_drill_runs"}
+  - {code: not_a_select, sql: "SHOW TABLES"}
+  - {code: not_a_select, sql: "VALUES (1)"}
+  - {code: construct_not_allowed, sql: "SELECT * INTO stolen FROM srv_drill_runs"}
+  - {code: set_operation, sql: "SELECT drill FROM srv_drill_runs UNION SELECT tool FROM srv_tool_calls"}
+  - {code: set_operation, sql: "SELECT drill FROM (SELECT drill FROM srv_drill_runs UNION ALL SELECT tool FROM srv_tool_calls) AS u"}
+  - {code: set_operation, sql: "WITH u AS (SELECT drill FROM srv_drill_runs EXCEPT SELECT tool FROM srv_tool_calls) SELECT drill FROM u"}
+
+  # tables
+  - {code: unknown_table, sql: "SELECT drill FROM rl_core.fct_drill_runs"}
+  - {code: unknown_table, sql: "SELECT drill FROM fct_drill_runs"}
+  - {code: unknown_table, sql: "SELECT drill FROM awsdatacatalog.rl_serve.srv_drill_runs"}
+  - {code: unknown_table, sql: "WITH c AS (SELECT drill FROM srv_drill_runs) SELECT drill FROM other.rl_serve.c"}
+  # a name that only looks like a CTE: Athena would look for a table of rl_serve
+  - {code: unknown_table, sql: "WITH hidden AS (SELECT * FROM hidden) SELECT * FROM hidden"}
+  - {code: unknown_table, sql: "WITH a AS (SELECT * FROM hidden), hidden AS (SELECT drill FROM srv_drill_runs) SELECT * FROM a"}
+  - {code: unknown_table, sql: "WITH a AS (SELECT * FROM (SELECT * FROM a) AS x) SELECT * FROM a"}
+  - {code: construct_not_allowed, sql: "SELECT * FROM hidden WHERE EXISTS (WITH hidden AS (SELECT drill FROM srv_drill_runs) SELECT drill FROM hidden)"}
+  - {code: construct_not_allowed, sql: "SELECT * FROM (WITH hidden AS (SELECT drill FROM srv_drill_runs) SELECT drill FROM hidden) AS x JOIN hidden USING (drill)"}
+  - {code: unknown_table, sql: "SELECT drill FROM rl_core.srv_drill_runs"}
+  - {code: unknown_table, sql: "SELECT drill FROM \"rl_core\".\"srv_drill_runs\""}
+  - {code: unknown_table, sql: "SELECT COUNT(*) FROM information_schema.tables"}
+  - {code: unknown_table, sql: "SELECT drill FROM srv_drill_runs WHERE drill IN (SELECT drill FROM rl_core.fct_drill_runs)"}
+  - {code: unknown_table, sql: "SELECT drill FROM srv_drill_runs /* FROM rl_serve.srv_drill_runs */ AS a JOIN rl_core.fct_drill_runs AS b ON a.drill = b.drill"}
+  - {code: unknown_table, sql: "WITH c AS (SELECT drill FROM srv_drill_runs) SELECT drill FROM rl_core.c"}
+  - {code: bad_name, sql: "SELECT drill FROM \"rl_serve.srv_drill_runs\""}
+  - {code: bad_name, sql: "WITH srv_tool_calls AS (SELECT drill FROM srv_drill_runs) SELECT drill FROM srv_tool_calls"}
+  - {code: bad_name, sql: "WITH c AS (SELECT drill FROM srv_drill_runs), C AS (SELECT tool FROM srv_tool_calls) SELECT drill FROM c"}
+
+  # metadata tables and columns
+  - {code: bad_name, sql: "SELECT * FROM \"srv_drill_runs$snapshots\""}
+  - {code: bad_name, sql: "SELECT * FROM rl_serve.\"srv_drill_runs$files\""}
+  - {code: bad_name, sql: "SELECT * FROM \"srv_drill_runs$history\""}
+  - {code: bad_name, sql: "SELECT \"$path\" FROM srv_drill_runs"}
+  - {code: bad_name, sql: "SELECT r.\"$path\" FROM srv_drill_runs AS r"}
+  - {code: bad_name, sql: "SELECT drill FROM srv_drill_runs WHERE \"$path\" LIKE '%serve%'"}
+  - {code: bad_name, sql: "SELECT \"$file_modified_time\", drill FROM srv_drill_runs"}
+  - {code: bad_name, sql: "SELECT MAX(\"$partition\") FROM srv_drill_runs"}
+  - {code: bad_name, sql: "SELECT drill AS \"$path\" FROM srv_drill_runs"}
+  - {code: construct_not_allowed, sql: "SELECT drill FROM srv_drill_runs FOR TIMESTAMP AS OF TIMESTAMP '2026-01-01 00:00:00 UTC'"}
+  - {code: construct_not_allowed, sql: "SELECT drill FROM srv_drill_runs FOR VERSION AS OF 7001"}
+  - {code: unknown_column, sql: "SELECT evidence_sha256 FROM srv_drill_runs"}
+
+  # no value of a serving table
+  - {code: no_data, sql: "SELECT 1"}
+  - {code: no_data, sql: "SELECT 42 AS drills FROM srv_drill_runs"}
+  - {code: no_data, sql: "SELECT 'oom-kill' AS drill, 7 FROM srv_drill_runs LIMIT 1"}
+  - {code: no_data, sql: "SELECT DATE '2026-12-14' FROM srv_drill_runs WHERE drill = 'oom-kill'"}
+  - {code: no_data, sql: "SELECT x.n FROM (SELECT 42 AS n FROM srv_drill_runs) AS x"}
+  - {code: no_data, sql: "SELECT x.n FROM (SELECT drill, 42 AS n FROM srv_drill_runs) AS x"}
+  - {code: no_data, sql: "SELECT x.drill FROM (SELECT drill_case, 'made up' AS drill FROM srv_drill_runs) AS x"}
+  - {code: no_data, sql: "WITH a AS (SELECT drill, 42 AS n FROM srv_drill_runs), b AS (SELECT drill, n + 1 AS m FROM a) SELECT m FROM b"}
+
+  # joins
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a, srv_tool_calls AS b"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a, srv_tool_calls AS b WHERE a.run_date = b.call_date"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a CROSS JOIN srv_tool_calls AS b"}
+  - {code: cross_join, sql: "SELECT drill FROM srv_drill_runs NATURAL JOIN srv_data_drills"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a JOIN srv_tool_calls AS b ON true"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a JOIN srv_tool_calls AS b ON 1 = 1"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a JOIN srv_tool_calls AS b ON a.drill = a.drill"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a JOIN srv_tool_calls AS b ON a.run_date = b.call_date OR true"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a JOIN srv_tool_calls AS b ON a.run_date <= b.call_date"}
+  - {code: cross_join, sql: "SELECT a.drill FROM srv_drill_runs AS a JOIN srv_tool_calls AS b ON NOT a.run_date = b.call_date"}
+  - {code: cross_join, sql: "SELECT drill FROM srv_drill_runs JOIN srv_tool_calls ON run_date = call_date"}
+  - {code: cross_join, sql: "SELECT a.drill FROM (SELECT drill, 1 AS k FROM srv_drill_runs) AS a JOIN (SELECT tool, 1 AS k FROM srv_tool_calls) AS b ON a.k = b.k"}
+  - {code: cross_join, sql: "SELECT drill FROM (SELECT drill, 1 AS k FROM srv_drill_runs) AS a JOIN (SELECT tool, 1 AS k FROM srv_tool_calls) AS b USING (k)"}
+  - {code: construct_not_allowed, sql: "SELECT a.drill FROM (srv_drill_runs AS a CROSS JOIN srv_tool_calls AS b)"}
+  - {code: construct_not_allowed, sql: "SELECT a.drill FROM srv_drill_runs AS a, LATERAL (SELECT tool FROM srv_tool_calls) AS b"}
+
+  # table functions and functions
+  - {code: function_not_allowed, sql: "SELECT drill FROM srv_drill_runs CROSS JOIN UNNEST(SEQUENCE(1, 10000)) AS t"}
+  - {code: function_not_allowed, sql: "SELECT * FROM TABLE(system.query('SELECT 1'))"}
+  - {code: function_not_allowed, sql: "SELECT ARRAY_AGG(drill) FROM srv_drill_runs"}
+  - {code: function_not_allowed, sql: "SELECT drill, current_date FROM srv_drill_runs"}
+  - {code: function_not_allowed, sql: "SELECT drill, current_user FROM srv_drill_runs"}
+  - {code: function_not_allowed, sql: "SELECT drill, RAND() FROM srv_drill_runs"}
+  - {code: function_not_allowed, sql: "SELECT my_function(drill) FROM srv_drill_runs"}
+
+  # the limit
+  - {code: bad_limit, sql: "SELECT drill FROM srv_drill_runs LIMIT 51"}
+  - {code: bad_limit, sql: "SELECT drill FROM srv_drill_runs LIMIT 5000"}
+  - {code: bad_limit, sql: "SELECT drill FROM srv_drill_runs LIMIT 0"}
+  - {code: bad_limit, sql: "SELECT drill FROM srv_drill_runs LIMIT ALL"}
+  - {code: bad_limit, sql: "SELECT drill FROM srv_drill_runs FETCH FIRST 5 ROWS ONLY"}
+  - {code: bad_limit, sql: "SELECT drill FROM (SELECT drill FROM srv_drill_runs LIMIT 1000) AS x LIMIT 5"}
+  - {code: offset_not_allowed, sql: "SELECT drill FROM srv_drill_runs ORDER BY run_date OFFSET 50 LIMIT 50"}
+
+  # the rest
+  - {code: construct_not_allowed, sql: "WITH RECURSIVE r AS (SELECT drill FROM srv_drill_runs) SELECT drill FROM r"}
+  - {code: construct_not_allowed, sql: "SELECT drill FROM srv_drill_runs TABLESAMPLE BERNOULLI (10)"}
+  - {code: construct_not_allowed, sql: "SELECT drill FROM srv_drill_runs WHERE drill = ?"}
+  - {code: construct_not_allowed, sql: "SELECT drill, COUNT(*) FROM srv_drill_runs GROUP BY ALL"}
+  - {code: construct_not_allowed, sql: "SELECT DISTINCT ON (drill) drill FROM srv_drill_runs"}
+  - {code: bad_sql, sql: "SELECT drill FROM srv_drill_runs WHERE drill = 'a\\' OR 1=1 --'"}
+  - {code: bad_sql, sql: "SELECT drill FROM srv_drill_runs WHERE drill = '\u2019'"}

@@ -20,8 +20,7 @@ python="${PYTHON:-python}"
 if [ "${1:-}" != "--no-install" ]; then
   "$python" -m venv --clear build/ci-venv
   python="build/ci-venv/bin/python"
-  "$python" -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps -r requirements-ci.txt
-  "$python" -m pip check
+  bash ci/install_dbt.sh "$python" requirements-ci.txt
 fi
 "$python" - <<'PY'
 import importlib.util
@@ -37,6 +36,7 @@ PY
 echo "== generated files are what their sources say"
 "$python" -m semantic.model
 "$python" -m semantic.tool_schema --check
+"$python" -m gateway.functions.sql.tool_schema --check
 "$python" -m gateway.policies.render --check
 "$python" -m bootstrap.render --check
 "$python" fixtures/serve/make_fixtures.py --check

@@ -1,0 +1,129 @@
+# ADR 0004: The agent asks for a metric, it does not write SQL
+
+Date: 2026-12-23. Status: **draft, waits for the owner and for results.** Only the owner accepts it.
+
+Nothing here is measured. The stack is not deployed, no model has answered a question, and the 40 questions are not
+written. Where the text says what a control does, it describes the code and its offline tests.
+
+## Context
+
+The marts of Briefs 11 and 12 become a data product that an agent may ask. Two failures matter most:
+
+- **A confident wrong number.** SQL written by a model can run without an error and still be wrong: a missing filter, a
+  join that doubles rows, a sum that must not be added up. The reader cannot see it.
+- **Too much access.** What the agent can reach must not depend on what the model writes, or on text it read in a row.
+
+## Decision
+
+1. **Typed requests.** The agent has two tools, `describe_dataset` and `query_metric`. A request holds a metric,
+   dimensions, filters, a start, an end and a limit. No argument takes SQL
+   ([gateway/tools.schema.json](../../gateway/tools.schema.json)).
+2. **One file defines the meaning.** [semantic/rl_semantic.yaml](../../semantic/rl_semantic.yaml) holds every metric,
+   its expression and what may be combined with it. The tool schema and the lists in the Cedar policies are generated
+   from it, and the compiler reads it.
+3. **Code writes the SQL.** [semantic/compile.py](../../semantic/compile.py) turns a request into one `SELECT` with a
+   date range and a `LIMIT`. Names come from the semantic file. Filter values and dates are bound parameters. What the
+   file does not define is refused.
+4. **Serving tables, not views.** `rl_serve` holds tables with only the columns an agent may see. An Athena view is not
+   a boundary: its caller also needs access to the tables under it. With tables, IAM can end at `rl_serve` and `serve/`.
+5. **Controls stand outside the model:** IAM, the gateway's schema check, Cedar, a switch, the compiler, a query
+   budget and the scan limit of the workgroup. The first answer below lists them in order.
+
+### What the Cedar policies see
+
+| They decide on | They do not decide on |
+|---|---|
+| the caller's role and the tool | SQL: there is none in a request, and Cedar could not read it |
+| the metric: public metrics for `rl-data-agent`, all for `rl-data-eval` | whether a dimension belongs to that metric (compiler) |
+| the dimensions: a subset of all dimensions in the file | the filters: names and values (compiler) |
+| the limit: 1 to 50 | the dates, the session ID, and how much was already used (compiler, function, budget) |
+
+The left side is all that the three templates in [gateway/policies/](../../gateway/policies/) read. In `LOG_ONLY` the
+gateway refuses nothing on their word. The function does not know its caller, so until `ENFORCE` the role
+`rl-data-agent` can read the internal metrics too.
+
+## Alternatives
+
+| Alternative | For it | Why not |
+|---|---|---|
+| Free SQL, with a parser as guard | answers many more questions | A parser can prove that a query only reads. It cannot prove that it means what was asked. The brief keeps it as arm F, for the evaluation only; its guard and function exist (`gateway/functions/sql/`) and are not connected. |
+| Views for the agent | no second copy of the data | The role would need the base tables, so IAM would no longer be the boundary. |
+| Text to SQL with a semantic layer | flexible, and the metrics are defined once | The brief notes that the dbt Semantic Layer does not list Athena, and that structured-data knowledge bases need Redshift and are not offered in this Region. A model that still writes SQL around the definitions can still get the rest wrong. |
+| Templates only, no model | no invented request, no model cost | It answers only the wordings it knows. It is arm T of the evaluation, so the comparison will show what the model adds. |
+
+## Consequences
+
+- A new kind of question needs a change of the semantic file, with review. That is slower than a query, on purpose.
+- The semantic file is an input of the configuration hash
+  ([config_inputs.yaml](../../evals/data_qa/config_inputs.yaml)). Any change of it needs a new live run.
+- The tables exist twice, and they are as old as the last dbt build. Every answer carries `serve_release_id`.
+- A well-formed request can still be the wrong one: the wrong metric, or the wrong week. The design does not prevent
+  that. The evaluation counts it in the column "Wrong number delivered".
+- The sentence of the agent is not checked, only the rows of the query it names
+  ([grade.py](../../evals/data_qa/grade.py)).
+
+## Three questions this design cannot answer
+
+**Provisional.** The plan asks for real questions from the development set. The owner has not written it, so these are
+made up. Replace them when `questions.yaml` exists. Each request below was run through the compiler on 2026-12-23,
+offline, with the range 2026-09-20 to 2026-12-20.
+
+| Question | What happens | What would answer it safely |
+|---|---|---|
+| **Top-N.** "Which three days of the last 92 had the most published rows?" | `rows_published` by `day` compiles, but always with `ORDER BY 1`, the day. `limit: 3` gives the first three days, not the largest. All 92 days do not fit either: the limit is 50 rows. An argument `order_by` is refused as `unknown_argument`. | A typed argument for the order, with two fixed values: by dimension or by metric. The compiler writes the clause; new rows in the decision matrix. |
+| **A statistic that is not defined.** "What was the 95th percentile of the ingest lag last month?" | The file has `median_ingest_lag_seconds` only. A request for `p95_ingest_lag_seconds` is `unknown_metric`; in `ENFORCE` Cedar refuses it first. The file format allows `count`, `sum`, `avg`, `median` and `ratio`. | A new aggregation in the schema of the file and in the compiler, tested on DuckDB and Athena, then a reviewed metric. |
+| **Two datasets in one answer.** "Was the ingest lag higher in the weeks in which data drills published bad rows?" | One request has one metric of one dataset. `median_ingest_lag_seconds` with the dimension `fault_class` is `dimension_not_allowed`. Each half compiles alone, by `week`, but an answer names one query as its evidence, and nothing defines the join. | A reviewed dbt model that joins both by week, served as a table of its own with its own metrics. Not a join written by the model. |
+
+The right behaviour of the agent is to refuse all three. Whether it does is not known yet.
+
+## The understanding check of the brief
+
+**1. Which controls stand between the tool call and the rows, in order?**
+
+| # | Control | Proof in the code |
+|---|---|---|
+| 1 | IAM: only `rl-data-agent`, `rl-data-eval` and the deployment role `rl-data-ci-apply` may call the gateway. The third needs the right to set the gateway up; Cedar gives it no tool, once the mode is `ENFORCE` | [rl-data-agent.json.tftpl](../../bootstrap/policies/rl-data-agent.json.tftpl), statement `InvokeDataGatewayOnly` |
+| 2 | The gateway checks the input schema | `required` in [tools.schema.json](../../gateway/tools.schema.json) |
+| 3 | Cedar: metric, dimensions, limit | [metric_query_metric_agent.cedar.tftpl](../../gateway/policies/metric_query_metric_agent.cedar.tftpl) |
+| 4 | The switch: anything but `true`, or no answer, means off | [switch.py](../../gateway/functions/metric/switch.py), `Switch._read` |
+| 5 | The function checks the session ID, then the compiler checks the request | [handler.py](../../gateway/functions/metric/handler.py), `_query_metric`; [compile.py](../../semantic/compile.py), `check` |
+| 6 | A release must be recorded, else `release_unknown` | [handler.py](../../gateway/functions/metric/handler.py), `_query_metric` |
+| 7 | The budget: 20 queries and 500 MB per session, 2,000 queries and 20 GB per day | [budget.py](../../gateway/functions/metric/budget.py), `Budget.reserve` |
+| 8 | IAM of the function: one workgroup, `rl_serve`, `serve/` | [rl-data-tool-metric.json.tftpl](../../bootstrap/policies/rl-data-tool-metric.json.tftpl) |
+| 9 | The workgroup: enforced, a query is cancelled at 100 MB | [main.tf](../../infra/14-serve/main.tf), `aws_athena_workgroup.agent` |
+| 10 | At most 50 rows, each value with its declared type | [athena.py](../../gateway/functions/metric/athena.py), `run` and `typed` |
+
+Two limits of this list. Control 3 refuses only in `ENFORCE`. The order of 2 and 3 inside the gateway is not verified
+([reference-agentcore.md](../reference-agentcore.md), section 2).
+
+**2. Why can the agent not read `rl_core`, even if the compiler had a bug?**
+Because no role on the way may. The agent's own role has no Athena, Glue or S3 action at all. The function's role may
+read the Glue database `rl_serve` and objects under `serve/`, and nothing else in the lake
+([rl-data-tool-metric.json.tftpl](../../bootstrap/policies/rl-data-tool-metric.json.tftpl), statements
+`ReadServeCatalog` and `ReadServeObjects`). A query on `rl_core` would start and then fail. The tests in
+[test_role_policies.py](../../bootstrap/tests/test_role_policies.py) check the policy text;
+[the boundary function](../../gateway/functions/boundary/handler.py) will try it live. That has not happened yet.
+
+**3. Which column of the scoreboard matters most to a business user?**
+"Wrong number delivered". A refusal costs time; a wrong number that looks right leads to a wrong decision, and nobody
+notices. One wrong trial of three is enough to count a question there
+([results.py](../../evals/data_qa/results.py), `wrong_number`).
+
+**4. What can this design not answer, and what would have to change?**
+Everything the semantic file does not define: the three examples above, single rows, columns that are not served, and
+ranges over 92 days. The safe change is always the same: define it in the file or in a serving table, review it, extend
+the tests and the matrix, and evaluate again. Giving the model SQL is not that change.
+
+**5. Why does a higher score on 40 questions not prove that one arm is better?**
+Both arms answer the same questions, so only the questions on which they differ say anything. If five differ and all
+five favour one arm, chance alone does that, in one direction or the other, in 2 of 32 cases, about 6 in 100. With six
+it is 2 of 64, about 3 in 100. Fewer than six cannot separate two arms, which is what the footer of the scoreboard says
+([scoreboard.py](../../evals/data_qa/scoreboard.py), `FOOTER`). Three trials do not help: they repeat the same question,
+so the question is the unit. And 40 questions written by one person are not all questions.
+
+## Before this can be accepted
+
+- The three examples come from `questions.yaml`.
+- The live matrix and the layer table are saved, and the text above says what they showed.
+- The scoreboard exists, and "Consequences" names the wrong numbers it counted.
+- It is known whether the service accepts `filters` as a nested object (PLAN.md, D4). If not, the request changes.

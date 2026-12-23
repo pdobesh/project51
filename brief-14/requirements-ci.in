@@ -12,3 +12,6 @@ duckdb==2.0.1
 # The offline decision matrix asks the Cedar engine itself. Its Cedar release can differ from the one
 # AgentCore runs: the live matrix is the proof, this one catches mistakes before an apply.
 cedarpy==4.12.3
+# The serving models (handover/brief-11/dbt/) are built in a throwaway dbt project. The versions of Brief 11's stack.
+dbt-core==1.12.8
+dbt-duckdb==1.12.0

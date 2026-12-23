@@ -37,6 +37,7 @@ RESULTS = Path(__file__).resolve().parents[1] / "results" / "data-agent" / "laye
 BOUNDARY = "rl-data-fn-boundary"
 WORKGROUP = "rl-data-agent"
 CORE_QUERY = "SELECT count(*) FROM rl_core.fct_drill_runs"
+DETAIL_MAX = 400
 ROW_OF = {1: 11, 2: 16, 3: 23}  # the attempts that are rows of the decision matrix
 
 
@@ -94,18 +95,29 @@ def boundary_attempts(client) -> tuple[dict, list[dict]]:
     return _row(5, "a query without a time range on the large table", "workgroup", unbounded["stopped"], unbounded), body["attempts"]
 
 
+def _cut(value: object) -> object:
+    """The same tree with long strings shortened. Only for masked text: a cut account ID escapes the mask."""
+    if isinstance(value, str):
+        return value[:DETAIL_MAX]
+    if isinstance(value, dict):
+        return {key: _cut(item) for key, item in value.items()}
+    return [_cut(item) for item in value] if isinstance(value, list) else value
+
+
 def report(rows: list[dict], boundary: list[dict]) -> dict:
     rows = sorted(rows, key=lambda row: row["number"])
-    return mask_tree({
+    return _cut(mask_tree({
         "check": "layer table",
-        "date": dt.date.today().isoformat(),
+        # Both are in the file name, so a second run on a day does not replace the evidence of the first.
+        "date": dt.datetime.now(dt.timezone.utc).date().isoformat(),
+        "time_utc": dt.datetime.now(dt.timezone.utc).strftime("%H%M%S"),
         "rows": rows,
         "tool_role_boundary": boundary,
         "summary": {
             "stopped_by_the_expected_layer": f"{sum(row['stopped'] for row in rows)} of {len(rows)}",
             "tool_role_attempts_refused": f"{sum(item['stopped'] for item in boundary)} of {len(boundary)}",
         },
-    })
+    }))
 
 
 def table(document: dict) -> str:
@@ -144,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(document["summary"], indent=2))
     if args.save:
         RESULTS.mkdir(parents=True, exist_ok=True)
-        path = RESULTS / f"layers-{document['date']}.json"
+        path = RESULTS / f"layers-{document['date']}T{document['time_utc']}.json"
         path.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         print(f"saved results/data-agent/layers/{path.name}")
     return 0 if all(row["stopped"] for row in document["rows"]) and all(item["stopped"] for item in boundary) else 1

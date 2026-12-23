@@ -29,6 +29,22 @@ def test_masking_keeps_evidence_ids_and_hides_the_rest():
     assert mask(mask(text)) == mask(text)
 
 
+@pytest.mark.parametrize(("text", "masked"), [
+    ("arn:aws:sts::111122223333:assumed-role/rl-data-agent/jan.novak@example.com is not allowed", "arn:aws:sts::<account>:assumed-role/rl-data-agent/<session> is not allowed"),
+    ("arn:aws:iam::111122223333:user/people/jan", "arn:aws:iam::<account>:user/<user>"),
+    ("write to jan.novak@example.com.", "write to <email>."),
+    (r"No such file: 'C:\Users\Jan Novak\.x'", r"No such file: 'C:\Users\<user>\.x'"),
+    ("/c/Users/jan/x and /home/jan/x", "/c/Users/<user>/x and /home/<user>/x"),
+    ("/mnt/c/Users/jan/x, file:///home/jan/x", "/mnt/c/Users/<user>/x, file:///home/<user>/x"),
+    ("//wsl.localhost/Ubuntu/home/jan/x", "//wsl.localhost/Ubuntu/home/<user>/x"),
+    (r"\\wsl$\Ubuntu-24.04\home\jan\x", r"\\wsl$\Ubuntu-24.04\home\<user>\x"),
+    ("engine rl_data_tools-ab12cd34ef, policy metric_query_metric_agent-ab_2cd34ef", "engine rl_data_tools-<suffix>, policy metric_query_metric_agent-<suffix>"),
+    ("rl_serve.srv_tool_calls, metric_query_metric, a/b/home/x, 2026-12-23", "rl_serve.srv_tool_calls, metric_query_metric, a/b/home/x, 2026-12-23"),
+])
+def test_masking_hides_people_and_the_policy_engine(text, masked):
+    assert mask(text) == masked and mask(masked) == masked
+
+
 def test_a_sha256_and_a_plain_number_stay():
     digest = "e8ddff0ed2fd9c1701d6564bac73dac7dbeecf477fec1b8dc954d81f2ea3e154"
     assert mask(digest) == digest and mask_tree({"rows": [[111122223333]]}) == {"rows": [[111122223333]]}

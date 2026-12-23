@@ -1,0 +1,7 @@
+# Copy to backend.hcl (gitignored) and fill in, then: terraform init -backend-config=backend.hcl
+# The bucket is the shared Terraform state bucket of the account (docs/lab-settings.md).
+bucket       = "tfstate-<ACCOUNT_ID>-eu-north-1"
+key          = "project51/brief-14/14-governance/terraform.tfstate"
+region       = "eu-north-1"
+encrypt      = true
+use_lockfile = true

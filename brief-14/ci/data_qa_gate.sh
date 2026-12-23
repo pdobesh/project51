@@ -20,8 +20,7 @@ python="${PYTHON:-python}"
 if [ "${1:-}" != "--no-install" ]; then
   "$python" -m venv --clear build/gate-venv
   python="build/gate-venv/bin/python"
-  "$python" -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps -r requirements-ci.txt
-  "$python" -m pip check
+  bash ci/install_dbt.sh "$python" requirements-ci.txt
 fi
 "$python" - <<'PY'
 import importlib.util

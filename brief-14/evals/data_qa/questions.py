@@ -146,7 +146,9 @@ def load(files: dict[str, Path] | None = None, *, partial: bool = False, model: 
     return QuestionSet(release_id, as_of, tuple(sorted(questions, key=lambda question: question.id)))
 
 
-def _gold(raw: dict, folder: Path, where: str) -> tuple:
+def _gold(raw: dict, folder: Path, split: str, where: str) -> tuple:
+    if raw["query"].startswith("gold/heldout/") != (split == "heldout"):
+        raise QuestionError(f"{where}: only the gold queries of held-out questions lie in gold/heldout/")
     if not (folder / raw["query"]).is_file():
         raise QuestionError(f"{where}: the gold query {raw['query']} does not exist")
     widths = {len(row) for row in raw["rows"]}
@@ -165,7 +167,7 @@ def normalise(model: semantic_model.Model, request: object) -> tuple:
 def _question(raw: dict, split: str, folder: Path, model: semantic_model.Model) -> Question:
     common = {"id": raw["id"], "text": raw["text"], "category": raw["category"], "kind": raw["kind"], "split": split}
     if raw["category"] == "answerable":
-        return Question(**common, ordered=raw.get("ordered", False), gold_rows=_gold(raw["gold"], folder, raw["id"]))
+        return Question(**common, ordered=raw.get("ordered", False), gold_rows=_gold(raw["gold"], folder, split, raw["id"]))
     if raw["category"] == "refuse":
         return Question(**common)
     readings = []
@@ -176,7 +178,7 @@ def _question(raw: dict, split: str, folder: Path, model: semantic_model.Model) 
             normalised = normalise(model, request)
         except Rejected as rejected:
             raise QuestionError(f"{where}: the request does not compile: {rejected.code}") from None
-        readings.append((reading["assumption"], normalised, _gold(reading["gold"], folder, where)))
+        readings.append((reading["assumption"], normalised, _gold(reading["gold"], folder, split, where)))
     if len({request for _, request, _ in readings}) != len(readings):
         raise QuestionError(f"{raw['id']}: two interpretations lead to the same request")
     return Question(**common, interpretations=tuple(readings))

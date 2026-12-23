@@ -1,0 +1,17 @@
+# A throwaway dbt project for handover/tests/test_dbt_serve.py: the hand-over files of Brief 14 on top of
+# stand-ins for the models of Brief 11. Not a model for the real project.
+name: brief14_stub
+version: '0.0.1'
+profile: brief14_stub
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+models:
+  brief14_stub:
+    +materialized: table
+    upstream:
+      +schema: rl_core
+    staging:
+      +schema: rl_stg
+    serve:
+      +schema: rl_serve

@@ -31,7 +31,7 @@ HELDOUT = {
     "version": 1, "release": {"serve_release_id": RELEASE, "as_of": "2026-12-21"},
     "questions": [
         {"id": "q911", "text": "What was the zanzibar number of drills last week?", "category": "answerable", "kind": "single_metric",
-         "gold": {"query": "gold/q911.sql", "rows": [[987654]]}},
+         "gold": {"query": "gold/heldout/q911.sql", "rows": [[987654]]}},
         {"id": "q912", "text": "Which zanzibar node ran the last drill?", "category": "refuse", "kind": "unserved_column"},
     ],
 }
@@ -128,8 +128,8 @@ class Gateway:
 
 
 def write_heldout(folder: Path, document: dict = HELDOUT) -> Path:
-    (folder / "gold").mkdir(parents=True, exist_ok=True)
-    (folder / "gold" / "q911.sql").write_text("SELECT 1\n", encoding="utf-8")
+    (folder / "gold" / "heldout").mkdir(parents=True, exist_ok=True)
+    (folder / "gold" / "heldout" / "q911.sql").write_text("SELECT 1\n", encoding="utf-8")
     path = folder / "questions.heldout.yaml"
     path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8", newline="\n")
     return path

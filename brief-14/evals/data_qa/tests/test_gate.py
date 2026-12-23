@@ -245,5 +245,8 @@ def test_the_script_is_the_offline_script_with_another_check():
     """The two jobs must refuse the same things. A rule added to one is missing in the other: this test tells."""
     def guards(path: Path) -> list[str]:
         text = path.read_text(encoding="utf-8").replace(path.name, "SCRIPT").replace("ci-venv", "VENV").replace("gate-venv", "VENV")
-        return [line for line in text.splitlines() if "env |" in line or "find_spec" in line or "require-hashes" in line or "version_info" in line]
+        return [line for line in text.splitlines() if "env |" in line or "find_spec" in line or "install_dbt.sh" in line or "version_info" in line]
     assert guards(SCRIPT) == guards(SCRIPT.with_name("offline.sh")) and len(guards(SCRIPT)) == 4
+    install = SCRIPT.with_name("install_dbt.sh").read_text(encoding="utf-8")
+    assert [line for line in install.splitlines() if "pip install" in line] == ['pip=("$python" -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps)']
+    assert "--no-build-isolation" in install and "pip install" not in SCRIPT.read_text(encoding="utf-8")

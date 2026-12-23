@@ -19,9 +19,10 @@ There are no results: the current configuration has not been evaluated live.
 | Compiler: a metric request becomes one `SELECT` with a partition predicate and a `LIMIT` | `semantic/compile.py` | parses in the Athena dialect; runs on DuckDB against the fixtures and matches a second, hand-written reading of every metric; 32 rejected requests stay rejected |
 | Tool schema, generated from the semantic file | `semantic/tool_schema.py`, `gateway/tools.schema.json` | CI fails when the committed file differs |
 | Tool function: switch, compiler, budget, Athena | `gateway/functions/metric/` | fake AWS clients: the 21st query, 500 MB, switch off or unreadable, scan limit, timeout |
-| Policies and trust of the four roles, and what the shared CI roles need for this brief | `bootstrap/` | golden files; the tool role has no S3 write action and no resource outside `serve/`, `rl_serve` and its workgroup |
+| Policies and trust of the four roles, and what the shared CI roles need for this brief | `bootstrap/` | golden files; the tool role has no S3 write action, and no data outside `serve/` and `rl_serve`; besides them only its workgroup, budget table, two parameters and log |
 | Cedar policies, rendered from the semantic file | `gateway/policies/` | golden files; 38-row decision matrix through IAM, the tool schema, cedarpy and the real function |
 | Terraform: the stack `14-serve` and the modules `tool-gateway` and `tool-target` | `infra/` | a mocked provider: settings, names against the role policies, Cedar text against the golden files |
+| Lake Formation exercise: one hidden column of one core table, in its own stack | `infra/14-governance/`, `tools/governance_matrix.py` | a mocked provider and fakes; **not meant to stay deployed**, its README says why |
 | Reproducible zips of the two functions | `tools/package_lambda.py` | the same bytes for the same commit; both handlers answer from the unpacked zip |
 | Live decision matrix, for the owner | `tools/policy_matrix.py` | a fake gateway in both modes, `LOG_ONLY` and `ENFORCE` |
 | Six attempts to go around the tool, for the owner | `tools/layers.py`, `gateway/functions/boundary/` | fake AWS clients |
@@ -29,15 +30,26 @@ There are no results: the current configuration has not been evaluated live.
 | Evaluation: arms T, R and H, graders, recordings, cost, scoreboard | `evals/data_qa/` | a scripted model and a made-up set of 40 questions |
 | Gate of the evaluation in CI, by replay | `evals/data_qa/gate.py`, `ci/data_qa_gate.sh` | changed inputs, missing, stale and edited recordings fail it |
 | Comparison rules of the evaluation | `evals/data_qa/compare.py` | the rules, and that a dropped filter or `where` changes the number on the fixtures |
+| Free SQL for arm F: the guard and the function `run_sql`, **not connected to the gateway or the evaluation yet** | `gateway/functions/sql/` | 90 refused statements, the known gaps, fake AWS clients, DuckDB |
+| Row-value injection check: 8 attack forms, clean and injected runs, "followed in k of n" | `evals/injection/` | a scripted model that obeys, quotes, gets confused or breaks; replay; NOT EVALUATED until the owner's live run |
 | Question file format and its checks | `evals/data_qa/questions.py` | an example file and a made-up full set of 40; 17 broken variants are refused |
 | Configuration hash of the evaluation, from a named list of files | `evals/data_qa/config_hash.py`, `config_inputs.yaml` | every listed file changes it; it refuses while the questions are missing |
+| The five serving models of dbt and their tests, for Brief 11 to move into the one dbt project | `handover/brief-11/dbt/` | a throw-away project on dbt-duckdb: every build a deployment can do, the columns against the semantic file, the Athena SQL parsed; a hash in a table or a null `synthetic` stops the build |
+| Data contracts of the serving tables (ODCS v3.1.0) | `contracts/serve/`, `contracts/check.py`, `ci/contracts.sh` | columns and value lists against the semantic file and the dbt tests; a breaking change needs a new major version |
+| Release record: closes the tool before a build and opens it after a good one | `tools/serve_release.py` | fake AWS clients |
+| Service level page: lag, completeness and the last release, for the owner | `tools/service_level.py`, defined in `docs/service-level.md` | DuckDB tables with known answers and fake AWS clients; a missing, empty, stale or changing input is never `ok` |
+| The owner's live steps, from the probe to teardown | `docs/runbook-owner.md` | commands checked against the code, none of them run |
+| Draft of ADR 0004, with the answers to the understanding check | `docs/adr/0004-metric-tool-not-sql.md` | its three examples run through the compiler; provisional until the questions exist |
 | Draft reference for the shared AgentCore gateway | `docs/reference-agentcore.md` | every statement names its source |
 
 ## What is provisional
 
 - **The serving tables.** Their names, values and definitions follow the approved data interfaces of Brief 11
-  (`data-interfaces-v1.md`), but the marts behind them do not exist yet.
-- **The fixtures** are generated by `fixtures/serve/make_fixtures.py`, not built by dbt. Their numbers are made up.
+  (`data-interfaces-v1.md`). The models are built only against stand-ins, because the marts and facts behind them do
+  not exist yet; `handover/brief-11/dbt/README.md`, section 3, lists what has to be settled first.
+- **The fixtures** of the metric tool are generated by `fixtures/serve/make_fixtures.py`, not built by dbt. Their
+  numbers are made up.
+- **The latency in the contracts,** one day, is a proposal to the owner.
 - **The golden role policies** are rendered by `bootstrap/render.py`. Brief 11's bootstrap creates the roles
   from the same templates.
 - **The volume of `srv_tool_calls`**, the one large table: the owner decides how many synthetic rows it gets
@@ -45,19 +57,21 @@ There are no results: the current configuration has not been evaluated live.
 
 ## What does not exist yet
 
-The dbt serving models and their release record, the data contracts, the question set (the owner's), every
-result (scoreboard, live matrix, layer table) and ADR 0004. Nothing has been checked against AWS or run with a
+The serving tables themselves, the question set (the owner's), every result (scoreboard, live matrix, layer table),
+a service level page from live data and the final ADR 0004. Nothing has been checked against AWS or run with a
 real model: `probe.yaml` lists the calls for the shared probe, `bootstrap/policies/README.md` what only the
 first apply can show.
 
 ## Run the tests
 
-No AWS account is needed, and the script stops if it finds AWS credentials. Python 3.12:
+No AWS account is needed. The scripts stop when the environment holds AWS variables, and the first two also
+when boto3 is installed; they do not look into `~/.aws`. Python 3.12:
 
 ```bash
 bash ci/offline.sh                # what CI runs: installs the pinned packages into build/ci-venv, then checks
 bash ci/offline.sh --no-install   # the same checks with the python on PATH
 bash ci/data_qa_gate.sh           # the gate of the evaluation; says NOT EVALUATED until the first live run
+BASE=<commit> bash ci/contracts.sh   # the data contracts, in an environment of their own
 ```
 
 `ci/offline.sh` checks that every generated file is what its source says, and runs the tests. The Terraform checks are in

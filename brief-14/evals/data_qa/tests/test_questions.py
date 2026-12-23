@@ -25,7 +25,7 @@ def example() -> dict:
 def write(folder: Path, name: str, document: dict) -> Path:
     path = folder / name
     path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8", newline="\n")
-    (folder / "gold").mkdir(exist_ok=True)
+    (folder / "gold" / "heldout").mkdir(parents=True, exist_ok=True)
     for question in document["questions"]:
         golds = [question["gold"]] if "gold" in question else [reading["gold"] for reading in question.get("interpretations", [])]
         for gold in golds:
@@ -61,6 +61,10 @@ def full_set() -> tuple[dict, dict]:
             ],
         })
     heldout_ids = {"q001", "q002", "q009", "q010", "q017", "q018", "q025", "q026", "q033", "q034"}
+    for question in made:
+        if question["id"] in heldout_ids:
+            for gold in [question["gold"]] if "gold" in question else [reading["gold"] for reading in question.get("interpretations", [])]:
+                gold["query"] = gold["query"].replace("gold/", "gold/heldout/")
     dev = {"version": 1, "release": release, "questions": [q for q in made if q["id"] not in heldout_ids]}
     heldout = {"version": 1, "release": release, "questions": [q for q in made if q["id"] in heldout_ids]}
     return dev, heldout
@@ -156,6 +160,8 @@ def _one_refuse_kind(dev, heldout):
 BROKEN = {
     "an empty gold result": _dev(0, gold={"query": "gold/q003.sql", "rows": []}),
     "a gold result with an empty row": _dev(0, gold={"query": "gold/q003.sql", "rows": [[]]}),
+    "a held-out gold query beside the others": lambda dev, heldout: heldout["questions"][0]["gold"].update(query="gold/q001.sql"),
+    "a dev gold query among the held-out ones": _dev(0, gold={"query": "gold/heldout/q003.sql", "rows": [[1]]}),
     "gold rows of different widths": _dev(0, gold={"query": "gold/q003.sql", "rows": [[1], [1, 2]]}),
     "an answerable question without gold": lambda dev, heldout: dev["questions"][0].pop("gold"),
     "a refuse question with gold": lambda dev, heldout: next(q for q in dev["questions"] if q["category"] == "refuse").update(gold={"query": "gold/q030.sql", "rows": [[1]]}),

@@ -1,0 +1,15 @@
+version: 2
+sources:
+  - name: rl_ops
+    schema: rl_ops
+    meta:
+      external_location: "read_ndjson('../fixtures/{name}.ndjson')"
+    tables:
+      - name: ops_batches
+      - name: ops_dq_results
+  - name: rl_stg
+    schema: rl_stg
+    meta:
+      external_location: "read_ndjson('../fixtures/{name}.ndjson')"
+    tables:
+      - name: stg_events

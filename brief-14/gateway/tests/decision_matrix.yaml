@@ -15,7 +15,7 @@
 # generated tool schema, the rendered Cedar policies in cedarpy and the real tool function with fake AWS
 # clients. Live (tools/policy_matrix.py, run by the owner) the same rows run against the gateway.
 #
-# Rows 22 to 27 and 38 are the reason the compiler checks again what the policy already checked: each passes
+# Rows 22 to 27, 36 and 38 are the reason the compiler checks again what the policy already checked: each passes
 # Cedar, which sees the arguments one by one, and is stopped by the function.
 #
 # Rows 28 to 30: offline the layer is `schema`. Live, the gateway names the same refusal differently in its two

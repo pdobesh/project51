@@ -97,7 +97,8 @@ Nothing here runs all the time. The estimate is for one `query_metric` call and 
 How sure the prices are:
 
 - Read on the AWS pricing pages on 2026-12-23: every price in the table. The pages show US East (N. Virginia) or name
-  no Region. **The prices for `eu-north-1` are not checked**; expect them to be a little higher.
+  no Region. Only the Athena price is
+  confirmed for `eu-north-1` (`evals/data_qa/pricing.json`); **the others are not**, expect them to be a little higher.
 - **Not checked:** that managed query results cost nothing, that Glue stays in its free tier, that Standard SSM
   parameters are free, and the S3 storage under `serve/` (it belongs to `11-lake`).
 - The free tiers of Lambda, DynamoDB and CloudWatch are not subtracted.

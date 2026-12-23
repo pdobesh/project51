@@ -1,9 +1,10 @@
-# Live runs of Brief 14 by the owner: agent.ask, the evaluation and the live decision matrix.
+# Live runs of Brief 14 by the owner: agent.ask, the evaluation, the live decision matrix and the layer attempts.
 # Never installed in CI, which has no AWS access and uses requirements-ci.txt.
-# Compile with (pip-tools):
+# Install with: pip install --require-hashes --no-deps -r requirements-agent.txt
+# Compile with (pip-tools, on Windows, where the owner runs it: a package can need others there):
 #   pip-compile --generate-hashes --strip-extras --output-file requirements-agent.txt requirements-agent.in
 mcp-proxy-for-aws==2.0.1
-boto3
+boto3==1.45.7
 # The same versions as in requirements-ci.in: the request must be the one the tests and the replay rebuild.
 pyyaml==6.0.5
 sqlglot==30.41.0
@@ -11,3 +12,5 @@ sqlglot==30.41.0
 # for the question files of the evaluation.
 jsonschema==4.26.0
 duckdb==2.0.1
+# tools/policy_matrix.py shares its decision code with the offline matrix, which evaluates the Cedar policies.
+cedarpy==4.12.3
