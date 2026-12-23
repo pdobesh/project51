@@ -31,6 +31,20 @@
         "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-evidence",
         "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-evidence:*"
       ]
+    },
+    {
+      "Sid": "B15ActionStateMachine",
+      "Effect": "Allow",
+      "Action": [
+        "states:CreateStateMachine",
+        "states:UpdateStateMachine",
+        "states:DeleteStateMachine",
+        "states:DescribeStateMachine",
+        "states:ListStateMachineVersions",
+        "states:TagResource",
+        "states:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-action"
     }
   ]
 }

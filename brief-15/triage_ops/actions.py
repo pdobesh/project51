@@ -28,7 +28,7 @@ class Action:
     batch_status: str
 
 
-# The second row is a proposal of this brief and waits for the owner's decision.
+# The owner approved the second row on 2026-12-23.
 ACTIONS = {
     "rebuild_marts": Action(frozenset({"backfill_marts"}), frozenset({"late_data"}), "published"),
     "unpublish_batch": Action(frozenset({"escalate"}), frozenset({"poisoned_record"}), "published"),

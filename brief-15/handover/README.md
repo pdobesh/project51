@@ -36,8 +36,7 @@ Nothing of this has run. How to use it, and what it can and cannot show: `docs/r
 
 What only the owner does, in this order:
 
-1. Decide whether the pair `unpublish_batch` / `escalate` stays (`docs/interfaces.md`, section 9). If not, it leaves
-   `triage_ops/actions.py` and the choice in the workflow together; a test compares them.
+1. Done on 2026-12-23: the owner approved `unpublish_batch` for a `poisoned_record`.
 2. Accept an ADR that names the job `data-action`. Without one no job may have `id-token: write` (`../docs/lab-settings.md`).
 3. Create the environment `data-ops`: the owner as required reviewer, only the branch `main`, no admin bypass, "Prevent
    self-review" off. **Before the workflow is on `main`**: GitHub creates a missing environment by itself, without protection.

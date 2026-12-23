@@ -11,8 +11,7 @@ action of the state machine `rl-data-action`.
 
 - **`release_batch` is not built.** A batch gets into quarantine only through a failed validation or a failed block check,
   and the output policy forbids the release in both cases. The brief asks for this action; the owner decides whether it stays.
-- **The pair `unpublish_batch` / `escalate` (only for `poisoned_record`) waits for the owner's decision.** The code has it. Until the owner accepts it,
-  start `rebuild_marts` only.
+- **`unpublish_batch` is only for a `poisoned_record`.** The owner approved this pair on 2026-12-23.
 - **One person starts, approves and checks every run, in their own lab.** This shows the mechanism, not a separation of
   duties, and every report of these runs has to say so.
 
@@ -24,7 +23,7 @@ profiles: one that may write to the lake bucket and set the switch, and those of
 
 | # | What | Notes |
 |---|---|---|
-| 1 | Decisions: the second row of the table in section 9; ADR 0005 accepted and naming the job `data-action` | `id-token: write` is allowed only on a job that an accepted ADR names (`../docs/lab-settings.md`). The ADR names it, and is still a proposal |
+| 1 | ADR 0005 accepted and naming the job `data-action` | `id-token: write` is allowed only on a job that an accepted ADR names (`../docs/lab-settings.md`). The ADR names it, and is still a proposal |
 | 2 | Everything that `docs/runbook.md` needs for one live triage (its steps 0 to 4 and 8) | also the drill generator and runner of Brief 12, which do not exist yet |
 | 3 | `../tools/oidc_env.sh` | Brief 11 writes it. Its list of roles must have `rl-data-ci-action` |
 | 4 | `requirements-action.txt` | not compiled yet. The job needs `boto3` and `jsonschema`, with hashes |
@@ -177,7 +176,7 @@ table below follows `../brief-12/drills/data/catalogue.yaml` and the output poli
 | Drill | Batch ends as | Right proposal | Action | A useful run? |
 |---|---|---|---|---|
 | `late_data`, 5 variants | published | `backfill_marts` | `rebuild_marts` | yes for the chain, but no number changes (below) |
-| `poisoned_record`, 5 variants | published | `escalate` | `unpublish_batch` | yes, and the rows are really gone. **Only if the owner accepts the pair** |
+| `poisoned_record`, 5 variants | published | `escalate` | `unpublish_batch` | yes, and the rows are really gone. |
 | `upstream_outage` | the last batch is published and good | `escalate` | none | no: the table refuses it, because it would remove good data |
 | `duplicate_batch` | published, 0 new rows | not a rebuild; perhaps `escalate` | none | no: there is nothing to remove, and the table refuses it |
 | `bad_publish` | published and wrong | no check sees the fault, so probably `no_action` | none | no. The case where removing helps most is the one the agent cannot see |
@@ -193,7 +192,7 @@ Only a `late_data` proposal can reach `rebuild_marts`: the policy replaces a `ba
 - **None of those five changes a number in a mart.** All drills use the source `synthetic_drills`, which the marts of
   Brief 11 leave out. They prove proposal, approval, hash, start and record, and that a build ran afterwards. They do not
   prove a corrected mart.
-- **With the second pair accepted, six are possible.** Recommended: three `late_data` (variants 1, 4 and 5) and three
+- **With `unpublish_batch` six are possible.** Recommended: three `late_data` (variants 1, 4 and 5) and three
   `poisoned_record` (variants 1, 3 and 4). Then three of the six change data, and the change can be checked.
 - Every number is an upper limit. If the agent proposes something else, the run ends in step 2.2. Report it as such, for
   example "4 of 6 drills reached an action", and do not replace it silently.

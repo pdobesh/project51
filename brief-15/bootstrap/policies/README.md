@@ -8,7 +8,7 @@ JSON has no comments, so the reasons live here. Brief 11 owns the one bootstrap 
 | `rl-data-tool-evidence.json.tftpl` + `../roles.yaml` | the execution role of the evidence function | creates the role |
 | `rl-data-action.json.tftpl`, `rl-data-ci-action.json.tftpl` + `../roles.yaml` | the two roles of the approved action: [ACTION_ROLES.md](ACTION_ROLES.md) | creates the roles |
 | `rl-data-gateway.brief-15.json.tftpl` | a fragment: one statement for the gateway role of Brief 14 | merges it into that role's one inline policy |
-| `rl-data-ci-apply.brief-15.json.tftpl`, `rl-data-ci-plan.brief-15.json.tftpl` | fragments for the two CI roles of Brief 11, for the stack `infra/15-triage` | makes a managed policy of its own from each (`docs/lab-settings.md`, Roles) |
+| `rl-data-ci-apply.brief-15.json.tftpl`, `rl-data-ci-plan.brief-15.json.tftpl` | fragments for the two CI roles of Brief 11, for the stacks `infra/15-triage` and `infra/15-action` | makes a managed policy of its own from each (`docs/lab-settings.md`, Roles) |
 
 The render for account `111122223333` is in `../tests/golden/`. `python -m bootstrap.render --write` rewrites
 it, `--check` compares. The placeholders are Brief 11's seven and nothing else.

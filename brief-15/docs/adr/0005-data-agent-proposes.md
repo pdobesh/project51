@@ -67,8 +67,8 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
 ## What does not run yet
 
 - **The approved action in use**: the state machine `rl-data-action`, the workflow `data-action.yml` and the table
-  `rl_ops.ops_actions` exist as code and are not deployed. The pair `unpublish_batch` for a poisoned record waits for the
-  owner's decision.
+  `rl_ops.ops_actions` exist as code and are not deployed. The owner approved `unpublish_batch` for a
+  poisoned record on 2026-12-23; the ADR itself is still a proposal.
 - **The live path in use**: the gateway target, the function and the live command exist as code and are not deployed.
 - **Every measurement**: 43 tasks, the recordings, the scoreboard, the reference of the release gate.
 

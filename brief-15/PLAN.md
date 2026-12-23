@@ -37,7 +37,7 @@ rozhraní mezi nimi v [docs/interfaces.md](docs/interfaces.md).
 | B2 | rules, gradery, počítání, scoreboard, živý runner `triage_evals/live.py` | dva živé běhy, čísla |
 | B3 | gate, workflow v `handover/` | zavedení do kořene, první běh na GitHubu, povinný check |
 | B4 | návrh ADR 0005, `docs/runbook.md`, `docs/understanding-check.md` | „Where it was wrong“, přijetí ADR ownerem |
-| B5 | offline: uložení návrhu, kontroly a spuštění akce (`triage_ops/`), workflow v `handover/`, stack `infra/15-action`, tabulka `ops_actions`, sada pro instrukci v názvu sloupce | nasazení, `requirements-action.txt`, živé běhy, rozhodnutí o `unpublish_batch` |
+| B5 | offline: uložení návrhu, kontroly a spuštění akce (`triage_ops/`), workflow v `handover/`, stack `infra/15-action`, tabulka `ops_actions`, sada pro instrukci v názvu sloupce | nasazení, `requirements-action.txt`, živé běhy |
 
 Změny proti plánu zjištěné při stavbě:
 - Limit tokenů na běh je 80 000: osm povolených volání toolů vyjde až na ~50 000, nižší limit by
@@ -53,6 +53,9 @@ počítá každý sloupec jen z řádků typů, které ho mají.
 Události se zdrojem `data_drill_results` jmenují třídu poruchy. Odmítne je recorder, načtení úlohy
 i každý nástroj a role `rl-data-tool-evidence` má na jejich soubory v `incoming/` Deny. Tabulka
 `stg_events` má všechny zdroje ve stejných souborech, tam brání jen podmínka `source` v dotazu.
+
+Rozhodnuto ownerem 23. 12. 2026: schválená akce smí odebrat publikovanou dávku (`unpublish_batch`), jen u diagnózy
+`poisoned_record` a po schválení na GitHubu.
 
 K rozhodnutí ownera:
 - **Kdo smí nahrávat úlohy.** Recorder čte `rl_ops` a `rl_raw.events` přes workgroup `rl-data-agent` a žádná role briefů

@@ -43,8 +43,7 @@ second time, and the machine would need one more right.
 
 ## What it needs first
 
-1. The bootstrap of Brief 11 with the two roles and the two statements for the CI roles, which wait for
-   the owner's approval (`ACTION_ROLES.md`).
+1. The bootstrap of Brief 11 with the two roles and the two statements for the CI roles (`ACTION_ROLES.md`).
 2. `12-ingest`, applied: `rl-data-unpublish` and the workgroup `rl-data-ingest`.
 3. For a run, not for the apply: both migrations. In `brief-12/`:
    `python tools/migrate.py --dir ops/migrations --dir ../brief-15/ops/migrations ...`

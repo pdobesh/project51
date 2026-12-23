@@ -31,6 +31,20 @@
         "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-evidence:*"
       ],
       "Sid": "B15EvidenceLogGroup"
+    },
+    {
+      "Action": [
+        "states:CreateStateMachine",
+        "states:UpdateStateMachine",
+        "states:DeleteStateMachine",
+        "states:DescribeStateMachine",
+        "states:ListStateMachineVersions",
+        "states:TagResource",
+        "states:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-action",
+      "Sid": "B15ActionStateMachine"
     }
   ]
 }

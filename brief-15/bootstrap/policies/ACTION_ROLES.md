@@ -71,46 +71,12 @@ the record of an action is `rl_ops.ops_actions` and the execution history, which
 
 It cannot see how the action ended: the owner looks at the table or the execution.
 
-## Waiting for the owner: the rights of the CI roles
+## In the CI fragments
 
-The shared bootstrap merges a fragment as a whole, and it holds both roles back until the owner approves the action. So these
-two statements are **not** in the fragments yet; the stack `infra/15-action` cannot be deployed without them. After the
-approval each goes back as the last statement of its file, with the golden files and the exact lists in
-`../tests/test_role_policies.py`.
-
-`rl-data-ci-apply.brief-15.json.tftpl`:
-
-```json
-{
-  "Sid": "B15ActionStateMachine",
-  "Effect": "Allow",
-  "Action": [
-    "states:CreateStateMachine",
-    "states:UpdateStateMachine",
-    "states:DeleteStateMachine",
-    "states:DescribeStateMachine",
-    "states:ListStateMachineVersions",
-    "states:TagResource",
-    "states:ListTagsForResource"
-  ],
-  "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-action"
-}
-```
-
-`rl-data-ci-plan.brief-15.json.tftpl`:
-
-```json
-{
-  "Sid": "B15ReadActionStateMachine",
-  "Effect": "Allow",
-  "Action": [
-    "states:DescribeStateMachine",
-    "states:ListStateMachineVersions",
-    "states:ListTagsForResource"
-  ],
-  "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-action"
-}
-```
+`rl-data-ci-apply.brief-15.json.tftpl` has `B15ActionStateMachine` for the stack `infra/15-action`,
+`rl-data-ci-plan.brief-15.json.tftpl` the reading half: `B15ReadActionStateMachine`. The owner approved on
+2026-12-23 that the action may remove a published batch (`unpublish_batch`), only for the diagnosis `poisoned_record` and
+after the approval on GitHub.
 
 The state machine actions are Brief 12's list without `UntagResource`: our three tags never change. Not repeated here:
 `states:ValidateStateMachineDefinition`, only on `"*"`. The provider needs it in every

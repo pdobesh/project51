@@ -17,6 +17,16 @@
       "Effect": "Allow",
       "Action": "logs:ListTagsForResource",
       "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-evidence"
+    },
+    {
+      "Sid": "B15ReadActionStateMachine",
+      "Effect": "Allow",
+      "Action": [
+        "states:DescribeStateMachine",
+        "states:ListStateMachineVersions",
+        "states:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-action"
     }
   ]
 }

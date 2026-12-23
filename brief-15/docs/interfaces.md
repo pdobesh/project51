@@ -257,7 +257,7 @@ No action starts for a proposal with `violations`: there the policy put its fixe
 answer, and a failed run on a healthy batch would otherwise allow `unpublish_batch`.
 
 `release_batch` is **not built**: no batch in quarantine passes the output policy, so it has no case. The owner decides
-whether it stays (PLAN.md, B5). The second row is a proposal of this session and waits for the owner too.
+whether it stays (PLAN.md, B5). The owner approved the second row on 2026-12-23.
 
 **The stored proposal.** `triage_ops/proposal_store.py`. Bucket `lake`, key `ops/proposals/brief-15/<proposal_id>.json`,
 written by the owner's command, never by the agent, and never overwritten (`IfNoneMatch`). `proposal_id` is

@@ -1,5 +1,5 @@
 """The role policies of Brief 15: the golden files are the render, the evidence role reads what its tools need and
-writes nothing, the CI roles get one function and one log group, and the agent's role is not touched. No AWS.
+writes nothing, the CI roles get exactly what the two stacks manage, and the agent's role is not touched. No AWS.
 
 This reads the policies as text. What IAM decides is shown live, by denied calls of the role.
 """
@@ -94,7 +94,8 @@ def test_the_evidence_role_holds_exactly_these_actions():
 def test_nothing_for_the_evidence_writes_to_s3_or_starts_an_execution(name):
     s3 = {action for action in actions(name) if action.startswith("s3:")}
     assert s3 <= {"s3:GetObject", "s3:ListBucket", "s3:GetBucketLocation"}
-    assert not {action.split(":")[0] for action in actions(name)} & {"states", "iam", "sts", "bedrock", "bedrock-agentcore", "events", "dynamodb"}
+    assert not {action.split(":")[0] for action in actions(name)} & {"iam", "sts", "bedrock", "bedrock-agentcore", "events", "dynamodb"}
+    assert "states:StartExecution" not in actions(name)
 
 
 def test_the_evidence_role_queries_in_one_workgroup_and_reads_six_tables():
@@ -166,7 +167,7 @@ def test_the_gateway_fragment_invokes_the_evidence_function_and_nothing_else():
     assert resources(GATEWAY, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:{ROLE}"}
 
 
-def test_the_apply_fragment_manages_one_function_and_one_log_group_and_nothing_else():
+def test_the_apply_fragment_manages_one_function_one_log_group_and_one_machine():
     """Exact lists: whoever may change the code of a function runs code under its role (brief-11/PLAN.md, 10.6). So no
     function of another brief, no iam:PassRole (the shared bootstrap derives it from roles.yaml), and no
     lambda:AddPermission, which could open the function to another account."""
@@ -176,7 +177,10 @@ def test_the_apply_fragment_manages_one_function_and_one_log_group_and_nothing_e
         "lambda:ListVersionsByFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration",
         "lambda:TagResource", "lambda:ListTags",
         "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "logs:ListTagsForResource",
+        "states:CreateStateMachine", "states:UpdateStateMachine", "states:DeleteStateMachine", "states:DescribeStateMachine",
+        "states:ListStateMachineVersions", "states:TagResource", "states:ListTagsForResource",
     }
+    assert resources(APPLY, "states:") == {f"arn:aws:states:eu-north-1:{ACCOUNT}:stateMachine:rl-data-action"}
     assert resources(APPLY, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:{ROLE}"}
     group = f"arn:aws:logs:eu-north-1:{ACCOUNT}:log-group:/aws/lambda/{ROLE}"
     assert resources(APPLY, "logs:") == {group, f"{group}:*"}
@@ -184,8 +188,8 @@ def test_the_apply_fragment_manages_one_function_and_one_log_group_and_nothing_e
 
 def test_the_plan_fragment_only_reads_what_the_apply_fragment_manages():
     assert render.golden(PLAN)["merged_into"] == "rl-data-ci-plan"
-    assert actions(PLAN) == {action for action in actions(APPLY) if action.split(":")[1].startswith(("Get", "List"))}
-    for service in ("lambda:", "logs:"):
+    assert actions(PLAN) == {action for action in actions(APPLY) if action.split(":")[1].startswith(("Get", "List", "Describe"))}
+    for service in ("lambda:", "logs:", "states:"):
         assert resources(PLAN, service) and resources(PLAN, service) <= resources(APPLY, service)
 
 
