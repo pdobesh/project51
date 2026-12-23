@@ -439,7 +439,7 @@ co v AWS, souhrnný job `ci` jako povinný check bez filtru na cesty a bez matic
 | Soubor | Stav | Co navrhuji |
 |---|---|---|
 | `.gitignore`, `.gitattributes`, `.terraform-version`, `.python-version` | Hlavní session je upravila podle `project50`; nejsou commitnuté. | Obsah vyhovuje. Do `.gitignore` přidám řádky pro dbt (`target/`, `dbt_packages/`, `logs/`, `*.duckdb`, `.user.yml`): zkompilované SQL v `target/` může nést jména bucketů s ID účtu. Udělám to ve fázi A0. |
-| `.claude/settings.json` | Zavedeno 2026-12-23 s tvým souhlasem („Ano, zaveď je“), commitnuto v A0. | Návrh byl v oddílu 11.3. Dotaz před `gh pr merge` je schválený, ale ještě nedoplněný. Platí pro všech pět sessions. |
+| `.claude/settings.json` | Zavedeno 2026-12-23 s tvým souhlasem („Ano, zaveď je“), commitnuto v A0. | Návrh byl v oddílu 11.3. Dotaz před `gh pr merge` je doplněný a schválený. Platí pro všech pět sessions. |
 | `.claude/agents/public-repo-security.md` | Existuje od 2026-12-23 13:27, necommitnutý, nevytvořil ho Brief 11. Už je upravený pro `project51` a všech pět briefů. | Nepřebírám znovu z `project50`. Ve fázi A0 ho jen porovnám se schválenými rozhodnutími. Před prvním pushem musí proběhnout. |
 | `.gitleaks.toml`, `.pre-commit-config.yaml` | Neexistují. | Převezmu z `project50` ve fázi A0. |
 
