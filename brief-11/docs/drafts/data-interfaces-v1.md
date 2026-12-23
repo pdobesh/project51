@@ -663,7 +663,8 @@ still needs its own schema and an entry in the changelog before anyone uses it.
   is untrusted data: no model below `stg_events` may read this type, and a dbt test checks that.
 
   Both payload schemas are proposed in `brief-12/handover/brief-11/contracts/` and go to `contracts/` in
-  phase A2. `data_drill_run` waits for Brief 12's open point D16, which would add a field.
+  phase A2 as version 1. Brief 12's point D16 is settled (2026-12-23): `data_drill_run` has two more
+  required fields, `marts_corrected_at` and `mart_correction_seconds`, null for every class but `late_data`.
 - **Brief 13, event `kb.chunk_indexed`:** a later type. The rules of sections 1 to 3 apply; the name should
   be `kb_chunk_indexed` to match the others.
 - **Volume generator of Brief 11:** its own source, `synthetic_volume`. `source_repo` and `source_commit`

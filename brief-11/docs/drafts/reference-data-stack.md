@@ -285,7 +285,7 @@ them.
 | `rl_raw.events` | 11 | BRIEF | Terraform, external table with projection |
 | `rl_raw.quarantine_events` | 12 | plan | Brief 12 |
 | `rl_stg.stg_events` | 11, then 12 | BRIEF | dbt; Brief 12 takes over the writes |
-| `rl_ops.ops_releases` | 11 | plan | dbt `append` model |
+| `rl_ops.ops_releases` | 11 | plan | dbt `append` model, run on its own after a successful `dbt build`. One row per successful build: `release_id`, `dbt_invocation_id`, `source_commit`, `started_at`, `finished_at` (UTC, start and end of the build) |
 | `rl_ops.ops_batches`, `ops_dq_results`, `ops_quarantine` | 12 | BRIEF | migrations of Brief 12 |
 | `rl_ops.v_batch_status` | 12 | plan | migrations of Brief 12 |
 | `rl_ops.ops_actions` | 15 | BRIEF | migration in `brief-15/ops/migrations/` (SHOULD) |
