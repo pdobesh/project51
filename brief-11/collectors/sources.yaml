@@ -1,0 +1,85 @@
+# The one list of raw sources. The key is the value of the partition `source`.
+# Terraform builds the partition projection from the sorted keys, dbt and the loaders read them too.
+#
+# commit:    the pin. `event_id` and `content_sha256` do not depend on it, `batch_id` does.
+# revision:  raise it by 1 when a collector or schema is corrected and the commit stays the same
+#            (data-interfaces-v1.md, section 3.2). Never lower it.
+# collector: module in collectors/, or null for a source that something else writes.
+# clone:     name of the local clone below the folder given with --clones.
+#
+# The owner sets the commits. These are the ones listed in data-interfaces-v1.md.
+sources:
+  agent_b05:
+    repository: pdobesh/project45
+    commit: 52795ded204d1c1bb8aeec3abb54106c61156360
+    revision: 1
+    collector: agent_runs
+    brief: 11
+    clone: project45
+    event_types: [agent_run, tool_call]
+  agent_b06:
+    repository: pdobesh/project46
+    commit: 0e995df78d8e4ab6181e258ac7de442c4bd9fd51
+    revision: 1
+    collector: agent_runs
+    brief: 11
+    clone: project46
+    event_types: [agent_run, tool_call]
+  agent_b10:
+    repository: pdobesh/project50
+    commit: 37c8ed54bdf00daa29014959b408d231b9b365f8
+    revision: 1
+    collector: agent_runs
+    brief: 11
+    clone: project50
+    event_types: [agent_run, tool_call]
+  data_drill_results:
+    repository: pdobesh/project51
+    commit: null
+    revision: 1
+    collector: null
+    brief: 12
+    event_types: [data_drill_run]
+  drills_b03:
+    repository: pdobesh/project43
+    commit: e38527147aa252bf2e23ff77c53b0c9bd0ff3d39
+    revision: 1
+    collector: drills
+    brief: 11
+    clone: project43
+    event_types: [drill_run]
+  drills_b04:
+    repository: pdobesh/project44
+    commit: 7166c7a3e31e195a8784e40b87aba27f34d0308f
+    revision: 1
+    collector: drills
+    brief: 11
+    clone: project44
+    event_types: [drill_run]
+  evals_b10:
+    repository: pdobesh/project50
+    commit: 37c8ed54bdf00daa29014959b408d231b9b365f8
+    revision: 1
+    collector: evals
+    brief: 11
+    clone: project50
+    event_types: [eval_result]
+    # Generated files in the format of Brief 10, read only while the pin has no live result.
+    # Their events have synthetic = true. Remove this line when the pin moves to a real result.
+    synthetic_input: collectors/synthetic/evals_b10
+  synthetic_drills:
+    repository: pdobesh/project51
+    commit: null
+    revision: 1
+    collector: null
+    brief: 12
+    # The drills of Brief 12 may imitate every type except its own result record.
+    event_types: [drill_run, eval_result, agent_run, tool_call, synthetic_note]
+  synthetic_volume:
+    # Written by tools/make_volume.py. The events carry the repository and commit of their template run.
+    repository: pdobesh/project45
+    commit: 52795ded204d1c1bb8aeec3abb54106c61156360
+    revision: 1
+    collector: null
+    brief: 11
+    event_types: [tool_call]

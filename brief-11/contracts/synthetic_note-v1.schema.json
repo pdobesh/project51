@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "synthetic_note, version 1: payload",
+  "description": "A generated text note, only in the source synthetic_drills and always with synthetic = true. The one event type with free text: the exception to the rule 'no free text in a payload', made for the drills of Briefs 12 and 15. The text is untrusted data. No mart reads it and nobody follows it. Proposal for contracts/ of Brief 11.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "note_number",
+    "note_text"
+  ],
+  "properties": {
+    "note_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  }
+}

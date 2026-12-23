@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "envelope, version 1",
+  "description": "The envelope of every raw event. event_type and schema_version select the schema of the payload: <event_type>-v<schema_version>.schema.json. Field rules and hash inputs: data-interfaces-v1.md, sections 1 to 3.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "source",
+    "occurred_at",
+    "source_repo",
+    "source_commit",
+    "source_path",
+    "batch_id",
+    "content_sha256",
+    "synthetic",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "description": "SHA-256 of the canonical JSON of [event_type, source_repo, natural key parts]. The merge key",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "event_type": {
+      "enum": [
+        "drill_run",
+        "eval_result",
+        "agent_run",
+        "tool_call",
+        "data_drill_run",
+        "synthetic_note",
+        "kb_chunk_indexed"
+      ]
+    },
+    "schema_version": {
+      "description": "Version of the payload schema",
+      "const": 1
+    },
+    "source": {
+      "description": "Equal to source= in the object key",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "occurred_at": {
+      "description": "When the thing happened, UTC. Never when it was collected",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "source_repo": {
+      "description": "<owner>/<name> on GitHub",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"
+    },
+    "source_commit": {
+      "description": "Pinned commit the record was read from",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "source_path": {
+      "description": "Path in that repository, a directory when one event joins several files of it",
+      "type": "string",
+      "pattern": "^[^/\\\\][^\\\\]*$"
+    },
+    "batch_id": {
+      "description": "Equal to batch= in the object key",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "content_sha256": {
+      "description": "SHA-256 of the canonical JSON of the event without content_sha256, batch_id, source_commit and source_path",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "synthetic": {
+      "description": "True when a generator made the event, false when it records a real run",
+      "type": "boolean"
+    },
+    "payload": {
+      "description": "Fields of the event type, checked by its own schema",
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "The only type with free text is allowed only as generated data of the drills",
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "synthetic_note"
+          }
+        },
+        "required": [
+          "event_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "synthetic_drills"
+          },
+          "synthetic": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}

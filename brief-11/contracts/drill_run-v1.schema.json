@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "drill_run, version 1: payload",
+  "description": "One run of a platform failure drill of Brief 3 or 4. Uses envelope-v1. Natural key [run]. occurred_at is the moment of the fault. *_seconds are measured, with one decimal; *_limit_seconds are configured integers. No free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run",
+    "drill",
+    "passed",
+    "detected",
+    "detection_seconds",
+    "detection_from",
+    "detection_limit_seconds",
+    "detection_within_limit",
+    "recovery_seconds",
+    "recovery_from",
+    "recovery_limit_seconds",
+    "recovery_within_limit",
+    "firing_at",
+    "mitigated_at",
+    "mitigated_by",
+    "resolved_at",
+    "held_seconds",
+    "approval_wait_seconds",
+    "health_after_cleanup",
+    "rpo_seconds",
+    "rpo_limit_seconds",
+    "rows_lost",
+    "rows_late",
+    "checksum_match",
+    "fresh_node",
+    "instance_changed",
+    "rule_present",
+    "observation_window_seconds",
+    "alerts"
+  ],
+  "properties": {
+    "run": {
+      "description": "Name of the run, the result file name without .json",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "drill": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "passed": {
+      "description": "The rule of the drill tool itself",
+      "type": "boolean"
+    },
+    "detected": {
+      "description": "All expected alerts fired",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "detection_seconds": {
+      "description": "Slowest alert; null when an expected alert has no value",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "detection_from": {
+      "description": "Start of detection_seconds",
+      "enum": [
+        "injected",
+        "killed",
+        "last_success",
+        null
+      ]
+    },
+    "detection_limit_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "detection_within_limit": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "recovery_seconds": {
+      "description": "Slowest alert, or the RTO of restore-db; null when it did not recover",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "recovery_from": {
+      "description": "Start of recovery_seconds. Not comparable between drills",
+      "enum": [
+        "mitigated",
+        "killed",
+        "disaster"
+      ]
+    },
+    "recovery_limit_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "recovery_within_limit": {
+      "type": "boolean"
+    },
+    "firing_at": {
+      "description": "Last alert that fired",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "mitigated_at": {
+      "description": "The fault was removed",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "mitigated_by": {
+      "enum": [
+        "mitigated",
+        "cleaned",
+        null
+      ]
+    },
+    "resolved_at": {
+      "description": "Last alert resolved, or the restored data verified",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "held_seconds": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "approval_wait_seconds": {
+      "description": "Inside recovery_seconds",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "health_after_cleanup": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "rpo_seconds": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "rpo_limit_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "rows_lost": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "rows_late": {
+      "description": "The loss the drill expects",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "checksum_match": {
+      "description": "Restored data equals the backup",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "fresh_node": {
+      "description": "restore-db after the node was replaced",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "instance_changed": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "rule_present": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "observation_window_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "alerts": {
+      "description": "Sorted by alert_name",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "alert_name",
+          "pending_at",
+          "firing_at",
+          "resolved_at",
+          "resolved_from",
+          "detection_seconds",
+          "recovery_seconds",
+          "inject_to_firing_seconds",
+          "firing_to_mitigated_seconds",
+          "mitigated_to_resolved_seconds"
+        ],
+        "properties": {
+          "alert_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "pending_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+          },
+          "firing_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+          },
+          "resolved_from": {
+            "description": "polls is an upper bound",
+            "enum": [
+              "history",
+              "polls",
+              null
+            ]
+          },
+          "detection_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "recovery_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "inject_to_firing_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "firing_to_mitigated_seconds": {
+            "description": "Negative when the fault was removed before the alert fired",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mitigated_to_resolved_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "kb_chunk_indexed, version 1: payload",
+  "description": "One chunk of one version of the knowledge index, a line of kb/manifests/v<n>.ndjson. Source kb_index, synthetic = false, natural key [index_version, chunk_id]. occurred_at is the commit time of the document's pinned commit, not the time of the build: the same input gives the same bytes. So an event can be years old, and a check for late data must not apply to this source. No free text: title, heading path and text are covered by metadata_sha256. A manifest mixes days and batches, so a loader splits it by dt and batch_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "index_version",
+    "chunk_id",
+    "doc_id",
+    "position",
+    "doc_content_sha256",
+    "metadata_sha256",
+    "doc_type",
+    "trust",
+    "collection",
+    "chunker",
+    "gen_ai_request_model",
+    "dimension",
+    "gen_ai_usage_input_tokens"
+  ],
+  "properties": {
+    "index_version": {"type": "integer", "minimum": 1},
+    "chunk_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "doc_id": {
+      "description": "<source name>/<path in the repository>",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+$"
+    },
+    "position": {"description": "Counts from 0 inside the document", "type": "integer", "minimum": 0},
+    "doc_content_sha256": {
+      "description": "Hash of the document before redaction. Not the content_sha256 of the envelope",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "metadata_sha256": {
+      "description": "Hash of everything stored in the index next to the vector, the text included",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "doc_type": {"enum": ["runbook", "postmortem", "adr", "readme", "drill"]},
+    "trust": {"enum": ["reviewed", "unreviewed"]},
+    "collection": {"enum": ["lab", "distractor", "poison"]},
+    "chunker": {"type": "string", "pattern": "^[a-z][a-z0-9]{0,15}$"},
+    "gen_ai_request_model": {"const": "amazon.titan-embed-text-v2:0"},
+    "dimension": {"const": 512},
+    "gen_ai_usage_input_tokens": {"description": "As counted by the model", "type": "integer", "minimum": 1}
+  }
+}

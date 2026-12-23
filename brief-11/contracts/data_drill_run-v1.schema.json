@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "data_drill_run, version 1: payload",
+  "description": "One run of a data drill of Brief 12. One committed file results/data-drills/*.json or results/data-drills/recovery/*.json is one event of the source data_drill_results. occurred_at is the start of the run. Proposal for contracts/ of Brief 11; the envelope is defined there. The payload names the fault class, so nothing that judges a drill batch may read this source.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run",
+    "drill_class",
+    "variant",
+    "seed",
+    "drill_source",
+    "drill_batch_id",
+    "row_count",
+    "final_status",
+    "caught_at_stage",
+    "expected_stage",
+    "stage_as_expected",
+    "failed_checks",
+    "rows_inserted",
+    "rows_existing",
+    "bad_rows_published",
+    "label",
+    "label_source",
+    "expected_label",
+    "label_correct",
+    "culprit_correct",
+    "insufficient_history",
+    "detection_limit_seconds",
+    "detection_seconds",
+    "within_limit",
+    "landed_at",
+    "detected_at",
+    "finished_at",
+    "decided_at",
+    "corrected_at",
+    "rows_deleted",
+    "correction_seconds",
+    "marts_corrected_at",
+    "mart_correction_seconds"
+  ],
+  "properties": {
+    "run": {
+      "description": "Name of the run and of its result file. The natural key of the event.",
+      "type": "string",
+      "pattern": "^[0-9]{8}T[0-9]{6}Z-[a-z_]+-[0-9]+$"
+    },
+    "drill_class": {
+      "enum": [
+        "schema_drift",
+        "duplicate_batch",
+        "null_explosion",
+        "unit_change",
+        "late_data",
+        "upstream_outage",
+        "control",
+        "bad_publish"
+      ]
+    },
+    "variant": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "drill_source": {
+      "description": "The source the drill batch was sent to. Not the source of this event.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "drill_batch_id": {
+      "description": "The batch that was sent. Null when nothing was sent. Not the batch of this event.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "row_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "final_status": {
+      "enum": [
+        "published",
+        "quarantined",
+        "duplicate_object",
+        "error",
+        "unpublished",
+        "no_batch",
+        "aborted"
+      ]
+    },
+    "caught_at_stage": {
+      "enum": [
+        "validate",
+        "audit",
+        "publish",
+        "freshness",
+        "none",
+        null
+      ]
+    },
+    "expected_stage": {
+      "enum": [
+        "blocked_before_publish",
+        "detected_after_publish",
+        "accepted"
+      ]
+    },
+    "stage_as_expected": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "failed_checks": {
+      "description": "Checks that reported something. Empty when validation had already rejected the batch.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "schema",
+          "completeness",
+          "uniqueness",
+          "timeliness",
+          "distribution",
+          "freshness"
+        ]
+      }
+    },
+    "rows_inserted": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "rows_existing": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "bad_rows_published": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "label": {
+      "enum": [
+        "schema_drift",
+        "duplicate_batch",
+        "late_data",
+        "null_explosion",
+        "unit_change",
+        "upstream_outage",
+        "nothing_wrong",
+        "unknown",
+        null
+      ]
+    },
+    "label_source": {
+      "enum": [
+        "pipeline",
+        "runner",
+        null
+      ]
+    },
+    "expected_label": {
+      "enum": [
+        "schema_drift",
+        "duplicate_batch",
+        "late_data",
+        "null_explosion",
+        "unit_change",
+        "upstream_outage",
+        "nothing_wrong"
+      ]
+    },
+    "label_correct": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "culprit_correct": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "insufficient_history": {
+      "description": "True: the distribution check could only warn.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "detection_limit_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "detection_seconds": {
+      "description": "Landing to the first report, one decimal. Null when nothing reported the batch.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "within_limit": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "landed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "detected_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "finished_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "decided_at": {
+      "description": "Only for bad_publish, like corrected_at, rows_deleted and correction_seconds.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "corrected_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "rows_deleted": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "correction_seconds": {
+      "description": "Decision to the publication of the corrected batch.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "marts_corrected_at": {
+      "description": "Only for late_data: end of the first dbt build that started after the batch was published. Null also when the run was closed before such a build finished.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "mart_correction_seconds": {
+      "description": "finished_at to marts_corrected_at, one decimal. It includes the wait until the owner starts the build.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    }
+  }
+}

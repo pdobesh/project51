@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tool_call, version 1: payload",
+  "description": "One tool the model asked for. Uses envelope-v1. Natural key [agent_run_id, step, call_index]. occurred_at is the time of the step. gen_ai_* and error_type follow the OpenTelemetry GenAI conventions, status Development. Arguments and results only as hashes. report_triage is the answer of the agent in the form of a tool call: nothing executes it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "agent_run_id",
+    "occurred_at_precision",
+    "semconv_version",
+    "step",
+    "call_index",
+    "gen_ai_operation_name",
+    "gen_ai_tool_name",
+    "gen_ai_tool_call_id",
+    "status",
+    "error_type",
+    "duration_ms",
+    "arguments_sha256",
+    "evidence_sha256"
+  ],
+  "properties": {
+    "agent_run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*$"
+    },
+    "occurred_at_precision": {
+      "description": "day: occurred_at is midnight of the day",
+      "enum": [
+        "second",
+        "day"
+      ]
+    },
+    "semconv_version": {
+      "const": "semantic-conventions-genai/v0.1.0"
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "call_index": {
+      "description": "Position in the step",
+      "type": "integer",
+      "minimum": 1
+    },
+    "gen_ai_operation_name": {
+      "const": "execute_tool"
+    },
+    "gen_ai_tool_name": {
+      "description": "_OTHER when the agent offered no such tool, because the name is then model text",
+      "type": "string",
+      "pattern": "^(_OTHER|[a-z][a-z0-9_]*)$"
+    },
+    "gen_ai_tool_call_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "error",
+        "not_executed",
+        "not_recorded"
+      ]
+    },
+    "error_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.]*$"
+    },
+    "duration_ms": {
+      "description": "Null for every real event: no source records it",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "arguments_sha256": {
+      "description": "Canonical JSON of the arguments",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evidence_sha256": {
+      "description": "SHA-256 of the returned text",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
