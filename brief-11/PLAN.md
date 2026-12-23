@@ -465,10 +465,10 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 | Pravidla práce | Zbylé body z `CLAUDE.proposed.md`: správa kořenových souborů, úprava bezpečnostního agenta, úpravy zákazů, předávání modelů přes `brief-NN/handover/`, Lambda na Pythonu 3.12, žádný zůstatek kreditu v Gitu, README anglicky. |
 | Termín | Free plan končí 2027-05-09. Živé běhy dokončit předtím a o placeném plánu rozhodnout do 2027-04-09. |
 
-### 12.3 Co ze schválených bodů ještě zbývá udělat
+### 12.3 Co se ze schválených bodů udělalo a co zbývá
 
-- Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty. Tvar je dohodnutý s oběma sessions,
-  v `.claude/settings.json` zatím není a **čeká na tvé schválení.** Každý vzor pro Bash i PowerShell:
+- Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty. **Zavedeno 2026-12-23** s tvým
+  souhlasem („Přidej zákazy“) v `.claude/settings.json`, zatím necommitnuté. Každý vzor pro Bash i PowerShell:
 
   | Vzor | Co zastaví | Co dál projde |
   |---|---|---|
@@ -480,7 +480,7 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 
   Existuje zatím jen `migrate.py`. Brief 12 navrhl `*migrate.py*--profile*`; bez přípony vzor chytí i
   spuštění jako modul. Zkrácené přepínače musí nástroje odmítat (`allow_abbrev=False`), jinak jde vzor
-  omylem minout: Brief 13 to tak má v plánu, Brief 12 jsem o to požádal.
+  omylem minout: `migrate.py` to už dělá, u ostatních je to v plánech Briefů 12 a 13.
 - Kontrola bezpečnostním agentem `public-repo-security` (už existuje, oddíl 11.2) před commitem
   `.claude/` a `CLAUDE.md`, a přesun tří dokumentů do kořene: fáze A0.
 
