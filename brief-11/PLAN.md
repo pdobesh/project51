@@ -1,7 +1,9 @@
 # Plán: Brief 11 — Agent telemetry lakehouse
 
-Stav: **schváleno vlastníkem 2026-12-23, implementace čeká na jeho pokyn.** Nic z toho ještě není
-postavené. Zadání je beze změny v [BRIEF.md](BRIEF.md). Názvy souborů, rolí a tabulek jsou přesně
+Stav: **schváleno vlastníkem 2026-12-23, implementace čeká na jeho pokyn.** Oddíl 10 obsahuje
+změny navržené po nezávislé kontrole plánů: 10.3 vlastník schválil (Brief 11 vlastní společné
+věci), 10.2 a 10.4 jsou můj návrh. Body N1 až N8 a oddíl 12.2 vlastník schválil 2026-12-23. Oddíl 11 srovnává plán s `docs/lab-settings.md` (nastavení
+Briefu 10 pro všech pět briefů); kde se liší, platí ten soubor. Nic z toho ještě není postavené. Zadání je beze změny v [BRIEF.md](BRIEF.md). Názvy souborů, rolí a tabulek jsou přesně
 podle zadání. Cesty v tomto plánu jsou relativní ke složce `brief-11/` sdíleného repozitáře
 `project51` (rozhodnutí R1); výjimkou jsou workflow, které GitHub čte jen z kořene.
 
@@ -14,12 +16,12 @@ Plán je česky, protože ho schvaluješ ty. Soubory repozitáře budou anglicky
 | Zjištění | Důsledek |
 |---|---|
 | `CLAUDE.md`, `data-interfaces-v1.md` a `reference-data-stack.md` nejsou nikde pod `C:\pokusy`. Zadání říká přečíst je před psaním kódu a že seznam polí je „fixed in `data-interfaces-v1.md`“. | **Blokuje kontrakty (krok 2) a probe (krok 0).** Viz R2. |
-| `project51` je git repozitář (větev `main`, zatím bez commitu a bez remote) sdílený pěti sessions. Zadání mluví o „this repository“, `.github/workflows/`, prostředí `data` a OIDC rolích vázaných na jeden repozitář. | Rozhodnuto, viz R1. |
+| `project51` je git repozitář sdílený pěti sessions, na GitHubu `pdobesh/project51`, **veřejný**; remote `origin` je nastavený a nikdo zatím nepushoval. Zadání mluví o „this repository“, `.github/workflows/`, prostředí `data` a OIDC rolích vázaných na jeden repozitář. | Rozhodnuto, viz R1. Ruleset a prostředí se schvalováním jdou nastavit. První push až na tvůj pokyn po kontrole maskování. |
 | Brief 10 (`project50`) nemá žádný výsledek živé evaluace: `evals/results/` neexistuje na žádné větvi, scoreboard v README říká „No live evaluation of the current configuration yet“. Formát ale je pevný: `evals/result.schema.json`, `schema_version` 1. | Kolektor evaluací jde napsat hned, ale **akceptační bod „mart reprodukuje scoreboard Briefu 10“ nejde splnit, dokud v Briefu 10 neproběhne živý běh.** Viz R3. |
 | Drilly: `project43/results/` má 12 commitnutých výsledků (formát `schema: 1`, časy alertů, `within_max`) a 1 necommitnutý; `project44/results/` má 7 (jiný tvar: `rpo_seconds`, `rto_seconds`, `verdict`). | Dva parsery v jednom kolektoru. Čte se jen to, co je v připnutém commitu. Složky `results/evidence/` se nečtou. |
 | Nahrávky agenta: `recordings/v1/<datum>/<case>/<mode>/runN/stepN.json` (odpověď Converse s `usage`, `latencyMs`, `toolUse`) a `results/gateway/agent-*.json` v projektech 46 až 50; kanárky v `project49/results/canary/`. | Zdroj pro Session B (`fct_agent_runs`, `fct_tool_calls`). Text promptů a odpovědí se do core tabulek nebere, jen počty, názvy nástrojů a hashe. |
 | AWS (čtecí profil `claude-ro`): OIDC provider `token.actions.githubusercontent.com` existuje; Athena má jen workgroup `primary`, engine version 3 je dostupná; žádná Glue databáze; žádná role `rl-data-*`; sdílený state bucket `tfstate-<účet>-eu-north-1` existuje. | Bootstrap čte provider přes data source, jak chce zadání. Nic z Briefu 11 v účtu zatím není. |
-| PyPI: `dbt-core` 1.12.8, `dbt-duckdb` 1.12.0, `dbt-athena` nejvýš **1.11.3** (verze 1.12 neexistuje), `duckdb` 2.0.1. | Viz R4. |
+| PyPI: `dbt-core` 1.12.8, `dbt-duckdb` 1.12.0, `dbt-athena` nejvýš **1.11.3** (verze 1.12 neexistuje), `duckdb` 2.0.1. `dbt-athena` 1.11.3 deklaruje `dbt-core<2.0,>=1.8.0rc1`, `dbt-duckdb` 1.12.0 `dbt-core>=1.8.0` a `duckdb>=1.1.0`. | Viz R4; kombinace je podle metadat přípustná. |
 | Znovupoužitelné z dřívějších briefů: `tools/oidc_env.sh` a `tools/apply.py` (Brief 5b, 7, 8), golden testy politik `bootstrap/tests/roles.tftest.hcl` + `tools/check_golden.py` (Brief 6), subagent `public-repo-security`. Brief 5b zjistil, že `sub` má tvar s číselnými ID (`repo:<owner>@<id>/<repo>@<id>:…`). | Přenesu a upravím, nevymýšlím znovu. Přesný `sub` se přečte z prvního tokenu. |
 | Lokálně: Python 3.12.10, Terraform 1.17.0, WSL Ubuntu 24.04. | dbt, kolektory a nástroje poběží ve WSL (LF konce řádků). |
 
@@ -48,9 +50,23 @@ briefu“). Pro tento plán z toho plyne:
   to dělal Brief 5b, aby je nemohlo převzít workflow jiného briefu.
 - Klíče stavu: `project51/brief-11/bootstrap/…` a `project51/brief-11/11-lake/…`. Tag `Repo = project51`.
 
-Požadavek ze session Briefu 12 (zatím jen návrh, rozhodne se v `data-interfaces-v1.md`): sloupce
-`batch_id` a `content_sha256` ve `stg_events` a makro `stg_events()`. `batch_id` v návrhu obálky už
-je; `content_sha256` přidám, pokud to schválíš.
+Požadavek session Briefu 12 (2026-12-23; v `brief-12/PLAN.md` jsou to rozhodnutí D3 a D4 a plán je
+tam označený jako schválený vlastníkem). Zařazuji ho do návrhu; závazný bude až s tvým schválením
+`data-interfaces-v1.md`:
+
+- `stg_events` má na obou targetech sloupce `batch_id` (z cesty objektu, část `batch=<id>`) a
+  `content_sha256` (SHA-256 kanonického JSON události). Hash spočítá kolektor do obálky, protože
+  kanonický JSON nejde spolehlivě složit stejně v DuckDB i v Atheně. Přesnou definici (která pole
+  se do hashe nepočítají) je potřeba sjednotit: zpráva Briefu 12 říká „celý řádek“, jeho plán
+  „bez transportních polí obálky“. Sjednoceno se session Briefu 12 (2026-12-23): do hashe se
+  nepočítají `content_sha256`, `batch_id`, `source_commit` a `source_path`, aby stejný záznam v nové
+  dávce nebo po posunu commitu měl stejný hash. Výpočet: `json.dumps(…, sort_keys=True,
+  separators=(",", ":"), ensure_ascii=True)`, UTF-8, SHA-256, malá hexa. Brief 12 to tak už počítá
+  v `brief-12/ops/events.py`; změnu sady polí mu musím ohlásit.
+- Makro `dbt/macros/stg_events.sql`: modely pod `stg_events` ho volají místo `ref('stg_events')`.
+  V Briefu 11 vrací `ref` na obou targetech (zadání chce, aby `stg_events` na Atheně stavělo dbt
+  přes `merge`); přepnutí na `source('rl_stg', 'stg_events')` pro Athenu udělá Brief 12 jednou
+  proměnnou, až bude jediným zapisovatelem jeho pipeline.
 
 **R2. Tři chybějící dokumenty.** Buď mi je pošli (pokud existují), nebo je ve fázi A0 navrhnu já:
 `data-interfaces-v1.md` (obálka a pole čtyř typů událostí, návrh v oddílu 4), `reference-data-stack.md`
@@ -101,15 +117,18 @@ Role /rl/data/: rl-data-ci-plan · rl-data-ci-apply · rl-data-ci-pr · rl-data-
 
 ## 4. Návrh obálky a typů událostí (podklad pro `data-interfaces-v1.md`)
 
-Tohle je **návrh**, ne fakt ze zadání. Platí až po schválení (R2).
+Schváleno 2026-12-23. Závazný je `docs/drafts/data-interfaces-v1.md` se všemi poli a rozhodnutími I1 až
+I21; tento oddíl je jen přehled.
 
 Obálka `envelope-v1`: `event_id`, `event_type`, `schema_version`, `source`, `occurred_at` (UTC),
-`source_repo`, `source_commit`, `source_path`, `batch_id`, `synthetic`, `payload` (objekt podle typu).
+`source_repo`, `source_commit`, `source_path`, `batch_id`, `content_sha256`, `synthetic`, `payload`
+(objekt podle typu).
 
 - `event_id` = SHA-256 z `event_type` + `source_repo` + přirozeného klíče záznamu (například jméno
-  běhu drillu, nebo `config_hash` + úloha + konfigurace + pokus). Commit v něm není, takže stejný
+  běhu drillu, nebo `config_hash` + `run_label` + `aa_rerun` + konfigurace + úloha + pokus). Commit v něm není, takže stejný
   záznam má stejné ID i po posunu připnutého commitu.
-- Žádný čas sběru. `batch_id` je odvozené ze zdroje a commitu. Díky tomu dá druhý běh kolektoru
+- Žádný čas sběru. `batch_id` je 16 malých hexa znaků: prvních 16 znaků SHA-256 ze `source`, `dt`,
+  `source_commit` a čísla `revision` zdroje ze `sources.yaml` (od 1; zvýší se při opravě kolektoru). Jedna dávka je jeden objekt. Díky tomu dá druhý běh kolektoru
   bajtově stejný soubor (klíče JSON seřazené, LF, pevné pořadí řádků).
 - `dt` v cestě je den z `occurred_at`.
 
@@ -117,13 +136,11 @@ Obálka `envelope-v1`: `event_id`, `event_type`, `schema_version`, `source`, `oc
 |---|---|---|---|
 | `drill_run` | `drills_b03`, `drills_b04` | jeden běh drillu | A |
 | `eval_result` | `evals_b10` | jeden pokus: úloha × konfigurace × trial | A |
-| `agent_run` | `agent_b05` … `agent_b10` | jeden běh agenta nad případem | B |
+| `agent_run` | `agent_b05`, `agent_b06`, později `agent_b10` | jeden běh agenta nad případem | B |
 | `tool_call` | tytéž | jedno volání nástroje v běhu | B |
 
-Otevřené body, které dořeší `data-interfaces-v1.md`: co přesně je „suite“ v `mart_gate_summary`
-(navrhuji soubor výsledků Briefu 10, tedy `label` + `config_hash`, hlášený po `split`), a která
-sekunda je „detection“ a „recovery“ u Briefu 4 (navrhuji `rto_seconds` jako recovery, detection
-prázdné u `restore-db`).
+Pro fázi A4 zbývá navrhnout: jak se při přestavbě tabulky vynechají dávky nahrazené opravou. Starý
+objekt zůstává pod `incoming/`, takže samotné číslo revize to neřeší (`data-interfaces-v1.md`, 3.2).
 
 ---
 
@@ -134,10 +151,10 @@ Pořadí je zvolené tak, aby fáze A2 až A5 šly udělat bez AWS a bez tvých 
 | Fáze | Co vznikne | Hotovo, když | Kdo |
 |---|---|---|---|
 | **A0** Základ | Tři dokumenty podle R2, návrh změn společných souborů v kořeni (`.gitignore`, gitleaks, subagent `public-repo-security`; `.gitattributes` s LF už v kořeni je), `requirements-*.txt` s hashi. `tools/probe_data.py`: čtecí volání a malé testy vytvoř-a-smaž (Glue databáze, Athena dotaz, Iceberg tabulka), výstup `docs/evidence/probe-<datum>.json` bez ID účtu. | Dokumenty jsi schválil. Probe proběhl bez chyby; při chybě Glue, Atheny nebo Icebergu se zastavím a nahlásím přesný text chyby. | já píšu, **ty spouštíš probe** |
-| **A1** Bootstrap | `bootstrap/`: klíč stavu `project51/…` ve sdíleném bucketu, čtyři role pod `/rl/data/`. Každá trust policy: `StringEquals` na `aud` a na jeden přesný `sub` (role pro plan má dvě statementy: pull request a `main`). OIDC provider přes data source. Politiky jako šablony `*.json.tftpl`, golden soubory pro účet `111122223333`, `terraform test` s mock providerem, `tools/check_golden.py` (Access Analyzer + simulace povoleno/zakázáno). | `terraform test` zelený, golden soubory sedí, `plan` čtecím profilem ukáže jen 4 role a jejich politiky. | já píšu a plánuji, **ty aplikuješ** `tools/apply.py bootstrap` |
+| **A1** Bootstrap | `bootstrap/`: klíč stavu `project51/…` ve sdíleném bucketu, čtyři role pod `/rl/data/`. Každá trust policy: `StringEquals` na `aud` a na jeden přesný `sub` (role pro plan má dvě statementy: pull request a `main`); další podmínky podle oddílu 10.2, bod 3. OIDC provider přes data source. Politiky jako šablony `*.json.tftpl`, golden soubory pro účet `111122223333`, `terraform test` s mock providerem (běží i v `ci.yml`). `tools/check_golden.py` (Access Analyzer + simulace povoleno/zakázáno) volá AWS, proto ho pouštím jen lokálně čtecím profilem, ne v `ci.yml`. | `terraform test` zelený, golden soubory sedí, `plan` čtecím profilem ukáže jen 4 role a jejich politiky. | já píšu a plánuji, **ty aplikuješ** `tools/apply.py bootstrap` |
 | **A2** Kontrakty | `contracts/envelope-v1.schema.json`, `drill_run-v1.schema.json`, `eval_result-v1.schema.json`, `contracts/CHANGELOG.md`. | Test: platná událost projde, událost s chybějícím nebo navíc polem neprojde. | já |
 | **A3** Kolektory | `collectors/drills.py`, `collectors/evals.py`, `collectors/sources.yaml` (repozitář, commit, cesty, parser). Čtou soubory přes `git` z připnutého commitu, nikdy AWS. Výstup `build/raw/source=…/dt=…/batch=…/events.ndjson`. Malý výřez do `fixtures/raw/`. | Dva běhy po sobě dají shodné SHA-256 všech souborů. Všechny události projdou schématy. Stejný záznam ve dvou commitech má stejné `event_id`. | já; **ty připneš commity** v `sources.yaml` |
-| **A4** dbt | `dbt/` s targety `duckdb` a `athena`. `stg_events` (incremental `merge`, `unique_key = event_id`, Iceberg na Atheně, partition po dni `occurred_at`), `stg_drill_runs`, `stg_eval_results`, core `fct_drill_runs`, `fct_eval_results`, `dim_task`, `dim_config`, marty `mart_gate_summary` a `mart_drill_slo`. Makra `dbt/macros/xdb/` pro JSON, datumovou aritmetiku, celočíselné dělení a čtení batch z cesty. dbt unit testy na martech (většina pokusů, všechny pokusy, dělení nulou u ceny). | `dbt build --target duckdb` zelený nad `fixtures/raw/`. Druhý běh nepřidá do `stg_events` žádný řádek. Test hlídá, že mimo `macros/xdb/` není SQL specifické pro engine. | já |
+| **A4** dbt | `dbt/` s targety `duckdb` a `athena`. `stg_events` (incremental `merge`, `unique_key = event_id`, Iceberg na Atheně, partition po dni `occurred_at`), `stg_drill_runs`, `stg_eval_results`, core `fct_drill_runs`, `fct_eval_results`, `dim_task`, `dim_config`, marty `mart_gate_summary` a `mart_drill_slo`. Makra `dbt/macros/xdb/` pro JSON, datumovou aritmetiku, celočíselné dělení a čtení batch z cesty. Makro `stg_events()` (požadavek Briefu 12, viz R1), přes které jdou všechny modely pod `stg_events`. dbt unit testy na martech (většina pokusů, všechny pokusy, dělení nulou u ceny). | `dbt build --target duckdb` zelený nad `fixtures/raw/`. Druhý běh nepřidá do `stg_events` žádný řádek. Test hlídá, že mimo `macros/xdb/` není SQL specifické pro engine. | já |
 | **A5** Offline CI | `.github/workflows/ci.yml` bez AWS a bez secrets: testy kolektorů, validace fixtures proti schématům, `dbt build --target duckdb`, unit testy, parse každého zkompilovaného modelu v dialektu Athena přes `sqlglot`, `terraform fmt`, `validate`, `test`, golden testy, sken na ID účtu a klíče. Akce připnuté SHA commitu. | Zelený běh. Záměrně rozbitá fixture událost ho shodí (ukážu oba běhy). | já; **ty nastavíš** `ci` jako povinný check |
 | **A6** Terraform `infra/11-lake/` | Buckety `raw` (verze, EventBridge notifikace), `lake`, `athena-results` (lifecycle 7 dní); SSE-S3, blok veřejného přístupu, jen TLS. Glue databáze `rl_raw`, `rl_stg`, `rl_core`, `rl_mart`, `rl_ops`. Externí tabulka `rl_raw.events` nad `incoming/` s partition projection na `source` (enum) a `dt` (date). Workgroupy `rl-data-etl` (limit 1 GB na dotaz) a `rl-data-ci` (100 MB), vynucená konfigurace, engine version 3 výslovně. Žádné Iceberg tabulky. | `fmt`, `validate`, `test` s mock providerem, `plan` čtecím profilem; shrnutí, co plán vytvoří, a odhad měsíční ceny. | já píšu a plánuji, **ty aplikuješ** (R5) |
 | **A7** První živý build | `tools/load_raw.py`: nahraje `build/raw/` pod `incoming/` podmíněným zápisem (`If-None-Match: *`), existující klíč nikdy nepřepíše. `dbt build --target athena`. Výsledek jednoho dotazu na mart do `results/lake/` (bez ID účtu). | Mart na Atheně má stejné počty jako na DuckDB. Druhé nahrání a druhý build nepřidají řádky. | **ty spouštíš**, já čtu a ověřuji čtecím profilem |
@@ -149,7 +166,9 @@ parity test.
 
 Bod k ověření v probe: jestli Athena přečte vnořený objekt `payload` jako sloupec typu `string`
 (JSON SerDe). Když ne, bude `rl_raw.events` mít jediný textový sloupec s celým řádkem a obálku
-rozebere až `stg_events` přes makra `xdb`.
+rozebere až `stg_events` přes makra `xdb`. Výsledek ohlásím session Briefu 12: její checky čtou
+`json_extract(payload, '$.field')` z `rl_raw.events` a počítají se sloupci `event_id`, `event_type`,
+`occurred_at` (text ISO 8601), `payload` (text JSON), `content_sha256` a partitions `source`, `dt`.
 
 ---
 
@@ -178,8 +197,10 @@ spanů) jen pokud zbyde čas.
 ## 7. Tvoje kroky (jen ty, já je nedělám)
 
 1. Říct, kdy začít (plán je schválený), a dodat nebo nechat navrhnout dokumenty z R2.
-2. Na GitHubu u repozitáře `project51`: remote, ruleset na `main` a prostředí `data` (ty jako povinný
-   reviewer, jediná větev `main`). Odsouhlasit změny společných souborů v kořeni.
+2. Na GitHubu u repozitáře `pdobesh/project51` (veřejný, remote je nastavený): říct, kdy smí proběhnout
+   první push (až po kontrole maskování: ID účtu, ARN, e-maily), pak ruleset na `main` s povinným
+   checkem `ci` a prostředí `data` (ty jako povinný reviewer, jediná větev `main`). Odsouhlasit změny
+   společných souborů v kořeni a body S1 až S5 z oddílu 10.3.
 3. Spustit `tools/probe_data.py`.
 4. `tools/apply.py bootstrap`; v Session A také `infra/11-lake`, `load_raw.py` a první `dbt build`.
 5. Připnout commity v `collectors/sources.yaml`.
@@ -200,7 +221,7 @@ Já pracuji čtecím profilem `claude-ro`: `plan -lock=false`, čtení Glue, Ath
 | `mart_gate_summary` = scoreboard Briefu 10 | po kroku 7 z oddílu 7 | **čeká na Brief 10** |
 | PR postaví jen změněný model a potomky v `rl_pr_<n>`, okomentuje bajty, databáze zmizí | B9 | odkaz na PR |
 | Dotaz bez filtru na 100× objemu zrušen limitem | B11 | uložené ID dotazu |
-| `terraform destroy` nenechá nic | B14 | výpis po úklidu |
+| `terraform destroy` nenechá nic | B14 | výpis po úklidu podle pořadí z oddílu 10.2, bod 2 |
 
 ---
 
@@ -214,7 +235,7 @@ z Price List API a zapíšu s datem.
 | Riziko | Co s ním |
 |---|---|
 | Účet (Free plan, SCP) nepovolí Glue, Athenu nebo Iceberg | Probe je první krok; při chybě stop a přesná chyba. |
-| `dbt-athena` 1.11 pod `dbt-core` 1.12 | R4: ověření hned v A4, záložní verze. |
+| `dbt-athena` 1.11 pod `dbt-core` 1.12 | Podle metadat balíčků přípustné; běžné ověření v A4, záložní verze 1.11.x. |
 | DuckDB se chová jinak než Athena | Rozdíly jen v `macros/xdb/`, unit testy na DuckDB, parita na Atheně. |
 | Workflow z pull requestu může měnit kód, který běží s rolí `rl-data-ci-pr` | Hranicí je politika role: jen `rl_pr_*`, prefix `pr/`, workgroup se 100 MB limitem. Golden test a simulace to hlídají. |
 | ID účtu v plánu nebo v chybě Atheny | `tools/mask.py` před každým komentářem a logem, sken v `ci.yml`. |
@@ -222,3 +243,233 @@ z Price List API a zapíšu s datem.
 | Session A se nevejde do 5 hodin | A0 až A5 jdou bez AWS; A6 a A7 se dají oddělit do krátké navazující session. |
 
 Otázky z „Understanding check“ nechávám tobě; po dokončení je můžeme projít nad hotovým kódem.
+
+---
+
+## 10. Změny navržené po kontrole plánů (2026-12-23)
+
+Podklad: `review/kontrola-planu-2026-12-23.md` (šest subagentů hlavní session). Nálezy jsou podněty,
+ne tvoje rozhodnutí. Co jsem si ověřil sám, je v 10.1. Body v 10.2 se týkají jen Briefu 11 a
+navrhuji je přijmout. Body v 10.3 dělají z Briefu 11 vlastníka společných věcí; ty jsi schválil
+2026-12-23. Oddíl 10.4 popisuje, jak mi ostatní briefy dodávají podklady.
+
+### 10.1 Ověřeno 2026-12-23
+
+| Zjištění | Zdroj |
+|---|---|
+| Repozitář `pdobesh/project51` je veřejný. `sub` má neměnný tvar s číselnými ID (`repo:<owner>@<id>/project51@<id>:…`), stejně jako v Briefu 5b. | GitHub API, čtení |
+| Účet je na Free plan, stav ACTIVE, **plán končí 2027-05-09**. Zůstatek kreditů je v řádu stovek USD (přesné číslo do veřejného repozitáře nepíšu). | `freetier get-account-plan-state` čtecím profilem |
+| EventBridge Scheduler a Step Functions na čtecí volání odpovídají. Jestli jde na Free plan vytvořit plán (schedule), ověřené není. | čtecí volání |
+| `dbt-athena` 1.11.3 připouští `dbt-core` 1.12 (viz oddíl 1). Nález kontroly, že R4 je méně rizikové, platí. | metadata PyPI |
+| Tokeny běžných workflow nesou `job_workflow_ref`; u pull requestu má tvar `…/<soubor>.yml@refs/pull/<n>/merge`. | `project45b`, první běh plánu |
+
+### 10.2 Změny jen v Briefu 11 (navrhuji přijmout)
+
+| # | Nález | Navržená změna | Fáze |
+|---|---|---|---|
+| 1 | X3: `batch_id` nemá pevný tvar; Brief 12 čeká hexa. | 16 malých hexa znaků, jeden objekt = jedna dávka (už opraveno v oddílu 4). Zapíše se do `data-interfaces-v1.md`. | A2, A3 |
+| 2 | Destroy „nenechá nic“ neprojde: verzované buckety, workgroupy s historií, databáze `rl_pr_<n>`, tabulky `rl_ops`, stacky Briefů 12 až 15 nad `11-lake`. | Popsané pořadí úklidu: zavřít pull requesty (smaže `rl_pr_*`) → stacky 15, 14, 13, 12 → `DROP TABLE` všech tabulek dbt (`dbt run-operation`) → vyprázdnění bucketů včetně verzí nástrojem `tools/empty_buckets.py`, který spouštíš jen ty (buckety mají podle nastavení labu vždy `force_destroy = false`) → `destroy` `11-lake` → bootstrap. Workgroupy mají `force_destroy = true`, jinak je s historií dotazů smazat nejde. `tools/teardown.py --check` čtecím profilem vypíše, co zbylo. | B14 |
+| 3 | Vazba role pro pull request na claim `workflow` je slabá (stejný název může mít jiný soubor). | Statementy pro `main` a prostředí `data`: přesný `sub` + `job_workflow_ref` + `ref`. Statementy pro pull request: přesný `sub` + `workflow` se jménem s prefixem (`brief-11-dbt-pr`, `brief-11-terraform`) a test `tools/check_workflows.py` v `ci.yml`, že každé `name:` patří právě jednomu souboru. `job_workflow_ref` u pull requestu nepoužiji: má v sobě číslo PR, takže by potřeboval `StringLike`, a soubor workflow tam stejně ovládá autor PR. Skutečnou hranicí role pro PR zůstává její politika. Claimy přečtu z prvního tokenu. | A1, B9 |
+| 4 | B11 proti limitům: načtení syntetické sady do `stg_events` může ve workgroup `rl-data-etl` (1 GB na dotaz) spadnout; zápis má limit 100 partition. | Syntetická sada rozdělená do dávek po dnech, nejvýš 60 dní. `stg_events` se pro ni staví po oknech `dt` (proměnná dbt), aby každý dotaz zůstal pod 1 GB a pod 100 partition. Test zrušení dotazu míří na `rl_raw.events` bez filtru ve workgroup `rl-data-ci` (100 MB): nekomprimovaný NDJSON milionu událostí je spolehlivě větší. Vše změřím, než to zapíšu jako fakt. | B11 |
+| 5 | `tools/check_golden.py` potřebuje AWS, ale byl mezi offline testy. | Opraveno v A1: jen lokálně čtecím profilem. V `ci.yml` běží jen `terraform test`. | A1, A5 |
+| 6 | Parita a slim build nemají popsané předpoklady. | (a) Zdroj raw přepínatelný proměnnými dbt, takže build pro PR čte externí tabulku nad `pr/<n>/raw/` v databázi `rl_pr_<n>`. (b) Manifest z `dbt-deploy.yml` v `s3://<lake>/ops/manifests/main/manifest.json`. (c) Role pro PR má čtení Glue pro `rl_raw`, `rl_stg`, `rl_core`, `rl_mart` a čtení S3 pro `incoming/`, `tables/` a manifest, kvůli `--defer`. (d) První PR bez manifestu: plný build fixtures do `rl_pr_<n>` bez `--defer`. | B9, B10 |
+| 7 | Enum `source` v partition projection: nový zdroj Athena neuvidí, dokud neproběhne apply. | Terraform čte seznam zdrojů z `collectors/sources.yaml` (jediný seznam). Nový zdroj = pull request + apply před prvním nahráním. Zdroje dávek Briefu 12 se zaregistrují stejně. | A6 |
+| 8 | X10: chybí `concurrency` u zapisujících workflow. | Skupiny `tf-<stack>`, `dbt-athena`, `dbt-pr-<číslo>`; běžící nasazení se neruší. | B9 |
+| 9 | X6: po zapnutí pravidla EventBridge Briefu 12 pipeline zpracuje vše pod `incoming/`. | Session B Briefu 11 (B9 až B11) doběhne dřív, než Brief 12 pravidlo zapne. Fixtures pro paritu jdou pod `pr/` v bucketu `lake`, nikdy pod `incoming/`. | pořadí |
+| 10 | X15: údržba tabulek potřebuje exekuční roli a práva `states` a `scheduler`. | Do bootstrapu Briefu 11 přidám roli `rl-data-table-care` (Step Functions) a roli pro plánovač, a roli `rl-data-ci-apply` práva na state machine a plány se jménem `rl-data-*`. Když Free plan nepovolí Scheduler, použiji plánované pravidlo EventBridge. | A1, B12 |
+| 11 | X14: tabulky v `rl_ops` nemají vlastníka. | Release záznam bude model dbt `rl_ops.ops_releases` (append), který staví `dbt-deploy.yml`; odpovídá to pravidlu zadání, že Iceberg tabulky zakládá dbt. Všechny ostatní tabulky v `rl_ops` zakládají migrace Briefu 12. Dohodnu se session Briefu 12. | B9 |
+| 12 | R-D: žádný plán neuvádí konec Free plan. | Datum konce (2027-05-09) zapíšu do `reference-data-stack.md`; probe ho při každém běhu přečte znovu. | A0 |
+
+Návrh jmen pro X7 a X9 (dnes je briefy 12 a 14 hádají). Platit bude, až ho schválíš v
+`reference-data-stack.md`:
+
+| Co | Návrh |
+|---|---|
+| Buckety | `rl-data-raw-<účet>-eu-north-1`, `rl-data-lake-<účet>-eu-north-1`, `rl-data-athena-results-<účet>-eu-north-1` (ID účtu jen z proměnné, nikdy v gitu) |
+| Bucket `raw` | `incoming/source=…/dt=…/batch=…/events.ndjson` (Brief 11, 12); `quarantine/` (Brief 12) |
+| Bucket `lake` | `tables/<databáze>/<tabulka>/` (dbt, produkce); `pr/<číslo>/` (role pro PR); `ops/manifests/` (manifesty dbt); `ops/proposals/brief-15/` (návrhy k akci Briefu 15); `serve/` vyhrazeno Briefu 14 |
+| Bucket výsledků | `etl/`, `ci/` podle workgroup |
+| Klíče stavu | `project51/brief-NN/<stack>/terraform.tfstate`, `use_lockfile = true` |
+| Čtení cizího stacku | data sources podle jmen, žádný `terraform_remote_state` |
+| Piny | jedna verze Terraformu (`.terraform-version`) a jedna verze AWS provideru pro všechny stacky |
+| Tagy | `Project = aws-reliability-lab`, `Repo = project51`, `ManagedBy = <root modul>` |
+
+### 10.3 Brief 11 jako vlastník společných věcí — schváleno 2026-12-23
+
+Návrh křížové kontroly (R-C, X1, X8, X10). Na otázku „Má Brief 11 vlastnit společné workflow,
+bootstrap, probe a tabulku jmen (body S1 až S5)?“ jsi odpověděl: „Ano, vlastní Brief 11“.
+Vlastnictví znamená, že tyto soubory píšu jen já. Neznamená pokyn začít je stavět, ani souhlas
+s prvním pushem. S5 ještě potřebuje souhlas session Briefu 12.
+
+| # | Otázka | Co by to znamenalo |
+|---|---|---|
+| S1 | Má Brief 11 vlastnit kořenové `ci.yml`, `terraform.yml` a `dbt-deploy.yml`? | `ci.yml`: jeden job na brief, bez filtru na cesty. `terraform.yml`: matice stacků (`11-lake`, později `12-ingest`, `13-kb`, `14-serve`, `15-triage`). Ostatní sessions mi pošlou svůj job nebo řádek matice; do souborů píšu jen já. |
+| S2 | Má být jediný bootstrap v `brief-11/bootstrap/` pro všechny role pod `/rl/data/`? | Ostatní briefy dodají šablonu politiky a golden soubor v jednom formátu do `brief-NN/bootstrap/`. Podle nastavení labu má každá role jednu šablonu, jeden golden soubor a výlučnou inline politiku: příspěvky ostatních briefů proto bootstrap složí do jedné inline politiky role (oddíl 11, bod 1). Zákazy (Deny guardrails) jen v základní části Briefu 11; příspěvky ostatních jsou jen Allow. Jedna společná `iam:PassRole`. Bootstrap aplikuješ ty, po každém rozšíření znovu. |
+| S3 | Má být `tools/probe_data.py` Briefu 11 společným probem služeb všech pěti briefů? | Ostatní sessions mi pošlou seznam čtecích volání (AgentCore, S3 Vectors, Bedrock, Scheduler…). Spouštíš ho jednou na začátku ty. |
+| S4 | Má Brief 11 vlastnit tabulku jmen (buckety, prefixy, databáze, klíče stavu, tagy, piny) v `reference-data-stack.md`? | Ostatní briefy z ní čtou a změny navrhují mně. |
+| S5 | X1: `unpublish` Briefu 12 potřebuje roli `rl-data-ci-dbt`, kterou smí převzít jen `dbt-deploy.yml`. Job v `dbt-deploy.yml`, nebo druhý soubor v trust policy? | Doporučuji job v `dbt-deploy.yml`: role zůstane vázaná na jeden soubor. Závisí na S1 a na souhlasu session Briefu 12. |
+
+### 10.4 Jak ostatní briefy dodávají podklady (můj návrh jako vlastníka)
+
+Cíl: jeden tvar místo čtyř (nález X8) a žádné kopírování souborů mezi složkami. Každý brief má
+zdroj u sebe, společné soubory si ho načtou.
+
+| Co | Kde to brief dodá | Co s tím udělám |
+|---|---|---|
+| Offline testy | `brief-NN/ci/offline.sh`, spustitelné z `brief-NN/` na `ubuntu-24.04` s Pythonem 3.12, bez AWS a bez secrets | `ci.yml` má pro každý brief job `brief-NN`, který skript zavolá, a souhrnný job `ci`, který je povinným checkem. Žádný filtr na cesty. |
+| Nová role briefu | `brief-NN/bootstrap/policies/<role>.json.tftpl` a řádek v `brief-NN/bootstrap/roles.yaml` (jméno, popis, kdo ji smí převzít) | Bootstrap Briefu 11 ji najde, vytvoří pod `/rl/data/` a vyrobí golden soubor. |
+| Rozšíření role Briefu 11 | `brief-NN/bootstrap/policies/<role>.brief-NN.json.tftpl`, jen statementy Allow | Bootstrap jeho statementy přidá do jediné inline politiky role; golden soubor role ukáže výsledek celý. Zákazy zůstávají v základní části Briefu 11 a mají přednost. |
+| Proměnné šablon | jen `partition`, `region`, `account_id`, `raw_bucket`, `lake_bucket`, `results_bucket`, `state_bucket` | Další proměnnou přidám na požádání do společného seznamu. |
+| Terraform stack | `brief-NN/infra/<stack>/` s částečným backendem, commitnutým lock souborem a testy s mock providerem; volitelně přípravný skript (například zip Lambdy) | Řádek v matici `terraform.yml` (cesta, klíč stavu, pořadí vůči ostatním stackům, přípravný skript). Přípravný skript běží v jobu plan i apply, bez AWS přístupu a před převzetím role, a musí dát pokaždé stejné bajty, jinak apply z uloženého plánu selže. |
+| Volání pro probe | `brief-NN/probe.yaml`: služba, operace, parametry, a příznak, když volání není čistě čtecí nebo něco stojí | `tools/probe_data.py` je spustí všechny a zapíše jeden soubor s výsledky. Volání, která nejsou čtecí, ti před spuštěním vypíše. |
+| Krok v nasazení dbt | popis jobu (například `unpublish` Briefu 12) | Přidám ho jako job do `dbt-deploy.yml`, aby role `rl-data-ci-dbt` zůstala vázaná na jeden soubor. |
+| Jméno bucketu, prefixu, databáze | návrh mně | Zapíšu do tabulky jmen v `reference-data-stack.md`. |
+
+Briefy 12 a 14 už mají šablony politik v téměř stejném tvaru (`policies/<role>.json.tftpl`,
+proměnné `partition`, `region`, `account_id`, `raw_bucket`); u Briefu 12 leží pod
+`brief-12/handover/brief-11/bootstrap/` a stačí je přesunout.
+
+### 10.5 Podklady přijaté od ostatních briefů
+
+Záznam toho, co mi sessions poslaly. Jména jsou návrhy do tabulky jmen, dokud je neschválíš.
+Briefy 12 a 14 už mají podklady ve svých složkách (necommitnuté), Briefy 13 a 15 zatím jen část.
+
+| Brief | Co dodal (2026-12-23) | Co z toho plyne pro společné soubory |
+|---|---|---|
+| 12 | `unpublish` bude job v `dbt-deploy.yml` (S5 dohodnuto). Otevřené Q6 Briefu 12: spustí job state machine, která maže pod zámkem pipeline, nebo provede `DELETE` sám? | Rozhodnuto 2026-12-23 (N4): state machine `rl-data-unpublish` se zámkem dodá Brief 12, job, který ji spustí, píšu já. |
+| 12 | `rl_ops.ops_releases` je model dbt Briefu 11, ostatní tabulky v `rl_ops` zakládají migrace Briefu 12 (krok před `dbt build` v `dbt-deploy.yml`). | Dohodnuto, bod 11 v oddílu 10.2 platí. Práva mazat dočasné tabulky dbt dostane `rl-data-ci-dbt` v mojí základní části a jen pro `ops_releases*`. Ověřeno ve zdrojovém kódu `dbt-athena` 1.11.3: každý běh po prvním zakládá a maže `ops_releases__dbt_tmp`. |
+| 12 | `bootstrap/roles.yaml` (5 rolí) a šablony. `trust` smí být seznam (roli `rl-data-events-ingest` přebírá EventBridge i Scheduler). Nová identita `owner_operator` oddělená od `owner_read_only`, aby dávky nemohl posílat Claude. | Beru obojí: bootstrap bude mít dvě proměnné s identitami a z položky `trust` udělá jeden statement na záznam. `iam:PassRole` pro `states`, `lambda`, `events` a `scheduler` bude v základní části. |
+| 12 | Stack `brief-12/infra/12-ingest`, stav `project51/brief-12/12-ingest/terraform.tfstate`, závisí na `11-lake`; přípravný skript na dva zipy Lambd (ještě neexistuje). | Řádek matice za `11-lake`. Pořadí: `11-lake` → migrace v `dbt-deploy.yml` → zapnutí pravidla EventBridge. |
+| 12 | Provider při plánu, který mění definici state machine, podle Briefu 12 volá `states:ValidateStateMachineDefinition`, a to jde povolit jen na `*`. | Týká se i mojí údržby tabulek (B12). Ověřeno ve zdrojovém kódu provideru 6.75.0; dám ji do základní části rolí pro plan a apply, aby ji každý brief nepřidával znovu. |
+| 12 | `probe.yaml`: 8 čtecích volání, nic placeného. `ci/offline.sh` a závislosti s hashi, bez `boto3`; na Linuxu skript ještě neběžel. | Do společného probe a do `ci.yml`. |
+| 13 | Stack `brief-13/infra/13-kb`, stav `project51/brief-13/13-kb/terraform.tfstate`; závisí jen na bootstrapu. AWS provider podle nastavení labu (`>= 6.75.0, < 7.0.0`). | Řádek matice bez závislosti na `11-lake`. |
+| 13 | Workflow `kb-release.yml`, `name: brief-13-kb-release`, `workflow_dispatch`, větev `main`, prostředí `data`; role `rl-data-ci-index`. Role `rl-data-fn-kb-search` pro službu Lambda. | Trust `rl-data-ci-index`: `sub` s `environment:data`, `job_workflow_ref` na `kb-release.yml`, `ref` `refs/heads/main`. |
+| 13 | Jména: vector bucket `rl-data-kb-<účet>-eu-north-1` (opraveno podle nastavení labu), dokumentový bucket `rl-data-kb-docs-<účet>-eu-north-1`, parametry `/rl/data/kb/index_live` a `/rl/data/kb/enabled`. | Do tabulky jmen. Nové proměnné šablon `kb_vector_bucket` a `kb_docs_bucket`. |
+| 13 | `offline.sh` potřebuje síť (klonuje veřejné repozitáře z GitHubu), ne AWS ani secrets. | V pořádku; commity zdrojů mají být připnuté, aby byl job opakovatelný. |
+| 13 | Probe: dvě čtecí volání a jedno `bedrock-runtime InvokeModel` na Titan V2 (nic nemění, stojí zlomek centu). | Probe ho označí jako placené a vypíše před spuštěním. |
+| 13 | Zákazy v základní politice role apply a společná `iam:PassRole` musí pustit S3 Vectors, funkce `rl-data-fn-*`, parametry `/rl/data/kb/*` a log group funkce. | Zohledním při návrhu zákazů v A1 a ověřím simulací v `check_golden.py`. |
+| 15 | CI: job `brief-15` přes `brief-15/ci/offline.sh`. Brána `evals-data.yml` je vlastní workflow Briefu 15, běží v replay bez AWS a bez secrets. | Žádná role ani trust pro bránu. |
+| 15 | SHOULD: workflow `data-action.yml`, role `rl-data-ci-action` vázaná na ten soubor a prostředí `data-ops`; smí jen `states:StartExecution` na `rl-data-action`. Ohlásí před založením. | Další prostředí (`data-ops`), které bys musel na GitHubu vytvořit ty. Trust až po ohlášení. |
+| 15 | Nová role `rl-data-tool-evidence` (exekuční role Lambd: Athena jen workgroup `rl-data-agent`, čtení Glue `rl_ops`, čtení vybraných prefixů S3, žádný zápis). | Založí ji společný bootstrap z `brief-15/bootstrap/`. |
+| 15 | Stack `brief-15/infra/15-triage`, stav `project51/brief-15/15-triage/terraform.tfstate`. Závisí na gateway, workgroup `rl-data-agent`, tabulce rozpočtu a parametru Briefu 14, na tabulkách `rl_ops` Briefu 12 a na bucketech Briefu 11. | Řádek matice až za `14-serve`. |
+| 15 | Probe: čtecí volání na AgentCore, Athenu, Glue, SSM, DynamoDB a Step Functions. AgentCore je pro Brief 15 kritický. | Do společného probe; AgentCore v prvním běhu. |
+| 15 | Jména: prefix `proposals/brief-15/` v bucketu výsledků Atheny. Tabulku `rl_ops.ops_actions` založí migrace Briefu 12. | Bucket výsledků má podle zadání lifecycle 7 dní, návrhy by po týdnu zmizely. Dohodnuto se session Briefu 15: prefix `ops/proposals/brief-15/` v bucketu `lake`. Do tabulky jmen. |
+
+---
+
+## 11. Srovnání s nastavením labu (`docs/lab-settings.md`, 2026-12-23)
+
+Tvoje rozhodnutí z hlavní session: „pouzij nastaveni pro aws github a terraform apod podle briefu 10
+z repo 50 pro vse techto 5 briefu“. Hodnoty sepsala hlavní session do `docs/lab-settings.md`. Plán
+jsem s ním porovnal; kde se lišil, upravil jsem plán.
+
+### 11.1 Co jsem v plánu změnil
+
+| # | Nastavení labu | Plán před tím | Teď |
+|---|---|---|---|
+| 1 | Jedna šablona politiky a jeden golden soubor na roli, výlučné inline politiky a připojení. | Příspěvek každého briefu jako samostatná spravovaná politika (návrh kontroly, X8). | Bootstrap složí základ Briefu 11 a příspěvky briefů do jedné inline politiky role. Test hlídá velikost: inline politiky role mají limit 10 240 znaků. Když se k němu role (nejspíš `rl-data-ci-apply`) přiblíží, zeptám se tě na odchylku ke spravovaným politikám. **To už nastalo, viz oddíl 11.4.** |
+| 2 | Buckety vždy `force_destroy = false`. | Úklid přes dočasné `force_destroy = true`. | Buckety vyprázdní nástroj, který spouštíš ty; `force_destroy` zůstává `false`. |
+| 3 | Povinný check nemá `boto3`, `id-token`, secrets ani proměnné `AWS_*`; job spadne, když je najde. | Jedna sada závislostí. | Dvě sady: `requirements-ci.txt` (dbt-core, dbt-duckdb, sqlglot, jsonschema, pytest; bez `dbt-athena` a `boto3`) a `requirements-athena.txt` pro joby s AWS a pro nástroje. Nástroje importují `boto3` až při volání; jejich testy používají náhrady. Na začátku jobu kontrola, že prostředí opravdu žádný přístup k AWS nemá. |
+| 4 | `id-token: write` jen na jobu, který ho potřebuje, a jen když ho jmenuje přijaté ADR. | Bez ADR. | `docs/adr/0002-aws-access-from-ci.md`: joby plan a apply v `terraform.yml`, build a úklid v `dbt-pr.yml`, `dbt-deploy.yml`, později `kb-release.yml` a `data-action.yml`. |
+| 5 | Povolené jsou jen akce GitHubu a `hashicorp/setup-terraform`, připnuté SHA. | Neurčeno. | Komentář do pull requestu píše skript přes `gh api` s právem `pull-requests: write` jen na tom jobu. Uložený plán jde přes `tools/plan_store.py` jako v Briefu 7 a před apply se porovná SHA-256. Žádná akce třetí strany. |
+| 6 | Terraform `~> 1.17`, AWS provider `>= 6.75.0, < 7.0.0`, zamčeno na 6.75.0. | „Jeden společný pin“ bez čísla. | Převzato. Brief 13 potřebuje nejméně 6.24.0, to sedí. |
+| 7 | Session role nejvýš 3600 s; `runs-on: ubuntu-24.04`; `timeout-minutes` na každém jobu; `permissions: contents: read` nahoře; `persist-credentials: false`; `pip install --require-hashes --no-deps`. | Částečně. | Převzato pro všechny workflow a role. |
+| 8 | Kontroly po každé změně Terraformu: `fmt -check -recursive`, `init -backend=false -lockfile=readonly`, `validate`, `test`. | `fmt`, `validate`, `test`. | Doplněn `init` s lock souborem jen pro čtení. |
+
+Beze změny, protože plán už odpovídal: Region, tagy, tvar jmen bucketů, klíče stavu, backend,
+trust se `StringEquals` a tabulka podmínek (pull request `workflow`; `main` a prostředí
+`job_workflow_ref`, u prostředí i `ref`), jediný secret `ACCOUNT_ID`, `tools/oidc_env.sh`, kdo smí
+co v AWS, souhrnný job `ci` jako povinný check bez filtru na cesty a bez matice.
+
+### 11.2 Společné soubory v kořeni, které přebírám do správy
+
+| Soubor | Stav | Co navrhuji |
+|---|---|---|
+| `.gitignore`, `.gitattributes`, `.terraform-version`, `.python-version` | Hlavní session je upravila podle `project50`; nejsou commitnuté. | Obsah vyhovuje. Do `.gitignore` přidám řádky pro dbt (`target/`, `dbt_packages/`, `logs/`, `*.duckdb`, `.user.yml`): zkompilované SQL v `target/` může nést jména bucketů s ID účtu. Udělám to ve fázi A0. |
+| `.claude/settings.json` | Zavedeno 2026-12-23 s tvým souhlasem („Ano, zaveď je“), zatím necommitnuté. | Obsah je shodný s návrhem v `brief-11/docs/drafts/claude-settings.proposed.json` (oddíl 11.3). Platí pro všech pět sessions. |
+| `.claude/agents/public-repo-security.md` | Neexistuje. | Převezmu z `project50` ve fázi A0. Oddíl o agentovi a evaluacích nahradím pravidly pro data: fixtures jen syntetické nebo z veřejných repozitářů, žádné ID účtu ve `results/lake/`, `target/` se necommituje. Před prvním pushem musí proběhnout. |
+| `.gitleaks.toml`, `.pre-commit-config.yaml` | Neexistují. | Převezmu z `project50` ve fázi A0. |
+
+### 11.3 Pravidla oprávnění pro Claude v `project51` — schváleno a zavedeno 2026-12-23
+
+Vychází z `.claude/settings.json` Briefu 10. Zakazuje příkazy; nic nepovoluje navíc.
+
+- **Zůstává beze změny:** `terraform apply`, `destroy`, `import`, `taint`, `refresh`, zásahy do stavu
+  a `force-unlock`; profily `tf-admin`, `rl-apply`, `rl-operator`; `tools/apply.py`; převzetí role
+  přes `sts`; čtení a zápis `~/.aws/credentials` a okolí; výpis proměnných prostředí a proměnné
+  `AWS_ACCESS_KEY_ID` a podobné; `aws configure` a vytvoření přístupového klíče; na GitHubu zápisová
+  volání `gh api`, secrets, proměnné, rulesety, prostředí, schválení nasazení, nastavení repozitáře,
+  release, spuštění workflow a `gh auth token`.
+- **Vypouštím (nástroje Briefu 10, které tu nejsou):** `tools/triage.py`, `tools/agent_switch.py`,
+  `tools/drill.py`, `probe_ai`, přesun endpointu AgentCore Runtime, workflow `evals-live`, a
+  dotazy „ask“ na živou evaluaci a `tools/label.py`.
+- **Přidávám (kroky, které jsou v Briefu 11 jen tvoje):** `probe_data`, `load_raw.py`,
+  `empty_buckets.py` a `dbt` s `--target athena`.
+- **Doplněno 2026-12-23 (N5):** dotaz „ask“ před každým `git push`. Brief 10 ho neměl; tady je
+  repozitář veřejný a sdílí ho pět sessions.
+
+Ostatní sessions si svoje nástroje, které smíš spouštět jen ty, doplní návrhem mně.
+
+### 11.4 Dříve otevřené body, rozhodnuté v oddílu 12
+
+- **Sdílený checkout po zapnutí rulesetu.** Změny půjdou jen přes pull request, takže každý brief
+  bude potřebovat vlastní větev a vlastní git worktree. Rozhodnuto (N6): založí se po prvním pushi
+  a před rulesetem.
+- **První push.** Dosavadních 6 commitů na `main` už má adresu noreply (ověřeno 2026-12-23,
+  přepis jsi potvrdil v N7), zbývá bezpečnostní kontrola a tvůj pokyn. Historii nepřepisuji a nepushuji.
+- **Politika role `rl-data-ci-apply` se nevejde do limitu.** Součet inline politik role smí mít
+  10 240 znaků a zvýšit to nejde (dokumentace IAM, ověřeno 2026-12-23). Rozšíření jen od Briefů 12
+  a 14 mají po dosazení proměnných 8 605 znaků (3 282 + 5 323) a chybí základ Briefu 11 i Briefy 13
+  a 15. `rl-data-ci-plan` má z rozšíření zatím 4 976, `rl-data-ci-dbt` 1 889.
+  *Rozhodnuto (N1):* odchylka od `docs/lab-settings.md` pro `rl-data-ci-apply` a `rl-data-ci-plan`:
+  základ s Deny zůstane inline, rozšíření každého briefu bude vlastní spravovaná politika (limit
+  6 144 znaků, výchozí kvóta 20 na roli) s golden souborem a výlučným připojením. Stejně to řešily
+  Briefy 7 a 8 (`rl-agent-stack`). Pro ostatní briefy se nemění nic: dodávají tytéž soubory.
+
+---
+
+## 12. Rozhodnutí z 2026-12-23
+
+**Vlastník schválil všechny body N1 až N8 i celý oddíl 12.2 podle doporučení („Schvaluji vše“).**
+Podklad jsou tři dokumenty v `docs/drafts/`: `CLAUDE.proposed.md`, `data-interfaces-v1.md` (body I1 až I21,
+oddíl 10) a `reference-data-stack.md` (11 bodů, oddíl 7.2). Do kořene repozitáře se přesunou ve fázi A0.
+Implementace tím nezačala, na tu čekám na zvláštní pokyn.
+
+### 12.1 Body, které měnily dřívější rozhodnutí
+
+| # | Otázka | Rozhodnuto |
+|---|---|---|
+| N1 | Práva role `rl-data-ci-apply` se nevejdou do limitu 10 240 znaků na roli (oddíl 11.4). Nastavení labu počítá s jednou inline politikou. | Povolit odchylku pro `rl-data-ci-apply` a `rl-data-ci-plan`: zákazy zůstanou inline, každý brief dostane vlastní spravovanou politiku. |
+| N2 | `batch_id` se nezmění, když se opraví kolektor nad stejným commitem. Opravený soubor by se nikdy nenahrál (I10). | Přidat do výpočtu číslo revize zdroje, od 1. Mění už dohodnutý tvar, proto to dám vědět Briefu 12. |
+| N3 | Zadání chce „většinu pokusů“ a „cenu na správný úkol“, ale Brief 10 ani jedno nedefinuje (I4, I5). | Většina: správných pokusů víc než polovina. Cena: všechny pokusy děleno úkoly správnými ve všech pokusech. README uvede, že definice jsou naše. |
+| N4 | Q6 Briefu 12: maže `unpublish` přímo job, nebo state machine pod zámkem? | State machine se zámkem, aby do `stg_events` nikdo nezapisoval mimo zámek. |
+| N5 | Pushi dnes brání jen text pravidel, ne nastavení. | Přidat dotaz „ask“ před každým `git push`. |
+| N6 | Kdo smí commitovat a kde se bude pracovat, až ruleset zakáže přímý push do `main`. | Každá session commituje svoji složku bez ptaní, kromě politik a workflow. Po prvním pushi a před rulesetem dostane každý brief vlastní větev a worktree. |
+| N7 | Všech 6 commitů na `main` už má adresu noreply, ale nastavení labu přepis pořád vede jako otevřený. | Potvrdit, že jsi historii přepsal ty. Pak nechám opravit `docs/lab-settings.md`. |
+| N8 | Probe v účtu vytvoří a zase smaže bucket, dvě workgroups, databázi Glue, tabulky a skupinu plánů a dvakrát zavolá model. Spočítaná cena je pod 0,01 USD plus zlomek centu za model. | Povolit. Spouštíš ho ty, s pravidly úklidu z `reference-data-stack.md`, oddíl 5.5. |
+
+### 12.2 Ostatní schválené body
+
+| Oblast | Co platí |
+|---|---|
+| Data | Každý běh číst jen z repozitáře, kde vznikl (I1). Klíč evaluace rozšířit o `run_label` a `aa_rerun` (I2). Nahrané události se nemění (I3, I11). `restore-db` v martu rozdělit na běžící a nový uzel (I21). Ostatní body I6 až I20 podle doporučení v dokumentu. |
+| Verze | dbt-core 1.12.8, dbt-athena 1.11.3, dbt-duckdb 1.12.0, duckdb 2.0.1. Metadata balíčků se snesou, společný běh ověří až fáze A4; záloha je dbt-core 1.11. Instalace dbt-core 1.12 stahuje jeden program z GitHubu, jeho hash je kontrolovaný. |
+| dbt | `table_type: iceberg` pro celý projekt a pojmenování `schema_table_unique`, obojí hlídané testem. Bez toho by zapomenutý model skončil v bucketu výsledků, který po 7 dnech maže. |
+| Jména | Celá tabulka jmen v `reference-data-stack.md`, oddíl 4. Rozšiřuje návrh z oddílu 10.2 a má před ním přednost. |
+| Údržba tabulek | `VACUUM` jen nad `rl_core`: s výchozím nastavením maže snapshoty starší 5 dní, a ty potřebuje obnova v Briefu 12 a evaluace v Briefu 14. |
+| Pravidla práce | Zbylé body z `CLAUDE.proposed.md`: správa kořenových souborů, úprava bezpečnostního agenta, úpravy zákazů, předávání modelů přes `brief-NN/handover/`, Lambda na Pythonu 3.12, žádný zůstatek kreditu v Gitu, README anglicky. |
+| Termín | Free plan končí 2027-05-09. Živé běhy dokončit předtím a o placeném plánu rozhodnout do 2027-04-09. |
+
+### 12.3 Co ze schválených bodů ještě zbývá udělat
+
+- Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty (`data_drill.py`, `send_batch.py`,
+  `kb_empty.py`), ještě nejsou v `.claude/settings.json`. Široký vzor by zastavil i jejich testy, takže
+  přesný tvar dohodnu s těmi sessions a ukážu ti ho.
+- Bezpečnostní agent `public-repo-security` a přesun tří dokumentů do kořene: fáze A0.
+
+### 12.4 Co zůstává neověřené
+
+- dbt-athena 1.11.3 spuštěná pod dbt-core 1.12.8 (fáze A4 a A7).
+- Přesný text vnořeného `payload` v Atheně a založení plánu ve Scheduleru na Free plan (probe).
+- Evaluace na skutečných datech: Brief 10 zatím nemá žádný živý výsledek.
+- Ceny Titan, Nova Lite, DynamoDB, Lambda a AgentCore (potřebují je Briefy 13 a 14).
