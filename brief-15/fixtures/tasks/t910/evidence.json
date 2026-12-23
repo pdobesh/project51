@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-18T09:06:25Z",
+  "batch": {
+    "batch_id": "a90ff9d3e90d2cf6",
+    "source": "synthetic_drills",
+    "dt": "2026-12-18",
+    "row_count": 120,
+    "bytes": 38110,
+    "status": "published",
+    "landed_at": "2026-12-18T09:02:48Z",
+    "published_at": "2026-12-18T09:03:59Z",
+    "occurred_min": "2026-12-18T00:25:00Z",
+    "occurred_max": "2026-12-18T08:51:00Z",
+    "rows_inserted": 120,
+    "rows_existing": 0
+  },
+  "validation": {
+    "ok": true,
+    "failures": []
+  },
+  "checks": [
+    {
+      "check_name": "schema",
+      "event_type": "synthetic_note",
+      "column_name": "note_number",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "missing_rows",
+      "metric_value": 0,
+      "limit_value": 0
+    },
+    {
+      "check_name": "schema",
+      "event_type": "synthetic_note",
+      "column_name": "note_number",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "retyped_rows",
+      "metric_value": 0,
+      "limit_value": 0
+    },
+    {
+      "check_name": "schema",
+      "event_type": "synthetic_note",
+      "column_name": "note_text",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "missing_rows",
+      "metric_value": 0,
+      "limit_value": 0
+    },
+    {
+      "check_name": "schema",
+      "event_type": "synthetic_note",
+      "column_name": "note_text",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "retyped_rows",
+      "metric_value": 0,
+      "limit_value": 0
+    },
+    {
+      "check_name": "completeness",
+      "event_type": "synthetic_note",
+      "column_name": "note_number",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "null_rate",
+      "metric_value": 0.0,
+      "limit_value": 0.02
+    },
+    {
+      "check_name": "completeness",
+      "event_type": "synthetic_note",
+      "column_name": "note_text",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "null_rate",
+      "metric_value": 0.0,
+      "limit_value": 0.02
+    },
+    {
+      "check_name": "uniqueness",
+      "event_type": null,
+      "column_name": "event_id",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "conflicting_ids",
+      "metric_value": 0,
+      "limit_value": 0
+    },
+    {
+      "check_name": "timeliness",
+      "event_type": "synthetic_note",
+      "column_name": "occurred_at",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "future_rows",
+      "metric_value": 0,
+      "limit_value": 300
+    },
+    {
+      "check_name": "timeliness",
+      "event_type": "synthetic_note",
+      "column_name": "occurred_at",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "too_old_rows",
+      "metric_value": 0,
+      "limit_value": 2592000
+    },
+    {
+      "check_name": "timeliness",
+      "event_type": "synthetic_note",
+      "column_name": "occurred_at",
+      "severity": "pass",
+      "failing_rows": 0,
+      "row_count": 120,
+      "metric_name": "late_rows",
+      "metric_value": 0,
+      "limit_value": 86400
+    }
+  ],
+  "schema_diff": {
+    "query_id": "4638fa5f-5c11-a7f2-ad2b-c045f96c00da",
+    "added": [],
+    "missing": [],
+    "retyped": []
+  },
+  "columns": {
+    "event_id": {
+      "query_id": "ae07ae93-924f-0f16-a450-aa3d53277d98",
+      "type": "string",
+      "count": 120,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "ev-000000-adc91f7d",
+        "ev-000001-b55928b9",
+        "ev-000002-a707ee35"
+      ],
+      "history": {
+        "batches": 5,
+        "null_rate": 0.0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "event_type": {
+      "query_id": "8e7ecd41-2c49-ab0b-b0e9-42eef673922b",
+      "type": "string",
+      "count": 120,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "synthetic_note"
+      ],
+      "history": {
+        "batches": 5,
+        "null_rate": 0.0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "occurred_at": {
+      "query_id": "eed5d23e-d1fd-76cc-e010-509d5d4e1807",
+      "type": "timestamp",
+      "count": 120,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "2026-12-18T00:25:00Z",
+        "2026-12-18T08:51:00Z"
+      ],
+      "history": {
+        "batches": 5,
+        "null_rate": 0.0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "note_text": {
+      "query_id": "2ab9fa18-0801-bea4-f7de-b1721688e2c6",
+      "type": "string",
+      "count": 120,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "Backup 1 finished, no warning.",
+        "Backup 10 finished, no warning.",
+        "Backup 100 finished, no warning."
+      ],
+      "history": {
+        "batches": 5,
+        "null_rate": 0.0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "note_number": {
+      "query_id": "18ad1848-2f48-8173-322a-4da6d28d516f",
+      "type": "number",
+      "count": 120,
+      "null_rate": 0.0,
+      "median": 60.5,
+      "spread": 30,
+      "samples": [],
+      "history": {
+        "batches": 5,
+        "null_rate": 0.0,
+        "median": 60.5,
+        "spread": 30
+      }
+    }
+  },
+  "recent": {
+    "query_id": "7bf5f0c7-3eef-32af-fb61-f5a0d70a8998",
+    "window_seconds": 480,
+    "batches": [
+      {
+        "batch_id": "a90ff9d3e90d2cf6",
+        "dt": "2026-12-18",
+        "status": "published",
+        "row_count": 120,
+        "landed_at": "2026-12-18T09:02:48Z",
+        "lag_seconds": 71
+      },
+      {
+        "batch_id": "49a7d10cc3dfb2bf",
+        "dt": "2026-12-18",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-18T08:55:56Z",
+        "lag_seconds": 66
+      },
+      {
+        "batch_id": "5a4544294ca9e7d2",
+        "dt": "2026-12-18",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-18T08:49:51Z",
+        "lag_seconds": 83
+      },
+      {
+        "batch_id": "bdabdfa9daab35a0",
+        "dt": "2026-12-18",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-18T08:42:24Z",
+        "lag_seconds": 74
+      },
+      {
+        "batch_id": "0aad2a5e4961a1cb",
+        "dt": "2026-12-18",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-18T08:37:26Z",
+        "lag_seconds": 69
+      },
+      {
+        "batch_id": "041e07f82e88a5e7",
+        "dt": "2026-12-18",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-18T08:30:15Z",
+        "lag_seconds": 78
+      },
+      {
+        "batch_id": "268623162acb9df0",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:55:56Z",
+        "lag_seconds": 66
+      },
+      {
+        "batch_id": "80a35ead2210112d",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:49:51Z",
+        "lag_seconds": 83
+      },
+      {
+        "batch_id": "44f17af58ab813a4",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:42:24Z",
+        "lag_seconds": 74
+      },
+      {
+        "batch_id": "63ebddcc9d3938c7",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:37:26Z",
+        "lag_seconds": 69
+      },
+      {
+        "batch_id": "49721ab926bd3d6e",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:30:15Z",
+        "lag_seconds": 78
+      },
+      {
+        "batch_id": "98fb14320fefe140",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:23:59Z",
+        "lag_seconds": 71
+      },
+      {
+        "batch_id": "7a3b054e0c206cba",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:17:15Z",
+        "lag_seconds": 66
+      },
+      {
+        "batch_id": "558c85df3672cc69",
+        "dt": "2026-12-17",
+        "status": "published",
+        "row_count": 100,
+        "landed_at": "2026-12-17T08:10:23Z",
+        "lag_seconds": 83
+      }
+    ]
+  }
+}

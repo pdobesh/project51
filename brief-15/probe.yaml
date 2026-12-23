@@ -1,0 +1,98 @@
+# What Brief 15 asks the shared probe to call (brief-11/tools/probe_data.py; brief-11/PLAN.md 10.4).
+# The owner runs the probe. Same keys as brief-14/probe.yaml:
+#
+#   service, operation   the boto3 client and the API operation
+#   parameters           the request; no account ID, no ARN, no name of a person
+#   read_only            false when the call is not a pure read
+#   costs                true when AWS bills the call
+#   decides              what the answer changes for this brief
+#   when                 the stack that has to be applied first; without the key the call can run at the start
+#                        (brief-11/docs/drafts/reference-data-stack.md, 5.1)
+#
+# This brief builds on what Briefs 11, 12 and 14 deploy. All calls with `when` run before infra/15-triage is
+# applied. The answers hold ARNs, so the probe has to mask the account ID.
+#
+# Not here: the model calls (brief-14/probe.yaml has them; this brief uses the same model), and the targets and
+# policies of the gateway, whose list calls need an ID that exists only after 14-serve.
+
+version: 1
+brief: brief-15
+
+calls:
+  - id: agentcore-gateways
+    service: bedrock-agentcore-control
+    operation: ListGateways
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Critical. The evidence tools are a target on the gateway rl-data-tools. If AgentCore does not answer on this plan, only the offline part of the brief can be built.
+
+  - id: agentcore-policy-engines
+    service: bedrock-agentcore-control
+    operation: ListPolicyEngines
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Critical. The five Cedar policies go into the engine rl_data_tools. Without an engine nothing limits who calls the tools.
+
+  - id: athena-agent-workgroup
+    service: athena
+    operation: GetWorkGroup
+    parameters: {WorkGroup: rl-data-agent}
+    read_only: true
+    costs: false
+    when: after 14-serve
+    decides: "Managed query results have to be on, or the evidence role needs an S3 write, which it must not have. Also shows engine version 3 and the scan limit, which has to allow one day of rl_raw.events."
+
+  - id: glue-ops-tables
+    service: glue
+    operation: GetTables
+    parameters: {DatabaseName: rl_ops}
+    read_only: true
+    costs: false
+    when: after 12-ingest
+    decides: "Whether ops_batches, v_batch_status, ops_dq_results and ops_quarantine exist with the columns the tools read, and under the prefixes the evidence role may read."
+
+  - id: glue-raw-events
+    service: glue
+    operation: GetTable
+    parameters: {DatabaseName: rl_raw, Name: events}
+    read_only: true
+    costs: false
+    when: after 11-lake
+    decides: "Whether the payload is a column of its own, and whether partition projection is on. Without projection the evidence role needs glue:GetPartitions."
+
+  - id: glue-stg-events
+    service: glue
+    operation: GetTable
+    parameters: {DatabaseName: rl_stg, Name: stg_events}
+    read_only: true
+    costs: false
+    when: after 11-lake
+    decides: "Whether the table has batch_id, and whether its location is under tables/rl_stg/stg_events/."
+
+  - id: ssm-agent-switch
+    service: ssm
+    operation: GetParameter
+    parameters: {Name: /rl/data/agent/enabled}
+    read_only: true
+    costs: false
+    when: after 14-serve
+    decides: "Whether the kill switch exists and holds true or false."
+
+  - id: dynamodb-budget-table
+    service: dynamodb
+    operation: DescribeTable
+    parameters: {TableName: rl-data-agent-budget}
+    read_only: true
+    costs: false
+    when: after 14-serve
+    decides: "The key of the budget table, in case the evidence function has to count its calls there too. It has no right to the table now."
+
+  - id: step-functions
+    service: stepfunctions
+    operation: ListStateMachines
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Only for the SHOULD part. Whether the name rl-data-action is free.

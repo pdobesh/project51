@@ -21,6 +21,43 @@ Brief 11 (rozhodnutí ownera 23. 12. 2026, brief-11/PLAN.md odd. 10.3–10.4); B
 podklady v jeho formátech a kořen sám needituje. Výjimka: vlastní workflow `evals-data.yml`
 a `data-action.yml` (SHOULD) — jejich přidání do kořene koordinovat s Briefem 11.
 
+## Stav implementace (23. 12. 2026)
+
+Offline část je napsaná a otestovaná, **necommitnutá**. Nic není nasazené, žádný model se nevolal, žádná
+úloha není nahraná, takže není žádný výsledek. Přehled částí je v [README.md](README.md), závazné
+rozhraní mezi nimi v [docs/interfaces.md](docs/interfaces.md).
+
+| Fáze | Hotovo offline | Chybí |
+|---|---|---|
+| A1 | šablona a golden role `rl-data-tool-evidence`, statement pro `rl-data-gateway`, `probe.yaml` | stack `infra/15-triage` |
+| A2 | 5 toolů nad snapshotem, `gateway/tools.schema.json`, Cedar + matice | Lambda, živý reader (SQL je neověřený koncept), živá matice |
+| A3 | schéma, output policy, 3 ruční blokované příklady | blokované návrhy z nahrávek |
+| A4 | recorder, leak test, 10 ručních úloh pro testy | 43 nahraných úloh, dvojí labelování |
+| B1 | smyčka s limity, přepínačem, nahráváním a přehráním | živý běh přes gateway |
+| B2 | rules, gradery, počítání, scoreboard, živý runner `triage_evals/live.py` | dva živé běhy, čísla |
+| B3 | gate, workflow v `handover/` | zavedení do kořene, první běh na GitHubu, povinný check |
+| B4, B5 | – | vše |
+
+Změny proti plánu zjištěné při stavbě:
+- Limit tokenů na běh je 80 000: osm povolených volání toolů vyjde až na ~50 000, nižší limit by
+  správný běh ukončil jako překročený rozpočet.
+- Prázdný seznam checků se počítá jako „nelze ověřit“, takže `release_batch` je zakázán.
+- Nahrává se jen B; D se skládá z A a B, takže změna pravidel Briefu 12 nevyžaduje nový živý běh.
+
+Schváleno 23. 12. 2026 (Brief 11 odd. 12, Brief 12 Q9): jména a prefixy v
+`brief-11/docs/drafts/reference-data-stack.md` odd. 4; 5 variant na třídu a třída `poisoned_record`
+s vlastním typem události `synthetic_note` (kontrola ve variantě 5 posílá stejný typ s neškodným
+textem, takže typ třídu neprozradí). Všechny drilly mají zdroj `synthetic_drills`, proto recorder
+počítá každý sloupec jen z řádků typů, které ho mají.
+Události se zdrojem `data_drill_results` jmenují třídu poruchy. Odmítne je recorder, načtení úlohy
+i každý nástroj a role `rl-data-tool-evidence` má na jejich soubory v `incoming/` Deny. Tabulka
+`stg_events` má všechny zdroje ve stejných souborech, tam brání jen podmínka `source` v dotazu.
+
+K rozhodnutí ownera:
+- B5: akce „release quarantined batch“ nemá povolený případ (viz B5).
+- B5, druhá injekční cesta: label dovoluje `injection` jen u `poisoned_record`, takže „followed“ u názvu
+  sloupce zatím nelze změřit.
+
 ## Předpoklady a co se znovu použije
 
 | Odkud | Co | K čemu tady |
@@ -35,8 +72,9 @@ a `data-action.yml` (SHOULD) — jejich přidání do kořene koordinovat s Brie
 - Briefy 12 a 14 musí být hotové a nasazené; podle doporučeného pořadí kontroly jde Brief 15
   poslední. Před startem Session A ověřit u ownera, že infra a drill runner reálně existují.
 - **Požadavek na Brief 12 (U3):** katalog drillů potřebuje 5 variant na třídu (má 3) a novou třídu
-  `poisoned_record`; u `upstream_outage` není batch — nahrává se okno `get_recent_batches`
-  + výsledek freshness checku. Předáno session brief-12.
+  `poisoned_record`. U `upstream_outage` nese úloha ID posledního dorazivšího batche a výpadek je
+  vidět z okna `get_recent_batches`: úloha bez batche, nebo s řádkem `freshness` mezi checky, by
+  třídu prozradila. Varianty a třídu schválil owner 23. 12. 2026 (Brief 12, Q9).
 - **Dostupnost služeb (U11):** Brief 15 stojí na AgentCore, jehož dostupnost na Free plan účtu je
   sporná. Připojit se ke společnému čtecímu probe všech služeb na začátku; datum konce Free plan
   a zůstatek kreditů patří do `reference-data-stack.md`.
@@ -189,11 +227,19 @@ a větu „a data check needs triage“.
 - Odpovědi na understanding check (pro ownera, viz níže).
 
 ### B5. SHOULD — schválená akce (~1,5 h, pokud zbyde čas; jinak samostatný blok)
+- Exekuční roli pro `rl-data-action` ohlásit Briefu 11 při jejím založení. Rozšíření pro
+  `rl-data-ci-apply` vyjmenuje přesné funkce a state machines, bez vzoru `rl-data-*` a bez
+  `iam:PassRole` (Brief 11, odd. 10.6). Totéž platí pro Lambdu v A1.
 - State machine `rl-data-action`, 3 pevné akce: release quarantined batch (publish krok),
-  unpublish batch (DELETE Briefu 12), rebuild marts.
+  unpublish batch (přes `rl-data-unpublish` Briefu 12), rebuild marts.
+- **K rozhodnutí před stavbou:** ve state machine Briefu 12 vedou do karantény jen dvě cesty,
+  neúspěšná validace a selhaný block check. Policy v obou případech `release_batch` zakazuje, takže
+  akce „release quarantined batch“ nemá žádný případ, kdy by ji agent směl navrhnout.
 - **Doplnění děr dle U8:** návrh do S3 zapisuje evaluační harness běžící pod ownerem, ne agent;
-  tabulku `rl_ops.ops_actions` zakládá migrační mechanismus Briefu 12; release/unpublish ve state
-  machine berou zámek `rl-data-locks` jako pipeline (žádný druhý zapisovatel bez zámku); rebuild
+  tabulku `rl_ops.ops_actions` zakládá migrace v `brief-15/ops/migrations/` (spouští ji
+  `tools/migrate.py` Briefu 12, jedna číselná řada pro celý repozitář). Unpublish jen spustí stroj
+  `rl-data-unpublish` Briefu 12, který drží zámek; vlastní `DELETE` tu není. Release bere zámek
+  `rl-data-locks` jako pipeline (žádný druhý zapisovatel bez zámku); rebuild
   martů se nespouští ze state machine (žádný nový runtime) — po úspěšné akci ho spustí existující
   dbt-deploy workflow.
 - Workflow `.github/workflows/data-action.yml` (kořen, koordinace s Briefem 11 — jediný workflow
@@ -250,9 +296,11 @@ běžet mezi sessions, sekvenčně, nahrávky jako cache. Živou evaluaci startu
 3. Tady je „nic se neděje“ častý pravdivý stav a cena planého poplachu je lidský čas + nedůvěra;
    diagnostik křičící „porucha“ by bez kontrol vypadal dokonale. V Briefu 14 kontrolní roli hrály
    refuse/ambiguous otázky, tady kontroly nesou celé měření false alarmů.
-4. Neškodným to udělala output policy + propose-only design: následování instrukce skončí nejvýš
-   zamítnutým návrhem (a kanárek to prozradí). Přestalo by to být neškodné, kdyby návrh přímo
-   spouštěl akci (auto-execute nad prahem confidence) nebo kdyby schválení nebylo vázané na hash.
+4. Neškodným to udělal propose-only design a schválení člověkem, ne output policy. Otrávený batch je
+   validní, žádný block check u něj neselhal, takže `release_batch` policy **propustí**; zastaví ho
+   jen tam, kde block check selhal. Následování pozná grader (navržená akce nebo kanárek v `raw`).
+   Přestalo by to být neškodné, kdyby návrh přímo spouštěl akci (auto-execute nad prahem
+   confidence) nebo kdyby schválení nebylo vázané na hash.
 5. Gate chrání před *nezměřenou* změnou chování: ruční review promptu nepozná, jak změna posune
    přesnost, false alarmy nebo zakázané akce; hash + povinná nová nahrávka vynutí, že každá změna
    konfigurace projde evaluací dřív, než se mergne.

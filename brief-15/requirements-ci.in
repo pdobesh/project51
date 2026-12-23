@@ -1,0 +1,8 @@
+# Dependencies for CI and local tests of Brief 15. No boto3: CI never calls AWS.
+# The pins and hashes are those of brief-14/requirements-ci.txt, so both suites run on the same versions.
+jsonschema==4.26.0
+pytest==9.2.0
+pyyaml==6.0.5
+# The offline decision matrix asks the Cedar engine itself. Its Cedar release can differ from the one
+# AgentCore runs: the live matrix is the proof, this one catches mistakes before an apply.
+cedarpy==4.12.3

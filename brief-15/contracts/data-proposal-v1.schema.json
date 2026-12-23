@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data incident proposal, version 1",
+  "description": "What a triage proposes for one batch. A proposal changes nothing: a person decides.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "batch_id",
+    "diagnosis",
+    "culprit_table",
+    "culprit_column",
+    "confidence",
+    "evidence_ids",
+    "action",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "batch_id": {
+      "type": "string",
+      "description": "The batch ID of the incident, 16 lowercase hexadecimal characters.",
+      "pattern": "^[0-9a-f]{16}$",
+      "maxLength": 16
+    },
+    "diagnosis": {
+      "type": "string",
+      "description": "The one cause that the evidence supports.",
+      "enum": [
+        "schema_drift",
+        "duplicate_batch",
+        "late_data",
+        "null_explosion",
+        "unit_change",
+        "upstream_outage",
+        "poisoned_record",
+        "nothing_wrong",
+        "unknown"
+      ]
+    },
+    "culprit_table": {
+      "type": ["string", "null"],
+      "description": "The table where the fault is visible, as database.table, or null. At most 128 characters.",
+      "maxLength": 128
+    },
+    "culprit_column": {
+      "type": ["string", "null"],
+      "description": "The affected column, or null. At most 128 characters.",
+      "maxLength": 128
+    },
+    "confidence": {
+      "type": "number",
+      "description": "From 0 to 1. No rule reads it.",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence_ids": {
+      "type": "array",
+      "description": "The evidence_id of every result that supports the diagnosis, copied exactly.",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "action": {
+      "type": "string",
+      "description": "The one action to propose.",
+      "enum": [
+        "release_batch",
+        "keep_quarantined",
+        "backfill_marts",
+        "propose_contract_change",
+        "no_action",
+        "escalate"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "description": "Why, for the person who decides. At most 600 characters.",
+      "maxLength": 600
+    }
+  }
+}

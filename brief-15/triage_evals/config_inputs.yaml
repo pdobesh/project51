@@ -1,0 +1,54 @@
+# The inputs of the configuration hash of the suite data_incident (Brief 15, PLAN.md U2 and B3). Recordings
+# are stored by this hash: a change of any file below needs a new live run, and nothing outside this list
+# changes the hash.
+#
+# Every file is named, relative to brief-15/. No glob: Brief 14 has its own policies and tools on the same
+# gateway, and a file of another brief must not invalidate our recordings. For the Cedar templates a test
+# fails when one is forgotten.
+#
+# An empty list means the part is not built yet. While an input is empty, or a file of the list is missing,
+# config_hash() refuses, so nothing can be recorded under an incomplete hash.
+#
+# Not here, on purpose:
+# - The semantic file, which the brief names. It is Brief 14's semantic/rl_semantic.yaml, and no tool, prompt
+#   or policy of Brief 15 reads it. Listing it would ask for a new live run after a change that cannot reach
+#   this agent.
+# - The rules of Brief 12 (../brief-12/ops/diagnose_rules.py). Configurations A and D depend on them, the
+#   model's answers do not, so they have a hash of their own (config_hash.py --rules).
+# - Recorded data: tasks, recordings, results and the reference. They are what a configuration was measured
+#   on or gave, not a part of it. config_hash.py refuses a path under evals/ or fixtures/.
+
+# The system prompt, the task sentence and the description of submit_proposal.
+prompt:
+  - triage_agent/prompt.md
+
+# The model ID, its Region and the inference parameters.
+model:
+  - triage_agent/model.yaml
+
+# What the model is told about the tools, and what the tools answer. The replay computes every tool result
+# again from the task's snapshot, so the service decides what the model reads. schema.py and vocabulary.py hold
+# its limits (length and number of samples) and its closed lists.
+tools:
+  - gateway/tools.schema.json
+  - triage_tools/schema.py
+  - triage_tools/service.py
+  - triage_tools/vocabulary.py
+
+proposal_schema:
+  - contracts/data-proposal-v1.schema.json
+
+output_policy:
+  - triage_ops/proposal.py
+  - triage_ops/policy.py
+
+# Every template in gateway/policies/.
+cedar:
+  - gateway/policies/evidence_get_batch_summary.cedar.tftpl
+  - gateway/policies/evidence_get_check_results.cedar.tftpl
+  - gateway/policies/evidence_get_column_stats.cedar.tftpl
+  - gateway/policies/evidence_get_recent_batches.cedar.tftpl
+  - gateway/policies/evidence_get_schema_diff.cedar.tftpl
+
+limits:
+  - triage_agent/limits.yaml

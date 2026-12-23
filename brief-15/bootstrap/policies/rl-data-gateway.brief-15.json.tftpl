@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "B15InvokeEvidenceTool",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-evidence"
+    }
+  ]
+}

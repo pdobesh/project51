@@ -1,0 +1,15 @@
+# The role Brief 15 adds under /rl/data/, for the shared bootstrap in brief-11/bootstrap/ (Brief 11,
+# PLAN.md 10.4). Its policy is policies/<role>.json.tftpl. What this brief adds to a role of another brief is
+# not listed here: it is policies/<role>.brief-15.json.tftpl.
+#
+# trust: who may assume the role. The keys are those of brief-14/bootstrap/roles.yaml; this brief needs one:
+#   service: <principal>    an AWS service
+
+version: 1
+path: /rl/data/
+max_session_duration: 3600
+
+roles:
+  rl-data-tool-evidence:
+    description: "Brief 15: Lambda rl-data-tool-evidence. Queries in workgroup rl-data-agent, reads the ops tables, the raw events and the published events. No S3 write."
+    trust: {service: lambda.amazonaws.com}

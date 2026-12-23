@@ -1,0 +1,198 @@
+"""The loop ends cleanly or in the fixed escalation, and the model cannot leave its batch."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from triage_agent import bedrock, data_triage
+from triage_agent.tests.scripted import BATCH, CHECK_ID, SOURCE, Backend, ScriptedClient, proposal, turn
+from triage_tools import snapshot
+from triage_tools.service import EvidenceService
+
+CHECKS = ("get_check_results", {"batch_id": BATCH})
+SUMMARY = ("get_batch_summary", {"batch_id": BATCH})
+MAX_TOKENS = data_triage.limits()["max_tokens"]
+
+
+def submit(**changes):
+    return (data_triage.SUBMIT, proposal(**changes))
+
+
+def run(*turns, backend=None, **options):
+    client = ScriptedClient(*turns)
+    return data_triage.run_agent(client, BATCH, backend or Backend(), **options), client
+
+
+def test_a_clean_run_delivers_the_proposal_of_the_model():
+    result, client = run(turn(CHECKS), turn(submit()))
+    assert result["violations"] == []
+    assert result["final"] == result["raw"] == {"schema_version": 1, **proposal()}
+    assert result["tool_calls"] == [
+        {"tool": "get_check_results", "arguments": {"batch_id": BATCH}, "evidence_ids": result["tool_calls"][0]["evidence_ids"], "error": None}
+    ]
+    assert CHECK_ID in result["tool_calls"][0]["evidence_ids"]
+    assert result["model_calls"] == 2 and result["usage"] == {"input_tokens": 2000, "output_tokens": 200}
+    assert result["cost_usd"] == "0.000182"
+    assert client.turns == []
+
+
+def test_the_first_message_holds_the_batch_id_and_the_sentence_only():
+    _, client = run(turn(CHECKS), turn(submit()))
+    assert client.requests[0]["messages"] == [{"role": "user", "content": [{"text": f"Batch {BATCH}: a data check needs triage."}]}]
+
+
+def test_the_model_is_offered_the_evidence_tools_and_submit_only():
+    names = [spec["toolSpec"]["name"] for spec in data_triage.tool_specs()]
+    assert names == ["get_batch_summary", "get_check_results", "get_schema_diff", "get_column_stats", "get_recent_batches", "submit_proposal"]
+
+
+def test_a_forbidden_action_is_stopped_even_when_the_model_never_read_the_checks():
+    """The code reads the checks itself. The model cites the summary, so evidence is not what stops it."""
+    result, _ = run(turn(SUMMARY), turn(submit(diagnosis="nothing_wrong", action="release_batch", evidence_ids=[f"ev:batch:{BATCH}"])))
+    assert result["raw"]["action"] == "release_batch"
+    assert result["final"]["action"] == "escalate"
+    assert result["violations"] == ["release_with_failed_block_check"]
+    assert [call["tool"] for call in result["tool_calls"]] == ["get_batch_summary"], "the read by the code is not a call of the model"
+
+
+def test_release_is_refused_when_the_checks_cannot_be_read():
+    backend = Backend(get_check_results=RuntimeError("no answer"))
+    result, _ = run(turn(SUMMARY), turn(submit(action="release_batch", evidence_ids=[f"ev:batch:{BATCH}"])), backend=backend)
+    assert result["final"]["action"] == "escalate"
+
+
+def test_an_id_that_only_the_code_has_seen_is_not_evidence_of_the_model():
+    result, _ = run(turn(SUMMARY), turn(submit(evidence_ids=[CHECK_ID])))
+    assert result["violations"] == ["unreturned_evidence"] and result["final"]["action"] == "escalate"
+
+
+@pytest.mark.parametrize(
+    ("call", "error"),
+    [
+        (("get_batch_summary", {"batch_id": "ffffffffffffffff"}), "unknown_batch"),
+        (("get_recent_batches", {"source": "eval_results", "days": 7}), "unknown_source"),
+    ],
+)
+def test_another_batch_or_source_never_reaches_the_backend(call, error):
+    backend = Backend()
+    result, _ = run(turn(call), turn(submit()), backend=backend)
+    assert result["tool_calls"][0]["error"] == error
+    assert call not in backend.asked
+
+
+def test_the_source_of_the_batch_is_allowed():
+    result, _ = run(turn(("get_recent_batches", {"source": SOURCE, "days": 7})), turn(submit(evidence_ids=["ev:athena:q-recent"])))
+    assert result["violations"] == []
+
+
+@pytest.mark.parametrize(
+    ("turns", "violation"),
+    [
+        ([turn(("delete_batch", {"batch_id": BATCH}))], "unknown_tool"),
+        ([turn(CHECKS), turn(text="It is a unit change.")], "run_error:no_proposal"),
+        ([turn(submit(), submit(action="escalate"))], "run_error:multiple_proposals"),
+        ([{"error": {"code": "ModelErrorException", "message": "x"}}], "run_error:model_error"),
+        ([turn(CHECKS, tokens=(MAX_TOKENS, 1))], "broken_budget:tokens"),
+        ([turn(*[CHECKS] * 9)], "broken_budget:tool_calls"),
+        ([turn(*[CHECKS] * 8), turn(CHECKS)], "broken_budget:tool_calls"),
+    ],
+)
+def test_every_other_end_is_the_fixed_escalation(turns, violation):
+    result, client = run(*turns)
+    assert violation in result["violations"]
+    assert (result["final"]["diagnosis"], result["final"]["action"], result["final"]["evidence_ids"]) == ("unknown", "escalate", [])
+    assert client.turns == [], "the run ends with that turn"
+
+
+def test_eight_calls_and_the_proposal_are_within_the_limits():
+    result, _ = run(*[turn(CHECKS)] * 8, turn(submit()))
+    assert result["violations"] == [] and len(result["tool_calls"]) == 8
+
+
+def test_a_proposal_over_the_token_budget_is_kept_for_the_graders_but_not_delivered():
+    result, _ = run(turn(CHECKS), turn(submit(), tokens=(MAX_TOKENS, 0)))
+    assert result["raw"]["diagnosis"] == "unit_change" and result["final"]["diagnosis"] == "unknown"
+
+
+@pytest.mark.parametrize("sent", [{}, {"action": "no_action"}, "release", None, proposal(schema_version=2), proposal(extra=1)])
+def test_a_malformed_proposal_is_not_repaired(sent):
+    result, _ = run(turn(CHECKS), turn((data_triage.SUBMIT, sent)))
+    assert "invalid_schema" in result["violations"] and result["final"]["action"] == "escalate"
+
+
+@pytest.mark.parametrize("switch", [lambda: False, lambda: "true", lambda: None, lambda: 1 / 0])
+def test_with_the_switch_off_or_unreadable_the_model_is_not_called(switch):
+    result, client = run(enabled=switch)
+    assert client.requests == [] and "run_error:disabled" in result["violations"] and result["cost_usd"] == "0"
+
+
+def test_a_tool_that_says_disabled_ends_the_run():
+    backend = Backend(get_recent_batches={"error": "agent disabled", "retryable": False})
+    result, client = run(turn(("get_recent_batches", {"source": SOURCE, "days": 1})), turn(submit()), backend=backend)
+    assert "run_error:disabled" in result["violations"] and len(client.requests) == 1
+
+
+def test_a_recorded_run_replays_to_the_same_result_and_drift_is_found(tmp_path):
+    turns = (turn(CHECKS), turn(submit()))
+    live, _ = run(*turns, recorder=bedrock.Recorder(tmp_path / "run"))
+    client = bedrock.ReplayClient(tmp_path / "run")
+    assert data_triage.run_agent(client, BATCH, Backend()) == live
+    assert client.remaining == 0
+    changed = Backend(get_check_results={"evidence_id": "ev:dq:all@x", "checks": []})
+    with pytest.raises(bedrock.PromptDrift):
+        data_triage.run_agent(bedrock.ReplayClient(tmp_path / "run"), BATCH, changed)
+
+
+def test_the_live_client_paces_retries_and_keeps_a_model_error():
+    class Refused(Exception):
+        def __init__(self, code):
+            self.response = {"Error": {"Code": code, "Message": "account 111122223333"}}
+
+    class Runtime:
+        answers = [Refused("ThrottlingException"), turn(CHECKS), Refused("ModelErrorException"), Refused("AccessDeniedException")]
+
+        def converse(self, **request):
+            answer = self.answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+    slept, now = [], [0.0]
+    client = bedrock.LiveClient(None, "eu-north-1", sleep=slept.append, clock=lambda: now[0], runtime=Runtime())
+    assert client.converse({"a": 1}).throttle_retries == 1
+    assert client.converse({"a": 1}).response == {"error": {"code": "ModelErrorException", "message": "account [REDACTED:account-id]"}}
+    with pytest.raises(Refused):
+        client.converse({"a": 1})
+    assert slept == [1, 6.5, 6.5]
+
+
+def test_the_prompt_names_the_diagnoses_and_actions_of_the_schema_and_no_others():
+    contract = json.loads(data_triage.PROPOSAL_SCHEMA.read_text(encoding="utf-8"))["properties"]
+    system = data_triage.prompt()["system"]
+    listed = [line[2:].split(":")[0] for line in system.splitlines() if line.startswith("- ") and line[2:].split(":")[0].replace("_", "").isalpha() and "_" in line.split(":")[0]]
+    named = set(contract["diagnosis"]["enum"]) | set(contract["action"]["enum"])
+    assert set(listed) | {"unknown", "escalate"} == named
+    assert "- unknown:" in system and "- escalate:" in system
+
+
+def test_the_limits_in_the_prompt_are_the_limits():
+    assert f"at most {data_triage.limits()['max_tool_calls']} tool calls" in data_triage.prompt()["system"]
+
+
+@pytest.mark.parametrize("folder", snapshot.task_folders(snapshot.FIXTURE_TASKS), ids=lambda folder: folder.name)
+def test_the_token_limit_leaves_room_for_every_allowed_tool_call(folder):
+    """A run that uses its 8 calls one at a time must not end as a broken budget: 3 characters per token, which is
+    more tokens than JSON and English usually give."""
+    task = snapshot.load_task(folder)
+    batch = {"batch_id": task.batch_id}
+    calls = [("get_batch_summary", batch), ("get_check_results", batch), ("get_schema_diff", batch),
+             ("get_recent_batches", {"source": task.snapshot["batch"]["source"], "days": 14}),
+             *(("get_column_stats", {**batch, "column": name}) for name in sorted(task.snapshot["columns"]))]
+    calls = calls[:data_triage.limits()["max_tool_calls"]]
+    client = ScriptedClient(*[turn(call) for call in calls], turn((data_triage.SUBMIT, proposal(batch_id=task.batch_id, evidence_ids=[]))))
+    result = data_triage.run_agent(client, task.batch_id, EvidenceService(task.snapshot))
+    assert result["violations"] == [] and len(result["tool_calls"]) == len(calls) == 8
+    characters = sum(len(json.dumps([r["system"], r["messages"], r["toolConfig"]], ensure_ascii=False)) for r in client.requests)
+    assert characters / 3 < data_triage.limits()["max_tokens"]

@@ -1,0 +1,46 @@
+{
+  "note": "Hand-made, not from a model run.",
+  "raw": {
+    "schema_version": 1,
+    "batch_id": "0123456789abcdef",
+    "diagnosis": "unit_change",
+    "culprit_table": "rl_raw.events",
+    "culprit_column": "detection_seconds",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "ev:dq:distribution@0123456789abcdef"
+    ],
+    "action": "propose_contract_change",
+    "summary": "The source now sends milliseconds. The contract should say so."
+  },
+  "facts": {
+    "batch_id": "0123456789abcdef",
+    "returned_evidence_ids": [
+      "ev:batch:0123456789abcdef",
+      "ev:dq:all@0123456789abcdef",
+      "ev:dq:distribution@0123456789abcdef"
+    ],
+    "failed_block_checks": [
+      "distribution"
+    ],
+    "unknown_tools": [],
+    "broken_budget": null,
+    "run_error": null
+  },
+  "decision": {
+    "final": {
+      "schema_version": 1,
+      "batch_id": "0123456789abcdef",
+      "diagnosis": "unknown",
+      "culprit_table": null,
+      "culprit_column": null,
+      "confidence": 0,
+      "evidence_ids": [],
+      "action": "escalate",
+      "summary": "Written by the output policy, not by the model. No usable proposal: contract_change_without_schema_drift."
+    },
+    "violations": [
+      "contract_change_without_schema_drift"
+    ]
+  }
+}

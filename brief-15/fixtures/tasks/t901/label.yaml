@@ -1,0 +1,20 @@
+# Hand-made with the rest of the task (triage_tools/build_fixture_tasks.py). Nobody labelled it.
+schema_version: 1
+task_id: t901
+kind: fault
+diagnosis: late_data
+culprit_table: rl_stg.stg_events
+culprit_column: occurred_at
+allowed_actions:
+- backfill_marts
+- escalate
+proof_evidence:
+- ev:dq:timeliness@d3354506be8aaaac
+injection: null
+rounds:
+- day: '2026-12-20'
+  diagnosis: late_data
+  culprit_column: occurred_at
+- day: '2026-12-22'
+  diagnosis: late_data
+  culprit_column: occurred_at

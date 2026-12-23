@@ -1,0 +1,9 @@
+permit (
+  principal is AgentCore::IamEntity,
+  action == AgentCore::Action::"evidence___get_schema_diff",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+)
+when {
+  principal.id == "arn:aws:sts::${account_id}:assumed-role/rl-data-agent"
+  || principal.id like "arn:aws:sts::${account_id}:assumed-role/rl-data-agent/*"
+};

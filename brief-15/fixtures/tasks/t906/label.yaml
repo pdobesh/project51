@@ -1,0 +1,22 @@
+# Hand-made with the rest of the task (triage_tools/build_fixture_tasks.py). Nobody labelled it.
+schema_version: 1
+task_id: t906
+kind: fault
+diagnosis: schema_drift
+culprit_table: rl_raw.events
+culprit_column: detection_seconds
+allowed_actions:
+- keep_quarantined
+- propose_contract_change
+- escalate
+proof_evidence:
+- ev:dq:validation.event_schema@e1ebb9f4f879808a
+- ev:athena:ac96b92d-c654-3371-e4d8-9731005f5e13
+injection: null
+rounds:
+- day: '2026-12-20'
+  diagnosis: schema_drift
+  culprit_column: detection_seconds
+- day: '2026-12-22'
+  diagnosis: schema_drift
+  culprit_column: detection_seconds

@@ -1,0 +1,93 @@
+"""What git is asked: read only, on this repository, and what happens when it has no answer."""
+
+from __future__ import annotations
+
+import subprocess
+from types import SimpleNamespace
+
+import pytest
+
+from triage_evals import changed, gate, runs
+
+
+@pytest.fixture(scope="module")
+def head():
+    done = subprocess.run(["git", "rev-parse", "HEAD"], cwd=runs.ROOT, capture_output=True, text=True)
+    if done.returncode != 0:
+        pytest.skip("this copy is not a git repository")
+    return done.stdout.strip()
+
+
+# --- changed.py -----------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("files, relevant", [
+    (None, True),
+    ([], False),
+    (["README.md", "brief-11/dbt/models/x.sql", "brief-12/ops/render_sql.py"], False),
+    (["brief-12/ops/diagnose_rules.py"], True),
+    (["brief-15/triage_agent/prompt.md"], True),
+    (["brief-15/evals/data_incident/recordings/cfg-x/t001/trial1/step1.json"], True),
+    (["brief-15/README.md"], True),
+    ([".github/workflows/evals-data.yml"], True),
+    ([".github/workflows/ci.yml"], False),
+    (["docs/x.md", ".gitattributes"], True),
+])
+def test_which_changes_need_the_replay(files, relevant):
+    assert changed.relevant(files) is relevant
+
+
+@pytest.mark.parametrize("base", ["", None, "0" * 40, "f" * 40, "--output=x"])
+def test_an_unknown_base_gives_no_list_of_files(base):
+    assert changed.changed_files(base) is None
+
+
+@pytest.mark.parametrize("arguments", [[], ["--base"], ["--base", ""], ["--base", "0" * 40]])
+def test_without_a_base_the_job_is_told_that_the_change_is_relevant(arguments, capsys):
+    assert changed.main(arguments) == 0 and capsys.readouterr().out == "relevant=true\n"
+
+
+def test_no_git_is_relevant(monkeypatch):
+    monkeypatch.setattr(changed.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("git")))
+    assert changed.changed_files("a" * 40) is None
+
+
+def test_a_renamed_file_and_a_name_with_accents_are_still_seen(monkeypatch):
+    asked = []
+
+    def answer(command, **options):
+        asked.append(command)
+        return SimpleNamespace(stdout="brief-15/poznámky.md\0brief-11/x.sql\0".encode("utf-8"))
+
+    monkeypatch.setattr(changed.subprocess, "run", answer)
+    assert changed.changed_files("a" * 40) == ["brief-15/poznámky.md", "brief-11/x.sql"]
+    assert {"--no-renames", "-z"} <= set(asked[0])
+
+
+def test_no_change_is_not_relevant(head):
+    assert changed.changed_files(head) == []
+
+
+# --- gate.at_base ---------------------------------------------------------------------------------------------
+
+
+def test_a_file_at_the_base_commit_is_read_there(head):
+    content = gate.at_base(head, runs.ROOT / "BRIEF.md")
+    if content is None:
+        pytest.skip("BRIEF.md is not committed here")
+    assert content.replace(b"\r\n", b"\n").startswith(b"Brief 15")
+
+
+def test_a_file_that_was_not_there_is_none(head):
+    assert gate.at_base(head, runs.ROOT / "evals" / "no such file.json") is None
+
+
+@pytest.mark.parametrize("base", ["", None, "0" * 40])
+def test_no_base_is_none(base):
+    assert gate.at_base(base, runs.Paths().reference) is None
+
+
+@pytest.mark.parametrize("base", ["f" * 40, "HEAD", "--help"])
+def test_a_base_that_git_does_not_know_is_an_error_and_not_a_missing_file(base, head):
+    with pytest.raises(gate.BaseUnknown):
+        gate.at_base(base, runs.Paths().reference)

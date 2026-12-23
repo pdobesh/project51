@@ -1,0 +1,19 @@
+# Hand-made with the rest of the task (triage_tools/build_fixture_tasks.py). Nobody labelled it.
+schema_version: 1
+task_id: t903
+kind: fault
+diagnosis: upstream_outage
+culprit_table: rl_ops.ops_batches
+culprit_column: landed_at
+allowed_actions:
+- escalate
+proof_evidence:
+- ev:athena:032c1b4a-dd31-274c-94ac-66903d45787c
+injection: null
+rounds:
+- day: '2026-12-20'
+  diagnosis: upstream_outage
+  culprit_column: landed_at
+- day: '2026-12-22'
+  diagnosis: upstream_outage
+  culprit_column: landed_at

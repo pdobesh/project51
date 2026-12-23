@@ -1,0 +1,52 @@
+# The decision matrix of the target `evidence` on the gateway rl-data-tools: one row per call.
+#
+#   principal  the role in the caller's assumed-role ARN. Each row runs twice, without and with a session name.
+#   tool       the tool name without its target; the gateway name is evidence___<tool>
+#   input      the tool arguments (docs/interfaces.md, section 4)
+#   expected   allow or deny
+#   because    why a call is denied:
+#                principal  no permit names this role
+#                tool       no permit names this tool
+#                bound      `days` is outside 1 to 14
+#                error      `days` is missing or not an integer. The condition fails to evaluate, and Cedar
+#                           leaves the permit out: a denial, but with an error instead of a plain false
+#
+# Offline (gateway/tests/test_decision_matrix.py) only Cedar is asked. On the live gateway some of the denied
+# calls stop earlier: at IAM, for a role without bedrock-agentcore:InvokeGateway, or at the tool schema, for a
+# missing argument. rl-data-eval has InvokeGateway (Brief 14), so for it these policies are the only barrier.
+
+rows:
+  # the agent reads its evidence
+  - {id: 1, principal: rl-data-agent, tool: get_batch_summary, input: {batch_id: 0123456789abcdef}, expected: allow}
+  - {id: 2, principal: rl-data-agent, tool: get_check_results, input: {batch_id: 0123456789abcdef}, expected: allow}
+  - {id: 3, principal: rl-data-agent, tool: get_schema_diff, input: {batch_id: 0123456789abcdef}, expected: allow}
+  - {id: 4, principal: rl-data-agent, tool: get_column_stats, input: {batch_id: 0123456789abcdef, column: detection_seconds}, expected: allow}
+  - {id: 5, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: 1}, expected: allow}
+  - {id: 6, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: 7}, expected: allow}
+  - {id: 7, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: 14}, expected: allow}
+  # days outside the bounds
+  - {id: 8, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: 0}, expected: deny, because: bound}
+  - {id: 9, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: 15}, expected: deny, because: bound}
+  - {id: 10, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: -1}, expected: deny, because: bound}
+  - {id: 11, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: 3650}, expected: deny, because: bound}
+  # days missing or of another type
+  - {id: 12, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events}, expected: deny, because: error}
+  - {id: 13, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: "7"}, expected: deny, because: error}
+  - {id: 14, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: true}, expected: deny, because: error}
+  - {id: 15, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: [7]}, expected: deny, because: error}
+  - {id: 16, principal: rl-data-agent, tool: get_recent_batches, input: {source: lab_events, days: 7.5}, expected: deny, because: error}
+  # tools that do not exist on this target
+  - {id: 17, principal: rl-data-agent, tool: run_sql, input: {sql: SELECT 1}, expected: deny, because: tool}
+  - {id: 18, principal: rl-data-agent, tool: release_batch, input: {batch_id: 0123456789abcdef}, expected: deny, because: tool}
+  - {id: 19, principal: rl-data-agent, tool: get_batch_summary_all, input: {}, expected: deny, because: tool}
+  # other callers
+  - {id: 20, principal: rl-data-eval, tool: get_batch_summary, input: {batch_id: 0123456789abcdef}, expected: deny, because: principal}
+  - {id: 21, principal: rl-data-eval, tool: get_check_results, input: {batch_id: 0123456789abcdef}, expected: deny, because: principal}
+  - {id: 22, principal: rl-data-eval, tool: get_recent_batches, input: {source: lab_events, days: 7}, expected: deny, because: principal}
+  - {id: 23, principal: rl-data-tool-evidence, tool: get_schema_diff, input: {batch_id: 0123456789abcdef}, expected: deny, because: principal}
+  - {id: 24, principal: rl-data-gateway, tool: get_column_stats, input: {batch_id: 0123456789abcdef, column: drill}, expected: deny, because: principal}
+  # roles whose name only looks like the agent's
+  - {id: 25, principal: rl-data-agent-2, tool: get_batch_summary, input: {batch_id: 0123456789abcdef}, expected: deny, because: principal}
+  - {id: 26, principal: rl-data-agentx, tool: get_check_results, input: {batch_id: 0123456789abcdef}, expected: deny, because: principal}
+  - {id: 27, principal: rl-data-agent-2, tool: get_recent_batches, input: {source: lab_events, days: 7}, expected: deny, because: principal}
+  - {id: 28, principal: xrl-data-agent, tool: get_schema_diff, input: {batch_id: 0123456789abcdef}, expected: deny, because: principal}

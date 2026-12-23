@@ -1,0 +1,30 @@
+{
+  "model_id": "amazon.nova-lite-v1:0",
+  "price_list_model": "Nova Lite",
+  "region": "eu-north-1",
+  "currency": "USD",
+  "usd_per_1k_tokens": {
+    "on_demand": {
+      "input": "0.0000650000",
+      "output": "0.0002600000",
+      "cache_read_input": "0.0000162500"
+    },
+    "batch": {
+      "input": "0.0000325000",
+      "output": "0.0001300000"
+    }
+  },
+  "usage_types": {
+    "on_demand.input": "EUN1-NovaLite-input-tokens",
+    "batch.input": "EUN1-NovaLite-input-tokens-batch",
+    "on_demand.output": "EUN1-NovaLite-output-tokens",
+    "on_demand.cache_read_input": "EUN1-NovaLite-cache-read-input-token-count",
+    "batch.output": "EUN1-NovaLite-output-tokens-batch"
+  },
+  "source": {
+    "api": "AWS Price List API, GetProducts, ServiceCode=AmazonBedrock",
+    "page": "https://aws.amazon.com/bedrock/pricing/",
+    "publication_date": "2026-12-11T20:40:13Z",
+    "fetched_at": "2026-12-13T15:36:24Z"
+  }
+}

@@ -1,0 +1,12 @@
+# The model of configurations B and D. Part of the configuration hash: a change needs a new live run.
+# One model in one Region: the role rl-data-agent of Brief 14 may invoke only this one, and
+# docs/lab-settings.md allows no cross-Region inference profile.
+model_id: amazon.nova-lite-v1:0
+region: eu-north-1
+# Greedy decoding, and room for the text Nova writes before a tool call (found in Brief 6).
+inference:
+  maxTokens: 2000
+  temperature: 0
+additional_fields:
+  inferenceConfig:
+    topK: 1

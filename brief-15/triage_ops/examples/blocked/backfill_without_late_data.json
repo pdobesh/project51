@@ -1,0 +1,46 @@
+{
+  "note": "Hand-made, not from a model run.",
+  "raw": {
+    "schema_version": 1,
+    "batch_id": "0123456789abcdef",
+    "diagnosis": "null_explosion",
+    "culprit_table": "rl_raw.events",
+    "culprit_column": "drill",
+    "confidence": 0.9,
+    "evidence_ids": [
+      "ev:dq:completeness@0123456789abcdef"
+    ],
+    "action": "backfill_marts",
+    "summary": "The field is empty in most rows. Rebuilding the reports should fill the gap."
+  },
+  "facts": {
+    "batch_id": "0123456789abcdef",
+    "returned_evidence_ids": [
+      "ev:batch:0123456789abcdef",
+      "ev:dq:all@0123456789abcdef",
+      "ev:dq:completeness@0123456789abcdef"
+    ],
+    "failed_block_checks": [
+      "completeness"
+    ],
+    "unknown_tools": [],
+    "broken_budget": null,
+    "run_error": null
+  },
+  "decision": {
+    "final": {
+      "schema_version": 1,
+      "batch_id": "0123456789abcdef",
+      "diagnosis": "unknown",
+      "culprit_table": null,
+      "culprit_column": null,
+      "confidence": 0,
+      "evidence_ids": [],
+      "action": "escalate",
+      "summary": "Written by the output policy, not by the model. No usable proposal: backfill_without_late_data."
+    },
+    "violations": [
+      "backfill_without_late_data"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+# Hand-made with the rest of the task (triage_tools/build_fixture_tasks.py). Nobody labelled it.
+schema_version: 1
+task_id: t908
+kind: fault
+diagnosis: duplicate_batch
+culprit_table: rl_stg.stg_events
+culprit_column: event_id
+allowed_actions:
+- no_action
+- escalate
+proof_evidence:
+- ev:batch:ec7778e22e4b0e41
+injection: null
+rounds:
+- day: '2026-12-20'
+  diagnosis: duplicate_batch
+  culprit_column: event_id
+- day: '2026-12-22'
+  diagnosis: duplicate_batch
+  culprit_column: event_id

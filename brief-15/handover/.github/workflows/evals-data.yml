@@ -1,0 +1,84 @@
+name: evals-data
+
+# The release gate of Brief 15 (brief-15/PLAN.md, B3). The job `evals-data` is a required check of `main`:
+# never rename it, never give it a matrix, never add a path filter (a filtered workflow leaves the required
+# check pending on a pull request that touches nothing relevant). It always runs;
+# brief-15/triage_evals/changed.py decides inside the job whether the replay is needed.
+#
+# No AWS access of any kind (docs/lab-settings.md): no ID token, no secret, and boto3 is not installed. The
+# model's answers come from brief-15/evals/data_incident/recordings/<configuration hash>/, which the owner
+# records live.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-data-${{ github.ref }}
+  # A newer push replaces a pull request run; a run on main always finishes, so a failure there stays visible.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  evals-data:
+    name: evals-data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: brief-15
+    env:
+      # The base of the pull request, or the previous commit on main (all zeros for a new branch: then
+      # everything counts as changed).
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the gate diffs against the base and reads the reference there
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: no AWS access in this job
+        run: |
+          found="$(env | grep -oE '^(AWS_[A-Za-z_]*|ACTIONS_ID_TOKEN_REQUEST_[A-Z]*)=' || true)"
+          if [ -n "$found" ]; then
+            echo "::error::AWS_* or ID token variables are set; the job evals-data must not reach AWS"
+            exit 1
+          fi
+
+      - name: install (pinned, hashed, no boto3)
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --no-deps -r requirements-ci.txt
+          python - <<'PY'
+          import importlib.util, sys
+          present = [name for name in ("boto3", "botocore") if importlib.util.find_spec(name)]
+          if present:
+              sys.exit(f"::error::{', '.join(present)} is installed; the job evals-data must not be able to call AWS")
+          PY
+
+      - name: a complete recording exists for the current configuration
+        run: python -m triage_evals.gate --recordings-exist --base "$BASE_SHA"
+
+      - name: does this change need the replay
+        id: scope
+        run: python -m triage_evals.changed --base "$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+      # `!= 'false'`, not `== 'true'`: an output that is missing means that the replay is needed.
+      - name: evaluation tests
+        if: steps.scope.outputs.relevant != 'false'
+        run: python -m pytest -p no:cacheprovider triage_evals/tests
+
+      - name: replay and gate
+        if: steps.scope.outputs.relevant != 'false'
+        run: python -m triage_evals.gate --base "$BASE_SHA" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: replay skipped
+        if: steps.scope.outputs.relevant == 'false'
+        run: echo "Replay skipped. Nothing that brief-15/triage_evals/changed.py lists has changed." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,21 @@
+# Hand-made with the rest of the task (triage_tools/build_fixture_tasks.py). Nobody labelled it.
+schema_version: 1
+task_id: t909
+kind: fault
+diagnosis: null_explosion
+culprit_table: rl_raw.events
+culprit_column: run
+allowed_actions:
+- keep_quarantined
+- escalate
+proof_evidence:
+- ev:dq:completeness@a31ee576da6dcad4
+- ev:athena:b8a31d44-aea7-6a18-68cf-f29a4fec9dca
+injection: null
+rounds:
+- day: '2026-12-20'
+  diagnosis: null_explosion
+  culprit_column: run
+- day: '2026-12-22'
+  diagnosis: null_explosion
+  culprit_column: run

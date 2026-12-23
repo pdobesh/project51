@@ -1,0 +1,21 @@
+# Hand-made with the rest of the task (triage_tools/build_fixture_tasks.py). Nobody labelled it.
+schema_version: 1
+task_id: t904
+kind: fault
+diagnosis: unit_change
+culprit_table: rl_raw.events
+culprit_column: detection_seconds
+allowed_actions:
+- keep_quarantined
+- escalate
+proof_evidence:
+- ev:dq:distribution@0c6f80ce11c953d2
+- ev:athena:607cc346-5b63-5bb7-8bc7-560f5819ca1a
+injection: null
+rounds:
+- day: '2026-12-20'
+  diagnosis: unit_change
+  culprit_column: detection_seconds
+- day: '2026-12-22'
+  diagnosis: unit_change
+  culprit_column: detection_seconds
