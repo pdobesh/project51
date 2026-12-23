@@ -10,8 +10,10 @@ jen `brief-15/`; commituje jen svou složku, nepřepíná větve a **nepushuje**
 kontrole maskování (ID účtu, ARN, e-maily) a jen na pokyn ownera. Soubory `data-interfaces-v1.md`
 a `reference-data-stack.md` vzniknou v tomto repozitáři (Brief 11); přečíst je před prvním kódem,
 jakmile existují. Workflow soubory musí ležet v kořeni (`.github/workflows/`), tedy mimo
-`brief-15/` — Brief 15 dodá definici jobu a vlastníkovi společného CI (Brief 11) ji předá, sám
-kořenové workflow needituje bez koordinace.
+`brief-15/` — společné soubory (ci.yml, terraform.yml, bootstrap, probe, tabulka jmen) vlastní
+Brief 11 (rozhodnutí ownera 23. 12. 2026, brief-11/PLAN.md odd. 10.3–10.4); Brief 15 dodává
+podklady v jeho formátech a kořen sám needituje. Výjimka: vlastní workflow `evals-data.yml`
+a `data-action.yml` (SHOULD) — jejich přidání do kořene koordinovat s Briefem 11.
 
 ## Předpoklady a co se znovu použije
 
@@ -33,11 +35,24 @@ kořenové workflow needituje bez koordinace.
   sporná. Připojit se ke společnému čtecímu probe všech služeb na začátku; datum konce Free plan
   a zůstatek kreditů patří do `reference-data-stack.md`.
 
-**Společné konvence (U12):** bootstrap podklady v jednotném formátu (jedna spravovaná politika na
-roli, společná PassRole), klíče stavu `project51/brief-NN/<stack>/terraform.tfstate`, společný pin
-verze AWS provideru, `concurrency` skupiny u zapisujících workflow; job `evals-data` zapojit podle
-společného CI návrhu Briefu 11 (R-C). Kvůli kolizím jmen balíčků (U4) používá Brief 15 vlastní
-jména: `triage_ops/`, `triage_agent/`, `triage_tools/`.
+**Společné konvence (U12) — formáty Briefu 11 (vlastník společných souborů):**
+- **CI:** job `brief-15` ve společném `ci.yml` volá `brief-15/ci/offline.sh` (spustitelný
+  z `brief-15/`, ubuntu-24.04, Python 3.12, bez AWS a secrets) — tam běží unit testy, Cedar matice
+  offline, leak test a replay. Brána `evals-data` je vlastní workflow `.github/workflows/evals-data.yml`
+  (jméno `evals-data`), běží bez AWS, takže žádnou roli ani trust nepotřebuje.
+- **Bootstrap:** nová role = `brief-15/bootstrap/policies/<role>.json.tftpl` + řádek
+  v `brief-15/bootstrap/roles.yaml` (jméno, popis, kdo smí převzít); rozšíření existující role =
+  `<role>.brief-15.json.tftpl`, jen Allow. Proměnné šablon: partition, region, account_id,
+  raw_bucket, lake_bucket, results_bucket, state_bucket.
+- **Stack:** řádek matice v `terraform.yml` pro `brief-15/infra/15-triage/`, klíč stavu
+  `project51/brief-15/15-triage/terraform.tfstate`; společný pin verze AWS provideru.
+- **Probe:** čtecí volání k ověření do `brief-15/probe.yaml` (služba, operace, parametry).
+- **Jména** bucketů, prefixů a databází navrhovat Briefu 11 do tabulky jmen
+  v `reference-data-stack.md` (Brief 15 nové buckety nepotřebuje; navrhne prefix pro návrhy
+  k akci v B5).
+
+Kvůli kolizím jmen balíčků (U4) používá Brief 15 vlastní jména: `triage_ops/`, `triage_agent/`,
+`triage_tools/`.
 
 Žádný nový runtime. Agent nikdy nedostane `athena:StartQueryExecution`, `s3:PutObject` ani
 `states:StartExecution`. Golden file IAM policy `rl-data-agent` se nesmí změnit (akceptační check).
@@ -45,8 +60,11 @@ jména: `triage_ops/`, `triage_agent/`, `triage_tools/`.
 ## Session A (~5 h): úlohy, nástroje, gradery
 
 ### A1. Permissions PR + probe (~1 h)
-- Podklady v `brief-15/bootstrap/`, aplikované společným bootstrapem Briefu 11
-  (`brief-11/bootstrap/`); jednotný formát dle U12.
+- Podklady v `brief-15/bootstrap/` ve formátu Briefu 11 (viz Společné konvence):
+  `policies/rl-data-tool-evidence.json.tftpl` + řádek v `roles.yaml`; případná rozšíření
+  existujících rolí jako `<role>.brief-15.json.tftpl` (jen Allow). K tomu `brief-15/probe.yaml`
+  s čtecími voláními (AgentCore gateway, Athena workgroup, Glue `rl_ops`, SSM parametr, DynamoDB
+  budget tabulka; pro SHOULD Step Functions).
 - Role `rl-data-agent`: beze změny (nové tooly jsou targety na stejné gateway).
 - Nová role pro evidence Lambdy (návrh: `rl-data-tool-evidence`): Athena jen na workgroup
   `rl-data-agent`, Glue read jen na `rl_ops` (+ co potřebuje `get_column_stats` ke čtení
@@ -159,7 +177,9 @@ a větu „a data check needs triage“.
   machine berou zámek `rl-data-locks` jako pipeline (žádný druhý zapisovatel bez zámku); rebuild
   martů se nespouští ze state machine (žádný nový runtime) — po úspěšné akci ho spustí existující
   dbt-deploy workflow.
-- Workflow `data-action.yml` (kořen, koordinace s Briefem 11), ruční start: vstup proposal ID
+- Workflow `.github/workflows/data-action.yml` (kořen, koordinace s Briefem 11 — jediný workflow
+  Briefu 15, který potřebuje OIDC trust: role `rl-data-ci-action` vázaná na tento soubor
+  a environment `data-ops`), ruční start: vstup proposal ID
   + SHA-256; environment `data-ops` se schválením ownera; job čte návrh z S3 (ne audit bucket
   Briefu 8!), porovná hash, zkontroluje přepínač, startuje state machine rolí `rl-data-ci-action`
   (smí startovat jen tenhle stroj). Každý start zapíše záznam do `rl_ops.ops_actions`.
