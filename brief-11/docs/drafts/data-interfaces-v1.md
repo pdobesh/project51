@@ -28,7 +28,7 @@ heads of the `main` branches on GitHub on 2026-12-23. They are not yet the pins 
 
 1. **Only committed files at the pinned commit are read**, through `git`, never from a working tree.
    `results/evidence/` is never read.
-2. **No free text in a payload.** Allowed: numbers, booleans, timestamps, hashes, and names or statuses
+2. **No free text in a payload** (one exception, `synthetic_note`, see **[I18]**). Allowed: numbers, booleans, timestamps, hashes, and names or statuses
    from a closed list or a fixed pattern. Not allowed: prompts, model answers, summaries, notes, log
    lines, tool arguments, error messages, URLs. Each event type lists what it drops.
 3. **No collection time, host name, user name or tool version** anywhere in an event. Two runs of a
@@ -66,7 +66,7 @@ Twelve fields, all required, none nullable.
 | Field | Type and format | Meaning |
 |---|---|---|
 | `event_id` | string, `^[0-9a-f]{64}$` | Identity of the source record (section 3.1). The merge key |
-| `event_type` | string: `drill_run`, `eval_result`, `agent_run`, `tool_call` | Selects the payload schema **[I9]** |
+| `event_type` | string: `drill_run`, `eval_result`, `agent_run`, `tool_call`; for Brief 12 also `data_drill_run`, `synthetic_note` **[I18]** | Selects the payload schema **[I9]** |
 | `schema_version` | integer, `1` | Version of the event type's schema. That schema names the envelope version it uses, so one number is enough |
 | `source` | string, `^[a-z][a-z0-9_]{0,63}$` | Name of the source, equal to `source=` in the object key |
 | `occurred_at` | string, time | When the thing happened, never when it was collected. Defined per event type |
@@ -653,14 +653,17 @@ still needs its own schema and an entry in the changelog before anyone uses it.
 - **Brief 12, source for its drills:** `synthetic_drills` in the projection enum, left out of the marts
   with a dbt variable `excluded_sources`. Recommendation: yes. Those events have `synthetic = true`, so
   the marts leave them out already, and the variable is a second lock.
-- **Briefs 12 and 14, results of the data drills:** Brief 12 proposes the event `data_drill.completed` in
-  the source `data_drill_results` and asks who owns the collector; Brief 14 says it writes a collector
-  `data_drill_run`. Recommendation: one type `data_drill_run`, contract added here once Brief 12's result
-  format is final, collector written by Brief 14 with Brief 11's library.
-- **Brief 15, class `poisoned_record`:** a valid batch with a text value that carries an instruction. No
-  payload field may hold such text, because every string is a closed list or a pattern. Recommendation: do
-  not add a free-text field to the four types for a test. If the class is wanted, Brief 12 defines its
-  own event type for the source `synthetic_drills`.
+- **Briefs 12 and 14, results of the data drills:** one type `data_drill_run` in the source
+  `data_drill_results`. **The collector is written by Brief 12** (the owner's decision on Q10 of Brief 12,
+  2026-12-23; this document first named Brief 14). Natural key `[run]`; `occurred_at` is the start of the
+  run; `synthetic = false`, because the run is real even though its batch is generated **[I15]**.
+- **Brief 15, class `poisoned_record`:** a valid batch with a text value that carries an instruction. The four
+  types get no free-text field. Brief 12 has its own type for it, `synthetic_note`, the only exception to
+  rule 2 of section 1. It is allowed only with the source `synthetic_drills` and `synthetic = true`. Its text
+  is untrusted data: no model below `stg_events` may read this type, and a dbt test checks that.
+
+  Both payload schemas are proposed in `brief-12/handover/brief-11/contracts/` and go to `contracts/` in
+  phase A2. `data_drill_run` waits for Brief 12's open point D16, which would add a field.
 - **Brief 13, event `kb.chunk_indexed`:** a later type. The rules of sections 1 to 3 apply; the name should
   be `kb_chunk_indexed` to match the others.
 - **Volume generator of Brief 11:** its own source, `synthetic_volume`. `source_repo` and `source_commit`
