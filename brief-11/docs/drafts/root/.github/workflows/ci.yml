@@ -1,0 +1,179 @@
+name: brief-11-ci
+
+# The required check of `main` (docs/lab-settings.md): no AWS access, no secret, no ID token. Every job starts with
+# a step that fails when it finds one. The ruleset asks for the job `ci`: never rename it, never give it a matrix,
+# never filter this workflow by path or branch of the pull request, or the check stays pending forever.
+#
+# Every brief brings its own checks in brief-NN/ci/offline.sh. brief-11/tools/check_workflows.py checks this file.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push replaces the run of a pull request. A run on main always finishes, so a failure there stays visible.
+concurrency:
+  group: brief-11-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  brief-11:
+    name: brief-11
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - &no-aws
+        name: no AWS access in this job
+        run: |
+          found="$(env | grep -oE '^(AWS_[A-Za-z_]*|ACTIONS_ID_TOKEN_REQUEST_[A-Z]*)=' || true)"
+          if [ -n "$found" ]; then
+            echo "::error::this job must not reach AWS, but these variables are set: $(tr -d '=\n' <<< "$found")"
+            exit 1
+          fi
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: offline checks
+        run: bash brief-11/ci/offline.sh
+
+  brief-12:
+    name: brief-12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *no-aws
+      - *checkout
+      - *python
+      - name: offline checks
+        run: bash brief-12/ci/offline.sh
+
+  brief-13:
+    name: brief-13
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *no-aws
+      - *checkout
+      - *python
+      - name: offline checks
+        run: bash brief-13/ci/offline.sh
+
+  brief-14:
+    name: brief-14
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *no-aws
+      - *checkout
+      - *python
+      - name: offline checks
+        run: bash brief-14/ci/offline.sh
+
+  brief-15:
+    name: brief-15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *no-aws
+      - *checkout
+      - *python
+      - name: offline checks
+        run: bash brief-15/ci/offline.sh
+
+  # The data contracts against the commit before: the base of the pull request, or the last commit of main before the
+  # push. NOT decided by the owner: datacontract-cli brings boto3 into an environment of its own, and
+  # docs/lab-settings.md allows no boto3 in a required check. So these are jobs of their own.
+  contracts-12:
+    name: contracts-12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: &base
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - *no-aws
+      - &checkout-history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the commit to compare with, or all of it for the secret scan
+          persist-credentials: false
+      - *python
+      - &no-base
+        name: the first push has nothing to compare with
+        run: |
+          # GitHub gives 40 zeros when the branch did not exist before. Any other commit that is missing is an error.
+          if [[ "$BASE" =~ ^0{40}$ ]]; then echo "BASE=" >> "$GITHUB_ENV"; fi
+      - name: lint, and breaking changes
+        run: bash brief-12/ci/contracts.sh
+
+  contracts-14:
+    name: contracts-14
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: *base
+    steps:
+      - *no-aws
+      - *checkout-history
+      - *python
+      - *no-base
+      - name: lint, and breaking changes
+        run: bash brief-14/ci/contracts.sh
+
+  # Format, lock file, validation and mocked tests of every stack in the repository, with its function packages.
+  stacks:
+    name: stacks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - *no-aws
+      - *checkout
+      - *python
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.0" # the version in .terraform-version
+          terraform_wrapper: false
+      - name: every Terraform stack
+        run: bash brief-11/ci/stacks.sh check
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *no-aws
+      - *checkout-history
+      - name: keys, account IDs and e-mail addresses
+        run: bash brief-11/ci/secret_scan.sh
+
+  ci:
+    name: ci
+    # Every other job. Without always() a failed job would leave this one skipped, and GitHub lets a skipped
+    # required check pass.
+    needs: [brief-11, brief-12, brief-13, brief-14, brief-15, contracts-12, contracts-14, stacks, secrets]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *no-aws
+      - name: every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          results = {name: job["result"] for name, job in json.loads(os.environ["NEEDS"]).items()}
+          print("\n".join(f"{name}: {result}" for name, result in results.items()))
+          if not results or set(results.values()) != {"success"}:
+              sys.exit("a job failed, was cancelled or was skipped")
+          PY

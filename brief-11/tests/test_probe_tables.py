@@ -20,7 +20,8 @@ BUCKET = f"rl-data-probe-{ACCOUNT}-eu-north-1"
 MARK = {"ManagedBy": "probe"}
 NOT_OURS = {"ManagedBy": "terraform"}
 READS = ("Get", "Head", "List", "BatchGet")
-ALL_TESTS = ["C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14"]
+ALL_TESTS = ["C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14",
+             "C15"]
 ALL_STEPS = ["stop", "D7", "D4", "D1", "D2", "D3", "D5", "D6", "check"]
 
 
@@ -249,6 +250,20 @@ def test_a_scan_limit_that_does_not_cancel_is_a_failure(fake):
     assert entry_of(result, "C12")["facts"]["queries"][-1]["state"] == "SUCCEEDED"
 
 
+def test_a_broken_line_is_answered_for_both_settings(fake):
+    facts = entry_of(run(fake), "C15")["facts"]
+    assert facts["default"] == "the query failed"
+    assert "HIVE_CURSOR_ERROR" in facts["queries"][1]["reason"]
+    assert facts["default_only_the_good_batch"] == {"rows": 1, "rows_with_id": 1}
+    assert facts["ignore_malformed"] == {"rows": 3, "rows_with_id": 2}
+
+
+def test_a_broken_line_that_nothing_can_ignore_is_a_failure(fake):
+    fake.strict_serde = True
+    result = run(fake)
+    assert (not_ok(result["tests"]), fake.what_is_left()) == (["C15"], [])
+
+
 def test_an_accepted_second_write_is_a_failure(fake, monkeypatch):
     put = fake._s3_PutObject
     monkeypatch.setattr(fake, "_s3_PutObject", lambda IfNoneMatch=None, **parameters: put(**parameters))
@@ -261,7 +276,7 @@ def test_a_test_without_its_input_is_skipped(fake):
     fake.fail("PutBucketTagging")
     result = run(fake)
     skipped = {test["id"]: test["skipped"] for test in result["tests"] if "skipped" in test}
-    assert list(skipped) == ["C2", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12"]
+    assert list(skipped) == ["C2", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C15"]
     assert skipped["C5"] == "missing: workgroup"
     assert [test["id"] for test in result["tests"] if test["ok"]] == ["C0", "C3", "C13", "C14"]
     assert result["stopped_by"] is None

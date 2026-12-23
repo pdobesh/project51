@@ -1,6 +1,6 @@
 """The tests of the probe that create something and remove it again (reference-data-stack.md, section 5.5).
 
-C0 to C14 are the tests, D1 to D7 the clean-up. What keeps the account clean:
+C0 to C15 are the tests, D1 to D7 the clean-up. What keeps the account clean:
 
 - Every name is fixed and everything carries the mark ManagedBy = probe, so a later run finds what is left.
 - C0 looks at every fixed name first. Something without the mark is not ours: nothing is created or deleted.
@@ -31,13 +31,17 @@ BUCKET, WORKGROUP, MANAGED, DATABASE, GROUP = KINDS = (
 WORKGROUP_NAMES = {WORKGROUP: "rl-data-probe", MANAGED: "rl-data-probe-managed"}
 DATABASE_NAME = "rl_probe"
 GROUP_NAME = "rl-data-probe"
-OPENX, HIVE, BIG, ICEBERG = TABLES = ("events_openx", "events_hive", "events_big", "iceberg_events")
-SERDES = {OPENX: "org.openx.data.jsonserde.JsonSerDe", HIVE: "org.apache.hive.hcatalog.data.JsonSerDe"}
+OPENX, HIVE, BIG, LENIENT, ICEBERG = TABLES = (
+    "events_openx", "events_hive", "events_big", "events_lenient", "iceberg_events",
+)
+SERDES = {OPENX: "org.openx.data.jsonserde.JsonSerDe", LENIENT: "org.openx.data.jsonserde.JsonSerDe",
+          HIVE: "org.apache.hive.hcatalog.data.JsonSerDe"}
 
 ENGINE = "Athena engine version 3"
 SCAN_LIMIT = 10_000_000  # bytes, the smallest value that Athena takes
 BIG_BYTES = 30_000_000
 BATCH_ID = "c0ffee00c0ffee00"  # the form of a real batch ID
+BROKEN_BATCH, GOOD_BATCH = "bad0bad0bad0bad0", "600d600d600d600d"
 
 QUERY_SECONDS = 300
 GROUP_SECONDS = 300  # a schedule group stays in DELETING for a while
@@ -72,6 +76,7 @@ TESTS = (
     ("C12", "the scan limit cancels a query", ("workgroup", "database"), False),
     ("C13", "workgroup with managed query results", (), False),
     ("C14", "EventBridge Scheduler group", (), False),
+    ("C15", "one broken line: which queries it stops", ("bucket", OPENX), False),
 )
 
 # In this order. "stop" comes first, so that no query writes into a bucket that is already empty.
@@ -120,10 +125,10 @@ def describe(account_hidden: str = "<account>") -> list[str]:
         f"S3 bucket {bucket_name(account_hidden)}, private, about 30 MB for a few minutes",
         f"Athena workgroup {WORKGROUP_NAMES[WORKGROUP]}, scan limit 10 MB per query",
         f"Athena workgroup {WORKGROUP_NAMES[MANAGED]}, managed query results",
-        f"Glue database {DATABASE_NAME} with the tables {OPENX}, {BIG} and {ICEBERG}, "
+        f"Glue database {DATABASE_NAME} with the tables {OPENX}, {LENIENT}, {BIG} and {ICEBERG}, "
         f"and {HIVE} if {OPENX} cannot be read",
         f"EventBridge Scheduler group {GROUP_NAME}, without a schedule",
-        "about 20 small Athena queries",
+        "about 25 small Athena queries",
     ]
 
 
@@ -213,7 +218,7 @@ class TableProbe:
         self.result = {"tests": [], "clean_up": [], "left_behind": [], "stopped_by": None}
 
     def run(self) -> dict:
-        """C0 to C14, then the clean-up, whatever happened."""
+        """C0 to C15, then the clean-up, whatever happened."""
         try:
             if self._start():
                 self._run_tests()
@@ -261,7 +266,7 @@ class TableProbe:
             "C1": self._c1, "C2": self._c2, "C3": self._c3, "C4": self._c4, "C5": self._c5,
             "C6": lambda facts: self._c6(facts, OPENX), "C6-hive": lambda facts: self._c6(facts, HIVE),
             "C7": self._c7, "C8": self._c8, "C9": self._c9, "C10": self._c10, "C11": self._c11,
-            "C12": self._c12, "C13": self._c13, "C14": self._c14,
+            "C12": self._c12, "C13": self._c13, "C14": self._c14, "C15": self._c15,
         }
         for test_id, title, needs, stops in TESTS:
             missing = [name for name in needs if name not in self.inputs]
@@ -398,12 +403,13 @@ class TableProbe:
         self.inputs.add(OPENX)
 
     def _create_events_table(self, facts: dict, table: str) -> None:
+        options = "\nWITH SERDEPROPERTIES ('ignore.malformed.json' = 'true')" if table == LENIENT else ""
         self._query(facts, "CREATE EXTERNAL TABLE", f"""\
 CREATE EXTERNAL TABLE {DATABASE_NAME}.{table} (
   event_id string, event_type string, occurred_at string, payload string
 )
 PARTITIONED BY (source string, dt string)
-ROW FORMAT SERDE '{SERDES[table]}'
+ROW FORMAT SERDE '{SERDES[table]}'{options}
 LOCATION 's3://{self.bucket}/incoming/'
 TBLPROPERTIES (
   'projection.enabled' = 'true',
@@ -542,6 +548,27 @@ LOCATION 's3://{self.bucket}/big/'""")
         self.client_for("scheduler", REGION).create_schedule_group(Name=GROUP_NAME, Tags=tag_list(TAGS))
         self.created.add(GROUP)
         facts["created"] = True
+
+    def _c15(self, facts: dict) -> None:
+        """Two batches of one source and day, one with a broken line. A stopped query is an answer, not a failure."""
+        good = '{"event_id":"g%d","event_type":"probe","occurred_at":"' + self.day + 'T10:00:00Z"}\n'
+        for batch, body in ((BROKEN_BATCH, good % 1 + '{"event_id":"broken\n'), (GOOD_BATCH, good % 2)):
+            self._s3("put_object", Key=f"incoming/source=probe_b/dt={self.day}/batch={batch}/events.ndjson",
+                     Body=body.encode(), ContentType="application/x-ndjson")
+        self._create_events_table(facts, LENIENT)
+        only_good = f""" AND "$path" LIKE '%/batch={GOOD_BATCH}/%'"""
+        for name, table, more in (("default", OPENX, ""), ("default_only_the_good_batch", OPENX, only_good),
+                                  ("ignore_malformed", LENIENT, "")):
+            try:
+                [row] = self._select(facts, f"SELECT {name}", f"""\
+SELECT count(*) AS n, count(event_id) AS with_id
+FROM {DATABASE_NAME}.{table}
+WHERE source = 'probe_b' AND dt = '{self.day}'{more}""")
+                facts[name] = {"rows": int(row["n"]), "rows_with_id": int(row["with_id"])}
+            except Failed:
+                facts[name] = "the query failed"  # the reason is in `queries`
+        if facts["ignore_malformed"] == "the query failed":
+            raise Failed("a broken line stops the query even with ignore.malformed.json")
 
     # --- Athena ---
 
@@ -788,7 +815,7 @@ LOCATION 's3://{self.bucket}/big/'""")
         if not self._is_ours(DATABASE):
             return
         problems = []
-        for table in (OPENX, HIVE, BIG):
+        for table in (OPENX, HIVE, BIG, LENIENT):
             try:
                 self._delete(self.client_for("glue", REGION).delete_table, DatabaseName=DATABASE_NAME, Name=table)
                 self._wait_until_gone(table)

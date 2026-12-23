@@ -1,0 +1,323 @@
+name: brief-11-terraform
+
+# Plan and apply of the stacks of all five briefs, in the order of brief-11/ci/stacks.sh. A stack that does not exist
+# yet is skipped. The offline checks of the stacks are in ci.yml.
+#   plan-<stack>    rl-data-ci-plan, on a pull request of this repository and on main. On a pull request the masked
+#                   plan becomes a comment. On main a plan with changes is kept in the state bucket.
+#   apply-<stack>   rl-data-ci-apply, main only, environment data: the owner approves. It applies the plan file of the
+#                   plan job after comparing its SHA-256, and only then is the next stack planned, because a stack
+#                   reads what the one before it created.
+# Never add workflow_call: the roles trust this file by name, and a reusable version would lend them to every caller.
+# No other job may ask for an ID token (brief-11/docs/adr/0002-aws-access-from-ci.md).
+#
+# On a pull request a stack whose predecessor is not deployed yet cannot be planned. That job is red then; it is not
+# a required check.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# On main one run at a time, never cancelled: it may be applying. Of several waiting runs GitHub keeps the newest,
+# and that one has all the changes.
+concurrency:
+  group: brief-11-terraform-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  stacks:
+    name: stacks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      deployed: ${{ steps.list.outputs.deployed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        name: which stacks exist
+        run: |
+          deployed="$(bash brief-11/ci/stacks.sh deployed)"
+          echo "deployed=$deployed" | tee -a "$GITHUB_OUTPUT"
+
+  plan-11-lake:
+    name: plan-11-lake
+    needs: stacks
+    # A pull request from a fork gets no role: it is skipped.
+    if: >-
+      !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '11-lake') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the comment
+    env:
+      STACK: 11-lake
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+      plan_key: ${{ steps.store.outputs.plan_key }}
+      plan_sha256: ${{ steps.store.outputs.plan_sha256 }}
+    steps: &plan-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.0" # the version in .terraform-version
+          terraform_wrapper: false
+      # Before the role, so that no credentials are there yet while packages are downloaded.
+      - name: build the function packages
+        run: bash brief-11/ci/stacks.sh prepare "$STACK"
+      - name: assume rl-data-ci-plan
+        env:
+          ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
+        run: bash tools/oidc_env.sh rl-data-ci-plan
+      - name: init
+        run: bash brief-11/ci/stacks.sh init "$STACK"
+      - id: plan
+        name: plan
+        run: bash brief-11/ci/stacks.sh plan "$STACK"
+      - name: masked output
+        if: always()
+        run: if [ -f "$RUNNER_TEMP/tf.log" ]; then python tools/mask.py "$RUNNER_TEMP/tf.log"; fi
+      - name: comment on the pull request
+        if: always() && github.event_name == 'pull_request'
+        working-directory: brief-11
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          OUTCOME: ${{ steps.plan.outcome }}
+        run: >-
+          python -m tools.pr_comment terraform --pr "$PULL_REQUEST" --stack "$STACK" --outcome "$OUTCOME"
+          --log "$RUNNER_TEMP/tf.log"
+      - id: store
+        name: keep the plan for the apply job
+        if: github.ref == 'refs/heads/main' && steps.plan.outputs.changes == 'true'
+        working-directory: brief-11
+        run: python -m tools.plan_store put --stack "$STACK" --plan "$RUNNER_TEMP/tfplan"
+
+  apply-11-lake:
+    name: apply-11-lake
+    needs: plan-11-lake
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.plan-11-lake.outputs.changes == 'true'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50 # below the hour of the session
+    concurrency:
+      group: tf-11-lake
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK: 11-lake
+      PLAN_KEY: ${{ needs.plan-11-lake.outputs.plan_key }}
+      PLAN_SHA256: ${{ needs.plan-11-lake.outputs.plan_sha256 }}
+    steps: &apply-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.0" # the version in .terraform-version
+          terraform_wrapper: false
+      # The same bytes as in the plan job, or the saved plan does not apply.
+      - name: build the function packages
+        run: bash brief-11/ci/stacks.sh prepare "$STACK"
+      - name: assume rl-data-ci-apply
+        env:
+          ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
+        run: bash tools/oidc_env.sh rl-data-ci-apply
+      - name: fetch the plan and compare its SHA-256
+        working-directory: brief-11
+        run: python -m tools.plan_store get --stack "$STACK" --key "$PLAN_KEY" --sha256 "$PLAN_SHA256" --out "$RUNNER_TEMP/tfplan"
+      - name: init
+        run: bash brief-11/ci/stacks.sh init "$STACK"
+      - name: apply the saved plan
+        run: bash brief-11/ci/stacks.sh apply "$STACK"
+      - name: masked output
+        if: always()
+        run: if [ -f "$RUNNER_TEMP/tf.log" ]; then python tools/mask.py "$RUNNER_TEMP/tf.log"; fi
+      - name: delete the plan
+        working-directory: brief-11
+        run: python -m tools.plan_store delete --stack "$STACK" --key "$PLAN_KEY"
+
+  plan-12-ingest:
+    name: plan-12-ingest
+    needs: [stacks, apply-11-lake]
+    # A pull request from a fork gets no role: it is skipped.
+    if: >-
+      !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '12-ingest') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the comment
+    env:
+      STACK: 12-ingest
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+      plan_key: ${{ steps.store.outputs.plan_key }}
+      plan_sha256: ${{ steps.store.outputs.plan_sha256 }}
+    steps: *plan-steps
+
+  apply-12-ingest:
+    name: apply-12-ingest
+    needs: plan-12-ingest
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.plan-12-ingest.outputs.changes == 'true'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50 # below the hour of the session
+    concurrency:
+      group: tf-12-ingest
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK: 12-ingest
+      PLAN_KEY: ${{ needs.plan-12-ingest.outputs.plan_key }}
+      PLAN_SHA256: ${{ needs.plan-12-ingest.outputs.plan_sha256 }}
+    steps: *apply-steps
+
+  plan-13-kb:
+    name: plan-13-kb
+    needs: [stacks, apply-12-ingest]
+    # A pull request from a fork gets no role: it is skipped.
+    if: >-
+      !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '13-kb') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the comment
+    env:
+      STACK: 13-kb
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+      plan_key: ${{ steps.store.outputs.plan_key }}
+      plan_sha256: ${{ steps.store.outputs.plan_sha256 }}
+    steps: *plan-steps
+
+  apply-13-kb:
+    name: apply-13-kb
+    needs: plan-13-kb
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.plan-13-kb.outputs.changes == 'true'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50 # below the hour of the session
+    concurrency:
+      group: tf-13-kb
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK: 13-kb
+      PLAN_KEY: ${{ needs.plan-13-kb.outputs.plan_key }}
+      PLAN_SHA256: ${{ needs.plan-13-kb.outputs.plan_sha256 }}
+    steps: *apply-steps
+
+  plan-14-serve:
+    name: plan-14-serve
+    needs: [stacks, apply-13-kb]
+    # A pull request from a fork gets no role: it is skipped.
+    if: >-
+      !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '14-serve') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the comment
+    env:
+      STACK: 14-serve
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+      plan_key: ${{ steps.store.outputs.plan_key }}
+      plan_sha256: ${{ steps.store.outputs.plan_sha256 }}
+    steps: *plan-steps
+
+  apply-14-serve:
+    name: apply-14-serve
+    needs: plan-14-serve
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.plan-14-serve.outputs.changes == 'true'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50 # below the hour of the session
+    concurrency:
+      group: tf-14-serve
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK: 14-serve
+      PLAN_KEY: ${{ needs.plan-14-serve.outputs.plan_key }}
+      PLAN_SHA256: ${{ needs.plan-14-serve.outputs.plan_sha256 }}
+    steps: *apply-steps
+
+  # OPEN: this stack takes gateway_id and policy_engine_id and has no default for them, so its plan fails until the
+  # owner has decided where they come from. Proposed: 14-serve writes both to SSM parameters and 15-triage reads them
+  # with a data source; then this workflow needs no input. Do not add a secret or a repository variable for them.
+  plan-15-triage:
+    name: plan-15-triage
+    needs: [stacks, apply-14-serve]
+    # A pull request from a fork gets no role: it is skipped.
+    if: >-
+      !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '15-triage') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the comment
+    env:
+      STACK: 15-triage
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+      plan_key: ${{ steps.store.outputs.plan_key }}
+      plan_sha256: ${{ steps.store.outputs.plan_sha256 }}
+    steps: *plan-steps
+
+  apply-15-triage:
+    name: apply-15-triage
+    needs: plan-15-triage
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.plan-15-triage.outputs.changes == 'true'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50 # below the hour of the session
+    concurrency:
+      group: tf-15-triage
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK: 15-triage
+      PLAN_KEY: ${{ needs.plan-15-triage.outputs.plan_key }}
+      PLAN_SHA256: ${{ needs.plan-15-triage.outputs.plan_sha256 }}
+    steps: *apply-steps

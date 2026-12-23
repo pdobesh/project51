@@ -1,6 +1,6 @@
 # Plán: Brief 11 — Agent telemetry lakehouse
 
-Stav: **schváleno vlastníkem 2026-12-23, běží fáze A0 (pokyn týž den); další fáze čekají na jeho pokyn.** Oddíl 10 obsahuje
+Stav: **schváleno vlastníkem 2026-12-23, fáze A0 čeká na běh probe; offline části A1 až A6 a B8 až B13 se připravují souběžně (pokyn 2026-12-23), živé kroky čekají na vlastníka.** Oddíl 10 obsahuje
 změny navržené po nezávislé kontrole plánů: 10.3 vlastník schválil (Brief 11 vlastní společné
 věci), 10.2 a 10.4 jsou můj návrh. Body N1 až N8 a oddíl 12.2 vlastník schválil 2026-12-23. Oddíl 11 srovnává plán s `docs/lab-settings.md` (nastavení
 Briefu 10 pro všech pět briefů); kde se liší, platí ten soubor. Nic z toho ještě není postavené. Zadání je beze změny v [BRIEF.md](BRIEF.md). Názvy souborů, rolí a tabulek jsou přesně
@@ -141,6 +141,9 @@ Obálka `envelope-v1`: `event_id`, `event_type`, `schema_version`, `source`, `oc
 
 Pro fázi A4 zbývá navrhnout: jak se při přestavbě tabulky vynechají dávky nahrazené opravou. Starý
 objekt zůstává pod `incoming/`, takže samotné číslo revize to neřeší (`data-interfaces-v1.md`, 3.2).
+Návrh (čeká na vlastníka): seznam `replaced_batches` v `dbt/dbt_project.yml` a přestavba `stg_events`. Po přepnutí na
+pipeline Briefu 12 se stará dávka musí nejdřív odebrat přes `rl-data-unpublish`, a to jde jen u dávek, které publikovala
+ta pipeline. Opravy dávek nahraných přes dbt je proto potřeba dokončit před přepnutím (`dbt/README.md`).
 
 ---
 
@@ -268,7 +271,7 @@ navrhuji je přijmout. Body v 10.3 dělají z Briefu 11 vlastníka společných 
 | # | Nález | Navržená změna | Fáze |
 |---|---|---|---|
 | 1 | X3: `batch_id` nemá pevný tvar; Brief 12 čeká hexa. | 16 malých hexa znaků, jeden objekt = jedna dávka (už opraveno v oddílu 4). Zapíše se do `data-interfaces-v1.md`. | A2, A3 |
-| 2 | Destroy „nenechá nic“ neprojde: verzované buckety, workgroupy s historií, databáze `rl_pr_<n>`, tabulky `rl_ops`, stacky Briefů 12 až 15 nad `11-lake`. | Popsané pořadí úklidu: zavřít pull requesty (smaže `rl_pr_*`) → stacky 15, 14, 13, 12 → `DROP TABLE` všech tabulek dbt (`dbt run-operation`) → vyprázdnění bucketů včetně verzí nástrojem `tools/empty_buckets.py`, který spouštíš jen ty (buckety mají podle nastavení labu vždy `force_destroy = false`) → `destroy` `11-lake` → bootstrap. Workgroupy mají `force_destroy = true`, jinak je s historií dotazů smazat nejde. `tools/teardown.py --check` čtecím profilem vypíše, co zbylo. | B14 |
+| 2 | Destroy „nenechá nic“ neprojde: verzované buckety, workgroupy s historií, databáze `rl_pr_<n>`, tabulky `rl_ops`, stacky Briefů 12 až 15 nad `11-lake`. | Popsané pořadí úklidu: zavřít pull requesty (smaže `rl_pr_*`) → stack 15 → `DROP TABLE` tabulek v `rl_serve` a vyprázdnění prefixu `serve/` (databázi zakládá `14-serve`, upozornil Brief 14) → stacky 14, 13, 12 → `DROP TABLE` všech tabulek dbt (`dbt run-operation`) → vyprázdnění bucketů včetně verzí nástrojem `tools/empty_buckets.py`, který spouštíš jen ty (buckety mají podle nastavení labu vždy `force_destroy = false`) → `destroy` `11-lake` → bootstrap. Workgroupy mají `force_destroy = true`, jinak je s historií dotazů smazat nejde. `tools/teardown.py --check` čtecím profilem vypíše, co zbylo. | B14 |
 | 3 | Vazba role pro pull request na claim `workflow` je slabá (stejný název může mít jiný soubor). | Statementy pro `main` a prostředí `data`: přesný `sub` + `job_workflow_ref` + `ref`. Statementy pro pull request: přesný `sub` + `workflow` se jménem s prefixem (`brief-11-dbt-pr`, `brief-11-terraform`) a test `tools/check_workflows.py` v `ci.yml`, že každé `name:` patří právě jednomu souboru. `job_workflow_ref` u pull requestu nepoužiji: má v sobě číslo PR, takže by potřeboval `StringLike`, a soubor workflow tam stejně ovládá autor PR. Skutečnou hranicí role pro PR zůstává její politika. Claimy přečtu z prvního tokenu. | A1, B9 |
 | 4 | B11 proti limitům: načtení syntetické sady do `stg_events` může ve workgroup `rl-data-etl` (1 GB na dotaz) spadnout; zápis má limit 100 partition. | Syntetická sada rozdělená do dávek po dnech, nejvýš 60 dní. `stg_events` se pro ni staví po oknech `dt` (proměnná dbt), aby každý dotaz zůstal pod 1 GB a pod 100 partition. Test zrušení dotazu míří na `rl_raw.events` bez filtru ve workgroup `rl-data-ci` (100 MB): nekomprimovaný NDJSON milionu událostí je spolehlivě větší. Vše změřím, než to zapíšu jako fakt. | B11 |
 | 5 | `tools/check_golden.py` potřebuje AWS, ale byl mezi offline testy. | Opraveno v A1: jen lokálně čtecím profilem. V `ci.yml` běží jen `terraform test`. | A1, A5 |
@@ -438,10 +441,10 @@ co v AWS, souhrnný job `ci` jako povinný check bez filtru na cesty a bez matic
 
 | Soubor | Stav | Co navrhuji |
 |---|---|---|
-| `.gitignore`, `.gitattributes`, `.terraform-version`, `.python-version` | Hlavní session je upravila podle `project50`; nejsou commitnuté. | Obsah vyhovuje. Do `.gitignore` přidám řádky pro dbt (`target/`, `dbt_packages/`, `logs/`, `*.duckdb`, `.user.yml`): zkompilované SQL v `target/` může nést jména bucketů s ID účtu. Udělám to ve fázi A0. |
+| `.gitignore`, `.gitattributes`, `.terraform-version`, `.python-version` | Commitnuté v A0 (`73f3372`). | Do `.gitignore` přibyly řádky pro dbt (`target/`, `dbt_packages/`, `logs/`, `*.duckdb`, `.user.yml`): zkompilované SQL v `target/` může nést jména bucketů s ID účtu. |
 | `.claude/settings.json` | Zavedeno 2026-12-23 s tvým souhlasem („Ano, zaveď je“), commitnuto v A0. | Návrh byl v oddílu 11.3. Dotaz před `gh pr merge` je doplněný a schválený. Platí pro všech pět sessions. |
-| `.claude/agents/public-repo-security.md` | Existuje od 2026-12-23 13:27, necommitnutý, nevytvořil ho Brief 11. Už je upravený pro `project51` a všech pět briefů. | Nepřebírám znovu z `project50`. Ve fázi A0 ho jen porovnám se schválenými rozhodnutími. Před prvním pushem musí proběhnout. |
-| `.gitleaks.toml`, `.pre-commit-config.yaml` | Neexistují. | Převezmu z `project50` ve fázi A0. |
+| `.claude/agents/public-repo-security.md` | Commitnutý v A0, upravený podle schválených rozhodnutí. | Nevytvořil ho Brief 11. Před prvním pushem musí proběhnout. |
+| `.gitleaks.toml`, `.pre-commit-config.yaml` | Commitnuté v A0, převzaté z `project50`. | Hook pre-commit se neinstaluje, dokud se commituje z Windows. |
 
 ### 11.3 Pravidla oprávnění pro Claude v `project51` — schváleno a zavedeno 2026-12-23
 
@@ -516,7 +519,7 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 ### 12.3 Co se ze schválených bodů udělalo a co zbývá
 
 - Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty. **Zavedeno 2026-12-23** s tvým
-  souhlasem („Přidej zákazy“) v `.claude/settings.json`, zatím necommitnuté. Každý vzor pro Bash i PowerShell:
+  souhlasem („Přidej zákazy“) v `.claude/settings.json`, commitnuté v A0. Každý vzor pro Bash i PowerShell:
 
   | Vzor | Co zastaví | Co dál projde |
   |---|---|---|
@@ -533,7 +536,18 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
   `.claude/` a `CLAUDE.md`, a přesun tří dokumentů do kořene: fáze A0.
 - Přesné předávání rolí a test, který odmítne vzor `rl-data-*` (oddíl 10.6): fáze A1.
 
-### 12.4 Co zůstává neověřené
+### 12.4 Stav příprav (2026-12-23)
+
+Připraveno a otestováno offline: A1 až A6, nástroj pro A7, B8 až B10, generátor pro B11, B12, ADR 0001 a 0002 (návrhy) a
+nástroje úklidu pro B14. Na AWS ani na GitHubu nic z toho neběželo. Workflow jsou návrhy v `docs/drafts/root/`.
+
+Odchylka od zadání: `rl-data-ci-plan` nemá právo na zámek stavu. S touto rolí běží kód z pull requestu, který by jinak mohl
+zámek smazat nebo držet; plány proto běží s `-lock=false`.
+
+Čeká na vlastníka: probe, přijetí obou ADR, připnuté commity, schválení workflow, blokace veřejného přístupu k S3 na úrovni
+účtu (dnes není nastavená) a první apply. Teprve potom jdou A7, živá parita, měření B11, README a `what-changes-at-100x.md`.
+
+### 12.5 Co zůstává neověřené
 
 - dbt-athena 1.11.3 spuštěná pod dbt-core 1.12.8 (fáze A4 a A7).
 - Přesný text vnořeného `payload` v Atheně a založení plánu ve Scheduleru na Free plan (probe).

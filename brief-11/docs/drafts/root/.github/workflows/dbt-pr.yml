@@ -1,0 +1,122 @@
+name: brief-11-dbt-pr
+
+# A pull request that changes the dbt project is built on Athena, in a database and a prefix of its own.
+#   build     role rl-data-ci-pr: the changed models and everything below them, into rl_pr_<number>; the rest is read
+#             from the tables of main. A comment shows the queries, the scanned bytes and the cost. Then the parity
+#             test: DuckDB and Athena build the same tables from the fixtures.
+#   cleanup   when the pull request closes: deletes the database and pr/<number>/, and proves that they are gone
+# The author of a pull request controls the code that runs with this role, this file included. The limit is the
+# policy of the role: databases rl_pr_*, the prefix pr/, 100 MB per query. A fork gets no role.
+# No other job may ask for an ID token (brief-11/docs/adr/0002-aws-access-from-ci.md).
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+# Never cancelled: queries of a cancelled build would go on writing. The clean-up waits for the build before it.
+concurrency:
+  group: dbt-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: brief-11
+
+env:
+  PULL_REQUEST: ${{ github.event.pull_request.number }}
+
+jobs:
+  # Not a path filter: that would also skip the clean-up when the last push takes the dbt changes back.
+  changes:
+    name: changes
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      dbt: ${{ steps.diff.outputs.dbt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the merge commit and its parents
+          persist-credentials: false
+      - id: diff
+        name: does the pull request change the build
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- dbt fixtures/raw tools/parity.py requirements-athena.txt requirements-ci.txt ci/dbt_env.sh ci/dbt_pr.sh; then
+            echo "dbt=false" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "dbt=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: build
+    needs: changes
+    if: needs.changes.outputs.dbt == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55 # below the hour of the session
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: install dbt (pinned, with hashes)
+        run: |
+          bash ci/install_dbt.sh python requirements-athena.txt
+          bash ci/install_dbt.sh python requirements-ci.txt # DuckDB, for the parity test
+      - name: assume rl-data-ci-pr
+        env:
+          ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
+        run: bash ../tools/oidc_env.sh rl-data-ci-pr
+      - id: start
+        name: note the time
+        run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - id: build
+        name: build
+        run: bash ci/dbt_pr.sh build "$PULL_REQUEST" 2>&1 | python ../tools/mask.py
+      - name: comment on the pull request
+        if: always() && steps.start.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.build.outcome }}
+          SINCE: ${{ steps.start.outputs.time }}
+          MODE: ${{ steps.build.outputs.mode }}
+        run: >-
+          python -m tools.pr_comment dbt --pr "$PULL_REQUEST" --outcome "$OUTCOME" --since "$SINCE" --mode "$MODE"
+          --run-results build/dbt-target/run_results.json
+      # After the comment, so that its queries are not in the cost of the build. It removes what it creates.
+      - name: DuckDB and Athena build the same tables
+        run: python tools/parity.py --number "$PULL_REQUEST" --pipeline 2>&1 | python ../tools/mask.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    name: cleanup
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # the merge commit of a closed pull request may be gone
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: assume rl-data-ci-pr
+        env:
+          ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
+        run: bash ../tools/oidc_env.sh rl-data-ci-pr
+      - name: delete the database and the objects
+        run: bash ci/dbt_pr.sh cleanup "$PULL_REQUEST" 2>&1 | python ../tools/mask.py

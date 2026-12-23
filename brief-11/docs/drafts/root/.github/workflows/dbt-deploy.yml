@@ -1,0 +1,131 @@
+name: brief-11-dbt-deploy
+
+# Builds the dbt project of main on Athena, after the owner's approval in the environment data, with the role
+# rl-data-ci-dbt. What each step does, and why in this order: brief-11/ci/dbt_deploy.sh.
+#   build       on a push that changes the project or the migrations, or by hand (after new events were loaded)
+#   unpublish   by hand only: removes one published batch through Brief 12's state machine rl-data-unpublish, then
+#               builds the marts again in the same job. If the removal fails, nothing is built.
+# Never add workflow_call: the role trusts this file by name, and a reusable version would lend it to every caller.
+# No other job may ask for an ID token (brief-11/docs/adr/0002-aws-access-from-ci.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - brief-11/dbt/**
+      - brief-11/requirements-athena.txt
+      - brief-12/ops/migrations/**
+      - .github/workflows/dbt-deploy.yml # NOT_DEPLOYED
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "build, or unpublish one batch and build"
+        type: choice
+        options: [build, unpublish]
+        default: build
+        required: true
+      batch_id:
+        description: "Only for unpublish: 16 hex characters"
+        type: string
+        required: false
+      reason:
+        description: "Only for unpublish: one line, up to 200 characters. It is public: the log shows it"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# One writer at a time, never cancelled. queue: max, because GitHub otherwise drops a waiting run for a newer one, and
+# a removal must not disappear when somebody pushes.
+concurrency:
+  group: dbt-athena
+  cancel-in-progress: false
+  queue: max
+
+defaults:
+  run:
+    shell: bash
+    working-directory: brief-11
+
+env:
+  # Made here and nowhere else: rl_ops.ops_releases and the metric tool of Brief 14 get the same value. A repeated
+  # run has another attempt, so no release ID is written twice.
+  RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+  # The briefs whose stack is not deployed yet; what needs them is left out. After 12-ingest is applied make it "14",
+  # after 14-serve make it "". An unpublish needs Brief 12.
+  NOT_DEPLOYED: "12 14"
+
+jobs:
+  build:
+    name: build
+    if: github.ref == 'refs/heads/main' && inputs.action != 'unpublish'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55 # below the hour of the session
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - &install
+        name: install dbt (pinned, with hashes)
+        run: bash ci/install_dbt.sh python requirements-athena.txt
+      - &role
+        name: assume rl-data-ci-dbt
+        env:
+          ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
+        run: bash ../tools/oidc_env.sh rl-data-ci-dbt
+      - &migrate
+        name: tables of rl_ops
+        run: bash ci/dbt_deploy.sh migrate 2>&1 | python ../tools/mask.py
+      - &close
+        name: close the metric tool
+        run: bash ci/dbt_deploy.sh close 2>&1 | python ../tools/mask.py
+      - &build
+        name: dbt build with its tests
+        run: bash ci/dbt_deploy.sh build 2>&1 | python ../tools/mask.py
+      - &record
+        name: write the release record
+        run: bash ci/dbt_deploy.sh record 2>&1 | python ../tools/mask.py
+      - &open
+        name: open the metric tool with this release
+        run: bash ci/dbt_deploy.sh open 2>&1 | python ../tools/mask.py
+      - &manifest
+        name: store the manifest for pull requests
+        run: bash ci/dbt_deploy.sh manifest 2>&1 | python ../tools/mask.py
+
+  unpublish:
+    name: unpublish
+    if: github.ref == 'refs/heads/main' && inputs.action == 'unpublish'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55 # below the hour of the session
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      BATCH_ID: ${{ inputs.batch_id }}
+      REASON: ${{ inputs.reason }}
+    steps:
+      - *checkout
+      - name: check the inputs
+        run: bash ci/unpublish.sh check
+      - *python
+      - *install
+      - *role
+      - name: remove the batch
+        run: bash ci/unpublish.sh
+      - *migrate
+      - *close
+      - *build
+      - *record
+      - *open
+      - *manifest

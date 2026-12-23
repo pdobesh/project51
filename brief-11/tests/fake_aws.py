@@ -65,6 +65,7 @@ class FakeAws:
         self.endless: set[str] = set()        # first words of statements that never end by themselves
         self.broken: dict[str, str] = {}      # first words of a statement -> reason of its failure
         self.scan_limit_works = True
+        self.strict_serde = False             # ignore.malformed.json has no effect
         self.payload_text = {"openx": lambda text: text, "hcatalog": lambda text: text}  # what a SerDe returns
         # Glue and Scheduler
         self.databases: dict[str, dict] = {}
@@ -347,6 +348,8 @@ class FakeAws:
             (r"VACUUM (\w+)\.(\w+)$", self._run_table_care),
             (r'SELECT snapshot_id FROM "(\w+)"\."(\w+)\$snapshots" ORDER BY committed_at$', self._run_snapshots),
             (r"SELECT count\(\*\) AS n FROM (\w+)\.(\w+)(?: FOR VERSION AS OF (\d+))?$", self._run_count),
+            (r"SELECT count\(\*\) AS n, count\(event_id\) AS with_id FROM (\w+)\.(\w+) WHERE source = '(\w+)' AND "
+             r"dt = '([\d-]+)'(?: AND \"\$path\" LIKE '%/batch=(\w+)/%')?$", self._run_broken_line),
             (r"SELECT event_id FROM (\w+)\.(\w+) WHERE event_id = \?$", self._run_parameter),
             (r"SELECT max\(payload\) AS last_payload FROM (\w+)\.(\w+)$", self._run_big),
             (r"SELECT event_id, payload, .+ FROM (\w+)\.(\w+) WHERE source = '(\w+)' AND dt = '([\d-]+)'",
@@ -433,6 +436,22 @@ class FakeAws:
         snapshots = self._table(database, table)["snapshots"]
         rows = dict(snapshots)[int(version)] if version else snapshots[-1][1]
         query["rows"] = [{"n": len(rows)}]
+
+    def _run_broken_line(self, query, database, table, source, day, batch):
+        """Assumed: one broken line stops every query that reads its file, unless the SerDe ignores it."""
+        found = self._table(database, table)
+        bucket, _, prefix = found["location"].removeprefix("s3://").partition("/")
+        start = f"{prefix}source={source}/dt={day}/batch={batch or ''}"
+        ids = []
+        for item in self.buckets[bucket]["versions"]:
+            for line in item["Body"].decode().splitlines() if item["Key"].startswith(start) else ():
+                try:
+                    ids.append(json.loads(line)["event_id"])
+                except ValueError:
+                    if found["properties"].get("ignore.malformed.json") != "true" or self.strict_serde:
+                        raise FakeError("HIVE_CURSOR_ERROR", "HIVE_CURSOR_ERROR: Row is not a valid JSON Object")
+                    ids.append(None)
+        query["rows"] = [{"n": len(ids), "with_id": len([i for i in ids if i])}]
 
     def _run_parameter(self, query, database, table):
         [wanted] = query["parameters"]
