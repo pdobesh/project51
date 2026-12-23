@@ -1,4 +1,4 @@
-# What starts the state machines. Nothing here starts rl-data-unpublish: only the owner's workflow removes data.
+# What starts the state machines. Nothing here starts rl-data-unpublish: data is removed only after the owner's approval (PLAN.md D17).
 
 locals {
   # PLAN.md D25. One wildcard per source: a prefix and a suffix as two entries would be joined by OR and let

@@ -135,7 +135,8 @@ No check saw it, and the rows are public. This is the owner's decision, not a re
    approve it in the environment `data`. The reason is stored and printed, so no names and no account
    numbers in it. The job starts the state machine `rl-data-unpublish`, which takes the lock of the
    pipeline, deletes the rows of that batch, checks that none is left and writes the status `unpublished`.
-   Then the job rebuilds the marts.
+   Then the job rebuilds the marts. A batch that Brief 15's approved action removed is gone from the marts only
+   after the next `dbt build`. Batches of `synthetic_drills` are never in the marts.
 3. Send the corrected batch. It needs corrected bytes: the bytes of a removed batch stay refused.
 
 | The machine ends with | Meaning | What to do |

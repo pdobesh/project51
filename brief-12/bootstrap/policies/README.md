@@ -65,7 +65,12 @@ Roles that `rl-data-ci-apply` passes for the stack `12-ingest`:
 
 ## Who may start the removal of a batch
 
-Only `rl-data-ci-dbt`, which GitHub hands to `dbt-deploy.yml` after the owner's approval in the
-environment `data`. It starts `rl-data-unpublish` and reads its status (PLAN.md D17, Q6 approved
-2026-12-23). `rl-data-operator` can read these executions, not start one, and `rl-data-events-ingest`
+Two roles, both only after an approval by the owner (PLAN.md D17, approved 2026-12-23):
+
+- `rl-data-ci-dbt`, which GitHub hands to `dbt-deploy.yml` after the approval in the environment `data`. It starts
+  `rl-data-unpublish` and reads its status.
+- The role of Brief 15's state machine `rl-data-action`, for a published batch with the diagnosis `poisoned_record`,
+  after the approval in the environment `data-ops`. Its policy is in `brief-15/`, not here.
+
+No other role may. `rl-data-operator` can read these executions, not start one, and `rl-data-events-ingest`
 cannot start this machine: no event and no schedule may remove data.
