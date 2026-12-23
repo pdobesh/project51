@@ -276,7 +276,7 @@ navrhuji je přijmout. Body v 10.3 dělají z Briefu 11 vlastníka společných 
 | 7 | Enum `source` v partition projection: nový zdroj Athena neuvidí, dokud neproběhne apply. | Terraform čte seznam zdrojů z `collectors/sources.yaml` (jediný seznam). Nový zdroj = pull request + apply před prvním nahráním. Zdroje dávek Briefu 12 se zaregistrují stejně. | A6 |
 | 8 | X10: chybí `concurrency` u zapisujících workflow. | Skupiny `tf-<stack>`, `dbt-athena`, `dbt-pr-<číslo>`; běžící nasazení se neruší. | B9 |
 | 9 | X6: po zapnutí pravidla EventBridge Briefu 12 pipeline zpracuje vše pod `incoming/`. | Session B Briefu 11 (B9 až B11) doběhne dřív, než Brief 12 pravidlo zapne. Fixtures pro paritu jdou pod `pr/` v bucketu `lake`, nikdy pod `incoming/`. | pořadí |
-| 10 | X15: údržba tabulek potřebuje exekuční roli a práva `states` a `scheduler`. | Do bootstrapu Briefu 11 přidám roli `rl-data-table-care` (Step Functions) a roli pro plánovač, a roli `rl-data-ci-apply` práva na state machine a plány se jménem `rl-data-*`. Když Free plan nepovolí Scheduler, použiji plánované pravidlo EventBridge. | A1, B12 |
+| 10 | X15: údržba tabulek potřebuje exekuční roli a práva `states` a `scheduler`. | Do bootstrapu Briefu 11 přidám roli `rl-data-table-care` (Step Functions), roli `rl-data-events-care` pro plánovač a roli `rl-data-ci-apply` práva jen na vlastní state machine a plány podle přesných jmen (oddíl 10.6). Když Free plan nepovolí Scheduler, použiji plánované pravidlo EventBridge. | A1, B12 |
 | 11 | X14: tabulky v `rl_ops` nemají vlastníka. | Release záznam bude model dbt `rl_ops.ops_releases` (append), který staví `dbt-deploy.yml`; odpovídá to pravidlu zadání, že Iceberg tabulky zakládá dbt. Všechny ostatní tabulky v `rl_ops` zakládají migrace Briefu 12. Dohodnu se session Briefu 12. | B9 |
 | 12 | R-D: žádný plán neuvádí konec Free plan. | Datum konce (2027-05-09) zapíšu do `reference-data-stack.md`; probe ho při každém běhu přečte znovu. | A0 |
 
@@ -304,7 +304,7 @@ s prvním pushem. S5 ještě potřebuje souhlas session Briefu 12.
 | # | Otázka | Co by to znamenalo |
 |---|---|---|
 | S1 | Má Brief 11 vlastnit kořenové `ci.yml`, `terraform.yml` a `dbt-deploy.yml`? | `ci.yml`: jeden job na brief, bez filtru na cesty. `terraform.yml`: matice stacků (`11-lake`, později `12-ingest`, `13-kb`, `14-serve`, `15-triage`). Ostatní sessions mi pošlou svůj job nebo řádek matice; do souborů píšu jen já. |
-| S2 | Má být jediný bootstrap v `brief-11/bootstrap/` pro všechny role pod `/rl/data/`? | Ostatní briefy dodají šablonu politiky a golden soubor v jednom formátu do `brief-NN/bootstrap/`. Podle nastavení labu má každá role jednu šablonu, jeden golden soubor a výlučnou inline politiku: příspěvky ostatních briefů proto bootstrap složí do jedné inline politiky role (oddíl 11, bod 1). Zákazy (Deny guardrails) jen v základní části Briefu 11; příspěvky ostatních jsou jen Allow. Jedna společná `iam:PassRole`. Bootstrap aplikuješ ty, po každém rozšíření znovu. |
+| S2 | Má být jediný bootstrap v `brief-11/bootstrap/` pro všechny role pod `/rl/data/`? | Ostatní briefy dodají šablonu politiky a golden soubor v jednom formátu do `brief-NN/bootstrap/`. Podle nastavení labu má každá role jednu šablonu, jeden golden soubor a výlučnou inline politiku: příspěvky ostatních briefů proto bootstrap složí do jedné inline politiky role (oddíl 11, bod 1). Zákazy (Deny guardrails) jen v základní části Briefu 11; příspěvky ostatních jsou jen Allow. `iam:PassRole` jen v základní části, pro přesné role podle služeb (oddíl 10.6). Bootstrap aplikuješ ty, po každém rozšíření znovu. |
 | S3 | Má být `tools/probe_data.py` Briefu 11 společným probem služeb všech pěti briefů? | Ostatní sessions mi pošlou seznam čtecích volání (AgentCore, S3 Vectors, Bedrock, Scheduler…). Spouštíš ho jednou na začátku ty. |
 | S4 | Má Brief 11 vlastnit tabulku jmen (buckety, prefixy, databáze, klíče stavu, tagy, piny) v `reference-data-stack.md`? | Ostatní briefy z ní čtou a změny navrhují mně. |
 | S5 | X1: `unpublish` Briefu 12 potřebuje roli `rl-data-ci-dbt`, kterou smí převzít jen `dbt-deploy.yml`. Job v `dbt-deploy.yml`, nebo druhý soubor v trust policy? | Doporučuji job v `dbt-deploy.yml`: role zůstane vázaná na jeden soubor. Závisí na S1 a na souhlasu session Briefu 12. |
@@ -318,7 +318,7 @@ zdroj u sebe, společné soubory si ho načtou.
 |---|---|---|
 | Offline testy | `brief-NN/ci/offline.sh`, spustitelné z `brief-NN/` na `ubuntu-24.04` s Pythonem 3.12, bez AWS a bez secrets | `ci.yml` má pro každý brief job `brief-NN`, který skript zavolá, a souhrnný job `ci`, který je povinným checkem. Žádný filtr na cesty. |
 | Nová role briefu | `brief-NN/bootstrap/policies/<role>.json.tftpl` a řádek v `brief-NN/bootstrap/roles.yaml` (jméno, popis, kdo ji smí převzít) | Bootstrap Briefu 11 ji najde, vytvoří pod `/rl/data/` a vyrobí golden soubor. |
-| Rozšíření role Briefu 11 | `brief-NN/bootstrap/policies/<role>.brief-NN.json.tftpl`, jen statementy Allow | Bootstrap jeho statementy přidá do jediné inline politiky role; golden soubor role ukáže výsledek celý. Zákazy zůstávají v základní části Briefu 11 a mají přednost. |
+| Rozšíření role Briefu 11 | `brief-NN/bootstrap/policies/<role>.brief-NN.json.tftpl`, jen statementy Allow, s přesnými jmény funkcí, state machines, pravidel a plánů briefu, nikdy `rl-data-*` (oddíl 10.6) | U `rl-data-ci-apply` a `rl-data-ci-plan` z něj bootstrap udělá vlastní spravovanou politiku (N1), u ostatních rolí statementy přidá do jejich inline politiky; golden soubor role ukáže výsledek celý. Zákazy zůstávají v základní části Briefu 11 a mají přednost. |
 | Proměnné šablon | jen `partition`, `region`, `account_id`, `raw_bucket`, `lake_bucket`, `results_bucket`, `state_bucket` | Další proměnnou přidám na požádání do společného seznamu. |
 | Terraform stack | `brief-NN/infra/<stack>/` s částečným backendem, commitnutým lock souborem a testy s mock providerem; volitelně přípravný skript (například zip Lambdy) | Řádek v matici `terraform.yml` (cesta, klíč stavu, pořadí vůči ostatním stackům, přípravný skript). Přípravný skript běží v jobu plan i apply, bez AWS přístupu a před převzetím role, a musí dát pokaždé stejné bajty, jinak apply z uloženého plánu selže. |
 | Volání pro probe | `brief-NN/probe.yaml`: služba, operace, parametry, a příznak, když volání není čistě čtecí nebo něco stojí | `tools/probe_data.py` je spustí všechny a zapíše jeden soubor s výsledky. Volání, která nejsou čtecí, ti před spuštěním vypíše. |
@@ -340,7 +340,7 @@ Briefy 12 a 14 už mají podklady ve svých složkách (necommitnuté), Briefy 1
 | 12 | Kontrakty `data_drill_run` a `synthetic_note` v `brief-12/handover/brief-11/contracts/`. Sběrač `data_drill_run` píše Brief 12: vlastník to schválil v jeho session (Q10), ověřeno v jejím přepisu. Brief 12 si to u něj nechává ještě potvrdit a do odpovědi sběrač nepíše. | I18 opraveno. Kontrakty uložím v A2, `data_drill_run` až po rozhodnutí D16 Briefu 12. Test dbt: `synthetic_note` (jediný typ s volným textem) nečte žádný model pod `stg_events`. |
 | 12 | Filtr EventBridge pustí jen vyjmenované zdroje (D25), zdroje Briefu 11 přidá až po naší Session B. `mart_ingest_lag` v handoveru se změnil. | Řeší bod 9 v oddílu 10.2. Soubory dbt převezmu v aktuální podobě. |
 | 12 | `rl_ops.ops_releases` je model dbt Briefu 11, ostatní tabulky v `rl_ops` zakládají migrace Briefu 12 (krok před `dbt build` v `dbt-deploy.yml`). | Dohodnuto, bod 11 v oddílu 10.2 platí. Práva mazat dočasné tabulky dbt dostane `rl-data-ci-dbt` v mojí základní části a jen pro `ops_releases*`. Ověřeno ve zdrojovém kódu `dbt-athena` 1.11.3: každý běh po prvním zakládá a maže `ops_releases__dbt_tmp`. |
-| 12 | `bootstrap/roles.yaml` (5 rolí) a šablony. `trust` smí být seznam (roli `rl-data-events-ingest` přebírá EventBridge i Scheduler). Nová identita `owner_operator` oddělená od `owner_read_only`, aby dávky nemohl posílat Claude. | Beru obojí: bootstrap bude mít dvě proměnné s identitami a z položky `trust` udělá jeden statement na záznam. `iam:PassRole` pro `states`, `lambda`, `events` a `scheduler` bude v základní části. |
+| 12 | `bootstrap/roles.yaml` (5 rolí) a šablony. `trust` smí být seznam (roli `rl-data-events-ingest` přebírá EventBridge i Scheduler). Nová identita `owner_operator` oddělená od `owner_read_only`, aby dávky nemohl posílat Claude. | Beru obojí: bootstrap bude mít dvě proměnné s identitami a z položky `trust` udělá jeden statement na záznam. `iam:PassRole` bude v základní části, ale ne na `role/rl/data/*`, jak Brief 12 žádá: přesné role podle služeb (oddíl 10.6). |
 | 12 | Stack `brief-12/infra/12-ingest`, stav `project51/brief-12/12-ingest/terraform.tfstate`, závisí na `11-lake`; přípravný skript na dva zipy Lambd (ještě neexistuje). | Řádek matice za `11-lake`. Pořadí: `11-lake` → migrace v `dbt-deploy.yml` → zapnutí pravidla EventBridge. |
 | 12 | Provider při plánu, který mění definici state machine, podle Briefu 12 volá `states:ValidateStateMachineDefinition`, a to jde povolit jen na `*`. | Týká se i mojí údržby tabulek (B12). Ověřeno ve zdrojovém kódu provideru 6.75.0; Brief 12 ji má ve svých souborech, dokud můj základ nevznikne (A1), pak mu dám vědět. Dám ji do základní části rolí pro plan a apply, aby ji každý brief nepřidával znovu. |
 | 12 | `probe.yaml`: 8 čtecích volání, nic placeného. `ci/offline.sh` a závislosti s hashi, bez `boto3`; na Linuxu skript ještě neběžel. | Do společného probe a do `ci.yml`. |
@@ -349,7 +349,7 @@ Briefy 12 a 14 už mají podklady ve svých složkách (necommitnuté), Briefy 1
 | 13 | Jména: vector bucket `rl-data-kb-<účet>-eu-north-1` (opraveno podle nastavení labu), dokumentový bucket `rl-data-kb-docs-<účet>-eu-north-1`, parametry `/rl/data/kb/index_live` a `/rl/data/kb/enabled`. | Do tabulky jmen. Nové proměnné šablon `kb_vector_bucket` a `kb_docs_bucket`. |
 | 13 | `offline.sh` potřebuje síť (klonuje veřejné repozitáře z GitHubu), ne AWS ani secrets. | V pořádku; commity zdrojů mají být připnuté, aby byl job opakovatelný. |
 | 13 | Probe: dvě čtecí volání a jedno `bedrock-runtime InvokeModel` na Titan V2 (nic nemění, stojí zlomek centu). | Probe ho označí jako placené a vypíše před spuštěním. |
-| 13 | Zákazy v základní politice role apply a společná `iam:PassRole` musí pustit S3 Vectors, funkce `rl-data-fn-*`, parametry `/rl/data/kb/*` a log group funkce. | Zohledním při návrhu zákazů v A1 a ověřím simulací v `check_golden.py`. |
+| 13 | Zákazy v základní politice role apply musí pustit S3 Vectors, funkce `rl-data-fn-*`, parametry `/rl/data/kb/*` a log group funkce. | Zohledním při návrhu zákazů v A1 a ověřím simulací v `check_golden.py`. |
 | 13 | Podklady fáze 3 (2026-12-23, necommitnuté; ADR 0003 podle Briefu 13 vlastník přijal týž den, `id-token: write` smí mít jen joby `index` a `switch` v `kb-release.yml`): `roles.yaml` se dvěma rolemi, dvě politiky, rozšíření `rl-data-ci-plan` (1 842 znaků) a `rl-data-ci-apply` (2 466), golden soubory, stack se zámkem 6.75.0. Přečetl jsem je: obě rozšíření mají jen Allow, obě se vejdou do spravované politiky. Práva nikdo nezkoušel proti účtu. | Převezmu v A1. Nový klíč `trust.github: {environment, workflow_file, ref}` přijímám do formátu podkladů: vznikne z něj jeden statement se `StringEquals` na `aud`, `sub`, `job_workflow_ref` a `ref`. |
 | 13 | Role apply potřebuje `iam:PassRole` na `rl-data-fn-kb-search` pro `lambda.amazonaws.com`. Oba buckety ani parametry schválně neumí smazat. | `PassRole` s přesnou rolí a `iam:PassedToService` dám do základní části (A1). Úklid stacku 13 je tvůj krok, doplním do pořadí v B14. |
 | 13 | Před plánem i před apply se ve složce `brief-13/` spouští `python tools/package_lambda.py` (jen Python 3.12, bez AWS). | Přípravný krok řádku matice v `terraform.yml` (B9). |
@@ -359,6 +359,50 @@ Briefy 12 a 14 už mají podklady ve svých složkách (necommitnuté), Briefy 1
 | 15 | Stack `brief-15/infra/15-triage`, stav `project51/brief-15/15-triage/terraform.tfstate`. Závisí na gateway, workgroup `rl-data-agent`, tabulce rozpočtu a parametru Briefu 14, na tabulkách `rl_ops` Briefu 12 a na bucketech Briefu 11. | Řádek matice až za `14-serve`. |
 | 15 | Probe: čtecí volání na AgentCore, Athenu, Glue, SSM, DynamoDB a Step Functions. AgentCore je pro Brief 15 kritický. | Do společného probe; AgentCore v prvním běhu. |
 | 15 | Jména: prefix `proposals/brief-15/` v bucketu výsledků Atheny. Tabulku `rl_ops.ops_actions` založí migrace Briefu 12. | Bucket výsledků má podle zadání lifecycle 7 dní, návrhy by po týdnu zmizely. Dohodnuto se session Briefu 15: prefix `ops/proposals/brief-15/` v bucketu `lake`. Do tabulky jmen. |
+
+### 10.6 Předávání rolí službám v `rl-data-ci-apply` (bezpečnostní nález WARN, 2026-12-23)
+
+Stav: **návrh schválil vlastník 2026-12-23** („Schvaluji návrh“). Politiky vzniknou až ve fázi A1.
+
+**Nález:** `iam:PassRole` na `role/rl/data/*` spolu s právem měnit kód na `function:rl-data-*` by roli
+apply dovolily spustit vlastní kód pod kteroukoli rolí, která důvěřuje Lambdě, i pod rolí jiného briefu.
+Ověřeno v souborech Briefu 12. Nic z toho ještě není nasazené.
+
+**Samotné zúžení `iam:PassRole` nestačí.** Změna kódu existující funkce (`lambda:UpdateFunctionCode`)
+`iam:PassRole` vůbec nepotřebuje, podle dokumentace AWS ho chtějí jen `CreateFunction` a
+`UpdateFunctionConfiguration`. Přesné proto musí být obojí, role i funkce.
+
+**Řešení pro A1:**
+
+1. V základní části je jeden statement na službu, s vyjmenovanými rolemi a `StringEquals` na
+   `iam:PassedToService`:
+
+   | Služba | Role, které smí apply předat |
+   |---|---|
+   | `lambda.amazonaws.com` | `rl-data-fn-validate`, `rl-data-fn-diagnose` (12), `rl-data-fn-kb-search` (13), `rl-data-tool-metric` (14), `rl-data-tool-evidence` (15) |
+   | `states.amazonaws.com` | `rl-data-sfn-ingest` (12), `rl-data-table-care` (11) |
+   | `events.amazonaws.com` | `rl-data-events-ingest` (12) |
+   | `scheduler.amazonaws.com` | `rl-data-events-ingest` (12), `rl-data-events-care` (11) |
+   | `bedrock-agentcore.amazonaws.com` | `rl-data-gateway` (14) |
+
+   Nikdy: role `rl-data-ci-*`, `rl-data-operator`, `rl-data-agent`, `rl-data-eval`.
+2. Seznam se nepíše ručně. Bootstrap ho odvodí z `trust.service` v `roles.yaml` všech briefů a výsledek
+   ukáže golden soubor, takže každá nová dvojice role a služby je vidět v kontrole změn.
+3. U Lambdy navíc podmínka `iam:AssociatedResourceArn`: role jen k vlastní funkci (`rl-data-tool-metric`
+   i k `rl-data-fn-boundary`, ta má stejnou roli). Podle dokumentace ji podporují služby, které podporují
+   `iam:PassedToService`. Jestli ji Lambda opravdu posílá, ukáže až první apply; když ne, apply
+   bezpečně selže na chybějícím právu a podmínku odeberu.
+4. Rozšíření briefů vyjmenují vlastní funkce, state machines, pravidla a plány. Vzor `rl-data-*` bootstrap
+   odmítne testem. `lambda:AddPermission` jen s doloženým důvodem: kdo ho má, může funkci zpřístupnit
+   i cizímu účtu. Brief 12 ho v rozšíření má, ale žádný jeho soubor ho nepoužívá.
+5. `check_golden.py` simulací potvrdí povolené dvojice a odmítnutí: cizí role pro Lambdu, správná role
+   pro jinou službu, role `rl-data-ci-*` a `rl-data-operator` pro cokoli, změna kódu nevyjmenované
+   funkce. Kontrolu bodů 2 a 4 bez AWS pustí i `ci.yml`.
+
+**Co zůstává:** role apply je jedna pro všech pět stacků, takže smí měnit kód všech vyjmenovaných funkcí
+bez ohledu na to, který stack se zrovna nasazuje. Brání tomu jen vazba na `terraform.yml` a `main`, tvoje
+schválení v prostředí `data` a kontrola hashe uloženého plánu. Úplné oddělení by znamenalo jednu roli apply na
+stack, zadání ale počítá s jednou. Vlastník zbytek přijal spolu s návrhem; v A1 ho zapíšu do ADR.
 
 ---
 
@@ -483,6 +527,7 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
   omylem minout: `migrate.py` to už dělá, u ostatních je to v plánech Briefů 12 a 13.
 - Kontrola bezpečnostním agentem `public-repo-security` (už existuje, oddíl 11.2) před commitem
   `.claude/` a `CLAUDE.md`, a přesun tří dokumentů do kořene: fáze A0.
+- Přesné předávání rolí a test, který odmítne vzor `rl-data-*` (oddíl 10.6): fáze A1.
 
 ### 12.4 Co zůstává neověřené
 
