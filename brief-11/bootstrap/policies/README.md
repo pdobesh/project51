@@ -56,7 +56,7 @@ apply fails on a missing right and nothing is opened.
 
 | Role | Points that are not obvious |
 |---|---|
-| `rl-data-ci-plan` | Runs code of a pull request. It reads the state of the five stacks, not of the bootstrap, and no object in a data bucket. It writes new plan files only, no state lock: plans run with `-lock=false`, and a pull request must not be able to stop or disturb an apply. The apply job compares the SHA-256 of the plan. |
+| `rl-data-ci-plan` | Runs code of a pull request. It reads the state of the six stacks, not of the bootstrap, and no object in a data bucket. It writes new plan files only, no state lock: plans run with `-lock=false`, and a pull request must not be able to stop or disturb an apply. The apply job compares the SHA-256 of the plan. |
 | `rl-data-ci-apply` | No object in a data bucket, no IAM write, no deletion of a data bucket or database: the owner does the cleanup. |
 | `rl-data-ci-pr` | Writes `rl_pr_*`, `pr/` and `ci/` only. IAM cannot see the number of the pull request, so one can reach the database of another. In `rl_ops` it reads `ops_batches` and `ops_dq_results`, because `mart_ingest_lag` and `srv_ingest_lag` read them from `main` in a slim build. Not the other tables of `rl_ops`, and nothing in `rl_serve`. |
 | `rl-data-ci-dbt` | In `rl_ops` it writes `ops_releases` and drops only `ops_releases__dbt_tmp*`, which dbt-athena makes on every run after the first. So `--full-refresh` of that model fails, on purpose. |

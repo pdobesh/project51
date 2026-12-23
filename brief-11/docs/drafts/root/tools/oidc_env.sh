@@ -19,7 +19,7 @@ set -euo pipefail
 readonly REGION="eu-north-1"
 readonly AUDIENCE="sts.amazonaws.com"
 # The exact roles, never a pattern. brief-11/tools/check_workflows.py says which job may use which one.
-readonly ROLES="rl-data-ci-plan rl-data-ci-apply rl-data-ci-pr rl-data-ci-dbt rl-data-ci-index"
+readonly ROLES="rl-data-ci-plan rl-data-ci-apply rl-data-ci-pr rl-data-ci-dbt rl-data-ci-index rl-data-ci-action"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 fail() {

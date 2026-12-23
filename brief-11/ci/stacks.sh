@@ -19,7 +19,7 @@ root="${STACKS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 #   repository variable, so its plan stops with "No value for required variable". Proposed, NOT decided by the owner:
 #   14-serve writes both IDs to SSM parameters and 15-triage reads them with a data source. Then nothing changes here.
 # 14-governance: an exercise the owner builds and removes in one session (its README.md). Checked, never deployed here.
-# 15-action: checked, because it exists; terraform.yml has no jobs for it until the owner adds them.
+# 15-action: optional, so it comes last: if it fails, no other stack waits for it. It needs only 12-ingest.
 readonly TABLE="
 bootstrap      brief-11/bootstrap             owner
 11-lake        brief-11/infra/11-lake         pipeline
@@ -28,7 +28,7 @@ bootstrap      brief-11/bootstrap             owner
 14-serve       brief-14/infra/14-serve        pipeline
 14-governance  brief-14/infra/14-governance   owner
 15-triage      brief-15/infra/15-triage       pipeline
-15-action      brief-15/infra/15-action       undecided
+15-action      brief-15/infra/15-action       pipeline
 "
 
 fail() {

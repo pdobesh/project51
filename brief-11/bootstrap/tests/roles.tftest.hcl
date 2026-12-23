@@ -101,6 +101,9 @@ run "refuses_the_read_only_identity_as_operator" {
 
 run "a_held_back_role_is_in_no_resource" {
   command = plan
+  variables {
+    held_back_file = "tests/held-back/one.yaml"
+  }
 
   assert {
     condition = alltrue([
@@ -117,9 +120,6 @@ run "a_held_back_role_is_in_no_resource" {
 
 run "an_approved_role_gets_its_pass_role_from_its_trust" {
   command = plan
-  variables {
-    held_back_file = "tests/held-back/none.yaml"
-  }
 
   assert {
     condition = (

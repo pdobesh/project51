@@ -35,6 +35,7 @@ NAME = re.compile(r"brief-1[1-5]-[a-z-]+|evals-data")
 # Required checks of main: file -> the job the ruleset asks for.
 REQUIRED = {"ci.yml": "ci", "evals-data.yml": "evals-data"}
 TRIGGERS = {"pull_request", "push", "workflow_dispatch"}
+BY_HAND = {"data-action.yml"}  # changes data, so only the owner starts it
 
 
 class Aws(NamedTuple):
@@ -48,6 +49,7 @@ class Aws(NamedTuple):
 
 ADR_CI = "brief-11/docs/adr/0002-aws-access-from-ci.md"
 ADR_INDEX = "brief-13/docs/adr/0003-own-index-pipeline.md"
+ADR_ACTION = "brief-15/docs/adr/0005-data-agent-proposes.md"
 JOBS = [
     Aws("terraform.yml", r"plan-[0-9]{2}-[a-z]+", "rl-data-ci-plan", None, ADR_CI, comments=True),
     Aws("terraform.yml", r"apply-[0-9]{2}-[a-z]+", "rl-data-ci-apply", "data", ADR_CI),
@@ -55,6 +57,7 @@ JOBS = [
     Aws("dbt-pr.yml", "cleanup", "rl-data-ci-pr", None, ADR_CI),
     Aws("dbt-deploy.yml", "build|unpublish", "rl-data-ci-dbt", "data", ADR_CI),
     Aws("kb-release.yml", "index|switch", "rl-data-ci-index", "data", ADR_INDEX),
+    Aws("data-action.yml", "data-action", "rl-data-ci-action", "data-ops", ADR_ACTION),
 ]
 
 MAIN = "github.ref == 'refs/heads/main'"
@@ -137,6 +140,7 @@ def check(file: str, text: str, root: Path = ROOT) -> list[str]:
     on = on if isinstance(on, dict) else {name: None for name in ([on] if isinstance(on, str) else on or [])}
     rule(NAME.fullmatch(str(workflow.get("name"))), "the name is brief-NN-<what>")
     rule(set(on) <= TRIGGERS, f"only the triggers {sorted(TRIGGERS)}: another one lends rights to foreign code")
+    rule(file not in BY_HAND or set(on) == {"workflow_dispatch"}, "started by hand only")
     rule("push" not in on or (on["push"] or {}).get("branches") == ["main"], "push is limited to main")
     rule(workflow.get("permissions") == {"contents": "read"}, "the permissions at the top are exactly contents: read")
     group = workflow.get("concurrency")

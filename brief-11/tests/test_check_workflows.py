@@ -125,7 +125,7 @@ def test_the_table_agrees_with_the_trust_of_the_roles():
     """Role, environment, file and name of the workflow, as brief-NN/bootstrap/roles.yaml hands them to AWS."""
     names = {name: yaml.safe_load(text)["name"] for name, text in TEXT.items()}
     trusted = {}
-    for brief in (11, 13):
+    for brief in (11, 13, 15):
         roles = yaml.safe_load((ROOT / f"brief-{brief}/bootstrap/roles.yaml").read_text(encoding="utf-8"))["roles"]
         for role, content in roles.items():
             entries = content["trust"] if isinstance(content["trust"], list) else [content["trust"]]
@@ -137,6 +137,16 @@ def test_the_table_agrees_with_the_trust_of_the_roles():
             assert entries == {(rule.file, None, rule.environment)}
         else:
             assert (None, names[rule.file], None) in entries
+
+
+@pytest.mark.parametrize(("triggers", "refused"), [
+    ("{workflow_dispatch: {}}", False),
+    ("{workflow_dispatch: {}, push: {branches: [main]}}", True),
+    ("{pull_request: {}}", True),
+])
+def test_the_approved_action_is_started_by_hand_only(triggers, refused):
+    text = f"name: brief-15-data-action\non: {triggers}\njobs: {{}}\n"
+    assert any("by hand only" in problem for problem in check_workflows.check("data-action.yml", text)) is refused
 
 
 def test_the_allowed_roles_of_oidc_env():

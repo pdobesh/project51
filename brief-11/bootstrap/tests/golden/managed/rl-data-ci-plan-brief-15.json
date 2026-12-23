@@ -19,6 +19,16 @@
         "Effect": "Allow",
         "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-evidence",
         "Sid": "B15ReadEvidenceLogGroupTags"
+      },
+      {
+        "Action": [
+          "states:DescribeStateMachine",
+          "states:ListStateMachineVersions",
+          "states:ListTagsForResource"
+        ],
+        "Effect": "Allow",
+        "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-action",
+        "Sid": "B15ReadActionStateMachine"
       }
     ],
     "Version": "2012-10-17"

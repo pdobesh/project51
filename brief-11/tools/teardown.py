@@ -7,7 +7,7 @@ Exit code: 0 nothing is left, 1 something is left, 2 a part could not be checked
 
 The order of the clean-up (PLAN.md, 10.2, point 2), all steps by the owner:
   1. Close the pull requests: the workflow drops the databases rl_pr_<number>.
-  2. Destroy 15-triage.
+  2. Destroy 15-action and 15-triage. First wait until no execution of rl-data-action runs.
   3. DROP TABLE for every table of rl_serve, through Athena, then tools/empty_buckets.py for rl-data-lake with
      --prefix serve/. The database belongs to 14-serve, so this comes before its destroy.
   4. Destroy 14-serve, 13-kb and 12-ingest, in this order.

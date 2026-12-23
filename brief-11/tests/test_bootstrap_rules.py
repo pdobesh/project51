@@ -56,13 +56,13 @@ def test_every_role_of_every_brief_has_a_golden_file(documents):
 
 
 def test_a_held_back_role_is_nowhere_and_the_list_is_not_stale(documents):
-    held = {"rl-data-action": "waits", "rl-data-gone": "waits"}
-    assert rules.held_back_problems(held, {"rl-data-action"}, *documents) == ["held-back.yaml: no roles.yaml has the role rl-data-gone"]
+    held = {"rl-data-later": "waits", "rl-data-gone": "waits"}
+    assert rules.held_back_problems(held, {"rl-data-later"}, *documents) == ["held-back.yaml: no roles.yaml has the role rl-data-gone"]
     statement = apply_statement(documents, "PassToStatesService")
-    statement["Resource"] = [*rules.as_list(statement["Resource"]), f"arn:aws:iam::{ACCOUNT}:role/rl/data/rl-data-action"]
+    statement["Resource"] = [*rules.as_list(statement["Resource"]), f"arn:aws:iam::{ACCOUNT}:role/rl/data/rl-data-later"]
     assert any("is held back" in p for p in rules.held_back_problems(held, set(held), *documents))
     assert rules.held_back_problems({"rl-data-gateway": "waits"}, {"rl-data-gateway"}, *documents)
-    assert rules.held_back_problems({"rl-data-action": ""}, {"rl-data-action"}, *rules.load()) == ["held-back.yaml: rl-data-action needs a reason"]
+    assert rules.held_back_problems({"rl-data-later": ""}, {"rl-data-later"}, *rules.load()) == ["held-back.yaml: rl-data-later needs a reason"]
 
 
 def test_golden_files_hold_only_the_example_account():

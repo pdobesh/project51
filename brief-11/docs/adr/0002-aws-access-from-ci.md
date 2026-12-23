@@ -2,7 +2,8 @@
 
 - Status: **proposed**. The owner accepts it; until then no workflow may have `id-token: write` because of it.
 - Date: 2026-12-23
-- Scope: the workflows of Briefs 11 to 15 in this repository. `brief-13/docs/adr/0003` covers `kb-release.yml`.
+- Scope: the workflows of Briefs 11 to 15 in this repository. `brief-13/docs/adr/0003` covers `kb-release.yml`,
+  `brief-15/docs/adr/0005` covers `data-action.yml`.
 
 ## Context
 
@@ -23,7 +24,7 @@ Only these jobs may have `id-token: write`:
 | `dbt-deploy.yml` | `unpublish` | `rl-data-ci-dbt` | starts `rl-data-unpublish` for one batch and builds again, same environment |
 
 `ci.yml` and every other required check have no AWS access at all. A new job needs a change of this ADR. `data-action.yml`
-of Brief 15 is not included: its role does not exist yet.
+of Brief 15 is not included: it needs its own accepted ADR (`brief-15/docs/adr/0005`) and the environment `data-ops`.
 
 How a job gets its role:
 
@@ -44,13 +45,15 @@ How a job gets its role:
 
 ## Remaining risk
 
-1. **The apply role is one for all five stacks.** It may change the code of every function that the parts name, whichever
+1. **The apply role is one for all six stacks.** It may change the code of every function that the parts name, whichever
    stack is being deployed, and that code then runs with the function's role. Changing code needs no `iam:PassRole`, so the
    exact `iam:PassRole` list does not prevent it. What prevents it: the binding to `terraform.yml` on `main`, the
    owner's approval in the environment `data`, and the comparison of the plan's SHA-256. The owner accepted this
    together with the design on 2026-12-23 (`brief-11/PLAN.md`, section 10.6).
+   The same role also creates and changes the state machine `rl-data-action` of Brief 15 and passes its role. That goes
+   through the approval in `data`; only starting the action goes through `data-ops`.
 2. **A pull request can change the code that runs as `rl-data-ci-plan` or `rl-data-ci-pr`.** The policy of the role is the
-   limit. The author can read what these roles read (state files of the five stacks, tables of `main`) and
+   limit. The author can read what these roles read (state files of the six stacks, tables of `main`) and
    change the database of another pull request. Forks get no token; whoever can push a branch can do this.
 3. **The apply role can change a bucket policy or a bucket's public access block.** IAM cannot check the content. The
    account-wide S3 public access block has to be on; the role may not turn it off. It was **not configured** on 2026-12-23

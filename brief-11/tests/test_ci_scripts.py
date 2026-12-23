@@ -301,7 +301,7 @@ def test_a_deployment(shell, brief):
     calls = shell.calls
     assert [call.split()[0] for call in calls] == ["migrate", "serve_release", "dbt", "dbt", "serve_release", "aws"]
     migrate, close, build, record, opened, manifest = calls
-    assert "--profile" not in migrate and migrate.count("--dir") == 1 and close == "serve_release begin"
+    assert "--profile" not in migrate and migrate.count("--dir") == 2 and close == "serve_release begin"
     assert build.startswith("dbt build") and build.endswith("--exclude tag:release")
     assert record.startswith("dbt build") and "--select ops_releases" in record
     assert "release_id: '77-2'" in record and "release_invocation_id: '1-2-3'" in record and opened == "serve_release finish --release-id 77-2"
@@ -337,10 +337,9 @@ def test_a_failed_deployment_leaves_no_record(shell, brief):
     assert shell.run(brief / "ci/dbt_deploy.sh", "build", RELEASE_ID="x; ls").returncode != 0
 
 
-def test_the_unapproved_migration_is_left_out(shell, brief):
-    (brief.parent / "brief-15/ops/migrations").mkdir(parents=True)
+def test_the_migrations_run_in_the_order_of_their_numbers(shell, brief):
     deploy(shell, brief, "migrate")
-    assert "brief-15" not in shell.calls[0]
+    assert "--dir ../brief-12/ops/migrations --dir ../brief-15/ops/migrations" in shell.calls[0]
 
 
 # --- unpublish.sh -------------------------------------------------------------------------------------------------

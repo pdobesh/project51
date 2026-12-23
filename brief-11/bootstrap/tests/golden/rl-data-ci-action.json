@@ -1,0 +1,59 @@
+{
+  "exclusive_inline": [
+    "rl-data-ci-action"
+  ],
+  "inline_policies": {
+    "rl-data-ci-action": {
+      "Statement": [
+        {
+          "Action": "s3:GetObject",
+          "Condition": {
+            "StringEquals": {
+              "s3:ResourceAccount": "111122223333"
+            }
+          },
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/ops/proposals/brief-15/*",
+          "Sid": "ReadStoredProposals"
+        },
+        {
+          "Action": "ssm:GetParameters",
+          "Effect": "Allow",
+          "Resource": "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/agent/enabled",
+          "Sid": "ReadActionSwitch"
+        },
+        {
+          "Action": "states:StartExecution",
+          "Effect": "Allow",
+          "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-action",
+          "Sid": "StartApprovedAction"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policies": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:job_workflow_ref": "pdobesh/project51/.github/workflows/data-action.yml@refs/heads/main",
+            "token.actions.githubusercontent.com:ref": "refs/heads/main",
+            "token.actions.githubusercontent.com:sub": "repo:pdobesh@354404008/project51@1508367298:environment:data-ops"
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+        },
+        "Sid": "GitHubEnvironment"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

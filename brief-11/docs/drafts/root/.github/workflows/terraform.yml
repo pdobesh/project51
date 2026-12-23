@@ -321,3 +321,43 @@ jobs:
       PLAN_KEY: ${{ needs.plan-15-triage.outputs.plan_key }}
       PLAN_SHA256: ${{ needs.plan-15-triage.outputs.plan_sha256 }}
     steps: *apply-steps
+
+  plan-15-action:
+    name: plan-15-action
+    needs: [stacks, apply-15-triage]
+    # A pull request from a fork gets no role: it is skipped.
+    if: >-
+      !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '15-action') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the comment
+    env:
+      STACK: 15-action
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+      plan_key: ${{ steps.store.outputs.plan_key }}
+      plan_sha256: ${{ steps.store.outputs.plan_sha256 }}
+    steps: *plan-steps
+
+  apply-15-action:
+    name: apply-15-action
+    needs: plan-15-action
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.plan-15-action.outputs.changes == 'true'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50 # below the hour of the session
+    concurrency:
+      group: tf-15-action
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK: 15-action
+      PLAN_KEY: ${{ needs.plan-15-action.outputs.plan_key }}
+      PLAN_SHA256: ${{ needs.plan-15-action.outputs.plan_sha256 }}
+    steps: *apply-steps

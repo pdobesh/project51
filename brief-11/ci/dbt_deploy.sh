@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The steps of dbt-deploy.yml, in this order (role rl-data-ci-dbt). Run them only there.
 #
-#   migrate    the tables of rl_ops that dbt only reads (Brief 12)
+#   migrate    the tables of rl_ops that dbt does not build (Briefs 12 and 15)
 #   close      the metric tool of Brief 14 stops answering: dbt replaces its tables one after the other
 #   build      every model but ops_releases, with the tests
 #   record     one row in rl_ops.ops_releases, only after a good build; its times are those of the build
@@ -26,8 +26,8 @@ missing() { [[ " $NOT_DEPLOYED " == *" $1 "* ]]; }
 
 migrate() {
   if missing 12; then echo "Brief 12 is not deployed: no migrations"; return; fi
-  # brief-15/ops/migrations holds only 0002_ops_actions.sql, a part of the action the owner has not approved.
-  local folders=(--dir ../brief-12/ops/migrations)
+  # One series of numbers for the repository: 0002_ops_actions.sql of Brief 15 is the log of the approved actions.
+  local folders=(--dir ../brief-12/ops/migrations --dir ../brief-15/ops/migrations)
   python ../brief-12/tools/migrate.py --lake-bucket "$RL_LAKE_BUCKET" --workgroup rl-data-etl \
     --output "s3://$RL_RESULTS_BUCKET/etl/" "${folders[@]}"
 }
