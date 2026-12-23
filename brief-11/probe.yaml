@@ -1,0 +1,120 @@
+# What Brief 11 asks the shared probe to call (tools/probe_data.py; PLAN.md 10.4). The owner runs the probe.
+# The list is R1 to R11 of ../reference-data-stack.md, section 5.2, without R4: GetWorkGroup on the
+# workgroup primary is needed by Briefs 12 and 14, and their files have it.
+#
+#   service, operation   the boto3 client and the API operation
+#   parameters           the request; no account ID, no ARN, no name of a person. ${account_id} is filled in
+#                        when the call runs
+#   read_only            false when the call is not a pure read
+#   costs                true when AWS bills the call
+#   decides              what the answer changes for this brief
+#   when                 the stack that has to be applied first; without the key the call runs at the start
+#   region               without the key eu-north-1
+#   pass                 what a good answer looks like, for the person who reads the result
+#   expect               the part of it that the tool checks: fact, then equals, contains or at_least. Only this
+#                        file has the key. The facts of each operation are in tools/probe_calls.py
+#
+# Calls that are equal to a call of another brief run once, so their parameters have to stay the same.
+# The tests that create something and remove it again are not here; they are in tools/probe_tables.py.
+
+version: 1
+brief: brief-11
+
+calls:
+  - id: plan-state
+    service: freetier
+    operation: GetAccountPlanState
+    parameters: {}
+    region: us-east-1
+    read_only: true
+    costs: false
+    decides: How long the account lives. Everything that must outlive it has to be in Git before the end date.
+    pass: The plan is active and the end date is in the future.
+    expect: {plan_status: {equals: ACTIVE}}
+
+  - id: athena-engine-versions
+    service: athena
+    operation: ListEngineVersions
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Critical. The workgroups set engine version 3 explicitly; Iceberg and MERGE need it.
+    pass: The list contains Athena engine version 3.
+    expect: {engine_versions: {contains: Athena engine version 3}}
+
+  - id: athena-workgroups
+    service: athena
+    operation: ListWorkGroups
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Critical. Whether Athena answers, and whether the names rl-data-etl and rl-data-ci are free.
+    pass: Before the first apply no name starts with rl-data-.
+
+  - id: athena-quotas
+    service: service-quotas
+    operation: ListServiceQuotas
+    parameters: {ServiceCode: athena}
+    read_only: true
+    costs: false
+    decides: How many queries dbt, the pipeline of Brief 12 and the agent may run at the same time.
+    pass: At least 20 active DML queries.
+    expect: {quota_active_dml: {at_least: 20}}
+
+  - id: glue-databases
+    service: glue
+    operation: GetDatabases
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Critical. Whether the Glue Data Catalog answers, and whether the five database names are free.
+    pass: Before the first apply no name starts with rl_.
+
+  - id: state-bucket
+    service: s3
+    operation: HeadBucket
+    parameters: {Bucket: "tfstate-${account_id}-eu-north-1"}
+    read_only: true
+    costs: false
+    decides: Whether the Terraform state of every stack has its bucket (docs/lab-settings.md).
+    pass: The bucket exists and this identity may open it.
+
+  - id: github-oidc-provider
+    service: iam
+    operation: ListOpenIDConnectProviders
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Whether the bootstrap can use the existing provider of GitHub Actions or has to create one.
+    pass: One of the providers is token.actions.githubusercontent.com.
+    expect: {github_actions: {equals: true}}
+
+  - id: step-functions
+    service: stepfunctions
+    operation: ListStateMachines
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Whether the table care can be a state machine, and whether the name rl-data-table-care is free.
+    pass: Before the first apply no name starts with rl-data-.
+
+  - id: step-functions-validate
+    service: stepfunctions
+    operation: ValidateStateMachineDefinition
+    parameters:
+      definition: '{"StartAt": "Done", "States": {"Done": {"Type": "Succeed"}}}'
+      type: STANDARD
+    read_only: true
+    costs: false
+    decides: The AWS provider makes this call during every plan that changes the definition. If it is refused, the plan fails.
+    pass: The result is OK.
+    expect: {result: {equals: OK}}
+
+  - id: scheduler
+    service: scheduler
+    operation: ListSchedules
+    parameters: {MaxResults: 10}
+    read_only: true
+    costs: false
+    decides: Whether EventBridge Scheduler can start the table care.
+    pass: The call answers. An empty list is fine.

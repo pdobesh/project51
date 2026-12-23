@@ -1,0 +1,13 @@
+# Dependencies of the offline checks (ci.yml) and of local tests of Brief 11. No boto3: the required check
+# never calls AWS (docs/lab-settings.md). dbt runs here with the target duckdb only.
+# Versions: reference-data-stack.md, section 1.1, approved by the owner on 2026-12-23.
+# Compile on Linux with Python 3.12 (pip-tools):
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements-ci.txt requirements-ci.in
+dbt-core==1.12.8
+dbt-adapters==1.25.0
+dbt-duckdb==1.12.0
+duckdb==2.0.1
+sqlglot==30.41.0
+jsonschema==4.26.0
+pytest==9.2.0
+pyyaml==6.0.5

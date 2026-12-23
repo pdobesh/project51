@@ -1,0 +1,7 @@
+# The owner's tools that call AWS without dbt: the probe, the upload, the policy check. Never for the
+# required check.
+# Compile after requirements-athena.txt, on Linux with Python 3.12 (pip-tools):
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements-aws.txt requirements-aws.in
+-c requirements-athena.txt
+boto3
+pyyaml

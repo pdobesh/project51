@@ -1,0 +1,9 @@
+# dbt with the target athena: dbt-pr.yml, dbt-deploy.yml and the owner's first build. It brings boto3, so
+# it is never installed in the required check.
+# Compile after requirements-ci.txt, on Linux with Python 3.12 (pip-tools):
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements-athena.txt requirements-athena.in
+-c requirements-ci.txt
+dbt-core
+dbt-adapters
+# There is no dbt-athena 1.12; 1.11.3 allows dbt-core below 2.0 (reference-data-stack.md, section 1.2).
+dbt-athena==1.11.3

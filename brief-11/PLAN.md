@@ -1,6 +1,6 @@
 # Plán: Brief 11 — Agent telemetry lakehouse
 
-Stav: **schváleno vlastníkem 2026-12-23, implementace čeká na jeho pokyn.** Oddíl 10 obsahuje
+Stav: **schváleno vlastníkem 2026-12-23, běží fáze A0 (pokyn týž den); další fáze čekají na jeho pokyn.** Oddíl 10 obsahuje
 změny navržené po nezávislé kontrole plánů: 10.3 vlastník schválil (Brief 11 vlastní společné
 věci), 10.2 a 10.4 jsou můj návrh. Body N1 až N8 a oddíl 12.2 vlastník schválil 2026-12-23. Oddíl 11 srovnává plán s `docs/lab-settings.md` (nastavení
 Briefu 10 pro všech pět briefů); kde se liší, platí ten soubor. Nic z toho ještě není postavené. Zadání je beze změny v [BRIEF.md](BRIEF.md). Názvy souborů, rolí a tabulek jsou přesně
@@ -74,7 +74,7 @@ tam označený jako schválený vlastníkem). Zařazuji ho do návrhu; závazný
 nikdy necommituje, bezpečnostní brána). Kód kontraktů začnu psát až po tvém schválení
 `data-interfaces-v1.md`. Tyto dokumenty jsou společné pro všech pět briefů (chybí i sessions Briefů 12
 a 14) a patří do kořene repozitáře, takže je tam uložím až s tvým souhlasem; návrhy připravím v
-`brief-11/docs/drafts/`.
+`brief-11/docs/drafts/` (přesunuto do kořene 2026-12-23).
 
 **R3. Evaluační data, dokud Brief 10 nemá živý běh.** Doporučuji: kolektor napsat proti
 `result.schema.json` a v Session A ho živit malým výsledkovým souborem ve stejném formátu, označeným
@@ -117,7 +117,7 @@ Role /rl/data/: rl-data-ci-plan · rl-data-ci-apply · rl-data-ci-pr · rl-data-
 
 ## 4. Návrh obálky a typů událostí (podklad pro `data-interfaces-v1.md`)
 
-Schváleno 2026-12-23. Závazný je `docs/drafts/data-interfaces-v1.md` se všemi poli a rozhodnutími I1 až
+Schváleno 2026-12-23. Závazný je `data-interfaces-v1.md` v kořeni se všemi poli a rozhodnutími I1 až
 I21; tento oddíl je jen přehled.
 
 Obálka `envelope-v1`: `event_id`, `event_type`, `schema_version`, `source`, `occurred_at` (UTC),
@@ -258,7 +258,7 @@ navrhuji je přijmout. Body v 10.3 dělají z Briefu 11 vlastníka společných 
 | Zjištění | Zdroj |
 |---|---|
 | Repozitář `pdobesh/project51` je veřejný. `sub` má neměnný tvar s číselnými ID (`repo:<owner>@<id>/project51@<id>:…`), stejně jako v Briefu 5b. | GitHub API, čtení |
-| Účet je na Free plan, stav ACTIVE, **plán končí 2027-05-09**. Zůstatek kreditů je v řádu stovek USD (přesné číslo do veřejného repozitáře nepíšu). | `freetier get-account-plan-state` čtecím profilem |
+| Účet je na Free plan, stav ACTIVE, **plán končí 2027-05-09**. Zůstatek kreditů do veřejného repozitáře nepíšu. | `freetier get-account-plan-state` čtecím profilem |
 | EventBridge Scheduler a Step Functions na čtecí volání odpovídají. Jestli jde na Free plan vytvořit plán (schedule), ověřené není. | čtecí volání |
 | `dbt-athena` 1.11.3 připouští `dbt-core` 1.12 (viz oddíl 1). Nález kontroly, že R4 je méně rizikové, platí. | metadata PyPI |
 | Tokeny běžných workflow nesou `job_workflow_ref`; u pull requestu má tvar `…/<soubor>.yml@refs/pull/<n>/merge`. | `project45b`, první běh plánu |
@@ -354,12 +354,15 @@ Briefy 12 a 14 už mají podklady ve svých složkách (necommitnuté), Briefy 1
 | 13 | Podklady fáze 3 (2026-12-23, necommitnuté; ADR 0003 podle Briefu 13 vlastník přijal týž den, `id-token: write` smí mít jen joby `index` a `switch` v `kb-release.yml`): `roles.yaml` se dvěma rolemi, dvě politiky, rozšíření `rl-data-ci-plan` (1 842 znaků) a `rl-data-ci-apply` (2 466), golden soubory, stack se zámkem 6.75.0. Přečetl jsem je: obě rozšíření mají jen Allow, obě se vejdou do spravované politiky. Práva nikdo nezkoušel proti účtu. | Převezmu v A1. Nový klíč `trust.github: {environment, workflow_file, ref}` přijímám do formátu podkladů: vznikne z něj jeden statement se `StringEquals` na `aud`, `sub`, `job_workflow_ref` a `ref`. |
 | 13 | Role apply potřebuje `iam:PassRole` na `rl-data-fn-kb-search` pro `lambda.amazonaws.com`. Oba buckety ani parametry schválně neumí smazat. | `PassRole` s přesnou rolí a `iam:PassedToService` dám do základní části (A1). Úklid stacku 13 je tvůj krok, doplním do pořadí v B14. |
 | 13 | Před plánem i před apply se ve složce `brief-13/` spouští `python tools/package_lambda.py` (jen Python 3.12, bez AWS). | Přípravný krok řádku matice v `terraform.yml` (B9). |
+| 13 | `kb-release.yml` volá `bash ../tools/oidc_env.sh rl-data-ci-index`. Verze z Briefu 5b pouští jen role `rl-ci-*` pod `/rl/ci/`. | `tools/oidc_env.sh` a `tools/mask.py` v kořeni píšu v B9; seznam povolených rolí bude přesný výčet pod `/rl/data/`, včetně `rl-data-ci-index`. Bez toho první build Briefu 13 nejde spustit. |
+| 13 | Nový typ události `kb_chunk_indexed`, zdroj `kb_index`, klíč `[index_version, chunk_id]`, `occurred_at` je čas připnutého commitu dokumentu, takže i roky zpět. | Připomínky ke schématu jsou zapracované (ověřeno v souboru 23. 12. 2026), převezmu ho v A2 z `brief-13/handover/brief-11/contracts/kb_chunk_indexed-v1.schema.json`. Manifest míchá dny i dávky, takže ho nahrávací nástroj musí rozdělit podle `dt` a `batch_id`. Pozor: dny mimo `projection.dt.range` Athena bez chyby vynechá, začátek rozsahu tedy musí pokrýt i nejstarší dokument. Zdroj přidám do `sources.yaml`, až se bude nahrávat. |
+| 13 | `offline.sh` čte i `.github/workflows/kb-release.yml`. | Job `brief-13` v `ci.yml` dělá checkout celého repozitáře (A5). |
 | 15 | CI: job `brief-15` přes `brief-15/ci/offline.sh`. Brána `evals-data.yml` je vlastní workflow Briefu 15, běží v replay bez AWS a bez secrets. | Žádná role ani trust pro bránu. |
 | 15 | SHOULD: workflow `data-action.yml`, role `rl-data-ci-action` vázaná na ten soubor a prostředí `data-ops`; smí jen `states:StartExecution` na `rl-data-action`. Ohlásí před založením. | Další prostředí (`data-ops`), které bys musel na GitHubu vytvořit ty. Trust až po ohlášení. |
 | 15 | Nová role `rl-data-tool-evidence` (exekuční role Lambd: Athena jen workgroup `rl-data-agent`, čtení Glue `rl_ops`, čtení vybraných prefixů S3, žádný zápis). | Založí ji společný bootstrap z `brief-15/bootstrap/`. |
 | 15 | Stack `brief-15/infra/15-triage`, stav `project51/brief-15/15-triage/terraform.tfstate`. Závisí na gateway, workgroup `rl-data-agent`, tabulce rozpočtu a parametru Briefu 14, na tabulkách `rl_ops` Briefu 12 a na bucketech Briefu 11. | Řádek matice až za `14-serve`. |
 | 15 | Probe: čtecí volání na AgentCore, Athenu, Glue, SSM, DynamoDB a Step Functions. AgentCore je pro Brief 15 kritický. | Do společného probe; AgentCore v prvním běhu. |
-| 15 | Jména: prefix `proposals/brief-15/` v bucketu výsledků Atheny. Tabulku `rl_ops.ops_actions` založí migrace Briefu 12. | Bucket výsledků má podle zadání lifecycle 7 dní, návrhy by po týdnu zmizely. Dohodnuto se session Briefu 15: prefix `ops/proposals/brief-15/` v bucketu `lake`. Do tabulky jmen. |
+| 15 | Jména: prefix `proposals/brief-15/` v bucketu výsledků Atheny. Tabulku `rl_ops.ops_actions` založí migrace ze složky `brief-15/ops/migrations/`, kterou spouští nástroj Briefu 12 `tools/migrate.py`. | Bucket výsledků má podle zadání lifecycle 7 dní, návrhy by po týdnu zmizely. Dohodnuto se session Briefu 15: prefix `ops/proposals/brief-15/` v bucketu `lake`. Do tabulky jmen. |
 
 ### 10.6 Předávání rolí službám v `rl-data-ci-apply` (bezpečnostní nález WARN, 2026-12-23)
 
@@ -395,7 +398,7 @@ Ověřeno v souborech Briefu 12. Nic z toho ještě není nasazené.
    bezpečně selže na chybějícím právu a podmínku odeberu.
 4. Rozšíření briefů vyjmenují vlastní funkce, state machines, pravidla a plány. Vzor `rl-data-*` bootstrap
    odmítne testem. `lambda:AddPermission` jen s doloženým důvodem: kdo ho má, může funkci zpřístupnit
-   i cizímu účtu. Brief 12 ho v rozšíření má, ale žádný jeho soubor ho nepoužívá.
+   i cizímu účtu. Brief 12 rozšíření 2026-12-23 zúžil na přesná jména a `lambda:AddPermission` odebral (ověřeno v souborech). `trust.source_arn` smí být i seznam přesných ARN. Test pustí koncovku `:*` u log group a `"Resource": "*"` jen u akcí, které AWS na zdroj omezit neumí (`states:ValidateStateMachineDefinition`, `logs:DescribeLogGroups`).
 5. `check_golden.py` simulací potvrdí povolené dvojice a odmítnutí: cizí role pro Lambdu, správná role
    pro jinou službu, role `rl-data-ci-*` a `rl-data-operator` pro cokoli, změna kódu nevyjmenované
    funkce. Kontrolu bodů 2 a 4 bez AWS pustí i `ci.yml`.
@@ -436,7 +439,7 @@ co v AWS, souhrnný job `ci` jako povinný check bez filtru na cesty a bez matic
 | Soubor | Stav | Co navrhuji |
 |---|---|---|
 | `.gitignore`, `.gitattributes`, `.terraform-version`, `.python-version` | Hlavní session je upravila podle `project50`; nejsou commitnuté. | Obsah vyhovuje. Do `.gitignore` přidám řádky pro dbt (`target/`, `dbt_packages/`, `logs/`, `*.duckdb`, `.user.yml`): zkompilované SQL v `target/` může nést jména bucketů s ID účtu. Udělám to ve fázi A0. |
-| `.claude/settings.json` | Zavedeno 2026-12-23 s tvým souhlasem („Ano, zaveď je“), zatím necommitnuté. | Obsah je shodný s návrhem v `brief-11/docs/drafts/claude-settings.proposed.json` (oddíl 11.3). Platí pro všech pět sessions. |
+| `.claude/settings.json` | Zavedeno 2026-12-23 s tvým souhlasem („Ano, zaveď je“), commitnuto v A0. | Návrh byl v oddílu 11.3. Dotaz před `gh pr merge` je schválený, ale ještě nedoplněný. Platí pro všech pět sessions. |
 | `.claude/agents/public-repo-security.md` | Existuje od 2026-12-23 13:27, necommitnutý, nevytvořil ho Brief 11. Už je upravený pro `project51` a všech pět briefů. | Nepřebírám znovu z `project50`. Ve fázi A0 ho jen porovnám se schválenými rozhodnutími. Před prvním pushem musí proběhnout. |
 | `.gitleaks.toml`, `.pre-commit-config.yaml` | Neexistují. | Převezmu z `project50` ve fázi A0. |
 
@@ -481,8 +484,8 @@ Ostatní sessions si svoje nástroje, které smíš spouštět jen ty, doplní n
 ## 12. Rozhodnutí z 2026-12-23
 
 **Vlastník schválil všechny body N1 až N8 i celý oddíl 12.2 podle doporučení („Schvaluji vše“).**
-Podklad jsou tři dokumenty v `docs/drafts/`: `CLAUDE.proposed.md`, `data-interfaces-v1.md` (body I1 až I21,
-oddíl 10) a `reference-data-stack.md` (11 bodů, oddíl 7.2). Do kořene repozitáře se přesunou ve fázi A0.
+Podklad byly tři dokumenty: `CLAUDE.proposed.md` (dnes `CLAUDE.md`), `data-interfaces-v1.md` (body I1 až I21,
+oddíl 10) a `reference-data-stack.md` (11 bodů, oddíl 7.2). Ve fázi A0 se přesunuly do kořene repozitáře.
 Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 
 ### 12.1 Body, které měnily dřívější rozhodnutí
