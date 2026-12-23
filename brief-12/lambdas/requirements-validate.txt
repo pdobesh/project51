@@ -1,0 +1,29 @@
+# The packages of requirements-validate.in and what they need on Python 3.12, for Lambda on arm64.
+# One hash per package, of the one wheel that belongs into the zip: another wheel would be another zip.
+# Every hash is also in requirements-ci.txt, and tests/test_package_lambda.py checks that.
+#
+# After a change of a version there, look up the new wheels in an empty folder and copy their hashes:
+#   pip download --no-deps --only-binary=:all: --platform manylinux2014_aarch64 --python-version 3.12 <name>==<version>
+#   pip hash *.whl
+
+# attrs-26.1.0-py3-none-any.whl
+attrs==26.1.0 \
+    --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309
+# jsonschema-4.26.0-py3-none-any.whl
+jsonschema==4.26.0 \
+    --hash=sha256:d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce
+# jsonschema_specifications-2025.9.1-py3-none-any.whl
+jsonschema-specifications==2025.9.1 \
+    --hash=sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe
+# pyyaml-6.0.5-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl
+pyyaml==6.0.5 \
+    --hash=sha256:aabd838ca752102019b47c6306198daae637831f1baa181ffbeb6d4f14ac612d
+# referencing-0.37.0-py3-none-any.whl
+referencing==0.37.0 \
+    --hash=sha256:381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231
+# rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl
+rpds-py==2026.9.1 \
+    --hash=sha256:2693b2728bbcc48d09a981a356954b0c47c53ff25b545856f28a889ea619f69a
+# typing_extensions-4.16.0-py3-none-any.whl
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

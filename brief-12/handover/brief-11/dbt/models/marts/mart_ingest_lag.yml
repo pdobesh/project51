@@ -1,0 +1,93 @@
+version: 2
+
+models:
+  - name: mart_ingest_lag
+    description: >
+      Per source and landing day: how many batches landed, how each ended (published, quarantined,
+      duplicate object, error, removed again, still in flight) and the landing-to-publish lag of the published ones
+      (p50, p95, max). Brief 12 reads it for the data drills' detection time and the freshness
+      question "did anything land today".
+    columns:
+      - name: source
+        data_type: varchar
+        data_tests: [not_null]
+      - name: dt
+        data_type: varchar
+        description: "UTC day of landed_at. Not the dt= part of the object key, which is the day of the events."
+        data_tests: [not_null]
+      - name: batches
+        data_type: bigint
+        data_tests: [not_null]
+      - name: published
+        data_type: bigint
+      - name: quarantined
+        data_type: bigint
+      - name: duplicate_objects
+        data_type: bigint
+      - name: errors
+        data_type: bigint
+      - name: unpublished
+        data_type: bigint
+        description: "Published first, then removed by rl-data-unpublish. Not in published and not in the lag."
+      - name: in_flight
+        data_type: bigint
+      - name: lag_p50_seconds
+        data_type: double
+        description: "Null when nothing was published that day."
+      - name: lag_p95_seconds
+        data_type: double
+      - name: lag_max_seconds
+        data_type: bigint
+      - name: last_landed_at
+        data_type: timestamp
+      - name: last_published_at
+        data_type: timestamp
+
+unit_tests:
+  - name: mart_ingest_lag_counts_each_batch_once_by_its_final_status
+    description: "Five batches, several log rows each: counted once, by the last row; lag only over the published ones."
+    model: mart_ingest_lag
+    given:
+      # SQL format: the source is an external table (DuckDB) or not yet created (Athena PR
+      # database), so dbt cannot read its column types; the casts here type the fixture.
+      - input: source('rl_ops', 'ops_batches')
+        format: sql
+        rows: |
+          select 'aaaa' as batch_id, 'drills_b03' as source, '2026-12-23' as dt, 'received' as status,
+                 cast('2026-12-23 09:00:00' as timestamp) as landed_at, cast(null as timestamp) as published_at,
+                 cast('2026-12-23 09:00:01' as timestamp) as recorded_at
+          union all
+          select 'aaaa', 'drills_b03', '2026-12-23', 'audited',
+                 cast('2026-12-23 09:00:00' as timestamp), cast(null as timestamp), cast('2026-12-23 09:00:30' as timestamp)
+          union all
+          select 'aaaa', 'drills_b03', '2026-12-23', 'published',
+                 cast('2026-12-23 09:00:00' as timestamp), cast('2026-12-23 09:01:00' as timestamp), cast('2026-12-23 09:01:00' as timestamp)
+          union all
+          select 'bbbb', 'drills_b03', '2026-12-23', 'received',
+                 cast('2026-12-23 10:00:00' as timestamp), cast(null as timestamp), cast('2026-12-23 10:00:01' as timestamp)
+          union all
+          select 'bbbb', 'drills_b03', '2026-12-23', 'published',
+                 cast('2026-12-23 10:00:00' as timestamp), cast('2026-12-23 10:03:00' as timestamp), cast('2026-12-23 10:03:00' as timestamp)
+          union all
+          select 'cccc', 'drills_b03', '2026-12-23', 'received',
+                 cast('2026-12-23 11:00:00' as timestamp), cast(null as timestamp), cast('2026-12-23 11:00:01' as timestamp)
+          union all
+          select 'cccc', 'drills_b03', '2026-12-23', 'quarantined',
+                 cast('2026-12-23 11:00:00' as timestamp), cast(null as timestamp), cast('2026-12-23 11:00:40' as timestamp)
+          union all
+          select 'dddd', 'drills_b03', '2026-12-23', 'duplicate_object',
+                 cast('2026-12-23 11:30:00' as timestamp), cast(null as timestamp), cast('2026-12-23 11:30:02' as timestamp)
+          union all
+          select 'eeee', 'drills_b03', '2026-12-20', 'published',
+                 cast('2026-12-23 08:00:00' as timestamp), cast('2026-12-23 08:09:00' as timestamp), cast('2026-12-23 08:09:00' as timestamp)
+          union all
+          select 'eeee', 'drills_b03', '2026-12-20', 'unpublished',
+                 cast('2026-12-23 08:00:00' as timestamp), cast('2026-12-23 08:09:00' as timestamp), cast('2026-12-23 08:30:00' as timestamp)
+    expect:
+      format: sql
+      rows: |
+        select 'drills_b03' as source, '2026-12-23' as dt, 5 as batches, 2 as published, 1 as quarantined,
+               1 as duplicate_objects, 0 as errors, 1 as unpublished, 0 as in_flight,
+               120.0 as lag_p50_seconds, 174.0 as lag_p95_seconds, 180 as lag_max_seconds,
+               cast('2026-12-23 11:30:00' as timestamp) as last_landed_at,
+               cast('2026-12-23 10:03:00' as timestamp) as last_published_at

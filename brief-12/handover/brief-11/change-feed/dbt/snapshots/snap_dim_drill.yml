@@ -1,0 +1,13 @@
+version: 2
+
+snapshots:
+  - name: snap_dim_drill
+    description: "History of dim_drill, one row per version a run saw. A deleted drill: its last version is closed at the time of the delete, and an open row with is_deleted = true follows."
+    relation: ref('stg_dim_drill_latest')
+    config:
+      unique_key: drill
+      # check on the sequence number, not strategy timestamp: the order comes from change_seq.
+      strategy: check
+      check_cols: [change_seq]
+      # valid_from and valid_to take the time of the change, not of the run
+      updated_at: changed_at

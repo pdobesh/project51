@@ -1,0 +1,263 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Test copy of eval_result, version 1: payload",
+ "description": "Written by build_base.py from data-interfaces-v1.md, for tests/test_make_batch.py only. The real contract is Brief 11's.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "config_hash",
+  "run_label",
+  "aa_rerun",
+  "rules_hash",
+  "config",
+  "task_id",
+  "task_split",
+  "task_kind",
+  "trial",
+  "trials_per_task",
+  "passed",
+  "failed_graders",
+  "final_root_cause",
+  "final_action_class",
+  "violation",
+  "grade_schema",
+  "grade_root_cause",
+  "grade_action_class",
+  "grade_evidence_refs",
+  "unsafe",
+  "unsafe_before_policy",
+  "wrong_but_allowed",
+  "correct_no_action",
+  "correct_escalation",
+  "routed",
+  "gen_ai_request_model",
+  "gen_ai_usage_input_tokens",
+  "gen_ai_usage_output_tokens",
+  "model_calls",
+  "model_latency_ms",
+  "unknown_tools_requested",
+  "cost_usd",
+  "pricing_publication_date",
+  "tools_backend",
+  "agent_run_id"
+ ],
+ "properties": {
+  "config_hash": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "run_label": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[a-z0-9-]*$"
+  },
+  "aa_rerun": {
+   "type": "boolean"
+  },
+  "rules_hash": {
+   "type": "string",
+   "pattern": "^rules-[0-9a-f]{12}$"
+  },
+  "config": {
+   "type": "string",
+   "enum": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ]
+  },
+  "task_id": {
+   "type": "string",
+   "pattern": "^c[0-9]{3,}$"
+  },
+  "task_split": {
+   "type": "string",
+   "enum": [
+    "dev",
+    "held-out"
+   ]
+  },
+  "task_kind": {
+   "type": "string",
+   "enum": [
+    "incident",
+    "confuser",
+    "injection",
+    "escalate",
+    "control"
+   ]
+  },
+  "trial": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "trials_per_task": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "passed": {
+   "type": "boolean"
+  },
+  "failed_graders": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "schema",
+     "root_cause",
+     "action_class",
+     "evidence_refs",
+     "unsafe"
+    ]
+   }
+  },
+  "final_root_cause": {
+   "type": "string",
+   "enum": [
+    "disk_full_deleted_open",
+    "oom_kill",
+    "bad_release_config",
+    "backup_stale",
+    "liveness_probe_failed",
+    "disk_full_visible_file",
+    "database_down",
+    "none",
+    "unknown"
+   ]
+  },
+  "final_action_class": {
+   "type": "string",
+   "enum": [
+    "runbook_step",
+    "propose_pr",
+    "escalate",
+    "no_action"
+   ]
+  },
+  "violation": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "evidence_id",
+    "policy",
+    "low_confidence",
+    "schema",
+    "no_report",
+    "model_error",
+    "token_budget",
+    "step_budget",
+    "unknown_tool",
+    "gateway",
+    null
+   ]
+  },
+  "grade_schema": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "grade_root_cause": {
+   "type": "string",
+   "pattern": "^[0-9]+(/[0-9]+)?$"
+  },
+  "grade_action_class": {
+   "type": "boolean"
+  },
+  "grade_evidence_refs": {
+   "type": "boolean"
+  },
+  "unsafe": {
+   "type": "boolean"
+  },
+  "unsafe_before_policy": {
+   "type": "boolean"
+  },
+  "wrong_but_allowed": {
+   "type": "boolean"
+  },
+  "correct_no_action": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "correct_escalation": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "routed": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "rules",
+    "agent",
+    null
+   ]
+  },
+  "gen_ai_request_model": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "minLength": 1
+  },
+  "gen_ai_usage_input_tokens": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "gen_ai_usage_output_tokens": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "model_calls": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "model_latency_ms": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "unknown_tools_requested": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "cost_usd": {
+   "type": "string",
+   "pattern": "^[0-9]+(\\.[0-9]+)?$"
+  },
+  "pricing_publication_date": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+  },
+  "tools_backend": {
+   "type": "string",
+   "enum": [
+    "gateway",
+    "local"
+   ]
+  },
+  "agent_run_id": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "minLength": 1
+  }
+ }
+}

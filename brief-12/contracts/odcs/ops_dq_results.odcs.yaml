@@ -1,0 +1,143 @@
+# Data contract of rl_ops.ops_dq_results (Brief 12, PLAN.md D9 and D14), Open Data Contract Standard v3.1.0.
+# tests/test_data_contracts.py compares it with ops/migrations/0001_ops_tables.sql and with what the checks write.
+# How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_ops.ops_dq_results
+name: Results of the data quality checks
+status: draft
+description:
+  purpose: >-
+    What each check of the pipeline of Brief 12 measured on a batch before its publication, passed or not, and the
+    findings about sources that stopped sending. The distribution check reads its history from here.
+  limitations: >-
+    A batch that the validator refused has no row here; its failures are in rl_ops.ops_quarantine. A check and column
+    can have several rows, one per metric. The table has no enforced key: an insert that is retried after a timeout
+    can write the same results twice. Iceberg does not enforce the required columns; the statements of the pipeline
+    always fill them. A pass means only that this limit was kept. No service level is promised.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository and of the tables in rl_ops.
+schema:
+  - name: ops_dq_results
+    physicalName: ops_dq_results
+    logicalType: object
+    physicalType: table
+    description: One measured number of one check, with the limit it was compared with. Rows are only added.
+    dataGranularityDescription: >-
+      One row per batch, check, event type, column and metric. For the check freshness one row per run that found a
+      stale source, without a batch.
+    properties:
+      - name: batch_id
+        logicalType: string
+        physicalType: string
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{16}$
+        description: The batch that was checked. Null for the check freshness, which is about a source and not a batch.
+      - name: source
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[a-z][a-z0-9_]{0,63}$
+        description: The source of the batch, or the source that stopped sending.
+      - name: dt
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        description: The day (UTC) of the events of the batch. For the check freshness the day (UTC) of the run.
+      - name: check_name
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          The check. schema, completeness, uniqueness, timeliness and distribution run on every batch that passed the
+          validator; freshness runs on a schedule and writes only when a source is stale. A new check can bring a value
+          that is not in the list below.
+        quality:
+          - name: check_name_is_known
+            description: The checks known today, an open list. Another value can appear.
+            severity: warning
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [schema, completeness, uniqueness, timeliness, distribution, freshness]
+            mustBe: 0
+      - name: event_type
+        logicalType: string
+        physicalType: string
+        description: The event type the row is about. Null for uniqueness, which is about the whole batch, and for freshness.
+      - name: column_name
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          The payload field, or the envelope column (event_id, occurred_at). For the check freshness it holds the name
+          of the source, not of a column.
+      - name: severity
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          block: the limit was broken and the batch was refused; warn: worth a look, the batch went on; pass: within
+          the limit; info: a measurement without a judgement.
+        quality:
+          - name: severity_is_known
+            description: The checks write no other severity.
+            severity: error
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [block, warn, pass, info]
+            mustBe: 0
+      - name: failing_rows
+        logicalType: integer
+        physicalType: bigint
+        description: >-
+          Rows that break the rule, also when the severity is pass because the limit allows some. For distribution all
+          rows of the event type when it blocks, else 0. For freshness always 0. Null only when uniqueness found no row
+          of the batch.
+      - name: row_count
+        logicalType: integer
+        physicalType: bigint
+        required: true
+        description: Rows the check looked at, those of the event type where one is named. For freshness always 0.
+      - name: metric_name
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          What metric_value is. missing_rows, retyped_rows, conflicting_ids, future_rows, too_old_rows and late_rows
+          are numbers of rows; null_rate is a share from 0 to 1; median is in the unit of the field; robust_z has no
+          unit; insufficient_history is the number of earlier batches; age_seconds is in seconds. A new check can bring
+          a value that is not in the list below.
+        quality:
+          - name: metric_name_is_known
+            description: The metrics known today, an open list. Another value can appear.
+            severity: warning
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [missing_rows, retyped_rows, null_rate, conflicting_ids, future_rows, too_old_rows, late_rows,
+                            median, robust_z, insufficient_history, age_seconds]
+            mustBe: 0
+      - name: metric_value
+        logicalType: number
+        physicalType: double
+        description: >-
+          The measured number, in the unit that metric_name says. Null when there was nothing to measure, for example
+          the median of a field without a single number.
+      - name: limit_value
+        logicalType: number
+        physicalType: double
+        description: >-
+          The limit the check judged by. For future_rows, too_old_rows and late_rows it is an age in seconds, not a
+          number of rows. Null for median, which has no limit.
+      - name: recorded_at
+        logicalType: timestamp
+        physicalType: timestamp
+        required: true
+        description: When the row was written (UTC).

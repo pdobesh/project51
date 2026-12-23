@@ -1,0 +1,80 @@
+version: 2
+
+models:
+  - name: stg_dim_drill_change_log
+    description: "Applied changes of dim_drill in the order of change_seq, 1 to n without a hole. Rows are only added."
+    columns:
+      - name: change_seq
+        data_type: bigint
+        data_tests: [not_null, unique]
+      - name: op
+        data_type: varchar
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [insert, update, delete]
+      - name: batch_id
+        data_type: varchar
+        description: "A batch that delivered the change; not the only one when it came twice."
+
+  - name: dim_drill
+    description: "Drills that exist now and their limits. Change data capture, micro-batch: as of the last run, up to the first problem in the feed."
+    columns:
+      - name: drill
+        data_type: varchar
+        data_tests: [not_null, unique]
+      - name: source_repo
+        data_type: varchar
+        data_tests: [not_null]
+      - name: detection_from
+        data_type: varchar
+        description: "Null for a drill that measures no detection."
+      - name: detection_limit_seconds
+        data_type: bigint
+      - name: recovery_from
+        data_type: varchar
+        data_tests: [not_null]
+      - name: recovery_limit_seconds
+        data_type: bigint
+        data_tests: [not_null]
+      - name: synthetic
+        data_type: boolean
+        data_tests: [not_null]
+      - name: change_seq
+        data_type: bigint
+        description: "The change this row comes from."
+      - name: changed_at
+        data_type: timestamp
+
+  - name: dim_drill_history
+    description: "Versions of a drill as the snapshot saw them. In force at t: valid_from <= t and (valid_to is null or t < valid_to). States between two runs are missing."
+    columns:
+      - name: drill
+        data_type: varchar
+        data_tests:
+          - not_null
+          - unique:
+              name: dim_drill_history_one_open_row_per_drill
+              config:
+                where: "valid_to is null"
+      - name: valid_from
+        data_type: timestamp
+        data_tests: [not_null]
+      - name: valid_to
+        data_type: timestamp
+        description: "Null while the version is in force."
+
+  - name: dim_drill_feed_problems
+    description: "Problems of the feed, empty when all is well. first_change_seq and last_change_seq give the range of a gap."
+    columns:
+      - name: problem
+        data_type: varchar
+      - name: severity
+        data_type: varchar
+      - name: first_change_seq
+        data_type: bigint
+        description: "Null when the record has no number."
+      - name: last_change_seq
+        data_type: bigint
+      - name: drill
+        data_type: varchar

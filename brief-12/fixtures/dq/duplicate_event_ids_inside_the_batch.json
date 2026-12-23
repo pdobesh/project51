@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "name": "duplicate_event_ids_inside_the_batch",
+  "comment": "a producer bug: the same event_id twice in one object",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "quarantined"
+    },
+    "validation": {
+      "ok": false,
+      "failures": [
+        {
+          "rule": "duplicate_event_id",
+          "event_type": null,
+          "field": "event_id",
+          "count": 7,
+          "detail": "7 ids repeated"
+        }
+      ]
+    },
+    "checks": []
+  },
+  "expected": {
+    "label": "duplicate_batch",
+    "table": "rl_raw.events",
+    "column": "event_id",
+    "rule": "validation_duplicate_event_id"
+  }
+}

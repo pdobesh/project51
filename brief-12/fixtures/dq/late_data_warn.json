@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "name": "late_data_warn",
+  "comment": "events three days old inside the late window: accepted, flagged",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "published",
+      "rows_inserted": 120,
+      "rows_existing": 0,
+      "occurred_max": "2026-12-20T10:00:00Z"
+    },
+    "validation": {
+      "ok": true,
+      "failures": []
+    },
+    "checks": [
+      {
+        "check_name": "timeliness",
+        "event_type": "drill_run",
+        "column_name": "occurred_at",
+        "severity": "warn",
+        "failing_rows": 120,
+        "row_count": 120,
+        "metric_name": "late_rows",
+        "metric_value": 120,
+        "limit_value": 0
+      }
+    ]
+  },
+  "expected": {
+    "label": "late_data",
+    "table": "rl_stg.stg_events",
+    "column": "occurred_at",
+    "rule": "timeliness_warn"
+  }
+}

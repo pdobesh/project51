@@ -1,0 +1,82 @@
+# What Brief 12 asks the shared probe to call (brief-11/tools/probe_data.py; brief-11/PLAN.md 10.4).
+# The owner runs the probe. Same keys as brief-14/probe.yaml:
+#
+#   service, operation   the boto3 client and the API operation
+#   parameters           the request; no account ID, no ARN, no name of a person
+#   read_only            false when the call is not a pure read
+#   costs                true when AWS bills the call
+#   decides              what the answer changes for this brief
+#
+# A list call that answers shows that the service is reachable for this identity. It does not show that a
+# create call is allowed on the Free plan: only the first apply of infra/12-ingest shows that. The schedule
+# is the one create call in doubt; the fallback is a scheduled EventBridge rule.
+
+version: 1
+brief: brief-12
+
+calls:
+  - id: step-functions
+    service: stepfunctions
+    operation: ListStateMachines
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Critical. The pipeline is a state machine. Also shows whether the names rl-data-ingest and rl-data-freshness are free.
+
+  - id: step-functions-validate
+    service: stepfunctions
+    operation: ValidateStateMachineDefinition
+    parameters:
+      definition: '{"StartAt": "Done", "States": {"Done": {"Type": "Succeed"}}}'
+      type: STANDARD
+    read_only: true
+    costs: false
+    decides: The AWS provider makes this call during every plan that changes the definition. If it is refused, the plan fails.
+
+  - id: scheduler
+    service: scheduler
+    operation: ListSchedules
+    parameters: {MaxResults: 10}
+    read_only: true
+    costs: false
+    decides: Whether the freshness check can use EventBridge Scheduler or needs a scheduled rule.
+
+  - id: event-rules
+    service: events
+    operation: ListRules
+    parameters: {NamePrefix: rl-data-}
+    read_only: true
+    costs: false
+    decides: Whether the rule name is free.
+
+  - id: lambda-concurrency
+    service: lambda
+    operation: GetAccountSettings
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: The account's concurrent executions. The audit renders its checks in parallel, so a very low limit lowers the Map concurrency.
+
+  - id: dynamodb-tables
+    service: dynamodb
+    operation: ListTables
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Whether the name rl-data-locks is free.
+
+  - id: athena-workgroups
+    service: athena
+    operation: ListWorkGroups
+    parameters: {}
+    read_only: true
+    costs: false
+    decides: Whether the name rl-data-ingest is free.
+
+  - id: athena-engine
+    service: athena
+    operation: GetWorkGroup
+    parameters: {WorkGroup: primary}
+    read_only: true
+    costs: false
+    decides: The engine version. MERGE and the Iceberg metadata tables need version 3.

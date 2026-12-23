@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "name": "schema_drift_retype_check",
+  "comment": "variant 2: a number became a string; validator passed (lenient schema), the SQL schema check blocks, completeness also blocks",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "quarantined"
+    },
+    "validation": {
+      "ok": true,
+      "failures": []
+    },
+    "checks": [
+      {
+        "check_name": "schema",
+        "event_type": "drill_run",
+        "column_name": "detection_seconds",
+        "severity": "block",
+        "failing_rows": 120,
+        "row_count": 120,
+        "metric_name": "retyped_rows",
+        "metric_value": 120,
+        "limit_value": 0
+      },
+      {
+        "check_name": "completeness",
+        "event_type": "drill_run",
+        "column_name": "detection_seconds",
+        "severity": "block",
+        "failing_rows": 120,
+        "row_count": 120,
+        "metric_name": "null_rate",
+        "metric_value": 1.0,
+        "limit_value": 0.02
+      }
+    ]
+  },
+  "expected": {
+    "label": "schema_drift",
+    "table": "rl_raw.events",
+    "column": "detection_seconds",
+    "rule": "schema_check_block"
+  }
+}

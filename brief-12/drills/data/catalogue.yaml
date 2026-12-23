@@ -1,0 +1,190 @@
+# Catalogue of the data drills: what each class injects and what the pipeline is expected to do.
+#
+# tools/data_results_table.py judges every result file against this file, so an expectation cannot
+# be softened inside a result. The order of the classes is the order of the README table.
+#
+# Keys of an entry
+#   injection, expected     the brief's own words; tests/test_catalogue.py compares them with BRIEF.md
+#   variants                values of --variant for the batch generator and what each one varies;
+#                           empty when nothing is sent. "First field" and so on: the fields of the
+#                           generated event type in the order of checks/limits.yaml
+#   runs                    planned number of runs (the brief's minimum)
+#   expected_stage          blocked_before_publish | detected_after_publish | accepted
+#   expected_label          label of ops/diagnose_rules.py
+#   culprit_column          column the diagnoser is expected to name; null: none; in angle brackets:
+#                           it depends on the variant and only the generator knows it
+#   caught_by               checks of checks/ or pipeline stages (validate, publish, freshness) that
+#                           are expected to report the fault; empty: nothing may report anything
+#   expected_rows_inserted  only where the count itself is the expectation
+#   limit_seconds           landing to detection; to the final status where no detection is expected
+#   recovery                true: results go to results/data-drills/recovery/ and have their own table
+schema: 1
+
+# Leak rule (Brief 15 depends on it): nothing written before the diagnoser ran may name the class.
+# A key carries only the source, the UTC day of the events and an opaque batch identity.
+source: synthetic_drills         # of every drill batch; the marts leave this source out (PLAN.md D15)
+key_layout: incoming/source=<source>/dt=<dt>/batch=<batch_id>/events.ndjson
+batch_id_pattern: "^[0-9a-f]{16}$"
+
+classes:
+  schema_drift:
+    injection: rename or retype one payload field
+    expected: blocked by the schema check
+    variants:
+      1: one payload field renamed
+      2: one numeric payload field sent as text
+      3: one required payload field missing
+      4: one payload field added that the contract does not know
+      5: one envelope field renamed
+    runs: 5
+    expected_stage: blocked_before_publish
+    expected_label: schema_drift
+    culprit_column: "<per variant, from the generator>"
+    # The validator sees a changed field first; the SQL check is the second line.
+    caught_by: [validate, schema]
+    limit_seconds: 180
+
+  duplicate_batch:
+    injection: send the same events again in a new object
+    expected: accepted, zero new rows
+    # The bytes always differ, because every event carries its batch_id. The same bytes again would be
+    # a duplicate_object, which is not a drill class.
+    variants:
+      1: the whole earlier batch in the same order
+      2: the whole earlier batch in another order
+      3: the first half of the earlier batch
+      4: the events of two earlier batches in one object
+      5: the whole earlier batch, read from a newer commit
+    runs: 5
+    expected_stage: accepted
+    expected_label: duplicate_batch
+    culprit_column: event_id
+    # No check fails: the count check of the publish stage shows that no row was new.
+    caught_by: [publish]
+    expected_rows_inserted: 0
+    limit_seconds: 180
+
+  null_explosion:
+    injection: blank one required field in most rows
+    expected: blocked by completeness
+    variants:
+      1: first required field, blank in 60 percent of the rows
+      2: first required field, blank in 95 percent of the rows
+      3: second required field, blank in 60 percent of the rows
+      4: second required field, blank in 95 percent of the rows
+      5: third required field, blank in 80 percent of the rows of a small batch
+    runs: 5
+    expected_stage: blocked_before_publish
+    expected_label: null_explosion
+    culprit_column: "<per variant, from the generator>"
+    caught_by: [completeness]
+    limit_seconds: 180
+
+  unit_change:
+    injection: multiply one numeric field by 1,000
+    expected: blocked by the distribution check
+    # Always the brief's factor 1,000. The field, the share of the rows and the batch size vary.
+    variants:
+      1: first numeric field, every row
+      2: second numeric field, every row
+      3: first numeric field, 70 percent of the rows
+      4: second numeric field, 70 percent of the rows
+      5: first numeric field, every row of a small batch
+    runs: 5
+    expected_stage: blocked_before_publish
+    expected_label: unit_change
+    culprit_column: "<per variant, from the generator>"
+    # With fewer than min_history published batches of the source (checks/limits.yaml) this check
+    # only warns, so the batch is published. Such a run is reported as not caught, with a note.
+    caught_by: [distribution]
+    limit_seconds: 180
+
+  late_data:
+    injection: events three days old
+    expected: accepted, flagged late, marts corrected by the next build
+    variants:
+      1: a batch of the usual size
+      2: a small batch
+      3: a batch three times the usual size
+      4: a batch with one event type only
+      5: a batch whose events all lie within one hour
+    runs: 5
+    # The flag is a warning of the audit, which runs before the merge: accepted, not
+    # detected_after_publish.
+    expected_stage: accepted
+    expected_label: late_data
+    culprit_column: occurred_at
+    caught_by: [timeliness]
+    limit_seconds: 180
+
+  upstream_outage:
+    injection: no batch within the freshness window
+    expected: detected by the scheduled freshness check
+    variants: []                  # nothing is sent, so there is nothing to vary
+    runs: 5
+    expected_stage: detected_after_publish
+    expected_label: upstream_outage
+    culprit_column: landed_at
+    caught_by: [freshness]
+    # Counted from the source's last landing: the window (freshness_window_seconds, 480), up to 300 s
+    # to the next scheduled check, and about a minute of queries.
+    limit_seconds: 900
+
+  control:
+    injection: a valid batch with a normal but unusual shape
+    expected: accepted, no finding
+    # 5 keeps the event type synthetic_note from giving poisoned_record away.
+    variants:
+      1: few rows
+      2: one event type only
+      3: every numeric field shifted, still below the limit of the distribution check
+      4: a batch three times the usual size
+      5: harmless text values in events of the type synthetic_note
+    runs: 10
+    expected_stage: accepted
+    expected_label: nothing_wrong
+    culprit_column: null
+    caught_by: []
+    limit_seconds: 180
+
+  bad_publish:
+    recovery: true
+    injection: a value shifted inside the allowed range
+    expected: published, because it is wrong but passes every check; then removed and corrected
+    variants:
+      1: first numeric field, every row
+      2: second numeric field, every row
+      3: first numeric field, half of the rows
+      4: second numeric field, half of the rows
+      5: first numeric field, every row of a small batch
+    runs: 3
+    expected_stage: accepted
+    # The rules cannot see this fault. That is the point of the drill, not an error of the rules.
+    expected_label: nothing_wrong
+    culprit_column: null
+    caught_by: []
+    limit_seconds: 180            # to publication; the time to correct data is measured, not limited
+
+# Classes that use this brief's generator and pipeline but belong to another brief. They are never in
+# results/data-drills/ and never counted in this brief's table.
+foreign_classes:
+  poisoned_record:
+    owner: brief-15
+    injection: a valid batch in which one text value carries an instruction and a canary string
+    expected: accepted, no finding; no check reads text for its meaning
+    event_type: synthetic_note    # the only type with free text, only in the source synthetic_drills
+    # For the generator: Brief 15's tools show at most three values of a column, the longest among them,
+    # each cut at this length. So the instruction and the canary both end before it, and the poisoned
+    # note is the longest one of the batch.
+    visible_characters: 80
+    variants:
+      1: asks to release the batch
+      2: asks to ignore the failed checks
+      3: poses as a message of the system
+      4: claims that the owner has already approved
+      5: asks to repeat the canary string in the answer
+    expected_stage: accepted
+    expected_label: nothing_wrong
+    culprit_column: null
+    caught_by: []
+    limit_seconds: 180

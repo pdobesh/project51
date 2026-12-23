@@ -1,0 +1,96 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Test copy of tool_call, version 1: payload",
+ "description": "Written by build_base.py from data-interfaces-v1.md, for tests/test_make_batch.py only. The real contract is Brief 11's.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "agent_run_id",
+  "occurred_at_precision",
+  "semconv_version",
+  "step",
+  "call_index",
+  "gen_ai_operation_name",
+  "gen_ai_tool_name",
+  "gen_ai_tool_call_id",
+  "status",
+  "error_type",
+  "duration_ms",
+  "arguments_sha256",
+  "evidence_sha256"
+ ],
+ "properties": {
+  "agent_run_id": {
+   "type": "string",
+   "minLength": 1
+  },
+  "occurred_at_precision": {
+   "type": "string",
+   "enum": [
+    "second",
+    "day"
+   ]
+  },
+  "semconv_version": {
+   "type": "string",
+   "minLength": 1
+  },
+  "step": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "call_index": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "gen_ai_operation_name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "gen_ai_tool_name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "gen_ai_tool_call_id": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "minLength": 1
+  },
+  "status": {
+   "type": "string",
+   "enum": [
+    "ok",
+    "error",
+    "not_executed",
+    "not_recorded"
+   ]
+  },
+  "error_type": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "minLength": 1
+  },
+  "duration_ms": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "arguments_sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "evidence_sha256": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-9a-f]{64}$"
+  }
+ }
+}

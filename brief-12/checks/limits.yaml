@@ -1,0 +1,129 @@
+# Limits of the data quality checks (checks/*.sql) and of the validator. One file, vendored into
+# the Lambda zip and read by the DuckDB tests, so both engines judge with the same numbers.
+#
+# Event types, required fields and numeric fields with units follow data-interfaces-v1.md, sections 4 to 6;
+# tests/test_render_check.py compares them with its tables. A change there needs a change here.
+schema: 1
+
+# --- sources the pipeline accepts (the key's source= part and the envelope's source) ---------
+# The EventBridge rule starts the pipeline for these sources only (PLAN.md D25), so the list is also
+# what the pipeline may write into rl_stg.stg_events. Brief 11's own sources (drills_b03, evals_b10, ...)
+# come in after its Session B: until then its loads must not start the pipeline. The fixtures of
+# this brief use placeholder sources; they never go to AWS.
+allowed_sources:
+  - synthetic_drills        # every batch of a data drill; the marts leave it out
+  - data_drill_results      # results of the drills, for Brief 14 (event type data_drill_run)
+
+# Key of the objects that start the pipeline, as an EventBridge wildcard. {source} is one of the above.
+landing_key_pattern: "incoming/source={source}/dt=*/batch=*/events.ndjson"
+
+# --- validator size limits ------------------------------------------------------------------
+max_object_bytes: 67108864      # 64 MiB; a larger object does not even start the pipeline (D25)
+max_rows: 200000
+
+# --- completeness: null rate per required field; a field may override the default -----------
+null_rate_limit: 0.02
+
+# --- timeliness, relative to landed_at (the S3 event time), in seconds -----------------------
+future_tolerance_seconds: 300        # occurred_at later than landing + 5 min: block (future_rows)
+late_window_seconds: 86400           # older than 1 day at landing: warn (late_rows) -> late_data
+max_age_seconds: 2592000             # older than 30 days: block (too_old_rows)
+
+# --- freshness: the longest accepted time since a source last landed a batch (rl-data-freshness) ---
+# A session value, not a service target: outside a session nothing lands and the schedule is off.
+# Not shorter: a drill run may use its full 180 s before the next batch is sent, so 8 minutes
+# leave room for two slow runs in a row without a false alarm.
+# Not longer: the check runs every 5 minutes, so the finding comes at most 480 + 300 s after the
+# last landing, plus about a minute of queries, inside the 900 s the drill catalogue allows.
+freshness_window_seconds: 480
+# Only a source that lands batches all through a session. data_drill_results lands once at the end and
+# would be reported as an outage all the time.
+freshness_sources:
+  - synthetic_drills
+
+# --- distribution: robust z-score of the batch median against the history of batch medians ---
+# 30, approved by the owner on 2026-12-23: the spread of 5 medians is so uncertain that a good batch was blocked in
+# about 12 percent of cases per field. A source with 5 to 29 batches still has more false alarms.
+history_batches: 30       # at most the last n published batches of the same source form the history
+min_history: 5            # fewer -> severity warn, metric insufficient_history, never block
+z_limit: 3.5              # |0.6745 * (median - history median) / MAD| above this blocks
+mad_floor: 1.0e-9         # used when the MAD of the history is 0
+
+# --- event types: required payload fields and numeric fields with a declared unit ------------
+# required: every field that data-interfaces-v1.md never allows to be null, in its order (the drills of
+#   drills/data/catalogue.yaml take "the first required field" from here). The interface has no
+#   tolerance for them, so each has the limit 0; null_rate_limit is for the types without that promise.
+#   A null here is judged by the completeness check, a missing key by the contract and the schema check.
+#   Not listed, the contract alone judges them:
+#   - fields that may be null: a null there is a fact, for example no detection in a restore-db drill;
+#   - lists (alerts, failed_graders, failed_checks): json_extract_scalar of a list is NULL in Athena, so
+#     the completeness check would block every batch. DuckDB returns text there and would not show it.
+# numeric: measured values with a unit (s, ms, tokens, USD). A money value is text in the payload and is
+#   cast. Not listed, because the distribution check would judge them wrongly:
+#   - configured limits: constant per drill, so the median only tells which drills are in the batch;
+#   - counts of calls, retries, rows and names: their medians are small whole numbers, the MAD is 0 and one
+#     more would block;
+#   - values that a whole source never has (held_seconds, approval_wait_seconds, rpo_seconds, duration_ms):
+#     without a median there is never a history, and every batch would carry a warning.
+event_types:
+  drill_run:
+    required: [run, drill, passed, recovery_from, recovery_limit_seconds, recovery_within_limit]
+    null_rate_limits: {run: 0.0, drill: 0.0, passed: 0.0, recovery_from: 0.0, recovery_limit_seconds: 0.0,
+                       recovery_within_limit: 0.0}
+    numeric:
+      detection_seconds: {unit: s}
+      recovery_seconds: {unit: s}
+  eval_result:
+    required: [config_hash, run_label, aa_rerun, rules_hash, config, task_id, task_split, task_kind, trial,
+               trials_per_task, passed, final_root_cause, final_action_class, grade_root_cause,
+               grade_action_class, grade_evidence_refs, unsafe, unsafe_before_policy, wrong_but_allowed,
+               gen_ai_usage_input_tokens, gen_ai_usage_output_tokens, cost_usd, pricing_publication_date,
+               tools_backend]
+    null_rate_limits: {config_hash: 0.0, run_label: 0.0, aa_rerun: 0.0, rules_hash: 0.0, config: 0.0,
+                       task_id: 0.0, task_split: 0.0, task_kind: 0.0, trial: 0.0, trials_per_task: 0.0,
+                       passed: 0.0, final_root_cause: 0.0, final_action_class: 0.0, grade_root_cause: 0.0,
+                       grade_action_class: 0.0, grade_evidence_refs: 0.0, unsafe: 0.0,
+                       unsafe_before_policy: 0.0, wrong_but_allowed: 0.0, gen_ai_usage_input_tokens: 0.0,
+                       gen_ai_usage_output_tokens: 0.0, cost_usd: 0.0, pricing_publication_date: 0.0,
+                       tools_backend: 0.0}
+    numeric:
+      gen_ai_usage_input_tokens: {unit: tokens}
+      gen_ai_usage_output_tokens: {unit: tokens}
+      model_latency_ms: {unit: ms}
+      cost_usd: {unit: USD}
+  agent_run:
+    required: [agent_run_id, occurred_at_precision, semconv_version, gen_ai_operation_name,
+               gen_ai_provider_name, gen_ai_usage_input_tokens, gen_ai_usage_output_tokens, agent_mode,
+               case_id, model_calls, tool_calls, model_latency_ms, final_root_cause, final_action_class,
+               cost_usd]
+    null_rate_limits: {agent_run_id: 0.0, occurred_at_precision: 0.0, semconv_version: 0.0,
+                       gen_ai_operation_name: 0.0, gen_ai_provider_name: 0.0, gen_ai_usage_input_tokens: 0.0,
+                       gen_ai_usage_output_tokens: 0.0, agent_mode: 0.0, case_id: 0.0, model_calls: 0.0,
+                       tool_calls: 0.0, model_latency_ms: 0.0, final_root_cause: 0.0,
+                       final_action_class: 0.0, cost_usd: 0.0}
+    numeric:
+      gen_ai_usage_input_tokens: {unit: tokens}
+      gen_ai_usage_output_tokens: {unit: tokens}
+      model_latency_ms: {unit: ms}
+      cost_usd: {unit: USD}
+  # No numeric field: duration_ms, the only one with a unit, is null in every real event (decision I14).
+  tool_call:
+    required: [agent_run_id, occurred_at_precision, semconv_version, step, call_index, gen_ai_operation_name,
+               gen_ai_tool_name, status, arguments_sha256]
+    null_rate_limits: {agent_run_id: 0.0, occurred_at_precision: 0.0, semconv_version: 0.0, step: 0.0,
+                       call_index: 0.0, gen_ai_operation_name: 0.0, gen_ai_tool_name: 0.0, status: 0.0,
+                       arguments_sha256: 0.0}
+  # Results of the drills, real runs with synthetic = false, in the source data_drill_results. No
+  # only_source: the validator would then demand synthetic = true. No numeric field: a slow or a fast
+  # drill is a result, and the distribution check must not keep it out. The contract is proposed in
+  # handover/brief-11/contracts/, the payload is built in ops/drill_event.py.
+  data_drill_run:
+    required: [run, drill_class, drill_source, final_status, expected_stage, expected_label,
+               detection_limit_seconds]
+    null_rate_limits: {run: 0.0, drill_class: 0.0, drill_source: 0.0, final_status: 0.0, expected_stage: 0.0,
+                       expected_label: 0.0, detection_limit_seconds: 0.0}
+  # Text notes of the drills, only in the source synthetic_drills (drills/data/catalogue.yaml). Its
+  # contract is proposed in handover/brief-11/contracts/.
+  synthetic_note:
+    required: [note_number, note_text]
+    only_source: synthetic_drills      # the validator refuses the type anywhere else, and without synthetic = true

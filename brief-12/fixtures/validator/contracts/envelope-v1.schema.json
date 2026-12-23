@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test copy of the envelope, version 1",
+  "description": "Written from section 2 of data-interfaces-v1.md, for the tests of the validator only. The real contract is Brief 11's; it will also close the list of event types.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "event_type", "schema_version", "source", "occurred_at", "source_repo", "source_commit", "source_path", "batch_id", "content_sha256", "synthetic", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "event_type": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "source": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "occurred_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$" },
+    "source_repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$" },
+    "source_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "source_path": { "type": "string", "pattern": "^[^/]" },
+    "batch_id": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+    "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "synthetic": { "type": "boolean" },
+    "payload": { "type": "object" }
+  }
+}

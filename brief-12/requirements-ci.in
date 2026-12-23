@@ -1,0 +1,14 @@
+# Dependencies for CI and local tests of Brief 12. No boto3: CI never calls AWS.
+# Compile with (pip-tools, Python 3.12):
+#   pip-compile --generate-hashes --strip-extras --output-file requirements-ci.txt requirements-ci.in
+# The versions are the ones the tests of 2026-12-23 ran with.
+jsonschema==4.26.0
+pytest==9.2.0
+pyyaml==6.0.5
+# Every rendered check and pipeline statement is parsed in the Trino dialect.
+sqlglot==30.41.0
+# The offline stand-in for Athena: checks, pipeline SQL and the dbt handover run on it.
+duckdb==2.0.1
+# The dbt handover (macro, sources, lag mart) is built inside a throwaway project.
+dbt-core==1.12.8
+dbt-duckdb==1.12.0

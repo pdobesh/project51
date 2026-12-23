@@ -1,0 +1,164 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ProduceBatches",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:${partition}:s3:::${raw_bucket}/incoming/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadIncomingAndQuarantine",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}/incoming/*",
+        "arn:${partition}:s3:::${raw_bucket}/quarantine/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ListRawBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:ListBucketVersions",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:${partition}:s3:::${raw_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "AthenaInIngestWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution",
+        "athena:ListQueryExecutions",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ingest"
+    },
+    {
+      "Sid": "GlueCatalogReadOpsAndStaging",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_stg",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/*",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_stg/*"
+      ]
+    },
+    {
+      "Sid": "ReadLakeTables",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_stg/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ListLakeBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:${partition}:s3:::${lake_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "OwnQueryResults",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:${partition}:s3:::${results_bucket}/ingest/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ListResultsBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:${partition}:s3:::${results_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadExecutionHistory",
+      "Effect": "Allow",
+      "Action": [
+        "states:DescribeStateMachine",
+        "states:ListExecutions"
+      ],
+      "Resource": [
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-ingest",
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-freshness",
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-unpublish"
+      ]
+    },
+    {
+      "Sid": "ReadExecutions",
+      "Effect": "Allow",
+      "Action": [
+        "states:DescribeExecution",
+        "states:GetExecutionHistory"
+      ],
+      "Resource": [
+        "arn:${partition}:states:${region}:${account_id}:execution:rl-data-ingest:*",
+        "arn:${partition}:states:${region}:${account_id}:execution:rl-data-freshness:*",
+        "arn:${partition}:states:${region}:${account_id}:execution:rl-data-unpublish:*"
+      ]
+    }
+  ]
+}

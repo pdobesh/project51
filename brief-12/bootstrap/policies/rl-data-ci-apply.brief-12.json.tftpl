@@ -1,0 +1,160 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "B12StateMachines",
+      "Effect": "Allow",
+      "Action": [
+        "states:CreateStateMachine",
+        "states:UpdateStateMachine",
+        "states:DeleteStateMachine",
+        "states:DescribeStateMachine",
+        "states:ListStateMachineVersions",
+        "states:TagResource",
+        "states:UntagResource",
+        "states:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-ingest",
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-freshness",
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-unpublish"
+      ]
+    },
+    {
+      "Sid": "B12Functions",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateFunction",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:DeleteFunction",
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:GetPolicy",
+        "lambda:ListVersionsByFunction",
+        "lambda:PutFunctionConcurrency",
+        "lambda:DeleteFunctionConcurrency",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:ListTags"
+      ],
+      "Resource": [
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-fn-validate",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-fn-diagnose"
+      ]
+    },
+    {
+      "Sid": "B12EventRules",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule",
+        "events:DeleteRule",
+        "events:DescribeRule",
+        "events:EnableRule",
+        "events:DisableRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:ListTargetsByRule",
+        "events:ListTagsForResource",
+        "events:TagResource",
+        "events:UntagResource"
+      ],
+      "Resource": [
+        "arn:${partition}:events:${region}:${account_id}:rule/rl-data-ingest",
+        "arn:${partition}:events:${region}:${account_id}:rule/rl-data-freshness"
+      ]
+    },
+    {
+      "Sid": "B12Schedules",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:CreateSchedule",
+        "scheduler:UpdateSchedule",
+        "scheduler:DeleteSchedule",
+        "scheduler:GetSchedule",
+        "scheduler:TagResource",
+        "scheduler:UntagResource",
+        "scheduler:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:scheduler:${region}:${account_id}:schedule/default/rl-data-freshness"
+    },
+    {
+      "Sid": "B12LockTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:UpdateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:UpdateContinuousBackups",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource"
+      ],
+      "Resource": "arn:${partition}:dynamodb:${region}:${account_id}:table/rl-data-locks"
+    },
+    {
+      "Sid": "B12IngestWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:CreateWorkGroup",
+        "athena:UpdateWorkGroup",
+        "athena:DeleteWorkGroup",
+        "athena:GetWorkGroup",
+        "athena:TagResource",
+        "athena:UntagResource",
+        "athena:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ingest"
+    },
+    {
+      "Sid": "B12QuarantineTable",
+      "Effect": "Allow",
+      "Action": [
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable",
+        "glue:GetTable",
+        "glue:GetPartitionIndexes"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_raw/quarantine_events"
+      ]
+    },
+    {
+      "Sid": "B12FunctionLogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:DeleteRetentionPolicy",
+        "logs:TagResource",
+        "logs:UntagResource",
+        "logs:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-validate",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-validate:*",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-diagnose",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-diagnose:*"
+      ]
+    },
+    {
+      "Sid": "B12DescribeLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "Comment": "rl-data-freshness: started by a schedule, off by default. Asks one question: did every watched source land a batch within the window? Rendered by Terraform templatefile(); the placeholders are deploy-time values. Rows never pass through the state: counts, one source name, rendered SQL and query IDs only.",
+  "StartAt": "Init",
+  "States": {
+    "Init": {
+      "Type": "Pass",
+      "Comment": "Replaces the input, so nothing a schedule or a manual start sends reaches the state. now is the start of the execution, the same instant for the lookup and for the finding: ISO 8601 UTC with an optional fraction and a trailing Z (2026-12-23T09:30:00.123Z).",
+      "Parameters": {
+        "now.$": "$$.Execution.StartTime",
+        "window_seconds": ${freshness_window_seconds},
+        "sources": ${freshness_sources_json}
+      },
+      "Next": "RenderLookup"
+    },
+
+    "RenderLookup": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "kind": "freshness_lookup",
+          "now.$": "$.now", "window_seconds.$": "$.window_seconds", "sources.$": "$.sources"
+        }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "Lookup"
+    },
+    "Lookup": {
+      "Type": "Task",
+      "Comment": "Newest landing per watched source from rl_ops.ops_batches. One row: stale_count, source, last_landed_at, age_seconds.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.lookup_query",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "LookupResult"
+    },
+    "LookupResult": {
+      "Type": "Task",
+      "Comment": "Only the count. The other three columns have a value only when something is stale, and a path to a missing value raises States.Runtime, which no Catch sees: StaleResult reads them after the Choice.",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.lookup_query.query_id", "MaxResults": 2 },
+      "ResultSelector": { "stale_count.$": "$.ResultSet.Rows[1].Data[0].VarCharValue" },
+      "ResultPath": "$.lookup",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "IsFresh"
+    },
+    "IsFresh": {
+      "Type": "Choice",
+      "Comment": "Fail-closed: only an explicit zero means fresh; anything else goes on to the finding.",
+      "Choices": [
+        { "Variable": "$.lookup.stale_count", "StringEquals": "0", "Next": "Fresh" }
+      ],
+      "Default": "StaleResult"
+    },
+    "Fresh": { "Type": "Succeed", "Comment": "Every watched source landed a batch within the window. Nothing is written." },
+
+    "StaleResult": {
+      "Type": "Task",
+      "Comment": "The same query result again, now the columns that describe the stale source. Reading a stored result scans nothing.",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.lookup_query.query_id", "MaxResults": 2 },
+      "ResultSelector": {
+        "source.$": "$.ResultSet.Rows[1].Data[1].VarCharValue",
+        "last_landed_at.$": "$.ResultSet.Rows[1].Data[2].VarCharValue",
+        "age_seconds.$": "$.ResultSet.Rows[1].Data[3].VarCharValue"
+      },
+      "ResultPath": "$.stale",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "RenderFinding"
+    },
+    "RenderFinding": {
+      "Type": "Task",
+      "Comment": "ops_dq_results row for the stale source: its age against the window. No label: the diagnoser has not run.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "kind": "freshness_result",
+          "now.$": "$.now", "source.$": "$.stale.source",
+          "age_seconds.$": "$.stale.age_seconds", "window_seconds.$": "$.window_seconds"
+        }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "WriteFinding"
+    },
+    "WriteFinding": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "Diagnose"
+    },
+    "Diagnose": {
+      "Type": "Task",
+      "Comment": "rl-data-fn-diagnose: the rule diagnoser on the freshness numbers. First place where a fault class is named.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${diagnose_fn_arn}",
+        "Payload": {
+          "freshness": {
+            "source.$": "$.stale.source", "last_landed_at.$": "$.stale.last_landed_at",
+            "age_seconds.$": "$.stale.age_seconds", "window_seconds.$": "$.window_seconds"
+          }
+        }
+      },
+      "ResultSelector": {
+        "label.$": "$.Payload.label",
+        "table.$": "$.Payload.table",
+        "column.$": "$.Payload.column",
+        "rule.$": "$.Payload.rule"
+      },
+      "ResultPath": "$.diagnosis",
+      "TimeoutSeconds": 300,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "FindingRecorded"
+    },
+    "FindingRecorded": { "Type": "Succeed", "Comment": "A handled outcome, not a failure: the finding is in rl_ops.ops_dq_results, the label is in this execution's output ($.diagnosis)." },
+
+    "Failed": { "Type": "Fail", "Error": "FreshnessCheckFailed", "Cause": "the check itself did not finish, so it says nothing about the sources; see the execution history" }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "B12OpsTablesCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition",
+        "glue:CreateTable",
+        "glue:UpdateTable"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/*"
+      ]
+    },
+    {
+      "Sid": "B12OpsTablesData",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "B12StartUnpublish",
+      "Effect": "Allow",
+      "Action": "states:StartExecution",
+      "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-unpublish"
+    },
+    {
+      "Sid": "B12WatchUnpublish",
+      "Effect": "Allow",
+      "Action": "states:DescribeExecution",
+      "Resource": "arn:${partition}:states:${region}:${account_id}:execution:rl-data-unpublish:*"
+    }
+  ]
+}

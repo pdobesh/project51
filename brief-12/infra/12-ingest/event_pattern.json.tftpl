@@ -1,0 +1,12 @@
+{
+  "source": ["aws.s3"],
+  "detail-type": ["Object Created"],
+  "detail": {
+    "bucket": { "name": ["${raw_bucket}"] },
+    "object": {
+      "key": ${key_patterns_json},
+      "size": [ { "numeric": ["<=", ${max_object_bytes}] } ]
+    },
+    "reason": ["PutObject", "CompleteMultipartUpload"]
+  }
+}

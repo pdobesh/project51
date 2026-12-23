@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "upstream_outage",
+  "comment": "no batch within the freshness window; from the scheduled check, no batch at all",
+  "input": {
+    "freshness": {
+      "source": "drill_results",
+      "last_landed_at": "2026-12-23T09:00:00Z",
+      "window_seconds": 600,
+      "age_seconds": 1510
+    }
+  },
+  "expected": {
+    "label": "upstream_outage",
+    "table": "rl_ops.ops_batches",
+    "column": "landed_at",
+    "rule": "freshness_window_exceeded"
+  }
+}

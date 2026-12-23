@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "test_reading, version 1: payload",
+  "description": "A made-up event type for the tests of the validator. It has every kind of field the interface knows: text with a pattern, a closed list, numbers, a nullable field and a list of objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reading", "outcome", "duration_seconds", "attempts", "parts"],
+  "properties": {
+    "reading": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "outcome": { "enum": ["ok", "failed"] },
+    "duration_seconds": { "type": "number", "minimum": 0 },
+    "attempts": { "type": ["integer", "null"] },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["part", "part_seconds"],
+        "properties": {
+          "part": { "type": "string", "pattern": "^[a-z]+$" },
+          "part_seconds": { "type": "number" }
+        }
+      }
+    }
+  }
+}

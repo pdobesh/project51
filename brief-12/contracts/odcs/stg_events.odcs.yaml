@@ -1,0 +1,122 @@
+# Data contract of rl_stg.stg_events (Brief 12, PLAN.md D4 and D12), Open Data Contract Standard v3.1.0.
+# The meanings follow data-interfaces-v1.md of Brief 11, sections 2, 3 and 7. tests/test_data_contracts.py compares
+# the columns with STG_COLUMNS in ops/render_sql.py. How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_stg.stg_events
+name: Published events
+status: draft
+description:
+  purpose: >-
+    The events that passed the validator and the checks of Brief 12, for the dbt models of Briefs 11 and 14. The
+    models read it through the macro stg_events().
+  limitations: >-
+    The table has no enforced key. event_id is unique only while an event keeps its occurred_at: the merge and the
+    uniqueness check look only at the time range of the batch, so an event delivered again with another occurred_at
+    outside that range can be inserted twice, and nothing reports it. A published row is never updated: a corrected
+    record under the same event_id is refused. The rows of a batch can be removed again. Rows that dbt loaded before
+    the pipeline took the table over did not pass its validator and have no row in rl_ops.ops_batches. Late events
+    are published with a warning, up to the largest age in checks/limits.yaml. No service level is promised.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository. Brief 11 creates the table; then the pipeline of Brief 12 is its only writer.
+schema:
+  - name: stg_events
+    physicalName: stg_events
+    logicalType: object
+    physicalType: table
+    description: >-
+      One event. The validator checks every line of a batch against the contract of the envelope and of the event type,
+      then no check may block (schema, completeness, uniqueness, timeliness, distribution). After the merge the number
+      of the batch's events in the table must be the number in the batch; otherwise the batch ends in error.
+    dataGranularityDescription: One row per event_id, within the limit that the limitations name.
+    properties:
+      - name: event_id
+        logicalType: string
+        physicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{64}$
+        description: Identity of the source record and the key of the merge. Nothing enforces it over the whole table.
+      - name: event_type
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          Selects the fields of payload. The validator lets only types through that have a contract of their own
+          (data-interfaces-v1.md). A new type can appear, so filter on the types you know.
+      - name: schema_version
+        logicalType: integer
+        physicalType: int
+        required: true
+        description: Version of the contract of the event type that the payload was checked against.
+      - name: source
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[a-z][a-z0-9_]{0,63}$
+        description: Name of the producer. A new one can appear.
+      - name: dt
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        description: The day (UTC) of occurred_at as text.
+      - name: occurred_at
+        logicalType: timestamp
+        physicalType: timestamp
+        required: true
+        description: When the thing happened (UTC), not when it was collected or published. Defined per event type.
+      - name: source_repo
+        logicalType: string
+        physicalType: string
+        required: true
+        description: GitHub repository of the source record, owner and name.
+      - name: source_commit
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{40}$
+        description: The commit the record was read from.
+      - name: source_path
+        logicalType: string
+        physicalType: string
+        required: true
+        description: Path in that repository. A directory when one event joins several of its files.
+      - name: synthetic
+        logicalType: boolean
+        physicalType: boolean
+        required: true
+        description: True when a generator made the event, false when it records a real run. Never count both together.
+      - name: payload
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          The fields of the event type as JSON text. A field that the completeness check covers can be null in some
+          rows, up to its limit in checks/limits.yaml. The engine can write the text in another order or number format,
+          so do not compare it as text and do not hash it.
+      - name: content_sha256
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{64}$
+        description: >-
+          Hash of the event without content_sha256, batch_id, source_commit and source_path, so the same record keeps
+          it in a new batch. The validator computes it again and refuses a difference.
+      - name: batch_id
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{16}$
+        description: >-
+          The batch that brought the event first; a later batch with the same event leaves it as it is. Join to
+          rl_ops.v_batch_status.

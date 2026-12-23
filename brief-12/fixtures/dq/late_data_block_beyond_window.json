@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "name": "late_data_block_beyond_window",
+  "comment": "events older than the late-data window, or in the future: blocked",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "quarantined"
+    },
+    "validation": {
+      "ok": true,
+      "failures": []
+    },
+    "checks": [
+      {
+        "check_name": "timeliness",
+        "event_type": "drill_run",
+        "column_name": "occurred_at",
+        "severity": "block",
+        "failing_rows": 120,
+        "row_count": 120,
+        "metric_name": "too_old_rows",
+        "metric_value": 120,
+        "limit_value": 0
+      }
+    ]
+  },
+  "expected": {
+    "label": "late_data",
+    "table": "rl_raw.events",
+    "column": "occurred_at",
+    "rule": "timeliness_block"
+  }
+}

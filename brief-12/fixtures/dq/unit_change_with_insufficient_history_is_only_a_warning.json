@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "name": "unit_change_with_insufficient_history_is_only_a_warning",
+  "comment": "the same injection before 5 batches of history: warn, published; the diagnoser cannot call it (pitfall: say so in the results)",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "published",
+      "rows_inserted": 120,
+      "rows_existing": 0
+    },
+    "validation": {
+      "ok": true,
+      "failures": []
+    },
+    "checks": [
+      {
+        "check_name": "distribution",
+        "event_type": "drill_run",
+        "column_name": "detection_seconds",
+        "severity": "warn",
+        "failing_rows": 0,
+        "row_count": 120,
+        "metric_name": "insufficient_history",
+        "metric_value": 2,
+        "limit_value": 5
+      }
+    ]
+  },
+  "expected": {
+    "label": "nothing_wrong",
+    "table": null,
+    "column": null,
+    "rule": "no_rule_fired"
+  }
+}

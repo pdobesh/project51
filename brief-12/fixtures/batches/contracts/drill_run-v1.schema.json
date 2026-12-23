@@ -1,0 +1,314 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Test copy of drill_run, version 1: payload",
+ "description": "Written by build_base.py from data-interfaces-v1.md, for tests/test_make_batch.py only. The real contract is Brief 11's.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "run",
+  "drill",
+  "passed",
+  "detected",
+  "detection_seconds",
+  "detection_from",
+  "detection_limit_seconds",
+  "detection_within_limit",
+  "recovery_seconds",
+  "recovery_from",
+  "recovery_limit_seconds",
+  "recovery_within_limit",
+  "firing_at",
+  "mitigated_at",
+  "mitigated_by",
+  "resolved_at",
+  "held_seconds",
+  "approval_wait_seconds",
+  "health_after_cleanup",
+  "rpo_seconds",
+  "rpo_limit_seconds",
+  "rows_lost",
+  "rows_late",
+  "checksum_match",
+  "fresh_node",
+  "instance_changed",
+  "rule_present",
+  "observation_window_seconds",
+  "alerts"
+ ],
+ "properties": {
+  "run": {
+   "type": "string",
+   "minLength": 1
+  },
+  "drill": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+  "passed": {
+   "type": "boolean"
+  },
+  "detected": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "detection_seconds": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "detection_from": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "injected",
+    "killed",
+    "last_success",
+    null
+   ]
+  },
+  "detection_limit_seconds": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "detection_within_limit": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "recovery_seconds": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "recovery_from": {
+   "type": "string",
+   "enum": [
+    "mitigated",
+    "killed",
+    "disaster"
+   ]
+  },
+  "recovery_limit_seconds": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "recovery_within_limit": {
+   "type": "boolean"
+  },
+  "firing_at": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+  },
+  "mitigated_at": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+  },
+  "mitigated_by": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "mitigated",
+    "cleaned",
+    null
+   ]
+  },
+  "resolved_at": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+  },
+  "held_seconds": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "approval_wait_seconds": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "health_after_cleanup": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "rpo_seconds": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "rpo_limit_seconds": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "rows_lost": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "rows_late": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "checksum_match": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "fresh_node": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "instance_changed": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "rule_present": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "observation_window_seconds": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "alerts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "alert_name",
+     "pending_at",
+     "firing_at",
+     "resolved_at",
+     "resolved_from",
+     "detection_seconds",
+     "recovery_seconds",
+     "inject_to_firing_seconds",
+     "firing_to_mitigated_seconds",
+     "mitigated_to_resolved_seconds"
+    ],
+    "properties": {
+     "alert_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+     },
+     "pending_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+     },
+     "firing_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+     },
+     "resolved_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+     },
+     "resolved_from": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "history",
+       "polls",
+       null
+      ]
+     },
+     "detection_seconds": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "recovery_seconds": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "inject_to_firing_seconds": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "firing_to_mitigated_seconds": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "mitigated_to_resolved_seconds": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     }
+    }
+   }
+  }
+ }
+}

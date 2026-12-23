@@ -1,0 +1,43 @@
+version: 2
+
+# The delivered changes: one NDJSON object per micro-batch. dbt reads them and never writes them.
+# Its own source name, so that it does not clash with the source rl_raw of Brief 11.
+sources:
+  - name: change_feed
+    description: "Change feeds (change data capture, micro-batch) as they were delivered."
+    schema: rl_raw
+    meta:
+      # oldstyle: the path is formatted with %(name)s, so the braces of the column list stay as they are.
+      formatter: oldstyle
+      external_location: "read_ndjson('../fixtures/change_feed/%(name)s/batch=*/changes.ndjson', hive_partitioning = false, columns = {change_seq: 'BIGINT', op: 'VARCHAR', changed_at: 'VARCHAR', drill: 'VARCHAR', source_repo: 'VARCHAR', detection_from: 'VARCHAR', detection_limit_seconds: 'BIGINT', recovery_from: 'VARCHAR', recovery_limit_seconds: 'BIGINT', synthetic: 'BOOLEAN', batch_id: 'VARCHAR'})"
+    tables:
+      - name: dim_drill_changes
+        description: "One row per delivered change of the dimension dim_drill. The same change may be there more than once."
+        columns:
+          - name: change_seq
+            data_type: bigint
+            description: "One sequence for the whole feed, from 1, without holes. It fixes the order; the time does not."
+          - name: op
+            data_type: varchar
+            description: "insert | update | delete"
+          - name: changed_at
+            data_type: varchar
+            description: "Time of the change at the source, UTC, YYYY-MM-DDTHH:MM:SS.mmmZ. Later than the previous change of the same drill."
+          - name: drill
+            data_type: varchar
+            description: "The key."
+          - name: source_repo
+            data_type: varchar
+          - name: detection_from
+            data_type: varchar
+          - name: detection_limit_seconds
+            data_type: bigint
+          - name: recovery_from
+            data_type: varchar
+          - name: recovery_limit_seconds
+            data_type: bigint
+          - name: synthetic
+            data_type: boolean
+          - name: batch_id
+            data_type: varchar
+            description: "16 hex characters, equal to batch= in the object key."

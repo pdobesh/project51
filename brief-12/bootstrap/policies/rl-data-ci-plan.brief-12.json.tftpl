@@ -1,0 +1,112 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "B12ReadStateMachines",
+      "Effect": "Allow",
+      "Action": [
+        "states:DescribeStateMachine",
+        "states:ListStateMachineVersions",
+        "states:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-ingest",
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-freshness",
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-unpublish"
+      ]
+    },
+    {
+      "Sid": "B12ReadFunctions",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:GetPolicy",
+        "lambda:ListVersionsByFunction",
+        "lambda:ListTags"
+      ],
+      "Resource": [
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-fn-validate",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-fn-diagnose"
+      ]
+    },
+    {
+      "Sid": "B12ReadEventRules",
+      "Effect": "Allow",
+      "Action": [
+        "events:DescribeRule",
+        "events:ListTargetsByRule",
+        "events:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:${partition}:events:${region}:${account_id}:rule/rl-data-ingest",
+        "arn:${partition}:events:${region}:${account_id}:rule/rl-data-freshness"
+      ]
+    },
+    {
+      "Sid": "B12ReadSchedules",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:GetSchedule",
+        "scheduler:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:scheduler:${region}:${account_id}:schedule/default/rl-data-freshness"
+    },
+    {
+      "Sid": "B12ReadLockTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:ListTagsOfResource"
+      ],
+      "Resource": "arn:${partition}:dynamodb:${region}:${account_id}:table/rl-data-locks"
+    },
+    {
+      "Sid": "B12ReadIngestWorkgroup",
+      "Effect": "Allow",
+      "Action": [
+        "athena:GetWorkGroup",
+        "athena:ListTagsForResource"
+      ],
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ingest"
+    },
+    {
+      "Sid": "B12ReadQuarantineTable",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetTable",
+        "glue:GetPartitionIndexes"
+      ],
+      "Resource": [
+        "arn:${partition}:glue:${region}:${account_id}:catalog",
+        "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_raw/quarantine_events"
+      ]
+    },
+    {
+      "Sid": "B12ReadFunctionLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:ListTagsForResource",
+      "Resource": [
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-validate",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-validate:*",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-diagnose",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-diagnose:*"
+      ]
+    },
+    {
+      "Sid": "B12DescribeLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    }
+  ]
+}

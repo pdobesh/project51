@@ -1,0 +1,215 @@
+# Data contract of rl_ops.ops_batches (Brief 12, PLAN.md D5), Open Data Contract Standard v3.1.0.
+# tests/test_data_contracts.py compares it with ops/migrations/0001_ops_tables.sql and with what the statements in
+# ops/sql/ write. v_batch_status.odcs.yaml repeats these columns: change both. How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_ops.ops_batches
+name: Status log of the ingested batches
+status: draft
+description:
+  purpose: >-
+    The append-only log of the ingestion pipeline of Brief 12: what happened to each batch and when. Read it for the
+    history of a batch. For the current status read the view rl_ops.v_batch_status.
+  limitations: >-
+    One batch has several rows, so never count batches by counting rows. The table has no enforced key: an insert
+    that is retried after a timeout can write the same step twice. Iceberg does not enforce the required columns
+    either; the statements of the pipeline always fill them. A batch whose execution stopped without reaching its
+    error handling keeps its last step and gets no further row. No service level is promised.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository and of the tables in rl_ops.
+schema:
+  - name: ops_batches
+    physicalName: ops_batches
+    logicalType: object
+    physicalType: table
+    description: One step of one batch. Rows are only added, never changed.
+    dataGranularityDescription: One row per status change of a batch.
+    properties:
+      - name: batch_id
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{16}$
+        description: The batch, from the part batch= of the object key. Do not read a meaning into it.
+      - name: source
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[a-z][a-z0-9_]{0,63}$
+        description: The producer of the batch, from the part source= of the object key.
+      - name: dt
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        description: The day (UTC) of the events, from the part dt= of the object key. It is not the day of the landing.
+      - name: s3_key
+        logicalType: string
+        physicalType: string
+        required: true
+        description: Key of the landed object under incoming/, without the bucket.
+      - name: version_id
+        logicalType: string
+        physicalType: string
+        description: Version of the landed object. Null when the landing event carried none.
+      - name: object_sha256
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{64}$
+        description: SHA-256 of the bytes of the object, by which a duplicate_object is recognised.
+      - name: bytes
+        logicalType: integer
+        physicalType: bigint
+        description: Size of the object in bytes. Null when the registration did not report it.
+      - name: row_count
+        logicalType: integer
+        physicalType: bigint
+        description: >-
+          Number of lines in the object, whatever became of them. It is not the number of published rows. Null when
+          the registration did not report it.
+      - name: status
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          The step the batch reached. received: registered; validated: every line passed the validator; audited: no
+          check blocked; published: its events are in rl_stg.stg_events; quarantined: refused, nothing was published;
+          duplicate_object: the same bytes are known under another batch; error: the pipeline failed and the batch
+          was not judged to the end, its rows can be public if the failure came late; unpublished: its rows were
+          removed again.
+        quality:
+          - name: status_is_known
+            description: The statements of the pipeline write no other status.
+            severity: error
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [received, validated, audited, published, quarantined, duplicate_object, error, unpublished]
+            mustBe: 0
+      - name: reason
+        logicalType: string
+        physicalType: string
+        description: >-
+          Free text on one line, at most 1000 characters, for people. audited: the warnings; quarantined: the rule of
+          the diagnoser; published: a lock that could not be released; error: the cause; unpublished: the reason the
+          person gave. Null when there is nothing to say.
+      - name: stage
+        logicalType: string
+        physicalType: string
+        description: >-
+          Where a quarantined batch was refused: validate (the validator) or audit (the checks). Null in every row
+          with another status.
+        quality:
+          - name: stage_is_known
+            description: The renderer refuses any other stage.
+            severity: error
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [validate, audit]
+            mustBe: 0
+      - name: label
+        logicalType: string
+        physicalType: string
+        description: >-
+          Fault class that the rule diagnoser gave a quarantined batch; unknown when no rule fits. It is the opinion
+          of a program, not a confirmed cause. Null in every row with another status. A stale source has no batch and
+          is never here; see check_name freshness in rl_ops.ops_dq_results.
+        quality:
+          - name: label_is_known
+            description: The labels the diagnoser can give a quarantined batch.
+            severity: error
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [schema_drift, duplicate_batch, late_data, null_explosion, unit_change, unknown]
+            mustBe: 0
+      - name: label_table
+        logicalType: string
+        physicalType: string
+        description: >-
+          The table the diagnoser points to, with its database. Null in every row with another status than
+          quarantined, or when the diagnoser names none.
+      - name: label_column
+        logicalType: string
+        physicalType: string
+        description: >-
+          The column or payload field the diagnoser points to, at most 200 characters. The name can come from the
+          data. Null in every row with another status than quarantined, or when the diagnoser names none.
+      - name: execution_name
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          Name of the Step Functions execution that wrote the row. In an unpublished row it is the execution of the
+          removal, not of the publication.
+      - name: landed_at
+        logicalType: timestamp
+        physicalType: timestamp
+        required: true
+        description: When the object landed in the raw bucket (UTC), as the S3 event says. The same in every row of a batch.
+      - name: published_at
+        logicalType: timestamp
+        physicalType: timestamp
+        description: >-
+          When the merge into rl_stg.stg_events finished (UTC). An unpublished row keeps the time of the publication.
+          Null in every other row.
+      - name: occurred_min
+        logicalType: timestamp
+        physicalType: timestamp
+        description: The oldest occurred_at in the object (UTC). Null when no line has a readable time.
+      - name: occurred_max
+        logicalType: timestamp
+        physicalType: timestamp
+        description: The newest occurred_at in the object (UTC). Null when no line has a readable time.
+      - name: rows_inserted
+        logicalType: integer
+        physicalType: bigint
+        description: >-
+          Rows the publication added to rl_stg.stg_events; 0 when every event was there before. An unpublished row
+          keeps the number of the publication. Null in every other row.
+      - name: rows_existing
+        logicalType: integer
+        physicalType: bigint
+        description: >-
+          Events of the batch that were in rl_stg.stg_events before the publication. An unpublished row keeps the
+          number of the publication. Null in every other row.
+      - name: rows_deleted
+        logicalType: integer
+        physicalType: bigint
+        description: Rows the removal took out of rl_stg.stg_events. Null in every row but unpublished.
+      - name: snapshot_before
+        logicalType: integer
+        physicalType: bigint
+        description: >-
+          Iceberg snapshot of rl_stg.stg_events before the publication or the removal; equal to snapshot_after when
+          the publication inserted nothing. Null in rows other than published and unpublished, when there was no
+          snapshot before, or when the removal deleted nothing.
+      - name: snapshot_after
+        logicalType: integer
+        physicalType: bigint
+        description: >-
+          Iceberg snapshot of rl_stg.stg_events after the publication or the removal. Null in rows other than
+          published and unpublished, or when it was not reported.
+      - name: lock_acquired_at
+        logicalType: timestamp
+        physicalType: timestamp
+        description: When the execution took the lock on rl_stg.stg_events (UTC). Null when the row was written without one.
+      - name: lock_released_at
+        logicalType: timestamp
+        physicalType: timestamp
+        description: >-
+          When the execution released the lock (UTC). Null when the row was written without a lock, or when the
+          release failed.
+      - name: recorded_at
+        logicalType: timestamp
+        physicalType: timestamp
+        required: true
+        description: When the row was written (UTC). The newest row of a batch is its current status.

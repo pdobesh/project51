@@ -1,0 +1,768 @@
+{
+  "Comment": "rl-data-ingest: one object under incoming/ becomes one published or quarantined batch. Rendered by Terraform templatefile(); the placeholders are deploy-time values. Rows never pass through the state: keys, counts, hashes, rendered SQL and query IDs only.",
+  "StartAt": "Init",
+  "States": {
+    "Init": {
+      "Type": "Pass",
+      "Comment": "Defaults for fields that only some paths fill. A JSONPath to a missing field fails the state, and a Catch on States.ALL does not help if the error is States.Runtime: without these, a failed validation would end before quarantine and most errors would leave no ops_batches row.",
+      "Parameters": {
+        "detail.$": "$.detail",
+        "time.$": "$.time",
+        "validation": {},
+        "summary": {},
+        "lock": {},
+        "lock_attempts": { "count": 0 },
+        "lock_release": {},
+        "error": {},
+        "error_reason": ""
+      },
+      "Next": "Register"
+    },
+
+    "Register": {
+      "Type": "Task",
+      "Comment": "Lambda validate, action register: parse the key, stream the object, SHA-256, bytes, rows, min and max occurred_at. Returns the batch summary as raw values; the renderer quotes them.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "register",
+          "bucket.$": "$.detail.bucket.name",
+          "key.$": "$.detail.object.key",
+          "version_id.$": "$.detail.object['version-id']",
+          "size.$": "$.detail.object.size",
+          "event_time.$": "$.time",
+          "execution_name.$": "$$.Execution.Name"
+        }
+      },
+      "ResultSelector": {
+        "batch.$": "$.Payload.batch"
+      },
+      "ResultPath": "$.register",
+      "TimeoutSeconds": 300,
+      "Retry": [
+        {
+          "ErrorEquals": ["ObjectReadError", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RegisterFailed" }
+      ],
+      "Next": "RenderIntake"
+    },
+
+    "RenderIntake": {
+      "Type": "Task",
+      "Comment": "Every statement up to the audit in one Lambda call (three such calls per published batch: here, RenderPublish, RenderPublished). checks is empty when no event had a readable occurred_at; such an object must still reach quarantine.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": { "action": "render", "set": "intake", "batch.$": "$.register.batch" }
+      },
+      "ResultSelector": {
+        "lookup_sha.$": "$.Payload.sql.lookup_sha",
+        "duplicate_object.$": "$.Payload.sql.duplicate_object",
+        "received.$": "$.Payload.sql.received",
+        "validated.$": "$.Payload.sql.validated",
+        "checks.$": "$.Payload.sql.checks",
+        "summary.$": "$.Payload.sql.summary"
+      },
+      "ResultPath": "$.sql",
+      "TimeoutSeconds": 60,
+      "Retry": [
+        { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 }
+      ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "LookupSha"
+    },
+    "LookupSha": {
+      "Type": "Task",
+      "Comment": "Is this object's SHA-256 already registered, by a batch that did not end in error? One query on rl_ops.v_batch_status.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString.$": "$.sql.lookup_sha",
+        "WorkGroup": "${workgroup}",
+        "ResultConfiguration": { "OutputLocation": "${output_location}" }
+      },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.lookup_query",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "LookupShaResult"
+    },
+    "LookupShaResult": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.lookup_query.query_id", "MaxResults": 2 },
+      "ResultSelector": {
+        "known.$": "$.ResultSet.Rows[1].Data[0].VarCharValue",
+        "own.$": "$.ResultSet.Rows[1].Data[1].VarCharValue"
+      },
+      "ResultPath": "$.lookup",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "IsNewObject"
+    },
+    "IsNewObject": {
+      "Type": "Choice",
+      "Comment": "Fail-closed: only two explicit zeros continue. EventBridge may deliver an event twice; the second execution then finds its own batch and must write nothing, or its row would hide the real status in v_batch_status.",
+      "Choices": [
+        { "Not": { "Variable": "$.lookup.own", "StringEquals": "0" }, "Next": "AlreadyRegistered" },
+        { "Variable": "$.lookup.known", "StringEquals": "0", "Next": "WriteReceived" }
+      ],
+      "Default": "WriteDuplicateObject"
+    },
+    "AlreadyRegistered": { "Type": "Succeed", "Comment": "Another execution registered this same batch. Nothing to record." },
+
+    "WriteDuplicateObject": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.sql.duplicate_object", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "DuplicateObject"
+    },
+    "DuplicateObject": { "Type": "Succeed", "Comment": "Known bytes under a new key. Recorded, never validated, never copied." },
+
+    "WriteReceived": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.sql.received", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "Validate"
+    },
+
+    "Validate": {
+      "Type": "Task",
+      "Comment": "Lambda validate, action validate: envelope schema, per-type JSON Schema, duplicate event_id in the batch, allowed sources, size limits, key parts against the events. No Athena. Returns counts and at most 5 short samples.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": { "action": "validate", "batch.$": "$.register.batch" }
+      },
+      "ResultSelector": {
+        "ok.$": "$.Payload.validation.ok",
+        "failures.$": "$.Payload.validation.failures",
+        "failure_count.$": "$.Payload.validation.failure_count"
+      },
+      "ResultPath": "$.validation",
+      "TimeoutSeconds": 300,
+      "Retry": [ { "ErrorEquals": ["ObjectReadError", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "IsValid"
+    },
+    "IsValid": {
+      "Type": "Choice",
+      "Comment": "Fail-closed: only an explicit true continues.",
+      "Choices": [
+        { "Variable": "$.validation.ok", "BooleanEquals": true, "Next": "WriteValidated" }
+      ],
+      "Default": "StageValidate"
+    },
+    "StageValidate": {
+      "Type": "Pass",
+      "Result": "validate",
+      "ResultPath": "$.quarantine_stage",
+      "Next": "RenderQuarantineRow"
+    },
+
+    "WriteValidated": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.sql.validated", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "Audit"
+    },
+
+    "Audit": {
+      "Type": "Map",
+      "Comment": "Three checks at a time: each check is one INSERT INTO rl_ops.ops_dq_results SELECT ... that reads the batch in place. The checks do not read each other's rows; the retry covers the commit conflicts of parallel inserts.",
+      "ItemsPath": "$.sql.checks",
+      "MaxConcurrency": 3,
+      "ItemSelector": {
+        "check.$": "$$.Map.Item.Value.check",
+        "sql.$": "$$.Map.Item.Value.sql"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": { "Mode": "INLINE" },
+        "StartAt": "RunCheck",
+        "States": {
+          "RunCheck": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+            "Parameters": { "QueryString.$": "$.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+            "ResultSelector": { "check.$": "$$.Map.Item.Value.check", "query_id.$": "$.QueryExecution.QueryExecutionId" },
+            "TimeoutSeconds": 900,
+            "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.audit_runs",
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "AllChecksRan"
+    },
+    "AllChecksRan": {
+      "Type": "Choice",
+      "Comment": "Fail-closed: the list of checks comes from the Lambda, so a short list must not pass as an audit without findings. The fifth run exists only when all five checks ran.",
+      "Choices": [
+        { "Variable": "$.audit_runs[4].query_id", "IsPresent": true, "Next": "RunSummary" }
+      ],
+      "Default": "ChecksMissing"
+    },
+    "ChecksMissing": {
+      "Type": "Pass",
+      "Result": "checks_missing",
+      "ResultPath": "$.error_reason",
+      "Next": "RenderError"
+    },
+    "RunSummary": {
+      "Type": "Task",
+      "Comment": "Blocks, warns and the failed checks with their numbers (a JSON string) for this batch from rl_ops.ops_dq_results.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.sql.summary", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.summary_query",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "SummaryResult"
+    },
+    "SummaryResult": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.summary_query.query_id", "MaxResults": 2 },
+      "ResultSelector": {
+        "blocks.$": "$.ResultSet.Rows[1].Data[0].VarCharValue",
+        "warns.$": "$.ResultSet.Rows[1].Data[1].VarCharValue",
+        "failed_checks.$": "$.ResultSet.Rows[1].Data[2].VarCharValue"
+      },
+      "ResultPath": "$.summary",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "HasNoBlock"
+    },
+    "HasNoBlock": {
+      "Type": "Choice",
+      "Comment": "Fail-closed: only an explicit zero blocks continues to Publish.",
+      "Choices": [
+        { "Variable": "$.summary.blocks", "StringEquals": "0", "Next": "RenderPublish" }
+      ],
+      "Default": "StageAudit"
+    },
+    "StageAudit": {
+      "Type": "Pass",
+      "Result": "audit",
+      "ResultPath": "$.quarantine_stage",
+      "Next": "RenderQuarantineRow"
+    },
+
+    "RenderPublish": {
+      "Type": "Task",
+      "Comment": "The audited row and every statement of the locked section. Replaces the intake statements in the state.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": { "action": "render", "set": "publish", "batch.$": "$.register.batch", "summary.$": "$.summary" }
+      },
+      "ResultSelector": {
+        "audited.$": "$.Payload.sql.audited",
+        "count_existing.$": "$.Payload.sql.count_existing",
+        "merge.$": "$.Payload.sql.merge",
+        "count_after.$": "$.Payload.sql.count_after",
+        "snapshot.$": "$.Payload.sql.snapshot"
+      },
+      "ResultPath": "$.sql",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "WriteAudited"
+    },
+    "WriteAudited": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.sql.audited", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "AcquireLock"
+    },
+
+    "AcquireLock": {
+      "Type": "Task",
+      "Comment": "One writer per published table: a conditional put. `holder = :me` makes a repeated put harmless when the first one succeeded and its answer was lost. A held lock goes to CountLockAttempt.",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Item": {
+          "pk": { "S": "lock#${stg_db}.${stg_table}" },
+          "holder": { "S.$": "$$.Execution.Name" },
+          "holder_arn": { "S.$": "$$.Execution.Id" },
+          "batch_id": { "S.$": "$.register.batch.batch_id" },
+          "acquired_at": { "S.$": "$$.State.EnteredTime" },
+          "expires_at": { "N.$": "$.register.batch.lock_expires_at" }
+        },
+        "ConditionExpression": "attribute_not_exists(pk) OR holder = :me",
+        "ExpressionAttributeValues": { ":me": { "S.$": "$$.Execution.Name" } }
+      },
+      "ResultSelector": { "acquired_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [
+        { "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": "$.error", "Next": "CountLockAttempt" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" }
+      ],
+      "Next": "LockedSection"
+    },
+    "CountLockAttempt": {
+      "Type": "Pass",
+      "Comment": "Every way back to AcquireLock passes here, so the waiting always ends.",
+      "Parameters": { "count.$": "States.MathAdd($.lock_attempts.count, 1)" },
+      "ResultPath": "$.lock_attempts",
+      "Next": "MayTryAgain"
+    },
+    "MayTryAgain": {
+      "Type": "Choice",
+      "Comment": "45 rounds of 20 s: 15 minutes.",
+      "Choices": [
+        { "Variable": "$.lock_attempts.count", "NumericLessThanEquals": 45, "Next": "ReadLock" }
+      ],
+      "Default": "LockTimeout"
+    },
+    "ReadLock": {
+      "Type": "Task",
+      "Comment": "Who holds the lock? The whole answer is kept: a lock released in the meantime has no Item, and a path to it would end the execution.",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConsistentRead": true
+      },
+      "ResultSelector": { "answer.$": "$" },
+      "ResultPath": "$.lock_held",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "IsHolderNamed"
+    },
+    "IsHolderNamed": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.lock_held.answer.Item.holder_arn.S", "IsPresent": true, "Next": "DescribeHolder" }
+      ],
+      "Default": "WaitForLock"
+    },
+    "DescribeHolder": {
+      "Type": "Task",
+      "Comment": "Does the holder still run? Without METADATA_ONLY the answer carries the holder's input and output, which could exceed the size of a state.",
+      "Resource": "arn:aws:states:::aws-sdk:sfn:describeExecution",
+      "Parameters": { "ExecutionArn.$": "$.lock_held.answer.Item.holder_arn.S", "IncludedData": "METADATA_ONLY" },
+      "ResultSelector": { "status.$": "$.Status" },
+      "ResultPath": "$.lock_holder",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.lock_holder", "Next": "ClearExpiredLock" } ],
+      "Next": "HasHolderEnded"
+    },
+    "HasHolderEnded": {
+      "Type": "Choice",
+      "Comment": "Only a final status clears the lock. RUNNING and anything unknown waits, however old the lock is.",
+      "Choices": [
+        { "Variable": "$.lock_holder.status", "StringEquals": "FAILED", "Next": "ClearDeadLock" },
+        { "Variable": "$.lock_holder.status", "StringEquals": "TIMED_OUT", "Next": "ClearDeadLock" },
+        { "Variable": "$.lock_holder.status", "StringEquals": "ABORTED", "Next": "ClearDeadLock" },
+        { "Variable": "$.lock_holder.status", "StringEquals": "SUCCEEDED", "Next": "ClearDeadLock" }
+      ],
+      "Default": "WaitForLock"
+    },
+    "ClearDeadLock": {
+      "Type": "Task",
+      "Comment": "The holder ended without releasing the lock. Delete exactly its item; if another execution was faster, the condition fails and the next try shows the new holder.",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder_arn = :dead",
+        "ExpressionAttributeValues": { ":dead": { "S.$": "$.lock_held.answer.Item.holder_arn.S" } }
+      },
+      "ResultSelector": { "cleared_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_cleared",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [
+        { "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": "$.lock_cleared", "Next": "AcquireLock" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" }
+      ],
+      "Next": "AcquireLock"
+    },
+    "ClearExpiredLock": {
+      "Type": "Task",
+      "Comment": "The last resort, only when the holder's status cannot be read: its item is deleted if it had expired before this execution asked for the time.",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder_arn = :dead AND expires_at < :now",
+        "ExpressionAttributeValues": { ":dead": { "S.$": "$.lock_held.answer.Item.holder_arn.S" }, ":now": { "N.$": "$.register.batch.now_epoch" } }
+      },
+      "ResultSelector": { "cleared_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_cleared",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [
+        { "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": "$.lock_cleared", "Next": "WaitForLock" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" }
+      ],
+      "Next": "AcquireLock"
+    },
+    "WaitForLock": { "Type": "Wait", "Seconds": 20, "Next": "AcquireLock" },
+    "LockTimeout": {
+      "Type": "Pass",
+      "Comment": "An error, not a quarantine: the data was not judged.",
+      "Result": "lock_timeout",
+      "ResultPath": "$.error_reason",
+      "Next": "RenderError"
+    },
+
+    "LockedSection": {
+      "Type": "Parallel",
+      "Comment": "Everything that writes rl_stg.stg_events runs inside this one branch. Any failure inside is caught once, here, and the lock is released before the error is recorded.",
+      "ResultPath": "$.publish",
+      "Branches": [
+        {
+          "StartAt": "CountBefore",
+          "States": {
+            "CountBefore": {
+              "Type": "Task",
+              "Comment": "How many of the batch's event_ids are already published (within the batch's occurred_at range).",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.count_existing", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultPath": "$.count_before_query",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "CountBeforeResult"
+            },
+            "CountBeforeResult": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:getQueryResults",
+              "Parameters": { "QueryExecutionId.$": "$.count_before_query.query_id", "MaxResults": 2 },
+              "ResultSelector": { "existing.$": "$.ResultSet.Rows[1].Data[0].VarCharValue" },
+              "ResultPath": "$.before",
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "Merge"
+            },
+            "Merge": {
+              "Type": "Task",
+              "Comment": "One MERGE INTO rl_stg.stg_events on event_id with the batch's occurred_at range as the partition predicate. A repeat after a timeout is a no-op. The retry covers Iceberg commit conflicts.",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.merge", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": {
+                "query_id.$": "$.QueryExecution.QueryExecutionId",
+                "completed_at.$": "$.QueryExecution.Status.CompletionDateTime"
+              },
+              "ResultPath": "$.merge",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+              "Next": "CountAfter"
+            },
+            "CountAfter": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.count_after", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultPath": "$.count_after_query",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "CountAfterResult"
+            },
+            "CountAfterResult": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:getQueryResults",
+              "Parameters": { "QueryExecutionId.$": "$.count_after_query.query_id", "MaxResults": 2 },
+              "ResultSelector": {
+                "after.$": "$.ResultSet.Rows[1].Data[0].VarCharValue",
+                "rows_match.$": "$.ResultSet.Rows[1].Data[1].VarCharValue"
+              },
+              "ResultPath": "$.after",
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "CountMatches"
+            },
+            "CountMatches": {
+              "Type": "Choice",
+              "Comment": "rows merged plus rows already present equals rows in the batch: the query returns 'true' when count(after) = rows. Fail-closed.",
+              "Choices": [
+                { "Variable": "$.after.rows_match", "StringEquals": "true", "Next": "ReadSnapshot" }
+              ],
+              "Default": "CountMismatch"
+            },
+            "CountMismatch": {
+              "Type": "Fail",
+              "Error": "CountMismatch",
+              "Cause": "rows after the merge do not equal the rows in the batch"
+            },
+            "ReadSnapshot": {
+              "Type": "Task",
+              "Comment": "The two newest snapshot IDs of rl_stg.stg_events from its $snapshots metadata table: after and before the merge.",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.snapshot", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultPath": "$.snapshot_query",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "SnapshotResult"
+            },
+            "SnapshotResult": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:getQueryResults",
+              "Parameters": { "QueryExecutionId.$": "$.snapshot_query.query_id", "MaxResults": 2 },
+              "ResultSelector": {
+                "snapshot_after.$": "$.ResultSet.Rows[1].Data[0].VarCharValue",
+                "snapshot_before.$": "$.ResultSet.Rows[1].Data[1].VarCharValue"
+              },
+              "ResultPath": "$.snapshots",
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "PublishDone"
+            },
+            "PublishDone": {
+              "Type": "Pass",
+              "Comment": "Only the small results leave the branch.",
+              "Parameters": {
+                "existing.$": "$.before.existing",
+                "after.$": "$.after.after",
+                "merge_query_id.$": "$.merge.query_id",
+                "published_at.$": "$.merge.completed_at",
+                "snapshot_after.$": "$.snapshots.snapshot_after",
+                "snapshot_before.$": "$.snapshots.snapshot_before"
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "ReleaseLockOnError" } ],
+      "Next": "ReleaseLock"
+    },
+
+    "ReleaseLock": {
+      "Type": "Task",
+      "Comment": "Delete only our own lock item. A failure is recorded, not fatal: the merge is done and readers see it, so the published row must be written. The next batch then finds that this execution has ended and clears the lock.",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder = :me",
+        "ExpressionAttributeValues": { ":me": { "S.$": "$$.Execution.Name" } }
+      },
+      "ResultSelector": { "released_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_release",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.lock_release", "Next": "RenderPublished" } ],
+      "Next": "RenderPublished"
+    },
+    "RenderPublished": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "kind": "status", "status": "published",
+          "batch.$": "$.register.batch", "publish.$": "$.publish[0]",
+          "lock.$": "$.lock", "lock_release.$": "$.lock_release"
+        }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "WritePublished"
+    },
+    "WritePublished": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "Published"
+    },
+    "Published": { "Type": "Succeed" },
+
+    "ReleaseLockOnError": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder = :me",
+        "ExpressionAttributeValues": { ":me": { "S.$": "$$.Execution.Name" } }
+      },
+      "ResultSelector": { "released_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_release",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.lock_release", "Next": "RenderError" } ],
+      "Next": "RenderError"
+    },
+
+    "RenderQuarantineRow": {
+      "Type": "Task",
+      "Comment": "ops_quarantine row: the failed checks or validation failures and the stage. No label yet: the diagnoser has not run.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "kind": "quarantine_row",
+          "batch.$": "$.register.batch", "stage.$": "$.quarantine_stage",
+          "validation.$": "$.validation", "summary.$": "$.summary"
+        }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "CopyToQuarantine"
+    },
+    "CopyToQuarantine": {
+      "Type": "Task",
+      "Comment": "Copy the exact version under quarantine/ with the same suffix. Never a move: nothing under incoming/ is deleted.",
+      "Resource": "arn:aws:states:::aws-sdk:s3:copyObject",
+      "Parameters": {
+        "Bucket": "${raw_bucket}",
+        "CopySource.$": "$.register.batch.copy_source",
+        "Key.$": "$.register.batch.quarantine_key",
+        "MetadataDirective": "COPY"
+      },
+      "ResultSelector": { "copied": true },
+      "ResultPath": "$.copy",
+      "TimeoutSeconds": 300,
+      "Retry": [ { "ErrorEquals": ["S3.SlowDown", "S3.InternalError", "S3.ServiceUnavailable", "States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "WriteQuarantineRow"
+    },
+    "WriteQuarantineRow": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "Diagnose"
+    },
+    "Diagnose": {
+      "Type": "Task",
+      "Comment": "rl-data-fn-diagnose: the rule diagnoser on the failed checks and their numbers. First place where a fault class is named.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${diagnose_fn_arn}",
+        "Payload": {
+          "batch.$": "$.register.batch", "stage.$": "$.quarantine_stage",
+          "validation.$": "$.validation", "summary.$": "$.summary"
+        }
+      },
+      "ResultSelector": {
+        "label.$": "$.Payload.label",
+        "table.$": "$.Payload.table",
+        "column.$": "$.Payload.column",
+        "rule.$": "$.Payload.rule"
+      },
+      "ResultPath": "$.diagnosis",
+      "TimeoutSeconds": 300,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "RenderQuarantined"
+    },
+    "RenderQuarantined": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "kind": "status", "status": "quarantined",
+          "batch.$": "$.register.batch", "stage.$": "$.quarantine_stage", "diagnosis.$": "$.diagnosis"
+        }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "WriteQuarantined"
+    },
+    "WriteQuarantined": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RenderError" } ],
+      "Next": "Quarantined"
+    },
+    "Quarantined": { "Type": "Succeed", "Comment": "A handled outcome, not a failure: the object is under quarantine/, the checks and the label are recorded, stg_events is unchanged." },
+
+    "RenderError": {
+      "Type": "Task",
+      "Comment": "Record the error as an ops_batches row (status error) before failing. The lock is never held here: every path into this state released it or never took it.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "kind": "status", "status": "error",
+          "batch.$": "$.register.batch", "error.$": "$.error", "error_reason.$": "$.error_reason",
+          "lock.$": "$.lock", "lock_release.$": "$.lock_release"
+        }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error_write", "Next": "Failed" } ],
+      "Next": "WriteError"
+    },
+    "WriteError": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error_write", "Next": "Failed" } ],
+      "Next": "Failed"
+    },
+    "Failed": { "Type": "Fail", "Error": "IngestFailed", "Cause": "see the error row in rl_ops.ops_batches and the execution history" },
+    "RegisterFailed": { "Type": "Fail", "Error": "RegisterFailed", "Cause": "the object could not be registered (key layout, read error); nothing was written" }
+  }
+}

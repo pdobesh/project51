@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "freshness_within_window_is_nothing",
+  "comment": "the scheduled check found a recent batch",
+  "input": {
+    "freshness": {
+      "source": "drill_results",
+      "last_landed_at": "2026-12-23T09:00:00Z",
+      "window_seconds": 600,
+      "age_seconds": 95
+    }
+  },
+  "expected": {
+    "label": "nothing_wrong",
+    "table": null,
+    "column": null,
+    "rule": "no_rule_fired"
+  }
+}

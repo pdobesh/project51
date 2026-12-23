@@ -1,0 +1,14 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StartIngestAndFreshness",
+      "Effect": "Allow",
+      "Action": "states:StartExecution",
+      "Resource": [
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-ingest",
+        "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-freshness"
+      ]
+    }
+  ]
+}

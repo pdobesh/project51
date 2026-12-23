@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "name": "unit_change",
+  "comment": "one numeric field multiplied by 1000; robust z far above the limit",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "quarantined"
+    },
+    "validation": {
+      "ok": true,
+      "failures": []
+    },
+    "checks": [
+      {
+        "check_name": "distribution",
+        "event_type": "drill_run",
+        "column_name": "detection_seconds",
+        "severity": "block",
+        "failing_rows": 120,
+        "row_count": 120,
+        "metric_name": "robust_z",
+        "metric_value": 412.7,
+        "limit_value": 3.5
+      },
+      {
+        "check_name": "distribution",
+        "event_type": "drill_run",
+        "column_name": "detection_seconds",
+        "severity": "info",
+        "failing_rows": 0,
+        "row_count": 120,
+        "metric_name": "median",
+        "metric_value": 89000.0,
+        "limit_value": null
+      }
+    ]
+  },
+  "expected": {
+    "label": "unit_change",
+    "table": "rl_raw.events",
+    "column": "detection_seconds",
+    "rule": "distribution_block"
+  }
+}

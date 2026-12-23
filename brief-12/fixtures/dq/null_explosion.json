@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "name": "null_explosion",
+  "comment": "one required field blank in 90 percent of rows",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "quarantined"
+    },
+    "validation": {
+      "ok": true,
+      "failures": []
+    },
+    "checks": [
+      {
+        "check_name": "completeness",
+        "event_type": "drill_run",
+        "column_name": "runbook_url",
+        "severity": "block",
+        "failing_rows": 108,
+        "row_count": 120,
+        "metric_name": "null_rate",
+        "metric_value": 0.9,
+        "limit_value": 0.02
+      },
+      {
+        "check_name": "distribution",
+        "event_type": "drill_run",
+        "column_name": "detection_seconds",
+        "severity": "pass",
+        "failing_rows": 0,
+        "row_count": 120,
+        "metric_name": "robust_z",
+        "metric_value": 0.4,
+        "limit_value": 3.5
+      }
+    ]
+  },
+  "expected": {
+    "label": "null_explosion",
+    "table": "rl_raw.events",
+    "column": "runbook_url",
+    "rule": "completeness_block"
+  }
+}

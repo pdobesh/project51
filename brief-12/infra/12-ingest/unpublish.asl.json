@@ -1,0 +1,432 @@
+{
+  "Comment": "rl-data-unpublish: remove one published batch from ${stg_db}.${stg_table} under the lock of the ingest pipeline, so the table still has one writer (PLAN.md D17). Started by the job unpublish of dbt-deploy.yml after the owner's approval, input {batch_id, reason}. Rendered by Terraform templatefile(). It never writes an error row: that would hide the published row of the batch and let its bytes come in again.",
+  "StartAt": "Init",
+  "States": {
+    "Init": {
+      "Type": "Pass",
+      "Comment": "Takes the two inputs and nothing else. A start without one of them fails here, before the lock.",
+      "Parameters": {
+        "batch_id.$": "$.batch_id",
+        "reason.$": "$.reason",
+        "lock_attempts": { "count": 0 },
+        "lock_release": {}
+      },
+      "Next": "RenderLookup"
+    },
+
+    "RenderLookup": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": { "action": "render", "kind": "unpublish_lookup", "batch": { "batch_id.$": "$.batch_id" } }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "Lookup"
+    },
+    "Lookup": {
+      "Type": "Task",
+      "Comment": "The latest row of the batch in rl_ops.v_batch_status, and the times of the lock item.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.lookup_query",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "LookupResult"
+    },
+    "LookupResult": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.lookup_query.query_id", "MaxResults": 2 },
+      "ResultSelector": {
+        "status.$": "$.ResultSet.Rows[1].Data[0].VarCharValue",
+        "removable.$": "$.ResultSet.Rows[1].Data[1].VarCharValue",
+        "occurred_min.$": "$.ResultSet.Rows[1].Data[2].VarCharValue",
+        "occurred_max.$": "$.ResultSet.Rows[1].Data[3].VarCharValue",
+        "now_epoch.$": "$.ResultSet.Rows[1].Data[4].VarCharValue",
+        "lock_expires_at.$": "$.ResultSet.Rows[1].Data[5].VarCharValue"
+      },
+      "ResultPath": "$.found",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "IsRemovable"
+    },
+    "IsRemovable": {
+      "Type": "Choice",
+      "Comment": "Fail-closed: only an explicit true continues.",
+      "Choices": [
+        { "Variable": "$.found.removable", "StringEquals": "true", "Next": "RenderUnpublish" }
+      ],
+      "Default": "NotRemovable"
+    },
+    "NotRemovable": {
+      "Type": "Fail",
+      "Error": "NotRemovable",
+      "Cause": "nothing was changed: the batch is unknown, still running, already unpublished, or it inserted no rows of its own"
+    },
+
+    "RenderUnpublish": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "set": "unpublish",
+          "batch": {
+            "batch_id.$": "$.batch_id",
+            "occurred_min.$": "$.found.occurred_min",
+            "occurred_max.$": "$.found.occurred_max"
+          }
+        }
+      },
+      "ResultSelector": {
+        "count_rows.$": "$.Payload.sql.count_rows",
+        "delete_rows.$": "$.Payload.sql.delete_rows",
+        "snapshot.$": "$.Payload.sql.snapshot"
+      },
+      "ResultPath": "$.sql",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "AcquireLock"
+    },
+
+    "AcquireLock": {
+      "Type": "Task",
+      "Comment": "One writer per published table: a conditional put. `holder = :me` makes a repeated put harmless when the first one succeeded and its answer was lost. A held lock goes to CountLockAttempt.",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Item": {
+          "pk": { "S": "lock#${stg_db}.${stg_table}" },
+          "holder": { "S.$": "$$.Execution.Name" },
+          "holder_arn": { "S.$": "$$.Execution.Id" },
+          "batch_id": { "S.$": "$.batch_id" },
+          "acquired_at": { "S.$": "$$.State.EnteredTime" },
+          "expires_at": { "N.$": "$.found.lock_expires_at" }
+        },
+        "ConditionExpression": "attribute_not_exists(pk) OR holder = :me",
+        "ExpressionAttributeValues": { ":me": { "S.$": "$$.Execution.Name" } }
+      },
+      "ResultSelector": { "acquired_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [
+        { "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": "$.error", "Next": "CountLockAttempt" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }
+      ],
+      "Next": "LockedSection"
+    },
+    "CountLockAttempt": {
+      "Type": "Pass",
+      "Comment": "Every way back to AcquireLock passes here, so the waiting always ends.",
+      "Parameters": { "count.$": "States.MathAdd($.lock_attempts.count, 1)" },
+      "ResultPath": "$.lock_attempts",
+      "Next": "MayTryAgain"
+    },
+    "MayTryAgain": {
+      "Type": "Choice",
+      "Comment": "45 rounds of 20 s: 15 minutes.",
+      "Choices": [
+        { "Variable": "$.lock_attempts.count", "NumericLessThanEquals": 45, "Next": "ReadLock" }
+      ],
+      "Default": "Failed"
+    },
+    "ReadLock": {
+      "Type": "Task",
+      "Comment": "Who holds the lock? The whole answer is kept: a lock released in the meantime has no Item, and a path to it would end the execution.",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConsistentRead": true
+      },
+      "ResultSelector": { "answer.$": "$" },
+      "ResultPath": "$.lock_held",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "IsHolderNamed"
+    },
+    "IsHolderNamed": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.lock_held.answer.Item.holder_arn.S", "IsPresent": true, "Next": "DescribeHolder" }
+      ],
+      "Default": "WaitForLock"
+    },
+    "DescribeHolder": {
+      "Type": "Task",
+      "Comment": "Does the holder still run? Without METADATA_ONLY the answer carries the holder's input and output, which could exceed the size of a state.",
+      "Resource": "arn:aws:states:::aws-sdk:sfn:describeExecution",
+      "Parameters": { "ExecutionArn.$": "$.lock_held.answer.Item.holder_arn.S", "IncludedData": "METADATA_ONLY" },
+      "ResultSelector": { "status.$": "$.Status" },
+      "ResultPath": "$.lock_holder",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.lock_holder", "Next": "ClearExpiredLock" } ],
+      "Next": "HasHolderEnded"
+    },
+    "HasHolderEnded": {
+      "Type": "Choice",
+      "Comment": "Only a final status clears the lock. RUNNING and anything unknown waits, however old the lock is.",
+      "Choices": [
+        { "Variable": "$.lock_holder.status", "StringEquals": "FAILED", "Next": "ClearDeadLock" },
+        { "Variable": "$.lock_holder.status", "StringEquals": "TIMED_OUT", "Next": "ClearDeadLock" },
+        { "Variable": "$.lock_holder.status", "StringEquals": "ABORTED", "Next": "ClearDeadLock" },
+        { "Variable": "$.lock_holder.status", "StringEquals": "SUCCEEDED", "Next": "ClearDeadLock" }
+      ],
+      "Default": "WaitForLock"
+    },
+    "ClearDeadLock": {
+      "Type": "Task",
+      "Comment": "The holder ended without releasing the lock. Delete exactly its item; if another execution was faster, the condition fails and the next try shows the new holder.",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder_arn = :dead",
+        "ExpressionAttributeValues": { ":dead": { "S.$": "$.lock_held.answer.Item.holder_arn.S" } }
+      },
+      "ResultSelector": { "cleared_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_cleared",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [
+        { "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": "$.lock_cleared", "Next": "AcquireLock" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }
+      ],
+      "Next": "AcquireLock"
+    },
+    "ClearExpiredLock": {
+      "Type": "Task",
+      "Comment": "The last resort, only when the holder's status cannot be read: its item is deleted if it had expired before this execution asked for the time.",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder_arn = :dead AND expires_at < :now",
+        "ExpressionAttributeValues": { ":dead": { "S.$": "$.lock_held.answer.Item.holder_arn.S" }, ":now": { "N.$": "$.found.now_epoch" } }
+      },
+      "ResultSelector": { "cleared_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_cleared",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [
+        { "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": "$.lock_cleared", "Next": "WaitForLock" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }
+      ],
+      "Next": "AcquireLock"
+    },
+    "WaitForLock": { "Type": "Wait", "Seconds": 20, "Next": "AcquireLock" },
+
+    "LockedSection": {
+      "Type": "Parallel",
+      "Comment": "Everything that writes ${stg_db}.${stg_table} runs inside this one branch. Any failure inside is caught once, here, and the lock is released.",
+      "ResultPath": "$.removal",
+      "Branches": [
+        {
+          "StartAt": "CountRows",
+          "States": {
+            "CountRows": {
+              "Type": "Task",
+              "Comment": "Rows of this batch that readers see now.",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.count_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultPath": "$.count_query",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "CountRowsResult"
+            },
+            "CountRowsResult": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:getQueryResults",
+              "Parameters": { "QueryExecutionId.$": "$.count_query.query_id", "MaxResults": 2 },
+              "ResultSelector": { "rows.$": "$.ResultSet.Rows[1].Data[0].VarCharValue" },
+              "ResultPath": "$.before",
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "HasRows"
+            },
+            "HasRows": {
+              "Type": "Choice",
+              "Comment": "No rows although the log says published: an earlier run removed them and could not record it. Record it now. No rows of a batch in error: it never reached the table.",
+              "Choices": [
+                { "Not": { "Variable": "$.before.rows", "StringEquals": "0" }, "Next": "DeleteRows" },
+                { "Variable": "$.found.status", "StringEquals": "published", "Next": "ReadSnapshot" }
+              ],
+              "Default": "NothingToRemove"
+            },
+            "NothingToRemove": {
+              "Type": "Fail",
+              "Error": "NothingToRemove",
+              "Cause": "the published table holds no rows of this batch; nothing was changed"
+            },
+            "DeleteRows": {
+              "Type": "Task",
+              "Comment": "One DELETE by batch_id inside the batch's occurred_at range. A repeat after a timeout removes nothing.",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.delete_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultPath": "$.delete",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+              "Next": "CountLeft"
+            },
+            "CountLeft": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.count_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultPath": "$.count_query",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "CountLeftResult"
+            },
+            "CountLeftResult": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:getQueryResults",
+              "Parameters": { "QueryExecutionId.$": "$.count_query.query_id", "MaxResults": 2 },
+              "ResultSelector": { "rows.$": "$.ResultSet.Rows[1].Data[0].VarCharValue" },
+              "ResultPath": "$.left",
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "RowsAreGone"
+            },
+            "RowsAreGone": {
+              "Type": "Choice",
+              "Comment": "Fail-closed: only an explicit zero is recorded as a removal.",
+              "Choices": [
+                { "Variable": "$.left.rows", "StringEquals": "0", "Next": "ReadSnapshot" }
+              ],
+              "Default": "RowsLeft"
+            },
+            "RowsLeft": {
+              "Type": "Fail",
+              "Error": "RowsLeft",
+              "Cause": "rows of the batch are still in the published table after the DELETE"
+            },
+            "ReadSnapshot": {
+              "Type": "Task",
+              "Comment": "The two newest snapshot IDs of the published table: after and before the removal.",
+              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+              "Parameters": { "QueryString.$": "$.sql.snapshot", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultPath": "$.snapshot_query",
+              "TimeoutSeconds": 900,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "SnapshotResult"
+            },
+            "SnapshotResult": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::athena:getQueryResults",
+              "Parameters": { "QueryExecutionId.$": "$.snapshot_query.query_id", "MaxResults": 2 },
+              "ResultSelector": {
+                "snapshot_after.$": "$.ResultSet.Rows[1].Data[0].VarCharValue",
+                "snapshot_before.$": "$.ResultSet.Rows[1].Data[1].VarCharValue"
+              },
+              "ResultPath": "$.snapshots",
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Next": "RemovalDone"
+            },
+            "RemovalDone": {
+              "Type": "Pass",
+              "Comment": "Only the small results leave the branch.",
+              "Parameters": {
+                "rows_deleted.$": "$.before.rows",
+                "snapshot_after.$": "$.snapshots.snapshot_after",
+                "snapshot_before.$": "$.snapshots.snapshot_before"
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "ReleaseLockOnError" } ],
+      "Next": "ReleaseLock"
+    },
+
+    "ReleaseLock": {
+      "Type": "Task",
+      "Comment": "Delete only our own lock item. A failure is not fatal: the rows are gone and readers see it, so the row in the log must be written. The next batch then finds that this execution has ended and clears the lock.",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder = :me",
+        "ExpressionAttributeValues": { ":me": { "S.$": "$$.Execution.Name" } }
+      },
+      "ResultSelector": { "released_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_release",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.lock_release", "Next": "RenderRow" } ],
+      "Next": "RenderRow"
+    },
+    "RenderRow": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${validate_fn_arn}",
+        "Payload": {
+          "action": "render", "kind": "unpublished_row",
+          "batch": { "batch_id.$": "$.batch_id" },
+          "reason.$": "$.reason", "execution_name.$": "$$.Execution.Name",
+          "removal.$": "$.removal[0]", "lock.$": "$.lock", "lock_release.$": "$.lock_release"
+        }
+      },
+      "ResultSelector": { "sql.$": "$.Payload.sql" },
+      "ResultPath": "$.q",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "WriteRow"
+    },
+    "WriteRow": {
+      "Type": "Task",
+      "Comment": "The unpublished row of rl_ops.ops_batches. If this fails, start the machine again with the same batch: it finds no rows and writes the row.",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.last_write",
+      "TimeoutSeconds": 900,
+      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
+      "Next": "Unpublished"
+    },
+    "Unpublished": { "Type": "Succeed" },
+
+    "ReleaseLockOnError": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:deleteItem",
+      "Parameters": {
+        "TableName": "${locks_table}",
+        "Key": { "pk": { "S": "lock#${stg_db}.${stg_table}" } },
+        "ConditionExpression": "holder = :me",
+        "ExpressionAttributeValues": { ":me": { "S.$": "$$.Execution.Name" } }
+      },
+      "ResultSelector": { "released_at.$": "$$.State.EnteredTime" },
+      "ResultPath": "$.lock_release",
+      "TimeoutSeconds": 60,
+      "Retry": [ { "ErrorEquals": ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.InternalServerError", "DynamoDB.ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.lock_release", "Next": "Failed" } ],
+      "Next": "Failed"
+    },
+    "Failed": {
+      "Type": "Fail",
+      "Comment": "A fixed text: the job of the public repository prints it, and a real cause can carry ARNs with the account ID.",
+      "Error": "UnpublishFailed",
+      "Cause": "see the execution history; check rl_ops.v_batch_status and the rows of the batch before starting again"
+    }
+  }
+}

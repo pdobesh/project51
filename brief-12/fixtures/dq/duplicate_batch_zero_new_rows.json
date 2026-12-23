@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "name": "duplicate_batch_zero_new_rows",
+  "comment": "the same events in a new object: published, MERGE inserted nothing",
+  "input": {
+    "batch": {
+      "batch_id": "a1b2c3d4e5f60718",
+      "source": "drill_results",
+      "dt": "2026-12-23",
+      "row_count": 120,
+      "status": "published",
+      "rows_inserted": 0,
+      "rows_existing": 120
+    },
+    "validation": {
+      "ok": true,
+      "failures": []
+    },
+    "checks": []
+  },
+  "expected": {
+    "label": "duplicate_batch",
+    "table": "rl_stg.stg_events",
+    "column": "event_id",
+    "rule": "published_zero_new_rows"
+  }
+}

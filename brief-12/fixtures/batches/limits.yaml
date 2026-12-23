@@ -1,0 +1,37 @@
+# Limits for tests/test_make_batch.py only, so that a change of checks/limits.yaml does not move the
+# tests. The numbers are those of checks/limits.yaml; the field lists are shorter.
+schema: 1
+allowed_sources: [synthetic_drills]
+landing_key_pattern: "incoming/source={source}/dt=*/batch=*/events.ndjson"
+max_object_bytes: 67108864
+max_rows: 200000
+null_rate_limit: 0.02
+future_tolerance_seconds: 300
+late_window_seconds: 86400
+max_age_seconds: 2592000
+freshness_window_seconds: 480
+freshness_sources: [synthetic_drills]
+history_batches: 30
+min_history: 5
+z_limit: 3.5
+mad_floor: 1.0e-9
+event_types:
+  drill_run:
+    required: [run, drill, passed, recovery_from]
+    numeric:
+      detection_seconds: {unit: s}
+      recovery_seconds: {unit: s}
+  eval_result:
+    required: [config_hash, task_id, trial, passed, cost_usd]
+    numeric:
+      cost_usd: {unit: USD}
+      gen_ai_usage_input_tokens: {unit: tokens}
+  agent_run:
+    required: [agent_run_id, case_id, model_calls]
+    numeric:
+      model_latency_ms: {unit: ms}
+  tool_call:
+    required: [agent_run_id, step, call_index, status]
+  synthetic_note:
+    required: [note_number, note_text]
+    only_source: synthetic_drills

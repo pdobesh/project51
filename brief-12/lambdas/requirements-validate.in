@@ -1,0 +1,5 @@
+# Third-party packages in the zip of rl-data-fn-validate (tools/package_lambda.py). rl-data-fn-diagnose has none.
+# boto3 is not here: the Lambda runtime has it. The versions are the ones of requirements-ci.in, which the tests
+# run with; tests/test_package_lambda.py fails when they differ.
+jsonschema==4.26.0
+pyyaml==6.0.5

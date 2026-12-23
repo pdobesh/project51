@@ -1,0 +1,94 @@
+# Data contract of rl_ops.ops_quarantine (Brief 12, PLAN.md D13), Open Data Contract Standard v3.1.0.
+# tests/test_data_contracts.py compares it with ops/migrations/0001_ops_tables.sql and with what the pipeline writes.
+# How to change it: contracts/check.py.
+version: 1.0.0
+apiVersion: v3.1.0
+kind: DataContract
+id: rl_ops.ops_quarantine
+name: Batches in quarantine
+status: draft
+description:
+  purpose: >-
+    The evidence for every batch that the pipeline of Brief 12 refused: where the copy of the object is and what
+    failed.
+  limitations: >-
+    The row is written before the diagnoser runs, so it holds no label; the label is in the quarantined row of
+    rl_ops.ops_batches. A row stays when the data is sent again in a new batch. The table has no enforced key: an
+    insert that is retried after a timeout can write the same batch twice. Iceberg does not enforce the required
+    columns; the statement of the pipeline always fills them. No service level is promised.
+team:
+  name: aws-reliability-lab
+  description: Owner of this repository and of the tables in rl_ops.
+schema:
+  - name: ops_quarantine
+    physicalName: ops_quarantine
+    logicalType: object
+    physicalType: table
+    description: One refused batch. Rows are only added.
+    dataGranularityDescription: One row per batch in quarantine.
+    properties:
+      - name: batch_id
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[0-9a-f]{16}$
+        description: The batch that was refused.
+      - name: source
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^[a-z][a-z0-9_]{0,63}$
+        description: The producer of the batch, from the part source= of the object key.
+      - name: dt
+        logicalType: string
+        physicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        description: The day (UTC) of the events, from the part dt= of the object key.
+      - name: incoming_key
+        logicalType: string
+        physicalType: string
+        required: true
+        description: Key of the landed object under incoming/, without the bucket. The pipeline leaves the object there.
+      - name: version_id
+        logicalType: string
+        physicalType: string
+        description: Version of the landed object that was copied. Null when the landing event carried none.
+      - name: quarantine_key
+        logicalType: string
+        physicalType: string
+        required: true
+        description: Key of the copy under quarantine/, without the bucket.
+      - name: stage
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          Where the batch was refused: validate (the validator, before any check) or audit (the checks). It decides
+          the form of failed_checks.
+        quality:
+          - name: stage_is_known
+            description: The renderer refuses any other stage.
+            severity: error
+            type: library
+            metric: invalidValues
+            arguments:
+              validValues: [validate, audit]
+            mustBe: 0
+      - name: failed_checks
+        logicalType: string
+        physicalType: string
+        required: true
+        description: >-
+          JSON array in a string, [] when nothing was handed over. From the stage validate the failures of the
+          validator (rule, event_type, field, count, detail, samples); from the stage audit the rows of
+          rl_ops.ops_dq_results with severity block or warn, block first, with the numbers as strings. At most 50
+          findings; when some are left out, a last object can say how many (omitted).
+      - name: recorded_at
+        logicalType: timestamp
+        physicalType: timestamp
+        required: true
+        description: When the row was written (UTC), before the diagnoser ran.
