@@ -337,12 +337,12 @@ Briefy 12 a 14 už mají podklady ve svých složkách (necommitnuté), Briefy 1
 | Brief | Co dodal (2026-12-23) | Co z toho plyne pro společné soubory |
 |---|---|---|
 | 12 | `unpublish` bude job v `dbt-deploy.yml` (S5 dohodnuto). Otevřené Q6 Briefu 12: spustí job state machine, která maže pod zámkem pipeline, nebo provede `DELETE` sám? | Rozhodnuto 2026-12-23 (N4): state machine `rl-data-unpublish` se zámkem dodá Brief 12, job, který ji spustí, píšu já ve fázi B9. Vstup `{batch_id, reason}`, čekání přes `DescribeExecution`, po `SUCCEEDED` přestavba martů, jinak konec bez přestavby. `batch_id` se ověří regulárním výrazem, `reason` jde přes `env`. Do logu jen `status`, `error` a zamaskované `cause`. |
-| 12 | Kontrakty `data_drill_run` a `synthetic_note` v `brief-12/handover/brief-11/contracts/`. Sběrač `data_drill_run` píše Brief 12: vlastník to schválil v jeho session (Q10), ověřeno v jejím přepisu. | I18 opraveno. Kontrakty uložím v A2, `data_drill_run` až po rozhodnutí D16 Briefu 12. Test dbt: `synthetic_note` (jediný typ s volným textem) nečte žádný model pod `stg_events`. |
+| 12 | Kontrakty `data_drill_run` a `synthetic_note` v `brief-12/handover/brief-11/contracts/`. Sběrač `data_drill_run` píše Brief 12: vlastník to schválil v jeho session (Q10), ověřeno v jejím přepisu. Brief 12 si to u něj nechává ještě potvrdit a do odpovědi sběrač nepíše. | I18 opraveno. Kontrakty uložím v A2, `data_drill_run` až po rozhodnutí D16 Briefu 12. Test dbt: `synthetic_note` (jediný typ s volným textem) nečte žádný model pod `stg_events`. |
 | 12 | Filtr EventBridge pustí jen vyjmenované zdroje (D25), zdroje Briefu 11 přidá až po naší Session B. `mart_ingest_lag` v handoveru se změnil. | Řeší bod 9 v oddílu 10.2. Soubory dbt převezmu v aktuální podobě. |
 | 12 | `rl_ops.ops_releases` je model dbt Briefu 11, ostatní tabulky v `rl_ops` zakládají migrace Briefu 12 (krok před `dbt build` v `dbt-deploy.yml`). | Dohodnuto, bod 11 v oddílu 10.2 platí. Práva mazat dočasné tabulky dbt dostane `rl-data-ci-dbt` v mojí základní části a jen pro `ops_releases*`. Ověřeno ve zdrojovém kódu `dbt-athena` 1.11.3: každý běh po prvním zakládá a maže `ops_releases__dbt_tmp`. |
 | 12 | `bootstrap/roles.yaml` (5 rolí) a šablony. `trust` smí být seznam (roli `rl-data-events-ingest` přebírá EventBridge i Scheduler). Nová identita `owner_operator` oddělená od `owner_read_only`, aby dávky nemohl posílat Claude. | Beru obojí: bootstrap bude mít dvě proměnné s identitami a z položky `trust` udělá jeden statement na záznam. `iam:PassRole` pro `states`, `lambda`, `events` a `scheduler` bude v základní části. |
 | 12 | Stack `brief-12/infra/12-ingest`, stav `project51/brief-12/12-ingest/terraform.tfstate`, závisí na `11-lake`; přípravný skript na dva zipy Lambd (ještě neexistuje). | Řádek matice za `11-lake`. Pořadí: `11-lake` → migrace v `dbt-deploy.yml` → zapnutí pravidla EventBridge. |
-| 12 | Provider při plánu, který mění definici state machine, podle Briefu 12 volá `states:ValidateStateMachineDefinition`, a to jde povolit jen na `*`. | Týká se i mojí údržby tabulek (B12). Ověřeno ve zdrojovém kódu provideru 6.75.0; dám ji do základní části rolí pro plan a apply, aby ji každý brief nepřidával znovu. |
+| 12 | Provider při plánu, který mění definici state machine, podle Briefu 12 volá `states:ValidateStateMachineDefinition`, a to jde povolit jen na `*`. | Týká se i mojí údržby tabulek (B12). Ověřeno ve zdrojovém kódu provideru 6.75.0; Brief 12 ji má ve svých souborech, dokud můj základ nevznikne (A1), pak mu dám vědět. Dám ji do základní části rolí pro plan a apply, aby ji každý brief nepřidával znovu. |
 | 12 | `probe.yaml`: 8 čtecích volání, nic placeného. `ci/offline.sh` a závislosti s hashi, bez `boto3`; na Linuxu skript ještě neběžel. | Do společného probe a do `ci.yml`. |
 | 13 | Stack `brief-13/infra/13-kb`, stav `project51/brief-13/13-kb/terraform.tfstate`; závisí jen na bootstrapu. AWS provider podle nastavení labu (`>= 6.75.0, < 7.0.0`). | Řádek matice bez závislosti na `11-lake`. |
 | 13 | Workflow `kb-release.yml`, `name: brief-13-kb-release`, `workflow_dispatch`, větev `main`, prostředí `data`; role `rl-data-ci-index`. Role `rl-data-fn-kb-search` pro službu Lambda. | Trust `rl-data-ci-index`: `sub` s `environment:data`, `job_workflow_ref` na `kb-release.yml`, `ref` `refs/heads/main`. |
@@ -467,13 +467,20 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 
 ### 12.3 Co ze schválených bodů ještě zbývá udělat
 
-- Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty (`data_drill.py`, `send_batch.py`,
-  `kb_empty.py`), ještě nejsou v `.claude/settings.json`. Široký vzor by zastavil i jejich testy, takže
-  přesný tvar dohodnu s těmi sessions a ukážu ti ho.
-  - Brief 13 navrhl `*kb_empty*--yes*` a navíc `*kb_rollback*--yes*` (přepisuje živý ukazatel indexu),
-    obojí pro Bash i PowerShell. Bez `--yes` nástroje jen vypíšou, co by udělaly. Doporučuji přijmout;
-    **čeká na tvé schválení.** Nástroje zatím neexistují, vzniknou ve fázích 6 a 7 Briefu 13.
-  - Brief 12 tvar ještě neposlal.
+- Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty. Tvar je dohodnutý s oběma sessions,
+  v `.claude/settings.json` zatím není a **čeká na tvé schválení.** Každý vzor pro Bash i PowerShell:
+
+  | Vzor | Co zastaví | Co dál projde |
+  |---|---|---|
+  | `*data_drill*--operator-profile*` | ostrý drill a jeho nápravu | sestavení dávky bez přepínače, testy |
+  | `*send_batch*--operator-profile*` | odeslání dávky do bucketu | totéž |
+  | `*migrate*--profile*` | založení tabulek `rl_ops` tvým profilem | `--dry-run`, testy |
+  | `*kb_empty*--yes*` | úklid indexu Briefu 13 | výpis bez `--yes`, testy |
+  | `*kb_rollback*--yes*` | přepsání živého ukazatele indexu | totéž |
+
+  Existuje zatím jen `migrate.py`. Brief 12 navrhl `*migrate.py*--profile*`; bez přípony vzor chytí i
+  spuštění jako modul. Zkrácené přepínače musí nástroje odmítat (`allow_abbrev=False`), jinak jde vzor
+  omylem minout: Brief 13 to tak má v plánu, Brief 12 jsem o to požádal.
 - Kontrola bezpečnostním agentem `public-repo-security` (už existuje, oddíl 11.2) před commitem
   `.claude/` a `CLAUDE.md`, a přesun tří dokumentů do kořene: fáze A0.
 
