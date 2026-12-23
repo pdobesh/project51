@@ -168,6 +168,8 @@ KNOWN_GAPS = {
     "no time range": "SELECT COUNT(*) FROM srv_tool_calls",
     "a limit without an order": "SELECT drill FROM srv_drill_runs LIMIT 1",
     "synthetic rows and columns of internal metrics": "SELECT t.synthetic, AVG(t.duration_ms) AS ms FROM srv_tool_calls AS t GROUP BY t.synthetic",
+    "all pairs through an EXISTS": "SELECT a.tool FROM srv_tool_calls AS a WHERE EXISTS (SELECT 1 FROM srv_tool_calls AS b WHERE b.duration_ms < a.duration_ms)",
+    "a name that an alias made known": "SELECT evidence_sha256, drill AS evidence_sha256 FROM srv_drill_runs",
 }
 
 

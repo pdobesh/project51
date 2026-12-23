@@ -21,6 +21,10 @@ recording or a results file appears: from then on a missing part fails. The one 
 the questions, all recordings, all results and the table brings that state back. It is not hidden, because the
 diff shows it and the verdict says NOT EVALUATED.
 
+Arm F, free SQL, is optional. One file of it makes all its runs required, in the recordings, the results and the
+table. Deleting its recordings alone fails at "results". Taking the arm out whole, with new results and a new table,
+passes: that is allowed, and the diff shows it.
+
 HELD-OUT: the lines name a held-out question by its ID only.
 """
 
@@ -31,6 +35,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from evals.data_qa import config_hash, questions, recordings, results, run, scoreboard
+from evals.data_qa.arms import FREE_SQL
+from evals.data_qa.recordings import Slot
 from evals.data_qa.run import Suite
 
 FAIL, PASS = "FAIL", "PASS"
@@ -42,12 +48,11 @@ def check_suite(suite: Suite, readme: Path) -> list[Line]:
     slots = suite.slots
     absent = recordings.missing(slots, suite.folder)
     if absent:
-        return [(FAIL, "recordings", f"{len(absent)} of {len(slots)} runs of {suite.config} are not recorded: an input changed or the live run "
-                                     "is not finished. The owner runs python -m evals.data_qa.run --live")]
+        return [(FAIL, "recordings", f"{len(absent)} of {len(slots)} runs of {suite.config} are not recorded: {_unfinished(absent)}")]
     extra = recordings.strangers(slots, suite.folder)
     if extra:
         return [(FAIL, "recordings", f"{len(extra)} files belong to no run of the plan, first: {extra[0]}")]
-    lines = [(PASS, "recordings", f"{len(slots)} runs of {suite.config}")]
+    lines = [(PASS, "recordings", f"{len(slots)} runs of {suite.config}, arms {', '.join(suite.arms)}")]
     try:
         body = run.evaluate(suite)
     except recordings.RecordingError as err:
@@ -61,12 +66,29 @@ def check_suite(suite: Suite, readme: Path) -> list[Line]:
         return [*lines, (FAIL, "results", str(err))]
     if stored is None:
         lines.append((FAIL, "results", f"{suite.results_file.name} does not exist"))
+    elif lost := _arms(stored) - _arms(body):
+        lines.append((FAIL, "results", f"{suite.results_file.name} holds arm {', '.join(sorted(lost))}, but its recordings are gone: restore them, or take the arm "
+                                       "out for good with python -m evals.data_qa.run --replay --write"))
     elif stored != body:
         lines.append((FAIL, "results", f"{suite.results_file.name} differs from the replay: python -m evals.data_qa.run --replay --write"))
     else:
         lines.append((PASS, "results", f"{suite.results_file.name} is what the replay gives"))
     lines.append(check_readme(body, readme))
     return lines
+
+
+def _unfinished(absent: list[Slot]) -> str:
+    """Why runs are missing, and the command of every pass that is not finished."""
+    first, free = any(slot.arm != FREE_SQL for slot in absent), any(slot.arm == FREE_SQL for slot in absent)
+    why = (["an input changed or the live run is not finished"] if first else []) + ([f"arm {FREE_SQL} has begun, so all its runs are required"] if free else [])
+    commands = ["python -m evals.data_qa.run --live --resume" + more for more, needed in (("", first), (" --free-sql", free)) if needed]
+    return f"{', and '.join(why)}. The owner runs {', then '.join(commands)}" + (f", or deletes the folders of arm {FREE_SQL}" if free else "")
+
+
+def _arms(body: object) -> set[str]:
+    """The arms of a results file, which may hold anything."""
+    arms = body.get("arms") if isinstance(body, dict) else None
+    return set(arms) if isinstance(arms, dict) else set()
 
 
 def check_readme(body: dict | None, readme: Path) -> Line:

@@ -22,14 +22,14 @@ the two agent templates: it is public, and one fixed model is part of the design
 |---|---|---|---|
 | `rl-data-agent` | call the one model; call the gateway `rl-data-tools` | The agent reaches data only through the gateway. It has no Athena, Glue or S3 action, so it cannot query anything itself. | the owner's read-only identities |
 | `rl-data-eval` | the same two statements | A second principal for the evaluation. What it may do beyond `rl-data-agent` (the internal metrics) is decided by the Cedar policy, not by IAM. | the owner's read-only identities |
-| `rl-data-tool-metric` | query in the workgroup `rl-data-agent`; read the Glue database `rl_serve`; read S3 under `serve/`; update the budget table; read two SSM parameters; write its own log | The function of the tools. No S3 write action at all: the workgroup has managed query results, so there is no result bucket. Glue names `rl_serve` only, so a query on `rl_core` must fail in Athena even if the compiler wrote one (`tools/layers.py` proves it live). | Lambda |
-| `rl-data-gateway` | invoke the tool function; ask the policy engine | The gateway's own role. | AgentCore, for a gateway of this account named `rl-data-tools-*` only |
+| `rl-data-tool-metric` | query in the workgroup `rl-data-agent`; read the Glue database `rl_serve`; read S3 under `serve/`; update the budget table; read two SSM parameters; write its own log | The function of the tools, and also the function `rl-data-tool-sql` of arm F while that is deployed: the same rights, so free SQL reaches no more data than a metric. No S3 write action at all: the workgroup has managed query results, so there is no result bucket. Glue names `rl_serve` only, so a query on `rl_core` must fail in Athena even if the compiler wrote one (`tools/layers.py` proves it live). | Lambda |
+| `rl-data-gateway` | invoke the two tool functions; ask the policy engine | The gateway's own role. | AgentCore, for a gateway of this account named `rl-data-tools-*` only |
 
 ## The fragments
 
 | Fragment | Adds | Not in it, on purpose |
 |---|---|---|
-| `rl-data-ci-apply.brief-14` | create, change and delete what `infra/14-serve` manages: the gateway and its target, the policy engine and its policies, two functions, their log groups, the log deliveries, the workgroup, the database `rl_serve`, the budget table, the two parameters | any IAM action, any S3 action, any right on table data |
+| `rl-data-ci-apply.brief-14` | create, change and delete what `infra/14-serve` manages: the gateway and its target, the policy engine and its policies, three functions, their log groups, the log deliveries, the workgroup, the database `rl_serve`, the budget table, the two parameters | any IAM action, any S3 action, any right on table data |
 | `rl-data-ci-plan.brief-14` | the reads of the same resources, for `terraform plan` | any write; every read here is also in the apply fragment, because an apply refreshes first |
 | `rl-data-ci-dbt.brief-14` | tables of `rl_serve`, objects under `serve/`, and writing the release record | creating the database (the stack does that), the switch `/rl/data/agent/enabled`, any other database |
 
@@ -69,7 +69,7 @@ Every S3 statement requires `s3:ResourceAccount`: a bucket ARN names no account 
    `rl-data-ci-apply` pass `role/rl/data/rl-data-tool-metric` to `lambda.amazonaws.com` and
    `role/rl/data/rl-data-gateway` to `bedrock-agentcore.amazonaws.com`.
 2. **The Deny guardrails** must let through what the fragments allow: AgentCore on `rl-data-tools-*` and
-   `rl_data_tools*` and their creation, the functions `rl-data-tool-metric` and `rl-data-fn-boundary`, the
+   `rl_data_tools*` and their creation, the functions `rl-data-tool-metric`, `rl-data-tool-sql` and `rl-data-fn-boundary`, the
    workgroup `rl-data-agent`, the database `rl_serve`, the table `rl-data-agent-budget`, the parameters
    `/rl/data/agent/enabled` and `/rl/data/serve/release`, and the log groups and deliveries above.
 3. **Resource policies for the log deliveries** of the gateway. Brief 6 keeps them in its bootstrap
@@ -88,7 +88,7 @@ Every S3 statement requires `s3:ResourceAccount`: a bucket ARN names no account 
    - No `Deny` guardrail may stop the deletion of tables of `rl_serve` and of objects under `serve/`: dbt replaces a
      table by dropping the old one.
 6. **One managed policy per fragment of the apply and the plan role** (owner's decision N1 in `brief-11/PLAN.md`, 2026-12-23). A managed policy
-   holds 6,144 characters without white space. The apply fragment is the largest; a test keeps it under 5,800.
+   holds 6,144 characters without white space. The apply fragment is the largest; a test keeps it under 6,000.
 7. **`s3:ListBucket` on the lake bucket, without a condition on the prefix,** for `rl-data-ci-plan` and
    `rl-data-ci-apply`. `14-serve` reads the bucket through a data source, which sends `HeadBucket`. The stack
    `11-lake` needs the same right, so it belongs to the base policies of Brief 11 and not to a fragment here.

@@ -22,6 +22,32 @@ variable "boundary_package" {
   }
 }
 
+variable "sql_target_enabled" {
+  description = <<-EOT
+    Serve the target `sql` with the tool run_sql: free SQL, for arm F of the evaluation only. Off outside the
+    evaluation. It needs ENFORCE: the function cannot see who calls, so in LOG_ONLY the agent's role could run
+    SQL too. Only the policy sql_run_sql_eval keeps it out.
+  EOT
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.sql_target_enabled || var.policy_mode == "ENFORCE"
+    error_message = "sql_target_enabled needs policy_mode = ENFORCE: in LOG_ONLY every caller of the gateway could run free SQL."
+  }
+}
+
+variable "sql_package" {
+  description = "Zip of the tool function rl-data-tool-sql, relative to this folder. Read only when sql_target_enabled is true."
+  type        = string
+  default     = "../../build/lambda/rl-data-tool-sql.zip"
+
+  validation {
+    condition     = !var.sql_target_enabled || fileexists(var.sql_package)
+    error_message = "The function package is missing: run python -m tools.package_lambda sql --download in brief-14/ first."
+  }
+}
+
 variable "policy_mode" {
   description = <<-EOT
     Mode of the policy engine on the gateway rl-data-tools: LOG_ONLY until the live matrix agrees with the

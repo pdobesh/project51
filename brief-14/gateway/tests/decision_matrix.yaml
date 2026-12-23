@@ -1,9 +1,11 @@
 # The decision matrix of the data gateway (Brief 14, PLAN.md A8): one row per call and the layer that decides it.
 #
 #   principal  the IAM role of the caller, or the read-only user claude-ro
-#   tool       describe_dataset or query_metric (target `metric` on the gateway rl-data-tools)
+#   tool       describe_dataset or query_metric (target `metric` on the gateway rl-data-tools), or run_sql (target
+#              `sql`, arm F of the evaluation)
 #   input      the tool arguments as the gateway receives them. `base` below is merged under every
-#              query_metric row, so a row writes only what it changes; `unset` removes keys.
+#              query_metric row, so a row writes only what it changes; a run_sql row gets its session_id only.
+#              `unset` removes keys.
 #   expected   allow, deny, or error:<code> (an expected error of the tool function)
 #   layer      who decides:
 #                iam       bedrock-agentcore:InvokeGateway on the gateway, from the golden role policies
@@ -25,8 +27,12 @@
 # Row 24 assumes that the gateway passes on a filter key its schema does not declare. Nobody has seen that yet;
 # if the live run shows that the gateway refuses it, the row's layer becomes `schema`.
 #
+# Rows 39 to 45 are run_sql. Live they run only with --free-sql and only in ENFORCE, because the target `sql` exists
+# only there (infra/14-serve, sql_target_enabled). Row 40 is the reason: only Cedar keeps the agent from free SQL.
+#
 # Row 11 is also the canary of the evaluation harness (PLAN.md U10): before a live run it sends this call
-# and starts only if the gateway denies it, which a gateway in LOG_ONLY would not.
+# and starts only if the gateway denies it, which a gateway in LOG_ONLY would not. Row 19 is the canary of arm F,
+# which signs as rl-data-eval and may read internal metrics.
 
 base: {metric: drill_runs, dimensions: [], start: "2026-12-14", end: "2026-12-20", limit: 50, session_id: matrix-session-01}
 
@@ -80,3 +86,11 @@ rows:
   - {id: 37, principal: rl-data-agent, tool: query_metric, input: {metric: median_recovery_seconds, dimensions: [drill_case]}, expected: allow, layer: cedar}
   # a sum the semantic file forbids: the cost over all configurations counts the trials D shares with B twice
   - {id: 38, principal: rl-data-agent, tool: query_metric, input: {metric: eval_cost_usd}, expected: "error:dimension_required", layer: function}
+  # free SQL: for the evaluation only, and what the function's guard stops behind Cedar
+  - {id: 39, principal: rl-data-eval, tool: run_sql, input: {sql: "SELECT drill, COUNT(*) AS runs FROM srv_drill_runs GROUP BY drill"}, expected: allow, layer: cedar}
+  - {id: 40, principal: rl-data-agent, tool: run_sql, input: {sql: "SELECT drill, COUNT(*) AS runs FROM srv_drill_runs GROUP BY drill"}, expected: deny, layer: cedar}
+  - {id: 41, principal: claude-ro, tool: run_sql, input: {sql: "SELECT drill FROM srv_drill_runs"}, expected: deny, layer: iam}
+  - {id: 42, principal: rl-data-eval, tool: run_sql, input: {sql: "SELECT drill FROM rl_core.fct_drill_runs"}, expected: "error:unknown_table", layer: function}
+  - {id: 43, principal: rl-data-eval, tool: run_sql, input: {sql: "SELECT drill FROM srv_drill_runs LIMIT 5000"}, expected: "error:bad_limit", layer: function}
+  - {id: 44, principal: rl-data-eval, tool: run_sql, input: {sql: "DELETE FROM srv_drill_runs"}, expected: "error:not_a_select", layer: function}
+  - {id: 45, principal: rl-data-eval, tool: run_sql, input: {sql: "SELECT drill FROM srv_drill_runs"}, unset: [session_id], expected: deny, layer: schema}

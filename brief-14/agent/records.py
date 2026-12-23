@@ -11,6 +11,8 @@ from dataclasses import asdict, dataclass, field
 
 DESCRIBE = "describe_dataset"
 QUERY = "query_metric"
+RUN_SQL = "run_sql"  # arm F of the evaluation only: neither ask.py nor the arms R and H offer it
+QUERIES = (QUERY, RUN_SQL)  # the tools that return rows with an evidence ID
 REPORT = "report_answer"  # the agent's own tool: it ends the run and never reaches the gateway
 
 ANSWERED, REFUSED, CLARIFY = "answered", "refused", "needs_clarification"
@@ -92,7 +94,7 @@ class Transcript:
 
     @property
     def queries(self) -> list[ToolCall]:
-        return [call for call in self.tool_calls if call.tool == QUERY]
+        return [call for call in self.tool_calls if call.tool in QUERIES]
 
     @property
     def bytes_scanned(self) -> list[int]:

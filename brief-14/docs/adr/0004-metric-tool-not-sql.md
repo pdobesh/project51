@@ -46,7 +46,7 @@ gateway refuses nothing on their word. The function does not know its caller, so
 
 | Alternative | For it | Why not |
 |---|---|---|
-| Free SQL, with a parser as guard | answers many more questions | A parser can prove that a query only reads. It cannot prove that it means what was asked. The brief keeps it as arm F, for the evaluation only; its guard and function exist (`gateway/functions/sql/`) and are not connected. |
+| Free SQL, with a parser as guard | answers many more questions | A parser can prove that a query only reads. It cannot prove that it means what was asked. The brief keeps it as arm F, for the evaluation only; behind the same gateway (`gateway/functions/sql/`). Its target is off by default, exists only in `ENFORCE`, and only `rl-data-eval` may call it. |
 | Views for the agent | no second copy of the data | The role would need the base tables, so IAM would no longer be the boundary. |
 | Text to SQL with a semantic layer | flexible, and the metrics are defined once | The brief notes that the dbt Semantic Layer does not list Athena, and that structured-data knowledge bases need Redshift and are not offered in this Region. A model that still writes SQL around the definitions can still get the rest wrong. |
 | Templates only, no model | no invented request, no model cost | It answers only the wordings it knows. It is arm T of the evaluation, so the comparison will show what the model adds. |

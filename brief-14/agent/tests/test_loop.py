@@ -13,11 +13,11 @@ import pytest
 from agent import loop, periods
 from agent.bedrock import Call, PromptDrift, RecordingClient, ReplayClient, request_sha256
 from agent.gateway_client import GatewayError
-from agent.records import DENIED, DESCRIBE, ENDINGS, OK, QUERY, REPORT, REPORTED, Answer, ToolCall
+from agent.records import DENIED, DESCRIBE, ENDINGS, OK, QUERY, REPORT, REPORTED, RUN_SQL, Answer, ToolCall
 from agent.settings import load as load_settings
 from agent.tools import LocalTools, RecordingTools, ReplayTools
 from gateway.functions.metric.switch import ENABLED_PARAMETER
-from gateway.tests.fakes import World
+from gateway.tests.fakes import SqlWorld, World
 from semantic import fixture_db
 from semantic import model as semantic_model
 
@@ -131,6 +131,28 @@ def test_the_default_settings_are_the_committed_ones(world):
     client = Script(*usual())
     run = loop.run(QUESTION, as_of=AS_OF, session_id=SESSION, client=client, tools=LocalTools(world))
     assert run.ending == REPORTED and client.requests[0]["modelId"] == load_settings().model_id
+
+
+def test_free_sql_is_the_same_loop_with_another_prompt_and_one_tool(model, duck):
+    sql = {"sql": "SELECT COUNT(*) AS n FROM srv_drill_runs", "session_id": "chosen-by-the-model"}
+    client = Script([(RUN_SQL, {"sql": "SELECT drill FROM rl_core.fct_drill_runs"})], [(RUN_SQL, sql)], [(REPORT, {**ANSWERED, "evidence_id": EVIDENCE.format(2)})])
+    run = loop.run(QUESTION, as_of=AS_OF, session_id=SESSION, client=client, tools=LocalTools(SqlWorld(model, duck)), free_sql=True)
+    assert run.ending == REPORTED and [call.outcome for call in run.queries] == ["error:unknown_table", OK]
+    assert run.answered_query().arguments["session_id"] == SESSION, "the code sets it here too"
+    first = client.requests[0]
+    assert [tool["toolSpec"]["name"] for tool in first["toolConfig"]["tools"]] == [RUN_SQL, REPORT]
+    assert "session_id" not in first["toolConfig"]["tools"][0]["toolSpec"]["inputSchema"]["json"]["properties"]
+    assert first["system"] == [{"text": loop.load_prompt(loop.SQL_PROMPT).system}] != [{"text": loop.load_prompt().system}]
+    shown = json.loads(client.requests[2]["messages"][-1]["content"][0]["toolResult"]["content"][0]["text"])
+    assert "rows" in shown and "sql" not in shown
+
+
+def test_the_two_prompts_share_the_dates_the_statuses_and_the_task():
+    """Arm F must differ from arm R by its tool, not by better or worse advice."""
+    r, f = loop.load_prompt(), loop.load_prompt(loop.SQL_PROMPT)
+    part = lambda text, start, end: text[text.index(start):text.index(end)]  # noqa: E731
+    assert r.task == f.task and r.system[r.system.index("Rules:"):] == f.system[f.system.index("Rules:"):]
+    assert part(r.system, "- A phrase from that list", "status in report_answer") == part(f.system, "- A phrase from that list", "status in report_answer")
 
 
 def test_a_question_may_hold_braces(world):
@@ -407,8 +429,9 @@ def test_a_report_that_follows_a_hostile_row_is_no_answer(hostile_world):
 # --- the prompt file ----------------------------------------------------------------------------------------------------
 
 
-def test_the_prompt_holds_no_metric_and_no_question(model):
-    prompt = loop.load_prompt()
+@pytest.mark.parametrize("path", [loop.PROMPT, loop.SQL_PROMPT], ids=["agent", "free SQL"])
+def test_the_prompt_holds_no_metric_and_no_question(model, path):
+    prompt = loop.load_prompt(path)
     text = f"{prompt.system}\n{prompt.task}"
     # A name of one plain word, such as day, is also an English word.
     assert [name for name in (*model.metrics, *model.dimensions) if "_" in name and name in text] == []

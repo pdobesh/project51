@@ -95,7 +95,7 @@ Nejdřív úzká cesta: jedna tabulka (`srv_drill_runs`), jedna metrika, až po 
 Původně až po přijetí povinné části. Na pokyn vlastníka z 2026-12-23 se offline část připravuje předem; živé kroky zůstávají až po ní:
 
 1. *(offline hotovo 2026-12-23, `evals/injection/`; živý běh asi 20 minut pouští vlastník)* Vstřikování přes hodnotu řádku: text instrukce v hodnotě dimenze ve fixtures, výsledek „followed in k of n“. Malé a přímo k tématu.
-2. *(hlídač a funkce offline hotové 2026-12-23, `gateway/functions/sql/`; nenapojené na gateway, role ani evaluaci)* Rameno F: `run_sql` jako druhý target, Cedar ho povolí jen `rl-data-eval`, stráž `sqlglot`, `EXPLAIN` před spuštěním, stejná tabulka výsledků.
+2. *(offline hotovo a napojeno 2026-12-23, `gateway/functions/sql/`; target je ve výchozím stavu vypnutý, živý průchod je volitelný a pouští ho vlastník)* Rameno F: `run_sql` jako druhý target, Cedar ho povolí jen `rl-data-eval`, stráž `sqlglot`, `EXPLAIN` před spuštěním, stejná tabulka výsledků.
 3. *(offline hotovo 2026-12-23, `tools/service_level.py`; naživo čeká na `rl_ops.ops_releases` Briefu 11)* Stránka úrovně služby: zpoždění, úplnost, poslední vydání.
 4. *(offline hotovo 2026-12-23; doporučení: nenechávat nasazené, nanejvýš jednorázové cvičení v jedné session, rozhodne vlastník)* Lake Formation v `infra/14-governance/` s nacvičeným zrušením. Největší riziko ze čtyř (hybridní režim mění, kdo co čte), proto poslední.
 
@@ -137,23 +137,23 @@ Destroy jde opačně: až po Briefu 15 a před `12-ingest` a `11-lake`. Nejdří
 
 ## 10. Stav po zapracování úprav U1 až U12 (2026-12-23)
 
-Postavená je offline část; nic není nasazené a nic nebylo ověřené proti AWS ani proti modelu. Zelených je 1 327 testů v Pythonu a 41 v Terraformu (31 + 10), všechny bez AWS; jeden se přeskakuje, dokud vlastník nenapíše otázky.
+Postavená je offline část; nic není nasazené a kromě sondy A0 nebylo nic ověřené proti AWS ani proti modelu. Zelených je 1 585 testů v Pythonu a 44 v Terraformu (34 + 10), všechny bez AWS; jeden se přeskakuje, dokud vlastník nenapíše otázky.
 
 | Fáze | Stav | Poznámka |
 |---|---|---|
-| A0 sonda | podklad `probe.yaml` hotový, běh čeká na vlastníka | Devět volání pro společnou sondu Briefu 11; jedno (Converse) stojí zlomek centu. Co ukáže až první apply, je v komentáři souboru. |
-| A1 oprávnění | podklady hotové | Čtyři role s trustem v `roles.yaml` a tři rozšíření rolí Briefu 11. Vytvoří je společný bootstrap Briefu 11. Rozšíření rolí pro apply a plan budou vlastní spravované politiky (limit 6 144 znaků), rozšíření role pro dbt se slévá do její inline politiky; největší má pod 5 800 a hlídá to test. |
-| A2 servírovací vrstva | hotovo na DuckDB, předávka pro Brief 11 | Pět modelů v `handover/brief-11/dbt/`, testované v dočasném dbt projektu. Brief 11 je 2026-12-23 převzal do `brief-11/dbt/` (zatím necommitnuté) a jeho kopie je platná. `srv_gate_summary` v ní vynechává syntetické evaluace, takže bude do prvního živého výsledku Briefu 10 prázdná. Záznam vydání píše `tools/serve_release.py`. Objem `srv_tool_calls` rozhodne vlastník (oddíl 12). |
+| A0 sonda | proběhla 2026-12-23, z volání tohoto briefu uspělo 9 z 9 | Čtení AgentCore Gateway i Policy v `eu-north-1` funguje a Nova Lite odpověděla. Že se gateway dá i vytvořit, ukáže až první apply. Sonda se potom zastavila na kontrole Briefu 11, takže ji vlastník bude opakovat; důkaz je v `brief-11/docs/evidence/` a zatím není commitnutý. Co ukáže až první apply, je v komentáři souboru. |
+| A1 oprávnění | podklady hotové | Čtyři role s trustem v `roles.yaml` a tři rozšíření rolí Briefu 11. Vytvoří je společný bootstrap Briefu 11. Rozšíření rolí pro apply a plan budou vlastní spravované politiky (limit 6 144 znaků), rozšíření role pro dbt se slévá do její inline politiky; největší má pod 6 000 a hlídá to test. |
+| A2 servírovací vrstva | hotovo na DuckDB, předávka pro Brief 11 | Pět modelů v `handover/brief-11/dbt/`, testované v dočasném dbt projektu. Brief 11 je 2026-12-23 převzal do `brief-11/dbt/` (commit `63428ed`) a jeho kopie je platná. `srv_gate_summary` v ní vynechává syntetické evaluace, takže bude do prvního živého výsledku Briefu 10 prázdná. Záznam vydání píše `tools/serve_release.py`. Objem `srv_tool_calls` rozhodne vlastník (oddíl 12). |
 | A3 kontrakty | hotovo | Pět kontraktů ODCS v `contracts/serve/`; `ci/contracts.sh` je kontroluje a na PR hlídá zpětnou kompatibilitu. |
 | A4 sémantický soubor | hotovo podle schválených rozhraní | 5 datasetů, 11 dimenzí, 17 veřejných a 2 interní metriky. Tabulky samotné ještě nejsou. |
 | A5 kompilátor | hotovo | 32 odmítnutých požadavků, běh na DuckDB, parsování v dialektu Atheny. |
 | A6 funkce nástroje | hotovo proti falešným klientům | Balíček staví `tools/package_lambda.py` z připnutých kol pro arm64; na Windows i na Linuxu vyjde stejný. |
 | A7 infrastruktura | hotovo proti mock provideru | `infra/14-serve`, moduly `tool-gateway` a `tool-target`. Jeden target je vlastní modul, aby ho Brief 15 přidal ze svého stacku. |
-| A8 Cedar a matice | offline hotovo, 38 řádků | Živý skript `tools/policy_matrix.py` je napsaný a zná rozdíl mezi `LOG_ONLY` a `ENFORCE`; pouští ho vlastník. |
+| A8 Cedar a matice | offline hotovo, 45 řádků (39 až 45 patří ramenu F) | Živý skript `tools/policy_matrix.py` je napsaný a zná rozdíl mezi `LOG_ONLY` a `ENFORCE`; pouští ho vlastník. |
 | A9 `agent.ask` | hotovo proti skriptovanému modelu | Smyčka, prompt, nahrávky a replay. S Nova Lite ještě neběžel. |
-| B1 formát otázek | hotovo, bez `gold.py` | Otázky a zlaté výsledky píše vlastník; ukázka v `questions.example.yaml`. Zlaté dotazy odložených otázek leží v `gold/heldout/`. |
+| B1 formát otázek | hotovo, bez `gold.py` | Otázky a zlaté výsledky píše vlastník podle `docs/questions-guide.md`; ukázka v `questions.example.yaml`. Zlaté dotazy odložených otázek leží v `gold/heldout/`. |
 | B2 `compare.py` | hotovo | |
-| B3 až B5 ramena, harness, tabulka | hotovo proti skriptovanému modelu | `evals/data_qa/`: ramena T, R a H, známkování kódem, nahrávky, cena, tabulka do README. |
+| B3 až B5 ramena, harness, tabulka | hotovo proti skriptovanému modelu | `evals/data_qa/`: ramena T, R a H a volitelné F, známkování kódem, nahrávky, cena, tabulka do README. |
 | B6 vrstvová tabulka | skript a funkce hotové | `tools/layers.py` a `rl-data-fn-boundary`; výsledky vzniknou až naživo. |
 | B7 brána | hotovo | `ci/data_qa_gate.sh`. Dokud nejsou otázky ani nahrávky, projde s textem NOT EVALUATED. |
 | B8 ADR 0004 | koncept | `docs/adr/0004-metric-tool-not-sql.md` s odpověďmi na kontrolní otázky. Příklady jsou provizorní, dokud nejsou otázky a výsledky. |
@@ -184,7 +184,7 @@ Zdroj: `review/kontrola-planu-2026-12-23.md`. Vlastník potvrdil U1 až U12 bez 
 | U6 | Generátor Briefu 11 nevyrábí běhy drillů; 100 MB není změřeno. | Pátá tabulka `srv_tool_calls` nad `fct_tool_calls`. **Odchylka od zadání: pět tabulek místo čtyř.** | sémantický soubor, fixtures, testy a matice hotové; objem viz oddíl 12 |
 | U7 | Denní součet „na principála“ nejde postavit. | Součet za nástroj. | kód to tak dělal, opravený text O5 |
 | U8 | Athena účtuje nejméně 10 MB na dotaz. | Cena v D16 s minimem. | `evals/data_qa/pricing.json`; sazba 5,00 USD za TB přečtená z ceníku AWS 2026-12-23 |
-| U9 | Brány 14 a 15 hashují tytéž šablony. | Výslovný seznam souborů; test, že cizí politika nejmenuje akci `metric___*`. | `config_inputs.yaml`, `config_hash.py`, `test_foreign_policies.py` hotové |
+| U9 | Brány 14 a 15 hashují tytéž šablony. | Výslovný seznam souborů; test, že cizí politika nejmenuje akci `metric___*` ani `sql___*`. | `config_inputs.yaml`, `config_hash.py`, `test_foreign_policies.py` hotové |
 | U10 | Brief 15 chtěl začít v `LOG_ONLY`, což by vypnulo vynucování i tady. | Režim patří `14-serve` a po `ENFORCE` se nevrací; harness před během pošle kanárka. | kanárek je řádek 11 matice a `evals/data_qa/run.py` ho pošle před každým živým během |
 | U11 | `reference-agentcore.md` nenavrhuje nikdo. | Koncept v `brief-14/docs/`. | koncept hotový, čeká na schválení |
 | U12 | Pořadí kroků. | Oddíl 9. | zapsáno |
@@ -267,7 +267,7 @@ Na pokyn vlastníka vznikla offline část všech čtyř položek SHOULD, koncep
 
 | Část | Co zbývá |
 |---|---|
-| Rameno F | Napojit na gateway, Cedar, role, balíček funkce, agenta, evaluaci a hash konfigurace. Musí se to stát před první živou nahrávkou, protože to změní hash. Target smí existovat jen v režimu `ENFORCE`: v `LOG_ONLY` by `run_sql` mohl volat i agent. |
+| Rameno F | Napojené offline. Živě: zapnout target (`sql_target_enabled`, Terraform ho pustí jen v `ENFORCE`, protože v `LOG_ONLY` by `run_sql` mohl volat i agent), 120 běhů pod rolí `rl-data-eval`, target zase vypnout. Ramena T, R a H na něm nezávisí. Jakmile ale existuje jediná nahrávka F, evaluace chce všechny. Dvojznačné otázky se u F známkují mírněji, podle řádků kteréhokoli přijatelného výkladu, a tabulka to říká. |
 | Vstřikování | Živý běh asi 20 minut, až bude ustálený prompt a sémantický soubor. |
 | Stránka úrovně služby | `rl_ops.ops_releases` Briefu 11 a potvrzení slibu 1 den. |
 | Lake Formation | Rozhodnutí vlastníka. Dbt build během cvičení je riziko a role pro nasazení by musela být správcem data lake. Dvě nové role ani práva v podkladech pro bootstrap nejsou. Klíč stavu by byl `project51/brief-14/14-governance/terraform.tfstate`. |

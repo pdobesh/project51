@@ -135,6 +135,27 @@ print(json.dumps({
     assert all(Path(name).is_relative_to(tree) for name in body["files"]), "a module came from outside the zip"
 
 
+def test_the_sql_handler_refuses_and_plans_from_the_zip_alone(wheels, tmp_path):
+    folder, pins = wheels
+    tree = unpack(pkg.write_zip(pkg.entries("sql", folder, pins)), tmp_path)
+    body = run_alone(tree, FAKE_BOTO3 + """
+import json, os
+from types import SimpleNamespace as NS
+sys.modules["jsonschema"] = None
+os.environ["BUDGET_TABLE"] = "rl-data-agent-budget"
+from gateway.functions.sql.handler import lambda_handler
+
+def ask(sql):
+    return lambda_handler({"sql": sql, "session_id": "session-1"}, NS(client_context=NS(custom={"bedrockAgentCoreToolName": "sql___run_sql"})))
+
+refused = ask("SELECT drill FROM rl_core.fct_drill_runs")
+before = list(calls)
+print(json.dumps({"refused": refused["error"], "before": before, "file": sys.modules["gateway.functions.sql.guard"].__file__}))
+""")
+    assert body["refused"] == "unknown_table" and Path(body["file"]).is_relative_to(tree)
+    assert not [call for call in body["before"] if call.startswith(("athena", "dynamodb"))]
+
+
 def test_the_boundary_handler_runs_from_the_zip_alone(boundary_zip, tmp_path):
     tree = unpack(boundary_zip, tmp_path)
     body = run_alone(tree, FAKE_BOTO3 + """
@@ -166,7 +187,7 @@ def test_every_module_of_a_function_folder_is_in_its_zip():
     """A new module of the function must not be forgotten in OWN_FILES."""
     for function, names in pkg.OWN_FILES.items():
         folder = pkg.REPO / "gateway" / "functions" / function
-        assert {p.relative_to(pkg.REPO).as_posix() for p in folder.glob("*.py")} <= set(names)
+        assert {p.relative_to(pkg.REPO).as_posix() for p in folder.glob("*.py")} - pkg.NOT_PACKAGED <= set(names)
 
 
 def test_two_builds_are_identical_and_fixed_in_time_and_mode(metric_zip, wheels):

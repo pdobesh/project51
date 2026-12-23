@@ -2,10 +2,13 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "InvokeMetricTool",
+      "Sid": "InvokeTools",
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-metric"
+      "Resource": [
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-metric",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-sql"
+      ]
     },
     {
       "Sid": "ReadPolicyEngine",

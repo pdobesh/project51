@@ -1,4 +1,4 @@
-# The policy engine, its three Cedar policies, the log deliveries, and the names against the roles of the
+# The policy engine, its Cedar policies, the log deliveries, and the names against the roles of the
 # shared bootstrap, with a mocked provider: no AWS credentials, no network calls to AWS.
 #
 # AWS computes the gateway ARN and the engine ARN, so the plan gets the same fixed values as
@@ -44,14 +44,67 @@ override_resource {
 variables {
   metric_package   = "tests/fixtures/package.placeholder"
   boundary_package = "tests/fixtures/package.placeholder"
+  sql_package      = "tests/fixtures/package.placeholder"
+}
+
+run "free_sql_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition = (
+      keys(output.gateway_settings.targets) == ["metric"]
+      && sort(keys(output.policy_documents.policies)) == sort(["metric_describe_dataset", "metric_query_metric_agent", "metric_query_metric_eval"])
+    )
+    error_message = "Without sql_target_enabled there is no target, no function and no policy for run_sql."
+  }
+}
+
+run "free_sql_needs_enforce" {
+  command = plan
+
+  variables {
+    sql_target_enabled = true
+    policy_mode        = "LOG_ONLY"
+  }
+
+  expect_failures = [var.sql_target_enabled]
+}
+
+run "free_sql_uses_the_role_the_workgroup_and_the_budget_of_the_metric_tool" {
+  command = plan
+
+  variables {
+    sql_target_enabled = true
+    policy_mode        = "ENFORCE"
+  }
+
+  assert {
+    condition = (
+      output.gateway_settings.targets.sql.function.name == "rl-data-tool-sql"
+      && output.gateway_settings.targets.sql.function.handler == "gateway.functions.sql.handler.lambda_handler"
+      && output.gateway_settings.targets.sql.function.timeout == 60
+      && output.gateway_settings.targets.sql.function.role == output.gateway_settings.targets.metric.function.role
+      && jsonencode(output.gateway_settings.targets.sql.function.environment) == jsonencode(output.gateway_settings.targets.metric.function.environment)
+      && output.gateway_settings.targets.sql.log_group.name == "/aws/lambda/rl-data-tool-sql"
+      && output.gateway_settings.targets.sql.log_group.retention_in_days == 7
+      && output.gateway_settings.targets.sql.target.name == "sql"
+      && [for tool in output.gateway_settings.targets.sql.target.tools : tool.name] == ["run_sql"]
+    )
+    error_message = "The function of run_sql has its own name and log group; its role, workgroup and budget are those of the metric tool."
+  }
 }
 
 run "each_statement_is_its_golden_render" {
   command = plan
 
+  variables {
+    sql_target_enabled = true
+    policy_mode        = "ENFORCE"
+  }
+
   assert {
     condition = (
-      length(output.policy_documents.policies) == 3
+      length(output.policy_documents.policies) == 4
       && sort(keys(output.policy_documents.policies)) == sort([
         for name in fileset("${path.module}/../../gateway/policies", "*.cedar.tftpl") : trimsuffix(name, ".cedar.tftpl")
       ])
@@ -162,6 +215,11 @@ run "the_gateway_delivers_application_logs_and_traces" {
 
 run "stack" {
   command = plan
+
+  variables {
+    sql_target_enabled = true # the most the stack can hold: the roles must cover it
+    policy_mode        = "ENFORCE"
+  }
 }
 
 run "the_apply_role_may_create_every_resource" {
@@ -195,6 +253,7 @@ run "the_apply_role_may_create_every_resource" {
       flatten([
         for name in [
           run.stack.gateway_settings.targets.metric.function.name,
+          run.stack.gateway_settings.targets.sql.function.name,
           run.stack.serve_settings.boundary.name,
           ] : [
           for action in ["CreateFunction", "GetFunction", "UpdateFunctionCode", "UpdateFunctionConfiguration", "TagResource", "DeleteFunction"] :
@@ -204,6 +263,7 @@ run "the_apply_role_may_create_every_resource" {
       flatten([
         for name in [
           run.stack.gateway_settings.targets.metric.log_group.name,
+          run.stack.gateway_settings.targets.sql.log_group.name,
           run.stack.serve_settings.boundary.log_group,
           run.stack.gateway_deliveries.log_group.name,
           ] : [
@@ -268,6 +328,7 @@ run "the_plan_role_may_read_every_resource" {
       [
         for name in [
           run.stack.gateway_settings.targets.metric.function.name,
+          run.stack.gateway_settings.targets.sql.function.name,
           run.stack.serve_settings.boundary.name,
         ] : { action = "lambda:GetFunction", resource = "arn:aws:lambda:eu-north-1:111122223333:function:${name}" }
       ],
@@ -298,6 +359,7 @@ run "the_tool_role_may_use_what_the_stack_creates" {
         { action = "s3:GetObject", resource = "${replace(run.stack.serve_settings.database.location, "s3://", "arn:aws:s3:::")}srv_drill_runs/data/x.parquet" },
         { action = "dynamodb:UpdateItem", resource = "arn:aws:dynamodb:eu-north-1:111122223333:table/${run.stack.serve_settings.budget.name}" },
         { action = "logs:PutLogEvents", resource = "arn:aws:logs:eu-north-1:111122223333:log-group:${run.stack.gateway_settings.targets.metric.log_group.name}:log-stream:x" },
+        { action = "logs:PutLogEvents", resource = "arn:aws:logs:eu-north-1:111122223333:log-group:${run.stack.gateway_settings.targets.sql.log_group.name}:log-stream:x" },
       ],
       [for p in values(run.stack.serve_settings.parameters) : { action = "ssm:GetParameters", resource = "arn:aws:ssm:eu-north-1:111122223333:parameter${p.name}" }],
     )
@@ -320,6 +382,7 @@ run "the_gateway_role_may_invoke_the_tool_and_ask_the_engine" {
     statements = jsondecode(file("../../bootstrap/tests/golden/rl-data-gateway.json")).inline_policies["rl-data-gateway"].Statement
     needs = [
       { action = "lambda:InvokeFunction", resource = "arn:aws:lambda:eu-north-1:111122223333:function:${run.stack.gateway_settings.targets.metric.function.name}" },
+      { action = "lambda:InvokeFunction", resource = "arn:aws:lambda:eu-north-1:111122223333:function:${run.stack.gateway_settings.targets.sql.function.name}" },
       { action = "bedrock-agentcore:GetPolicyEngine", resource = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/${run.stack.policy_documents.engine.name}-abcdefghij" },
       { action = "bedrock-agentcore:AuthorizeAction", resource = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/${run.stack.policy_documents.engine.name}-abcdefghij" },
       { action = "bedrock-agentcore:AuthorizeAction", resource = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/${run.stack.gateway_settings.gateway.name}-abcdefghij" },

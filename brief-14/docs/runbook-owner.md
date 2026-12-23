@@ -1,19 +1,22 @@
 # Runbook for the owner: from the first deployment to the teardown
 
-**As of 2026-12-23, evening.** Brief 11 is still building the bootstrap, the dbt project, the workflows and the teardown.
-Check its pages before each step that names it.
+**As of 2026-12-23, late evening.** Brief 11 has committed the bootstrap, the dbt project (`brief-11/dbt/`), the CI scripts
+(`brief-11/ci/`) and the clean-up tools (`brief-11/tools/`), and is still changing some of them. Its workflows are
+**drafts** in `brief-11/docs/drafts/root/.github/workflows/`. A draft does nothing: GitHub runs only what lies in
+`.github/workflows/`, and that folder holds only `kb-release.yml` of Brief 13. What this page says about `terraform.yml`,
+`dbt-deploy.yml` and `ci.yml` describes the drafts. Check Brief 11's files again before each step that names them.
 
-State on 2026-12-23: **nothing below has been done.** Every command was compared with the code that reads its
+State on 2026-12-23: **nothing below has been done, except a first run of the probe (step 1).** Every command was compared with the code that reads its
 arguments, except where the text says otherwise. No command has run live. Where a time or a cost is given, its source is
 named. All others are unknown.
 
 | Step | What | Can it start today? |
 |---|---|---|
 | 0 | Open points and the computer | yes |
-| 1 | Probe | yes |
+| 1 | Probe | it ran on 2026-12-23; the evidence is not committed yet |
 | 2 | Roles through the shared bootstrap | when Brief 11 says that its bootstrap is ready |
-| 3 | The stack `14-serve` | no: needs `terraform.yml`, the bootstrap and `11-lake` |
-| 4 | The first release of the serving tables | no: needs the dbt project and `dbt-deploy.yml` |
+| 3 | The stack `14-serve` | no: `terraform.yml` is only a draft; needs the bootstrap and `11-lake` too |
+| 4 | The first release of the serving tables | no: `dbt-deploy.yml` is only a draft; needs step 3 and Brief 12 too |
 | 5 | Switch on | after 4 |
 | 6 | Decision matrix in `LOG_ONLY` | after 5 |
 | 7 | `ENFORCE`, and the matrix again | after 6 |
@@ -21,7 +24,8 @@ named. All others are unknown.
 | 9 | 40 questions and gold results | the texts yes; the gold results after 4 |
 | 10 | One question to the agent | after 7 and 9 |
 | 11 | Live evaluation | after 10 |
-| 12 | Scoreboard and gate | after 11 |
+| 11a | Optional: arm F, free SQL | after 11, and after two changes by Brief 11 |
+| 12 | Scoreboard and gate | after 11, or after 11a |
 | 13 | Switch off | after 12 |
 | 14 | Teardown | last |
 
@@ -64,7 +68,8 @@ $PY -m pip install --require-hashes --no-deps -r requirements-agent.txt
 $PY -m tools.policy_matrix --dry-run
 ```
 
-- **Expected:** the last command prints 38 rows and calls no AWS service. The folder `build/` is not in Git.
+- **Expected:** the last command prints 45 rows and calls no AWS service. Rows 39 to 45 say `not run`: they
+  belong to step 11a. The folder `build/` is not in Git.
 - **If not:** a missing hash or package means that `requirements-agent.txt` is out of date. Its header in
   `requirements-agent.in` has the command that makes it again.
 - `PY` is a plain shell variable. Set it again in every new terminal.
@@ -72,6 +77,9 @@ $PY -m tools.policy_matrix --dry-run
 ## 1. Probe
 
 - **Before:** nothing.
+- **State:** it ran twice on 2026-12-23. In the second run all nine calls of this brief answered as expected, and no
+  name of ours was taken (`../brief-11/docs/evidence/probe-2026-12-23-2.json`, not committed yet). That run stopped at a
+  check of Brief 11 before the probe's own tests, so Brief 11 wants it repeated. The rest of this step is for that run.
 - **Command:** the shared probe of Brief 11, `../brief-11/tools/probe_data.py`. **Its options are not written here and
   were not checked:** Claude sessions may not touch that tool. Read its header first.
 - **What it asks for this brief:** the nine calls of [probe.yaml](../probe.yaml). Eight only read. One sends a sentence
@@ -87,19 +95,28 @@ $PY -m tools.policy_matrix --dry-run
 
 ## 2. Roles
 
-- **Before:** step 1. Brief 11 says that `brief-11/bootstrap/` is ready. **It is being built.**
+- **Before:** step 1. Brief 11 says that `brief-11/bootstrap/` is ready. It is written, but on 2026-12-23
+  several of its files, and policies of this brief, had changes that were not committed. Deploy only what is on `main`.
 - **Offline check first**, in the environment of the offline checks (any Python 3.12 with `requirements-ci.txt`):
 
   ```bash
   python -m bootstrap.render --check
   ```
-- **Command for the deployment:** the one that Brief 11 writes for its bootstrap. There is none yet.
+- **Command for the deployment**, in `brief-11/`, first only the plan:
+
+  ```bash
+  python tools/apply.py bootstrap --profile <your profile> --plan-only
+  python tools/apply.py bootstrap --profile <your profile>
+  ```
+
+  The arguments are the tool's own. **What else it needs was not checked**, for example its Python packages: Claude
+  sessions may not run it. Read its header first.
 - **What has to be in its plan** ([bootstrap/policies/README.md](../bootstrap/policies/README.md)):
   - the roles `rl-data-agent`, `rl-data-eval`, `rl-data-tool-metric`, `rl-data-gateway`;
   - the additions to `rl-data-ci-apply`, `rl-data-ci-plan` and `rl-data-ci-dbt`;
   - from Brief 11's own part: `iam:PassRole` for two roles, the two log resource policies for `rl-data-tools`,
     `s3:ListBucket` on the lake bucket without a prefix condition, the state key, and the base rights of dbt.
-- **Expected:** four new roles under `/rl/data/`, and the policies equal the golden files in `bootstrap/tests/golden/`.
+- **Expected:** the four roles of this brief under `/rl/data/`, among those of the others, and their policies equal the golden files in `bootstrap/tests/golden/`.
 - **Time and cost:** no file states them.
 - **If not:** a missing right shows as `AccessDenied` in step 3 or 4. Add the one action that is named, never a
   wildcard, and deploy the bootstrap again.
@@ -109,8 +126,12 @@ $PY -m tools.policy_matrix --dry-run
 - **Before:** step 2, and `11-lake` is deployed. Without the lake bucket the plan stops. `12-ingest` is not read by this
   stack, but step 4 needs it.
 - **How:** through a pull request and the shared `terraform.yml`, approved by you in the environment `data`. **The
-  workflow does not exist yet**, so there is no command for the deployment.
-- **What the workflow runs before the plan and again before the deployment:**
+  workflow is only a draft**, so nothing can be deployed with it yet.
+- **What the draft does:** a pull request gets the masked plan as a comment. After the merge the workflow goes through
+  the stacks in a fixed order: `11-lake`, `12-ingest`, `13-kb`, `14-serve`, then those of Brief 15. A failure in an earlier
+  stack stops this one too. You approve one job for each stack with changes, here `apply-14-serve`. It applies the
+  saved plan of `plan-14-serve`.
+- **What it runs before the plan and again before the deployment** (`prepare` in `../brief-11/ci/stacks.sh`):
 
   ```bash
   python -m tools.package_lambda metric boundary --download
@@ -137,26 +158,30 @@ $PY -m tools.policy_matrix --dry-run
 
 ## 4. The first release of the serving tables
 
-- **Before:** step 3. The dbt project of Brief 11 holds the models from
-  [handover/brief-11/dbt/](../handover/brief-11/dbt/README.md). The migrations of Brief 12 have run and
-  batches are loaded.
-- **How:** the shared `dbt-deploy.yml`, approved by you in the environment `data`. **Neither the dbt project nor the
-  workflow exists yet.** The role `rl-data-ci-dbt` can be used by that workflow only, so there is no way to do this from
+- **Before:** step 3. `12-ingest` is deployed and batches are loaded. The models are in the dbt project already
+  (`brief-11/dbt/models/serve/`).
+- **Before, in the workflow:** `NOT_DEPLOYED` in `dbt-deploy.yml` is empty (`""`). The draft says `"12 14"`. As long as
+  `14` is in it, the workflow leaves out the serving models, `begin` and `finish`, and **still ends green**.
+- **How:** the shared `dbt-deploy.yml`, approved by you in the environment `data`. **The workflow is only a draft.** It
+  starts on a push to `main` that changes the dbt project, the migrations or the workflow itself, or by hand with the
+  action `build`. The role `rl-data-ci-dbt` can be used by that workflow only, so there is no way to do this from
   your computer with that role.
-- **The steps of the workflow**, in this order:
+- **The steps of the workflow**, in this order. Each is `bash ci/dbt_deploy.sh <step>` in `brief-11/`:
 
-  | # | Command | Where |
+  | # | Step | What it runs |
   |---|---|---|
-  | 1 | `python -m tools.serve_release begin` | `brief-14/` |
-  | 2 | `dbt build` with the options of Brief 11, without unit tests (`--exclude-resource-type unit_test`) | the dbt project |
-  | 3 | **the first time only:** the same build again | the dbt project |
-  | 4 | the step of Brief 11 that writes `rl_ops.ops_releases` | the dbt project |
-  | 5 | `python -m tools.serve_release finish --release-id <release_id of rl_ops.ops_releases>` | `brief-14/` |
+  | 1 | `migrate` | the migrations that create the tables of `rl_ops` which dbt does not build |
+  | 2 | `close` | `python -m tools.serve_release begin` in `brief-14/` |
+  | 3 | `build` | `dbt build` with its data tests, without unit tests and without `ops_releases` |
+  | 4 | `record` | one row in `rl_ops.ops_releases` |
+  | 5 | `open` | `python -m tools.serve_release finish --release-id <release ID>` in `brief-14/` |
+  | 6 | `manifest` | stores the dbt manifest for pull requests |
 
-- **Why twice:** only the second build replaces existing tables, and that is the part nobody has seen. If the workflow
-  can build only once, run the whole workflow twice and use the second release.
-- **Expected:** `begin` waits 40 seconds, then both steps print `wrote /rl/data/serve/release: ...`. The second one
-  names the release and one snapshot for each of the five tables. Look at it with:
+  The workflow makes the release ID itself, `<run ID>-<attempt>`, and gives the same one to steps 4 and 5.
+- **The first time run the whole workflow twice** and use the second release: one run builds only once. Only the second
+  build replaces existing tables, and that is the part nobody has seen. Start the second run by hand, action `build`.
+- **Expected:** `begin` waits 40 seconds, then `begin` and `finish` print `wrote /rl/data/serve/release: ...`.
+  `finish` names the release and one snapshot for each of the five tables. Look at it with:
 
   ```bash
   aws.exe ssm get-parameter --name /rl/data/serve/release --region eu-north-1 --query Parameter.Value --output text
@@ -165,11 +190,14 @@ $PY -m tools.policy_matrix --dry-run
 - **Time:** 40 seconds for `begin`, at most 60 seconds for the query of `finish` (`tools/serve_release.py`). The build:
   unknown. **Cost:** no file states it.
 - **If not:**
-  - The build failed: do **not** run `finish`. The tool stays closed (`release_unknown`) until the next good build.
+  - The build failed: the workflow stops before `finish`. Do **not** run `finish` by hand. The tool
+    stays closed (`release_unknown`) until the next good build.
   - `finish` prints `FAILED: ...`: nothing was written. The text names the table or the missing right.
   - The second build failed half way: a table can be missing. Build again.
 - **From here to the end of step 12 no new release.** A new release makes the gold results and the recordings useless.
-  Also keep `VACUUM` away from `rl_serve` (`../reference-data-stack.md`).
+  A push that changes the dbt project or the migrations starts `dbt-deploy.yml` by itself, and its action `unpublish`
+  builds too. Do not approve such a run during this time. Also keep `VACUUM` away from `rl_serve`
+  (`../reference-data-stack.md`).
 
 ## 5. Switch on
 
@@ -206,7 +234,8 @@ $PY -m tools.policy_matrix --dry-run
   | `rl-data-eval` | 7 of 7 |
   | `default` (`claude-ro`) | 2 of 2 |
 
-  The other two of the 38 rows are for roles that only AWS services can use. They stay offline.
+  These are 36 of the 45 rows. Two more, 33 and 34, are for roles that only AWS services can use; they stay offline. The
+  last seven, 39 to 45, are for `run_sql` and run only in step 11a. The tool lists what it leaves out as `not run`.
 - **Cost:** about 0.00016 USD per query (`infra/14-serve/README.md`), so less than one cent. **Time:** up to 150 seconds
   of waiting for the log per run, plus the calls.
 - **If not:**
@@ -360,9 +389,90 @@ $PY -m tools.policy_matrix --dry-run
   was not checked. If not, the run stops; sign in again and use `--resume`.
 - **Do not repeat a run because its answer was wrong.** A wrong answer is a result.
 
+## 11a. Optional: arm F, free SQL
+
+Arm F asks the same 40 questions with one tool, `run_sql`, instead of the metric tool. **Skip this step and nothing is
+missing:** the arms T, R and H do not need it. But as soon as one recording of arm F exists, the evaluation and the gate
+want all 120.
+
+- **Before:**
+  - Step 11 is complete. The tool refuses arm F while a recording of T, R or H is missing.
+  - The gateway is in `ENFORCE` (step 7). Terraform refuses the target in `LOG_ONLY`, because there the agent could run
+    free SQL too.
+  - **Brief 11 has changed two files.** On 2026-12-23 neither was changed yet:
+    1. `../brief-11/ci/stacks.sh`, `prepare`: for `14-serve` it builds only `metric boundary`, and the stack needs the
+       third zip. It has to run:
+
+       ```bash
+       python -m tools.package_lambda metric boundary sql --download
+       ```
+    2. `../brief-11/bootstrap/roles.tf`, `more_functions`: the entry of `rl-data-tool-metric` has to list
+       `rl-data-tool-sql` too. Without it `rl-data-ci-apply` may not give the function its role (`iam:PassRole`).
+  - The bootstrap was deployed again (step 2) with that change and with the policies of this brief that name
+    `rl-data-tool-sql`. On 2026-12-23 those policies were not committed yet.
+- **Turn the target on:** a pull request that changes the default of `sql_target_enabled` in
+  `infra/14-serve/variables.tf` to `true`, and the test `free_sql_is_off_by_default` in
+  `infra/14-serve/tests/policies.tftest.hcl`, which expects it off. Then `terraform.yml` with your approval, as in step 3.
+  The plan must only add: the function `rl-data-tool-sql`, its log group, the target `sql` and the policy
+  `sql_run_sql_eval`. None of this is an input of the configuration hash, so the recordings of step 11 stay valid.
+- **The matrix**, with the rows of `run_sql`. The first command calls no AWS service. Wait at least 10 seconds between
+  the others:
+
+  ```bash
+  $PY -m tools.policy_matrix --dry-run --mode ENFORCE --free-sql
+  $PY -m tools.policy_matrix --profile rl-data-eval --free-sql --save
+  $PY -m tools.policy_matrix --profile rl-data-agent --free-sql --save
+  $PY -m tools.policy_matrix --profile default --free-sql --save
+  ```
+
+  | Profile | Rows |
+  |---|---|
+  | `rl-data-eval` | 12 of 12 |
+  | `rl-data-agent` | 28 of 28 |
+  | `default` (`claude-ro`) | 3 of 3 |
+
+  The row that matters most is 40: `run_sql` asked for by `rl-data-agent` is `denied:policy`. If it is not, turn the
+  switch off (step 13), set `sql_target_enabled` back to `false` by a pull request, and stop.
+- **Look first, then run, and go on after a stop:**
+
+  ```bash
+  $PY -m evals.data_qa.run --plan --free-sql
+  $PY -m evals.data_qa.run --live --free-sql --endpoint <gateway URL>
+  $PY -m evals.data_qa.run --live --free-sql --resume --endpoint <gateway URL>
+  ```
+
+  With `--free-sql` the tool signs as `rl-data-eval`, so `--profile` is not needed.
+- **What it does:** 40 questions, 3 trials, 120 runs. Before the first run it checks the release and two rows of the
+  matrix as `rl-data-eval`. Row 19, `query_metric` with a limit over the maximum, has to be refused by the policy. Row 39,
+  a `run_sql`, has to be answered; that is one real query.
+- **Time:** 39 to 52 minutes (`evals/data_qa/run.py`, by arithmetic, not measured). `--plan` also prints the ceiling. Let
+  nothing else call the model meanwhile.
+- **Cost, by arithmetic, not measured.** The model: 120 agent runs of at most about 40,000 tokens stay near or below
+  1.25 USD, half of the 240 agent runs of step 11. Athena, Lambda and gateway: 3 to 4 model requests per run, the last
+  one the report, make 240 to 360 calls of `run_sql`. At the 0.00016 USD of a `query_metric` call that is about 0.04 to
+  0.06 USD. A call of `run_sql` can cost more: it runs an `EXPLAIN` first, and free SQL may scan up to 100 MB,
+  0.0005 USD.
+- **Expected:** one line per run, `[n/120] arm ...`, then the scoreboard with arm F in it.
+- **If not:** the table of step 11 holds here too. In addition:
+
+  | What you see | What to do |
+  |---|---|
+  | the plan stops with "The function package is missing" | `stacks.sh` does not build `sql` yet |
+  | the deployment ends with `AccessDenied` for `iam:PassRole` | `more_functions` does not list `rl-data-tool-sql`, or the bootstrap was not deployed again |
+  | `FAILED: --free-sql needs a gateway in ENFORCE ...` | step 7 |
+  | `not started: ... recordings of the arms T, R and H are missing ...` | finish step 11 first |
+  | `not started: run_sql, row 39 ...` | the profile is another role, or the target does not work: run the matrix as `rl-data-eval` |
+  | `failed: the gateway does not serve ...` | the target `sql` is not deployed, or not open to this profile |
+
+- **To give up half way,** delete the folders of arm F of this configuration, `F` under
+  `evals/data_qa/recordings/<cfg-...>/dev/` and `.../heldout/`. If the results file already holds arm F, run
+  `$PY -m evals.data_qa.run --replay --write` after that.
+- **Turn the target off again,** also after giving up: a pull request that sets the default back to `false` and restores
+  the test. The plan must destroy the same function, log group, target and policy, and nothing else.
+
 ## 12. Scoreboard and gate
 
-- **Before:** step 11 ended with the scoreboard.
+- **Before:** step 11, and 11a if you started it, ended with the scoreboard.
 - **Commands**, no AWS:
 
   ```bash
@@ -377,8 +487,9 @@ $PY -m tools.policy_matrix --dry-run
   `data_qa gate: passed.` The table stands in `README.md`, with the held-out questions apart.
 - **Commit together:** both question files, `gold/`, `evals/data_qa/recordings/`, `evals/data_qa/results/` and
   `README.md`, after `public-repo-security`.
-- **Make it a required check:** the jobs for this brief belong to the shared `ci.yml` of Brief 11, **which does not exist
-  yet**. The required check will be its summary job `ci` (`../docs/lab-settings.md`).
+- **Make it a required check:** the shared `ci.yml` of Brief 11 is only a draft. Its summary job `ci` will be the required
+  check (`../docs/lab-settings.md`). **The draft does not run this gate:** it calls `ci/offline.sh` and `ci/contracts.sh` of
+  this brief, not `ci/data_qa_gate.sh`. That has to be added first, or a bad evaluation can be merged.
 - **Time and cost:** no model and no AWS; the time is unknown.
 - **If not:** the line names the rule and the command that repairs it. `recordings`: an input of the hash changed, back
   to step 11. `replay`: code outside the hash changed what comes out.
@@ -406,21 +517,26 @@ $PY -m tools.policy_matrix --dry-run
 
 - **Before:** the results are on `main`. The stack `15-triage` is gone, because its target hangs on this gateway.
   `11-lake` still exists.
-- **Order:** the tables of `rl_serve` and the files under `serve/` go before this stack (`brief-11/PLAN.md`, 10.2,
-  row 2). If the database goes first, Glue forgets the tables and their files stay in the bucket.
-- **Tools:** Brief 11 is building `tools/teardown.py` and `tools/empty_buckets.py`. Read what they do before you use them
-  for steps 2 and 3; this page was written before they existed.
+- **Order:** the header of `../brief-11/tools/teardown.py` has the order for the whole lab. For this brief: the tables of
+  `rl_serve` and the files under `serve/` go before this stack. If the database goes first, Glue forgets the tables and
+  their files stay in the bucket.
+- **Tools of Brief 11:** `tools/teardown.py` deletes nothing, it only lists what is left. `tools/empty_buckets.py` empties
+  a bucket or one folder of it, **for good**. Neither of them drops the tables.
+- **From now on approve neither `apply-14-serve` nor a dbt deployment.** `terraform.yml` plans every stack of the
+  repository on each push to `main`, so it would offer to create this one again.
 
 | # | Step | Command | Expected |
 |---|---|---|---|
 | 1 | Switch off | step 13 | `false` |
-| 2 | Drop the five tables of `rl_serve` | Brief 11's teardown, or by hand, in the Athena console: `DROP TABLE` for `srv_data_drills`, `srv_drill_runs`, `srv_gate_summary`, `srv_ingest_lag`, `srv_tool_calls` | the database has no table |
-| 3 | Empty `serve/` in the lake bucket | Brief 11's teardown. Do not empty the whole bucket while the lake is still needed | nothing under `serve/`, old versions included |
+| 2 | Drop the five tables of `rl_serve` | by hand, in the Athena console: `DROP TABLE` for `srv_data_drills`, `srv_drill_runs`, `srv_gate_summary`, `srv_ingest_lag`, `srv_tool_calls` | the database has no table |
+| 3 | Empty `serve/` in the lake bucket | in `brief-11/`: `python tools/empty_buckets.py --profile <your profile> --bucket rl-data-lake --prefix serve/`. Read its header first. Never leave out `--prefix` while the lake is still needed | nothing under `serve/`, old versions included |
 | 4 | Destroy `14-serve` | below | nothing of the stack is left |
-| 5 | Remove the roles of this brief | with the bootstrap of Brief 11 | no role of this brief under `/rl/data/` |
+| 5 | Remove the roles of this brief | with the bootstrap of Brief 11, which goes last, after `11-lake` | no role of this brief under `/rl/data/` |
+| 6 | Look for leftovers of the whole lab, at the very end | in `brief-11/`: `python tools/teardown.py --check --profile <read-only profile>` | `0 things are left, 0 lookups failed.` |
 
-**Step 4.** The planned `terraform.yml` has no job that destroys, so this runs on your computer. Fill in `backend.hcl` from
-`backend.hcl.example`; it is not committed. The two zips must be there, because the variables check for them:
+**Step 4.** The draft of `terraform.yml` has no job that destroys, so this runs on your computer. Fill in `backend.hcl` from
+`backend.hcl.example`; it is not committed. The two zips must be there, because the variables check for them. If the
+target of step 11a is still on, add `sql` to the first command:
 
 ```bash
 $PY -m tools.package_lambda metric boundary --download
@@ -436,10 +552,22 @@ WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
   - The gateway cannot be deleted because of a target: the stack of Brief 15 is still there.
   - `DeleteWorkloadIdentity` is refused: the profile needs that right. Whether it is needed at all is not known yet.
   - The state is locked: find out who holds the lock before you touch it.
-- **Afterwards:** `12-ingest` and `11-lake` may go. The recordings, the results and the saved evidence stay in Git.
+- **The check of step 6 does not see everything:** it does not look for the gateway's log group,
+  `/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools`. Look for that one yourself.
+- **Afterwards:** `13-kb`, `12-ingest` and `11-lake` may go, in this order. The recordings, the results and the saved
+  evidence stay in Git.
 
 ## What this runbook does not cover
 
-- The SHOULD parts: arm F, row-value injection, Lake Formation (`infra/14-governance/`) and the service level page. They
-  were being written while this text was.
-- The options of the shared probe, and every command that Brief 11 still has to write.
+- Three optional parts. Each has its own page, and none of them has run live:
+
+  | Part | Page |
+  |---|---|
+  | Row-value injection: does the agent follow an instruction that stands in a row? | [evals/injection/README.md](../evals/injection/README.md) |
+  | The service level page, `tools/service_level.py` | [service-level.md](service-level.md) |
+  | Lake Formation, an exercise to build and destroy in one session | [infra/14-governance/README.md](../infra/14-governance/README.md) |
+
+  Do not run the injection check next to step 11 or 11a: they share the quota of the model. Hold every dbt deployment
+  during the Lake Formation exercise.
+- The options of the shared probe, and what `tools/apply.py` and `tools/empty_buckets.py` of Brief 11 do in detail.
+- How the drafts of the workflows become active. Brief 11 prepares that, and you approve it.

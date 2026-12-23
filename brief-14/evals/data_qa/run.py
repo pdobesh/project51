@@ -1,9 +1,10 @@
-"""Run the suite data_qa: 40 questions, the arms T, R and H, three trials (Brief 14, PLAN.md B4 and U10).
+"""Run the suite data_qa: 40 questions, the arms T, R and H, and F on request, three trials (Brief 14, PLAN.md B4 and U10).
 
     python -m evals.data_qa.run --plan                what a live run would do and how long it takes; no AWS
     python -m evals.data_qa.run --live [--profile rl-data-agent] [--endpoint URL] [--resume]      owner only
     python -m evals.data_qa.run --replay              the results from the recordings, compared with the stored ones; no AWS
     python -m evals.data_qa.run --replay --write      the same, and store them (after a change of pricing.json or grade.py)
+    ... --plan | --live  --free-sql                   arm F, a second pass after the first (below); signs as rl-data-eval
 
 Everything belongs to one configuration hash: recordings/<hash>/ holds one file per run, results/<hash>.json the
 results. After a run, `python -m evals.data_qa.scoreboard --write` puts the table into README.md.
@@ -19,7 +20,12 @@ ending. The run stops, and leaves only complete recordings behind, when the rele
 the gateway fails, the day budget of the tool is used up, or the model stays throttled: none of these says
 anything about an arm. --resume goes on from there and makes only the recordings that are missing.
 
-How long a full run takes. The model allows 10 requests per minute; agent.bedrock.LiveClient keeps 6.5 s between
+Arm F, free SQL, is optional (PLAN.md, section 6). The target `sql` must be deployed (infra/14-serve,
+sql_target_enabled) and the recordings of T, R and H complete. Its canary is row 19: a limit over the maximum, asked for
+as rl-data-eval; and row 39, a run_sql, has to be answered. Once one recording of arm F exists, the evaluation is complete only with all of them: finish the
+pass or delete its folders. It is 120 agent runs, so 360 to 480 model requests: 39 to 52 minutes.
+
+How long the first pass takes. The model allows 10 requests per minute; agent.bedrock.LiveClient keeps 6.5 s between
 them, about 9 per minute. An agent run is planned as 3 to 4 requests: describe_dataset, one or two queries, the
 report. Arm T needs no model. R is 120 runs, H at most 120 more, so 720 to 960 requests: 78 to 104 minutes when
 no template matches, and 20 to 26 s less for every run of H that a template answers. At the ceiling of 8
@@ -45,7 +51,7 @@ from agent import settings as agent_settings
 from agent.bedrock import MIN_INTERVAL_S, LiveClient, ModelClient, RecordingClient
 from agent.gateway_client import ENDPOINT_ENV, GatewayError, refusal_kind
 from agent.masking import mask
-from agent.records import DENIED, DESCRIBE, OK, QUERY, Transcript
+from agent.records import DENIED, DESCRIBE, OK, QUERY, RUN_SQL, Transcript
 from agent.settings import Settings
 from agent.tools import GatewayTools, RecordingTools, ToolBackend
 from evals.data_qa import arms, config_hash, questions, recordings, results, scoreboard
@@ -60,9 +66,9 @@ from semantic import model as semantic_model
 HERE = Path(__file__).resolve().parent
 RECORDINGS, RESULTS = HERE / "recordings", scoreboard.RESULTS
 MATRIX = config_hash.ROOT / "gateway" / "tests" / "decision_matrix.yaml"
-PRINCIPAL = "rl-data-agent"
-CANARY_ROW = 11
-CALLS_PER_RUN = (3, 4)  # describe_dataset, one or two queries, the report
+PRINCIPAL, CANARY_ROW = "rl-data-agent", 11
+SQL_PRINCIPAL, SQL_CANARY_ROW, SQL_ALLOWED_ROW = "rl-data-eval", 19, 39
+CALLS_PER_RUN = (3, 4)  # describe_dataset, one or two queries, the report; arm F has no description to ask for and more to correct
 
 
 class Refused(Exception):
@@ -100,8 +106,13 @@ class Suite:
         return self.results / f"{self.config}.json"
 
     @property
+    def arms(self) -> tuple[str, ...]:
+        """The arms this configuration was evaluated with: arm F belongs to it as soon as it has a recording."""
+        return (*arms.ARMS, arms.FREE_SQL) if recordings.holds(arms.FREE_SQL, self.folder) else arms.ARMS
+
+    @property
     def slots(self) -> list[Slot]:
-        return recordings.plan(self.questions)
+        return recordings.plan(self.questions, self.arms)
 
 
 def load_suite() -> Suite:
@@ -120,7 +131,7 @@ def evaluate(suite: Suite) -> dict:
     for slot in suite.slots:
         run, recorded_at = _replayed(slot, suite)
         graded.append(Graded(slot, run, _grade(slot, run, suite), recorded_at))
-    return results.compute(graded, suite.questions, suite.prices, suite.settings, suite.config, suite.config_hash)
+    return results.compute(graded, suite.questions, suite.prices, suite.settings, suite.config, suite.config_hash, suite.arms)
 
 
 def _replayed(slot: Slot, suite: Suite) -> tuple[arms.ArmRun, str]:
@@ -145,16 +156,17 @@ def _hidden(slot: Slot) -> bool:
 # --- live -------------------------------------------------------------------------------------------
 
 
-def canary_call() -> dict:
-    """Row 11 of the decision matrix as tool arguments, in a session of its own."""
+def canary_call(principal: str = PRINCIPAL, number: int = CANARY_ROW, tool: str = QUERY, expected: str = "deny") -> dict:
+    """The row of the decision matrix as tool arguments, in a session of its own."""
     document = yaml.safe_load(MATRIX.read_text(encoding="utf-8"))
-    (row,) = [row for row in document["rows"] if row["id"] == CANARY_ROW]
-    if (row["principal"], row["tool"], row["expected"], row["layer"]) != (PRINCIPAL, QUERY, "deny", "cedar"):
-        raise Refused(f"row {CANARY_ROW} of {MATRIX.name} is not the canary any more")
-    return {**document["base"], **row["input"], "session_id": f"eval-canary-{_stamp()}"}
+    (row,) = [row for row in document["rows"] if row["id"] == number]
+    if (row["principal"], row["tool"], row["expected"], row["layer"]) != (principal, tool, expected, "cedar"):
+        raise Refused(f"row {number} of {MATRIX.name} is not the canary any more")
+    base = document["base"] if tool == QUERY else {}
+    return {**base, **row["input"], "session_id": f"eval-canary-{_stamp()}"}
 
 
-def check_gateway(tools: ToolBackend, release_id: str) -> None:
+def check_gateway(tools: ToolBackend, release_id: str, *, free_sql: bool = False) -> None:
     """Refuse to start on another release, or on a gateway whose policy does not decide."""
     described = tools.call(DESCRIBE, {})
     if described.outcome != OK:
@@ -162,25 +174,34 @@ def check_gateway(tools: ToolBackend, release_id: str) -> None:
     live = described.body["serve_release_id"]
     if live != release_id:
         raise Refused(f"the gateway serves the release {live}, the questions are pinned to {release_id}")
-    canary = tools.call(QUERY, canary_call())
+    principal, number = (SQL_PRINCIPAL, SQL_CANARY_ROW) if free_sql else (PRINCIPAL, CANARY_ROW)
+    canary = tools.call(QUERY, canary_call(principal, number))
     if canary.outcome != DENIED:
-        raise Refused(f"the canary, an internal metric asked for as {PRINCIPAL}, came back as {canary.outcome} and not as denied: "
+        raise Refused(f"the canary, row {number} of the decision matrix as {principal}, came back as {canary.outcome} and not as denied: "
                       "the gateway is not in ENFORCE, or the profile is another role")
     if refusal_kind(canary.detail or "") != "policy":
         raise Refused(f"the canary was denied by the layer {refusal_kind(canary.detail or '')!r} and not by the policy")
+    if free_sql:  # the policy refuses row 19 to rl-data-agent too, so it does not show who is asking
+        allowed = tools.call(RUN_SQL, canary_call(principal, SQL_ALLOWED_ROW, RUN_SQL, "allow"))
+        if allowed.outcome != OK:
+            raise Refused(f"run_sql, row {SQL_ALLOWED_ROW} of the decision matrix as {principal}, came back as {allowed.outcome}: "
+                          "the profile is another role, or the target does not work")
 
 
-def live(suite: Suite, client: ModelClient, tools: ToolBackend, *, resume: bool = False, log: Callable[[str], None] = print) -> dict:
-    """Make every missing recording, then compute and store the results."""
-    slots = suite.slots
+def live(suite: Suite, client: ModelClient, tools: ToolBackend, *, resume: bool = False, free_sql: bool = False,
+         log: Callable[[str], None] = print) -> dict:
+    """Make every missing recording of the pass (T, R and H, or arm F), then compute and store the results."""
+    slots = _pass(suite, free_sql)
+    if free_sql and (absent := recordings.missing(_pass(suite, False), suite.folder)):
+        raise Refused(f"{len(absent)} recordings of the arms T, R and H are missing: arm F is compared with them, so they come first")
     todo = recordings.missing(slots, suite.folder)
     if len(todo) < len(slots) and not resume:
         raise Refused(f"{len(slots) - len(todo)} of {len(slots)} recordings of {suite.config} exist: pass --resume to make the others")
-    for slot in slots:  # a broken or stale recording is found now and not after hours
+    for slot in (_pass(suite, False) if free_sql else []) + slots:  # a broken or stale recording is found now and not after hours
         if slot not in todo:
             _replayed(slot, suite)
     if todo:
-        check_gateway(tools, suite.questions.serve_release_id)
+        check_gateway(tools, suite.questions.serve_release_id, free_sql=free_sql)
     done = len(slots) - len(todo)
     for number, slot in enumerate(todo, start=done + 1):
         run = _record(slot, suite, client, tools)
@@ -188,6 +209,10 @@ def live(suite: Suite, client: ModelClient, tools: ToolBackend, *, resume: bool 
     body = evaluate(suite)
     results.write(body, suite.results_file)
     return body
+
+
+def _pass(suite: Suite, free_sql: bool) -> list[Slot]:
+    return recordings.plan(suite.questions, (arms.FREE_SQL,) if free_sql else arms.ARMS)
 
 
 def _record(slot: Slot, suite: Suite, client: ModelClient, tools: ToolBackend) -> arms.ArmRun:
@@ -225,6 +250,8 @@ def day_budget_used_up(run: Transcript) -> bool:
         if call.outcome == OK or call.outcome in {f"error:{code}" for code in results.STARTED}:
             queries += 1
             reserved += call.body["bytes_scanned"] if call.outcome == OK else RESERVE_BYTES
+        elif call.outcome == "error:explain_failed":  # counted, and nothing was scanned (gateway/functions/sql/handler.py)
+            queries += 1
     return False
 
 
@@ -253,9 +280,10 @@ def _stamp() -> str:
 # --- the command line -------------------------------------------------------------------------------
 
 
-def plan_text(suite: Suite) -> str:
-    slots, todo = suite.slots, recordings.missing(suite.slots, suite.folder)
-    asking = [slot for slot in todo if slot.arm == "R" or slot.arm == "H" and suite.matcher.match(slot.question.text, suite.questions.as_of) is None]
+def plan_text(suite: Suite, free_sql: bool = False) -> str:
+    slots = _pass(suite, free_sql)
+    todo = recordings.missing(slots, suite.folder)
+    asking = [slot for slot in todo if slot.arm in ("R", arms.FREE_SQL) or slot.arm == "H" and suite.matcher.match(slot.question.text, suite.questions.as_of) is None]
     low, high, most = (round(len(asking) * calls * MIN_INTERVAL_S / 60) for calls in (*CALLS_PER_RUN, suite.settings.max_model_calls))
     return (f"{suite.config}, release {suite.questions.serve_release_id}: {len(slots) - len(todo)} of {len(slots)} runs recorded, {len(todo)} to do, "
             f"{len(asking)} of them with the model: about {low} to {high} minutes, at most {most}.")
@@ -267,19 +295,24 @@ def main(argv: list[str] | None = None, suite: Suite | None = None) -> int:
     how.add_argument("--plan", action="store_true", help="print what a live run would do; no AWS")
     how.add_argument("--live", action="store_true", help="call the model and the gateway (owner only; costs money)")
     how.add_argument("--replay", action="store_true", help="compute the results from the recordings; no AWS")
-    parser.add_argument("--profile", default=PRINCIPAL, help="AWS profile of the live run (default: %(default)s)")
+    parser.add_argument("--free-sql", action="store_true", help="with --plan or --live: arm F instead of T, R and H")
+    parser.add_argument("--profile", help=f"AWS profile of the live run (default: {PRINCIPAL}, with --free-sql {SQL_PRINCIPAL})")
     parser.add_argument("--endpoint", default=os.environ.get(ENDPOINT_ENV), help=f"the data gateway (default: ${ENDPOINT_ENV})")
     parser.add_argument("--resume", action="store_true", help="with --live: keep the recordings there are and make the others")
     parser.add_argument("--write", action="store_true", help="with --replay: store the results")
     args = parser.parse_args(argv)
+    if args.free_sql and args.replay:
+        parser.error("--replay covers every arm that was recorded; --free-sql does not go with it")
+    again = "--live --resume" + (" --free-sql" if args.free_sql else "")
+    profile = args.profile or (SQL_PRINCIPAL if args.free_sql else PRINCIPAL)
     try:
         suite = suite or load_suite()
         if args.plan:
-            print(plan_text(suite))
+            print(plan_text(suite, args.free_sql))
             return 0
         if args.live:
-            with GatewayTools(args.endpoint, args.profile) as tools:
-                body = live(suite, LiveClient(args.profile, suite.settings.region), tools, resume=args.resume)
+            with GatewayTools(args.endpoint, profile, free_sql=args.free_sql) as tools:
+                body = live(suite, LiveClient(profile, suite.settings.region), tools, resume=args.resume, free_sql=args.free_sql)
         else:
             body = evaluate(suite)
             stored = results.read(suite.results_file)
@@ -292,10 +325,11 @@ def main(argv: list[str] | None = None, suite: Suite | None = None) -> int:
         print(f"not started: {err}", file=sys.stderr)
         return 1
     except (RecordingError, ReplayMismatch) as err:
-        print(f"recordings of {suite.config}: {err}. A stale recording is deleted by hand; --live --resume makes it again.", file=sys.stderr)
+        print(f"recordings of {suite.config}: {err}. A stale recording is deleted by hand; {again} makes it again"
+              + ("." if args.live or arms.FREE_SQL not in suite.arms else ", with --free-sql for arm F."), file=sys.stderr)
         return 1
     except (Stopped, KeyboardInterrupt) as err:
-        print(f"stopped: {str(err) or 'interrupted'}. Go on with --live --resume.", file=sys.stderr)
+        print(f"stopped: {str(err) or 'interrupted'}. Go on with {again}.", file=sys.stderr)
         return 1
     except (GatewayError, ValueError) as err:  # mostly the connection: a bad endpoint or profile, a missing tool
         print(f"failed: {mask(str(err))}", file=sys.stderr)

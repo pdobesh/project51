@@ -3,13 +3,16 @@ D15; the loop of Brief 6, project50 agent/local.py).
 
     run(question, as_of=..., session_id=..., client=..., tools=...) -> records.Transcript
 
+With free_sql=True (arm F of the evaluation, never ask.py) the same loop runs with prompt_sql.md and the one tool
+run_sql in place of the two.
+
 The model calls describe_dataset and query_metric, gets their results back and ends with report_answer.
 Every ending is one of records.ENDINGS. Checked after each model call, in this order: model_error,
 token_budget, unknown_tool, the report (reported or bad_report), no_report, step_budget. Only then do the
 tools run, in the order the model asked for them; there a run can end as disabled or gateway.
 
 What the code decides and the model does not:
-  - session_id is written into every query_metric, over whatever the model sent, and is never in a request.
+  - session_id is written into every query, over whatever the model sent, and is never in a request.
   - Dates: the task text lists the periods a question may mean (agent/periods.py).
   - A refusal of the gateway comes back as one fixed text. Its real text can name the policy or the role; it
     stays in the transcript.
@@ -38,15 +41,17 @@ from agent import periods
 from agent.bedrock import Call, ModelClient
 from agent.gateway_client import GatewayError
 from agent.masking import mask
-from agent.records import ANSWERED, DENIED, OK, QUERY, REPORT, REPORTED, STATUSES, Answer, Step, ToolCall, Transcript
+from agent.records import ANSWERED, DENIED, OK, QUERIES, REPORT, REPORTED, STATUSES, Answer, Step, ToolCall, Transcript
 from agent.settings import Settings
 from agent.settings import load as load_settings
 from agent.tools import ToolBackend
 from gateway.functions.metric.errors import DISABLED
+from gateway.functions.sql.tool_schema import PATH as SQL_TOOLS_SCHEMA
 from semantic.tool_schema import PATH as TOOLS_SCHEMA
 from semantic.tool_schema import model_facing
 
 PROMPT = Path(__file__).with_name("prompt.md")
+SQL_PROMPT = Path(__file__).with_name("prompt_sql.md")
 SECTION = re.compile(r"^<!-- (\w+) -->$", re.MULTILINE)
 TASK_FIELDS = ("as_of", "periods", "question")
 
@@ -107,11 +112,11 @@ def load_prompt(path: Path = PROMPT) -> Prompt:
     return prompt
 
 
-def tool_specs() -> list[dict]:
+def tool_specs(schema: Path = TOOLS_SCHEMA) -> list[dict]:
     """The Converse tool list: the served tools without the arguments the code sets, and report_answer. Nova
     accepts only type, properties and required at the top level of an input schema, so the rules between the
     fields of a report are in read_report() and not here."""
-    served = json.loads(TOOLS_SCHEMA.read_text(encoding="utf-8"))["tools"]
+    served = json.loads(schema.read_text(encoding="utf-8"))["tools"]
     report_schema = {"type": "object", "properties": REPORT_PROPERTIES, "required": ["status", "sentence"]}
     return [
         *(_spec(tool["name"], tool["description"], tool["inputSchema"]) for tool in map(model_facing, served)),
@@ -150,9 +155,9 @@ def _request(settings: Settings, system: str, specs: list[dict], messages: list[
 
 
 def run(question: str, *, as_of: str, session_id: str, client: ModelClient, tools: ToolBackend,
-        settings: Settings | None = None) -> Transcript:
+        settings: Settings | None = None, free_sql: bool = False) -> Transcript:
     settings = settings or load_settings()
-    prompt, specs = load_prompt(), tool_specs()
+    prompt, specs = (load_prompt(SQL_PROMPT), tool_specs(SQL_TOOLS_SCHEMA)) if free_sql else (load_prompt(), tool_specs())
     task = prompt.task.format(as_of=as_of, periods=periods.render(as_of), question=question)
     messages: list[dict] = [{"role": "user", "content": [{"text": task}]}]
     transcript = Transcript(question, as_of, session_id)
@@ -191,7 +196,7 @@ def _arguments(use: dict, session_id: str) -> dict:
     missing, and every call of the model still goes through its controls and into its log."""
     given = use.get("input")
     sent = dict(given) if isinstance(given, dict) else {}
-    if use["name"] == QUERY:
+    if use["name"] in QUERIES:
         sent["session_id"] = session_id
     return sent
 

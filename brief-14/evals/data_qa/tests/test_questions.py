@@ -105,6 +105,22 @@ def test_the_request_of_an_interpretation_gives_its_gold_through_the_compiler(mo
         assert compare(rows, reading["gold"]["rows"]), reading["assumption"]
 
 
+@pytest.mark.parametrize("start", ["2026-12-14", "2026-12-01", "2026-11-21"])
+@pytest.mark.parametrize(("metric", "group", "column", "table", "day"), [
+    ("median_detection_seconds", "drill", "detection_seconds", "srv_drill_runs", "run_date"),
+    ("median_ingest_lag_seconds", "source", "lag_seconds", "srv_ingest_lag", "published_date"),
+])
+def test_the_median_query_of_the_guide_is_the_median_of_the_tool(model, duck, metric, group, column, table, day, start):
+    guide = (questions.HERE.parents[1] / "docs" / "questions-guide.md").read_text(encoding="utf-8")
+    (sql,) = [block.split("```")[0] for block in guide.split("```sql\n")[1:] if "ROW_NUMBER" in block.split("```")[0]]
+    for old, new in (("detection_seconds", column), ("srv_drill_runs", table), ("run_date", day), ("2026-12-14", start), ("drill", group)):
+        assert old in sql
+        sql = sql.replace(old, new) if old != "drill" else sql.replace("SELECT drill,", f"SELECT {new},").replace("BY drill", f"BY {new}")
+    request = {"metric": metric, "dimensions": [group], "start": start, "end": "2026-12-20", "limit": 50}
+    rows = duck.execute(sql).fetchall()
+    assert rows and compare(rows, fixture_db.run(duck, compile_request(model, request, "duckdb")))
+
+
 # --- a full set ---------------------------------------------------------------------------------------
 
 
@@ -177,6 +193,7 @@ BROKEN = {
     "an ambiguous question with one reading": _one_reading,
     "two releases": _other_release,
     "an unknown key": _dev(0, answer=7),
+    "a day that does not exist": lambda dev, heldout: [half["release"].update(as_of="2026-13-45") for half in (dev, heldout)],
 }
 
 
@@ -184,6 +201,44 @@ BROKEN = {
 def test_a_set_that_breaks_a_rule_does_not_load(tmp_path, name):
     with pytest.raises(QuestionError):
         load_full(tmp_path, BROKEN[name])
+
+
+def _reading(**changes):
+    def change(dev, heldout):
+        reading = next(q for q in dev["questions"] if q["category"] == "ambiguous")["interpretations"][0]
+        reading["request"].update(changes.get("request", {}))
+        reading["gold"].update(changes.get("gold", {}))
+    return change
+
+
+# What only the grader would trip over, after hours of a live run.
+LATE = {
+    "NaN": (_dev(0, gold={"query": "gold/q003.sql", "rows": [[float("nan")]]}), "NaN"),
+    "a number in quotes": (_dev(0, gold={"query": "gold/q003.sql", "rows": [["5"]]}), "written as text"),
+    "a number with an exponent": (_dev(0, gold={"query": "gold/q003.sql", "rows": [["1.2345678E7"]]}), "written as text"),
+    "the query of another question": (_dev(0, gold={"query": "gold/q004.sql", "rows": [[1]]}), "another question"),
+    "an internal metric": (_reading(request={"metric": "synthetic_tool_call_ms"}), "internal"),
+    "a reading that includes today": (_reading(request={"end": "2026-12-21"}), "before as_of"),
+    "a column too many": (_reading(gold={"rows": [["oom-kill", 7]]}), "2 columns, the request gives 1"),
+}
+
+
+@pytest.mark.parametrize("name", LATE)
+def test_what_the_grader_would_choke_on_is_found_before_the_run(tmp_path, name):
+    change, message = LATE[name]
+    with pytest.raises(QuestionError, match=message):
+        load_full(tmp_path, change)
+
+
+def test_an_empty_gold_query_and_another_encoding_are_named(tmp_path):
+    dev, heldout = full_set()
+    paths = {"dev": write(tmp_path, "questions.yaml", dev), "heldout": write(tmp_path, "questions.heldout.yaml", heldout)}
+    (tmp_path / "gold" / "q003.sql").write_text(" \n", encoding="utf-8")
+    with pytest.raises(QuestionError, match="q003.*is empty"):
+        questions.load(paths)
+    paths["dev"].write_bytes("version: 1 # \u017elu\u0165".encode("cp1250"))
+    with pytest.raises(QuestionError, match="UTF-8"):
+        questions.load(paths)
 
 
 def test_a_gold_query_file_that_does_not_exist(tmp_path):

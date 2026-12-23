@@ -22,7 +22,7 @@ INPUT_READ = re.compile(r"context\.input\.([A-Za-z_]+)")
 
 
 def test_the_golden_files_are_the_python_render():
-    assert NAMES == ["metric_describe_dataset", "metric_query_metric_agent", "metric_query_metric_eval"]
+    assert NAMES == ["metric_describe_dataset", "metric_query_metric_agent", "metric_query_metric_eval", "sql_run_sql_eval"]
     assert render.differences() == []
 
 
@@ -83,11 +83,11 @@ def test_a_name_that_would_need_escaping_is_refused():
 @pytest.mark.parametrize("name", NAMES)
 def test_a_policy_is_one_permit_for_one_tool_on_the_one_gateway(name, model):
     text = render.render_for_tests(name, model)
-    tool = "describe_dataset" if name.endswith("describe_dataset") else "query_metric"
+    (tool,) = [tool for tool, target in matrix.TARGET.items() if name.startswith(f"{target}_{tool}")]
     head = (
         "permit (\n"
         "  principal is AgentCore::IamEntity,\n"
-        f'  action == AgentCore::Action::"metric___{tool}",\n'
+        f'  action == AgentCore::Action::"{matrix.TARGET[tool]}___{tool}",\n'
         f'  resource == AgentCore::Gateway::"{render.TEST_GATEWAY_ARN}"\n'
         ")\nwhen {\n"
     )
@@ -101,6 +101,7 @@ def test_each_policy_names_its_roles_in_both_forms_and_no_other(model):
         "metric_describe_dataset": {"rl-data-agent", "rl-data-eval"},
         "metric_query_metric_agent": {"rl-data-agent"},
         "metric_query_metric_eval": {"rl-data-eval"},
+        "sql_run_sql_eval": {"rl-data-eval"},
     }
     for name in NAMES:
         found = ROLE_IN_ID.findall(render.render_for_tests(name, model))

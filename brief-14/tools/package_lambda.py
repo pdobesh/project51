@@ -1,8 +1,9 @@
-"""Build the zips of the two Lambda functions of infra/14-serve (Brief 14, PLAN.md A7 and O7).
+"""Build the zips of the Lambda functions of infra/14-serve (Brief 14, PLAN.md A7 and O7).
 
     python -m tools.package_lambda metric boundary --download     CI: fetch the pinned wheels with pip, then build
     python -m tools.package_lambda metric --wheels <folder>       build from wheels that are already there
     python -m tools.package_lambda boundary                       needs no wheel
+    python -m tools.package_lambda sql --download                 arm F only: the stack needs it when sql_target_enabled is true
 
 Run in brief-14/ with the packages of requirements-ci.txt installed. Writes build/lambda/<function name>.zip and
 prints the source_code_hash Terraform will see. No AWS access.
@@ -10,6 +11,7 @@ prints the source_code_hash Terraform will see. No AWS access.
 What is inside:
   rl-data-tool-metric    gateway/functions/metric/, semantic/{model,compile}.py, semantic/rl_semantic.yaml, and the
                          packages of requirements-lambda.txt (sqlglot, PyYAML)
+  rl-data-tool-sql       gateway/functions/sql/{handler,guard}.py and all that is in the zip above, whose code it shares
   rl-data-fn-boundary    gateway/functions/boundary/ and nothing else
 boto3 is not inside: the runtime has it.
 
@@ -43,7 +45,7 @@ OUT_DIR = REPO / "build" / "lambda"
 WHEELS_DIR = OUT_DIR / "wheels"
 REQUIREMENTS = REPO / "requirements-lambda.txt"
 
-FUNCTIONS = {"metric": "rl-data-tool-metric", "boundary": "rl-data-fn-boundary"}  # folder -> Lambda function name
+FUNCTIONS = {"metric": "rl-data-tool-metric", "sql": "rl-data-tool-sql", "boundary": "rl-data-fn-boundary"}  # folder -> Lambda function name
 OWN_FILES = {
     "metric": (
         "gateway/__init__.py",
@@ -66,7 +68,15 @@ OWN_FILES = {
         "gateway/functions/boundary/handler.py",
     ),
 }
+OWN_FILES["sql"] = (
+    *OWN_FILES["metric"],
+    "gateway/functions/sql/__init__.py",
+    "gateway/functions/sql/guard.py",
+    "gateway/functions/sql/handler.py",
+)
+NOT_PACKAGED = {"gateway/functions/sql/tool_schema.py"}  # writes the tool schema; runs in the repository only
 THIRD_PARTY = {"metric": {"pyyaml": "yaml", "sqlglot": "sqlglot"}, "boundary": {}}  # distribution -> package folder
+THIRD_PARTY["sql"] = THIRD_PARTY["metric"]
 
 OWN_PACKAGES = {"gateway", "semantic"}
 RUNTIME_PACKAGES = {"boto3", "botocore"}  # in the Lambda runtime

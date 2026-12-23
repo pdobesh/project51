@@ -27,6 +27,11 @@ A broken tool. The prompt tells the agent to report refused when the data cannot
 that the tool failed, not that the question must be refused, so it scores nowhere (BROKEN below lists the errors).
 A denial of the gateway or an error of the compiler (unknown_metric) is a normal way to a correct refusal.
 
+Free SQL (arm F). A statement has no request to compare with the accepted readings, so an ambiguous question answered
+by run_sql is correct if it states an assumption and its rows are the gold rows of any accepted reading. That is
+easier than for the other arms: rows that are right by chance count. A statement the guard or EXPLAIN refused is the
+model's mistake and not a broken tool.
+
 A limit of D14: code compares the request, not the words of the assumption. Any text counts as stated.
 """
 
@@ -34,7 +39,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agent.records import ANSWERED, CLARIFY, REFUSED, REPORTED, Transcript
+from agent.records import ANSWERED, CLARIFY, REFUSED, REPORTED, RUN_SQL, Transcript
 from evals.data_qa.compare import compare
 from evals.data_qa.questions import Question, normalise
 from semantic.compile import Rejected
@@ -90,6 +95,10 @@ def _ambiguous(question: Question, run: Transcript, model: Model) -> Grade:
     call = run.answered_query()
     if call is None:
         return _wrong("the evidence ID names no result of this run")
+    if call.tool == RUN_SQL:
+        if any(compare(call.body["rows"], gold_rows, question.ordered) for _, _, gold_rows in question.interpretations):
+            return Grade(correct=True, assumption_stated=True, reason="the rows of an accepted reading")
+        return _wrong("the rows of no accepted reading")
     try:
         asked = normalise(model, {name: value for name, value in call.arguments.items() if name != "session_id"})
     except Rejected as rejected:  # the function accepted it, so the compiler is not the one that ran

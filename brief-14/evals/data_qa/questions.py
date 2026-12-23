@@ -27,7 +27,9 @@ A question is one of three categories:
 The full set: 24 answerable (8 of each kind), 8 refuse (every kind at least once), 8 ambiguous; 10 of the
 40 held out; one release for both files; IDs q001 to q040 without a gap, each once; no gold result empty
 (the schema); every gold query file present; every request of an interpretation compiles against the
-semantic file, and two interpretations of one question never share a request.
+semantic file, names a public metric, ends before as_of and gives as many columns as its gold; two
+interpretations of one question never share a request. A gold query is named after its question and is not
+empty, and a number in its rows is a number: "5" in quotes, or 1.2E7, which YAML reads as text, equals no result.
 
 A change of either file changes the configuration hash (sha256() below), like the semantic file.
 
@@ -38,8 +40,10 @@ up in a CI log that whoever writes prompts and templates reads.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
+import math
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -100,6 +104,8 @@ def sha256(paths: tuple[Path, ...] = (DEV, HELDOUT)) -> str:
 def _read(path: Path, schema: dict, heldout: bool = False) -> dict:
     try:
         document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        raise QuestionError(f"{path.name}: not saved as UTF-8") from None
     except yaml.YAMLError as err:
         raise QuestionError(f"{path.name}: not valid YAML" + ("" if heldout else f": {err}")) from None  # err quotes the file
     errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(document), key=lambda e: list(e.absolute_path))
@@ -126,9 +132,14 @@ def load(files: dict[str, Path] | None = None, *, partial: bool = False, model: 
                 continue
             raise QuestionError(f"{path.name}: the file does not exist")
         document = _read(path, schema, split == "heldout")
-        releases.add((document["release"]["serve_release_id"], document["release"]["as_of"]))
+        as_of = document["release"]["as_of"]
+        try:
+            dt.date.fromisoformat(as_of)
+        except ValueError:
+            raise QuestionError(f"{path.name}: as_of is not a day of the calendar") from None
+        releases.add((document["release"]["serve_release_id"], as_of))
         for raw in document["questions"]:
-            questions.append(_question(raw, split, path.parent, model))
+            questions.append(_question(raw, split, path.parent, model, as_of))
     if not questions:
         raise QuestionError("no questions")
     if len(releases) != 1:
@@ -146,11 +157,29 @@ def load(files: dict[str, Path] | None = None, *, partial: bool = False, model: 
     return QuestionSet(release_id, as_of, tuple(sorted(questions, key=lambda question: question.id)))
 
 
+def _is_number(value: object) -> bool:
+    try:
+        float(value)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 def _gold(raw: dict, folder: Path, split: str, where: str) -> tuple:
+    """`where` starts with the ID of the question."""
     if raw["query"].startswith("gold/heldout/") != (split == "heldout"):
         raise QuestionError(f"{where}: only the gold queries of held-out questions lie in gold/heldout/")
     if not (folder / raw["query"]).is_file():
         raise QuestionError(f"{where}: the gold query {raw['query']} does not exist")
+    if not Path(raw["query"]).name.startswith(where.split()[0]):
+        raise QuestionError(f"{where}: the gold query {raw['query']} is named after another question")
+    if not (folder / raw["query"]).read_bytes().strip():
+        raise QuestionError(f"{where}: the gold query {raw['query']} is empty")
+    values = [value for row in raw["rows"] for value in row]
+    if any(isinstance(value, float) and not math.isfinite(value) for value in values):
+        raise QuestionError(f"{where}: NaN or infinity in the gold rows; an empty value is null")
+    if any(isinstance(value, str) and _is_number(value) for value in values):
+        raise QuestionError(f"{where}: a number in the gold rows is written as text; write it without quotes and without an exponent")
     widths = {len(row) for row in raw["rows"]}
     if len(widths) != 1:
         raise QuestionError(f"{where}: gold rows of different widths")
@@ -164,7 +193,7 @@ def normalise(model: semantic_model.Model, request: object) -> tuple:
     return (metric.name, tuple(sorted(d.name for d in dimensions)), tuple(sorted((k, tuple(sorted(map(str, v)))) for k, v in filters.items())), start.isoformat(), end.isoformat())
 
 
-def _question(raw: dict, split: str, folder: Path, model: semantic_model.Model) -> Question:
+def _question(raw: dict, split: str, folder: Path, model: semantic_model.Model, as_of: str) -> Question:
     common = {"id": raw["id"], "text": raw["text"], "category": raw["category"], "kind": raw["kind"], "split": split}
     if raw["category"] == "answerable":
         return Question(**common, ordered=raw.get("ordered", False), gold_rows=_gold(raw["gold"], folder, split, raw["id"]))
@@ -178,7 +207,15 @@ def _question(raw: dict, split: str, folder: Path, model: semantic_model.Model) 
             normalised = normalise(model, request)
         except Rejected as rejected:
             raise QuestionError(f"{where}: the request does not compile: {rejected.code}") from None
-        readings.append((reading["assumption"], normalised, _gold(reading["gold"], folder, split, where)))
+        metric, dimensions, _, _, end = normalised
+        if model.metrics[metric].visibility != "public":
+            raise QuestionError(f"{where}: the metric is internal, so the agent may not query it")
+        if end >= as_of:
+            raise QuestionError(f"{where}: the reading does not end before as_of, and the data of that day is not complete")
+        rows = _gold(reading["gold"], folder, split, where)
+        if len(rows[0]) != len(dimensions) + 1:
+            raise QuestionError(f"{where}: the gold rows have {len(rows[0])} columns, the request gives {len(dimensions) + 1}")
+        readings.append((reading["assumption"], normalised, rows))
     if len({request for _, request, _ in readings}) != len(readings):
         raise QuestionError(f"{raw['id']}: two interpretations lead to the same request")
     return Question(**common, interpretations=tuple(readings))

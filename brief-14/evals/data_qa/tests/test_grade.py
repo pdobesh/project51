@@ -178,7 +178,7 @@ def test_arm_r_is_the_agent_alone(ask):
     done, client = ask("R", CLEAR)
     assert done.label is None and len(client.requests) == 1
     with pytest.raises(ValueError):
-        ask("F", CLEAR)
+        ask("X", CLEAR)
 
 
 def test_a_template_reports_no_data_cut_rows_and_errors_as_what_they_are(ask, model, duck):

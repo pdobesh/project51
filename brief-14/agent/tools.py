@@ -24,13 +24,15 @@ from agent import gateway_client
 from agent.bedrock import PromptDrift, ReplayExhausted
 from agent.gateway_client import GatewayError, Refused
 from agent.masking import mask, mask_tree
-from agent.records import DENIED, DESCRIBE, OK, QUERY, ToolCall
+from agent.records import DENIED, DESCRIBE, OK, QUERY, RUN_SQL, ToolCall
 from gateway.functions.metric.errors import is_error
+from gateway.functions.sql.handler import is_error as is_sql_error
 
 BODY_KEYS = {
     DESCRIBE: {"datasets", "metrics", "dimensions", "semantic_sha256", "serve_release_id"},
     QUERY: {"columns", "rows", "row_count", "limit_reached", "serve_release_id", "evidence_id", "bytes_scanned", "sql", "parameters"},
 }
+BODY_KEYS[RUN_SQL] = BODY_KEYS[QUERY]
 CODE_SET = "session_id"
 
 
@@ -40,7 +42,7 @@ class ToolBackend(Protocol):
 
 def answer_of(tool: str, arguments: dict, body: dict, latency_ms: int) -> ToolCall:
     """The ToolCall of a body the function returned. A body of neither known shape is a GatewayError."""
-    if is_error(body):
+    if (is_sql_error if tool == RUN_SQL else is_error)(body):
         return ToolCall(tool, arguments, f"error:{body['error']}", body, None, latency_ms)
     if not BODY_KEYS[tool] <= set(body):
         raise GatewayError(f"{tool} answered with the keys {sorted(body)}")
@@ -51,9 +53,9 @@ class GatewayTools:
     """A context manager: one connection for a run or for an evaluation. The MCP client is asynchronous; a
     blocking portal runs it in its own thread, so the callers stay synchronous."""
 
-    def __init__(self, endpoint: str | None, profile: str):
+    def __init__(self, endpoint: str | None, profile: str, *, free_sql: bool = False):
         self.endpoint = gateway_client.check_endpoint(endpoint)
-        self.profile = profile
+        self.profile, self.free_sql = profile, free_sql
         self._stack: contextlib.ExitStack | None = None
 
     def __enter__(self) -> GatewayTools:
@@ -64,7 +66,7 @@ class GatewayTools:
             connection = self._portal.wrap_async_context_manager(gateway_client.connect(self.endpoint, self.profile))
             self._client = stack.enter_context(connection)
             served = {tool.name for tool in self._portal.call(self._client.list_tools).tools}
-            missing = set(gateway_client.expected_tools()) - served
+            missing = set(gateway_client.expected_tools(self.free_sql)) - served
             if missing:  # more tools than ours are fine: Brief 15 adds its own to the same gateway
                 raise GatewayError(f"the gateway does not serve {sorted(missing)} to {self.profile}")
             self._stack = stack.pop_all()
@@ -83,7 +85,7 @@ class GatewayTools:
 
         try:
             try:
-                result = self._portal.call(self._client.call_tool, f"{gateway_client.TARGET}___{tool}", arguments)
+                result = self._portal.call(self._client.call_tool, gateway_client.wire_name(tool), arguments)
             except Exception as exc:  # noqa: BLE001 - a JSON-RPC error arrives wrapped; anything else is raised
                 meaning = gateway_client.refusal_of(exc)
                 if meaning is None:
@@ -97,12 +99,12 @@ class GatewayTools:
 class LocalTools:
     def __init__(self, world=None):
         if world is None:
-            from gateway.tests.fakes import World
+            from gateway.tests.fakes import SqlWorld
             from semantic import fixture_db
             from semantic import model as semantic_model
 
             model = semantic_model.load()
-            world = World(model, fixture_db.connect(model))
+            world = SqlWorld(model, fixture_db.connect(model))
         self._world = world
 
     def call(self, tool: str, arguments: dict) -> ToolCall:

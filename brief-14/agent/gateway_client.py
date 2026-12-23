@@ -25,12 +25,13 @@ from pathlib import Path
 from typing import Any
 
 from agent.masking import mask
+from agent.records import DESCRIBE, QUERY, RUN_SQL
 
 REGION = "eu-north-1"
 SERVICE = "bedrock-agentcore"
 ENDPOINT_ENV = "RL_DATA_GATEWAY_URL"
 GATEWAY = "rl-data-tools"
-TARGET = "metric"
+TARGETS = {DESCRIBE: "metric", QUERY: "metric", RUN_SQL: "sql"}
 ENDPOINT = re.compile(rf"https://{GATEWAY}-[a-z0-9]{{10}}\.gateway\.bedrock-agentcore\.{REGION}\.amazonaws\.com/mcp")
 TOOLS_SCHEMA = Path(__file__).resolve().parents[1] / "gateway" / "tools.schema.json"
 # The one MCP version the gateway serves (project46, decision T2).
@@ -71,8 +72,16 @@ def check_endpoint(url: str | None) -> str:
     return url
 
 
-def expected_tools(path: Path = TOOLS_SCHEMA) -> list[str]:
-    return sorted(f"{TARGET}___{tool['name']}" for tool in json.loads(path.read_text(encoding="utf-8"))["tools"])
+def wire_name(tool: str) -> str:
+    """The name MCP and Cedar know a tool by."""
+    return f"{TARGETS[tool]}___{tool}"
+
+
+def expected_tools(free_sql: bool = False) -> list[str]:
+    """What the gateway must serve: the tools of the agent, or what arm F uses (the description tells the release)."""
+    if free_sql:
+        return sorted(map(wire_name, (DESCRIBE, RUN_SQL)))
+    return sorted(wire_name(tool["name"]) for tool in json.loads(TOOLS_SCHEMA.read_text(encoding="utf-8"))["tools"])
 
 
 def read_result(result: Any) -> dict:

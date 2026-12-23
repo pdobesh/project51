@@ -1,11 +1,14 @@
-"""The three arms of the suite data_qa: how a question gets its answer (Brief 14, PLAN.md B3).
+"""The arms of the suite data_qa: how a question gets its answer (Brief 14, PLAN.md B3 and section 6).
 
     T   templates only: evals/data_qa/templates.py maps the question to one request. No match is a refusal.
     R   the agent: agent.loop.run with describe_dataset and query_metric.
     H   templates first, the agent only without a match. Then the answer carries the label "unverified": a rule
         that was read and tested chose the request of the other answers, a model chose this one.
 
-All arms call the same tool backend, so every query passes the same controls, and all leave a records.Transcript,
+    F   free SQL: the same loop with the one tool run_sql. Optional: a second pass of its own, signed as
+        rl-data-eval, because the policy gives run_sql to nobody else (run.py, --free-sql).
+
+All arms call the same gateway, so every query passes the same role, workgroup and budget, and all leave a records.Transcript,
 so one grader reads them.
 
 What a template does with the result of its query:
@@ -33,6 +36,7 @@ from evals.data_qa.templates import Matcher
 from gateway.functions.metric.errors import DISABLED
 
 ARMS = ("T", "R", "H")
+FREE_SQL = "F"
 UNVERIFIED = "unverified"
 
 
@@ -44,9 +48,9 @@ class ArmRun:
 
 def run(arm: str, question: str, *, as_of: str, session_id: str, client: ModelClient, tools: ToolBackend,
         settings: Settings, matcher: Matcher, agent_run: Callable[..., Transcript] | None = None) -> ArmRun:
-    if arm not in ARMS:
+    if arm not in (*ARMS, FREE_SQL):
         raise ValueError(f"no arm {arm!r}")
-    if arm != "R":
+    if arm in ("T", "H"):
         request = matcher.match(question, as_of)
         if request is not None:
             return ArmRun(by_template(question, request, as_of, session_id, tools))
@@ -57,7 +61,8 @@ def run(arm: str, question: str, *, as_of: str, session_id: str, client: ModelCl
         from agent import loop
 
         agent_run = loop.run
-    transcript = agent_run(question, as_of=as_of, session_id=session_id, client=client, tools=tools, settings=settings)
+    more = {"free_sql": True} if arm == FREE_SQL else {}
+    transcript = agent_run(question, as_of=as_of, session_id=session_id, client=client, tools=tools, settings=settings, **more)
     return ArmRun(transcript, UNVERIFIED if arm == "H" else None)
 
 

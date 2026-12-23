@@ -156,6 +156,7 @@ def test_the_endpoint_is_our_gateway_only():
         with pytest.raises(ValueError):
             gateway_client.check_endpoint(bad)
     assert gateway_client.expected_tools() == ["metric___describe_dataset", "metric___query_metric"]
+    assert gateway_client.expected_tools(free_sql=True) == ["metric___describe_dataset", "sql___run_sql"]
 
 
 def test_a_body_comes_as_structured_content_or_as_one_json_text():

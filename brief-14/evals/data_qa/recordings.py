@@ -63,9 +63,9 @@ class Slot:
         return folder / self.question.split / self.arm / f"{self.question.id}-t{self.trial}.json"
 
 
-def plan(questions: QuestionSet) -> list[Slot]:
+def plan(questions: QuestionSet, of_arms: tuple[str, ...] = arms.ARMS) -> list[Slot]:
     """Every run, one whole pass over the questions after another, so an interrupted run leaves full passes."""
-    return [Slot(trial, question, arm) for trial in range(1, TRIALS + 1) for question in questions.questions for arm in arms.ARMS]
+    return [Slot(trial, question, arm) for trial in range(1, TRIALS + 1) for question in questions.questions for arm in of_arms]
 
 
 def document_of(slot: Slot, run: ArmRun, *, config_hash: str, release_id: str, recorded_at: str, model_calls: list, tool_calls: list) -> dict:
@@ -105,6 +105,11 @@ def load(slot: Slot, folder: Path, *, config_hash: str, release_id: str) -> dict
 
 def missing(slots: list[Slot], folder: Path) -> list[Slot]:
     return [slot for slot in slots if not slot.path(folder).is_file()]
+
+
+def holds(arm: str, folder: Path) -> bool:
+    """Is there any file of this arm? A half-written one counts too: it must be finished or deleted, not overlooked."""
+    return any(any(split.iterdir()) for split in folder.glob(f"*/{arm}"))
 
 
 def strangers(slots: list[Slot], folder: Path) -> list[str]:

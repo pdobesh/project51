@@ -13,7 +13,7 @@ import pytest
 
 from evals.data_qa import config_hash, gate, results, run, scoreboard
 from evals.data_qa.questions import QuestionError
-from evals.data_qa.tests.scripted import MARKS, Gateway, Model, make_loop, make_suite
+from evals.data_qa.tests.scripted import MARKS, Gateway, Model, make_loop, make_suite, sql_scripts
 
 SCRIPT = config_hash.ROOT / "ci" / "data_qa_gate.sh"
 
@@ -24,9 +24,27 @@ def evaluated(tmp_path_factory, model, duck):
     return done, run.live(done, Model(), Gateway(model, duck), log=lambda line: None)
 
 
+@pytest.fixture(scope="module")
+def evaluated_with_f(evaluated, tmp_path_factory, model, duck):
+    """The same evaluation after the second pass, arm F."""
+    folder = tmp_path_factory.mktemp("evaluated-with-f")
+    done = dataclasses.replace(evaluated[0], recordings=folder / "recordings", results=folder / "results")
+    shutil.copytree(evaluated[0].recordings, done.recordings)
+    return done, run.live(done, Model(sql_scripts()), Gateway(model, duck, principal="rl-data-eval"), free_sql=True, log=lambda line: None)
+
+
 @pytest.fixture
 def world(evaluated, tmp_path):
     """A copy of the evaluation with a README that fits: a test may break it."""
+    return _copy(evaluated, tmp_path)
+
+
+@pytest.fixture
+def world_with_f(evaluated_with_f, tmp_path):
+    return _copy(evaluated_with_f, tmp_path)
+
+
+def _copy(evaluated, tmp_path):
     suite, body = evaluated
     copy = dataclasses.replace(suite, recordings=tmp_path / "recordings", results=tmp_path / "results")
     shutil.copytree(suite.recordings, copy.recordings)
@@ -174,6 +192,84 @@ def test_a_changed_loop_or_price_fails_although_the_hash_is_the_same(world, caps
     dearer["athena"]["usd_per_tb_scanned"] = "6.00"
     code, out = verdict(dataclasses.replace(suite, prices=dearer), readme, capsys)
     assert code == 1 and "FAILED at results, readme" in out
+
+
+# --- the gate and arm F ---------------------------------------------------------------------------------------
+
+
+def lines_of(out: str) -> dict[str, str]:
+    """Per rule its line, without the verdict."""
+    return {line.split(": ")[0]: line.split(": ", 1)[1] for line in out.splitlines()[:-1]}
+
+
+def _delete_arm_f(suite):
+    for split in ("dev", "heldout"):
+        shutil.rmtree(suite.folder / split / "F")
+
+
+@pytest.mark.parametrize(("which", "runs"), [("world", "45 runs of cfg-abababababab, arms T, R, H"), ("world_with_f", "60 runs of cfg-abababababab, arms T, R, H, F")])
+def test_the_gate_passes_without_arm_f_and_with_a_complete_one(request, capsys, which, runs):
+    suite, _, readme = request.getfixturevalue(which)
+    code, out = verdict(suite, readme, capsys)
+    assert code == 0 and list(lines_of(out)) == ["PASS inputs", "PASS recordings", "PASS replay", "PASS results", "PASS readme"]
+    assert lines_of(out)["PASS recordings"] == runs
+
+
+@pytest.mark.parametrize("split", ["dev/F/q902-t2.json", "heldout/F/q911-t1.json"])
+def test_one_missing_recording_of_arm_f_fails_and_names_its_pass(world_with_f, capsys, split):
+    suite, _, readme = world_with_f
+    (suite.folder / split).unlink()
+    code, out = verdict(suite, readme, capsys)
+    said = lines_of(out)["FAIL recordings"]
+    assert code == 1 and out.splitlines()[-1] == "data_qa gate: FAILED at recordings."
+    assert said.startswith("1 of 60 runs of cfg-abababababab are not recorded: arm F has begun, so all its runs are required.")
+    assert "run --live --resume --free-sql, or deletes the folders of arm F" in said and "an input changed" not in said
+
+
+def test_a_missing_run_of_each_pass_names_both_commands(world_with_f, capsys):
+    suite, _, readme = world_with_f
+    for path in ("dev/F/q902-t2.json", "dev/R/q902-t2.json"):
+        (suite.folder / path).unlink()
+    said = lines_of(verdict(suite, readme, capsys)[1])["FAIL recordings"]
+    assert said.startswith("2 of 60") and "run --live --resume, then python -m evals.data_qa.run --live --resume --free-sql" in said
+
+
+def test_a_fourth_trial_of_arm_f_belongs_to_no_run(world_with_f, capsys):
+    suite, _, readme = world_with_f
+    shutil.copy(suite.folder / "dev" / "F" / "q902-t1.json", suite.folder / "dev" / "F" / "q902-t4.json")
+    code, out = verdict(suite, readme, capsys)
+    assert code == 1 and lines_of(out)["FAIL recordings"] == "1 files belong to no run of the plan, first: dev/F/q902-t4.json"
+
+
+def test_arm_f_cannot_lose_its_recordings_and_keep_its_results(world_with_f, evaluated, capsys):
+    suite, _, readme = world_with_f
+    _delete_arm_f(suite)
+    code, out = verdict(suite, readme, capsys)
+    assert code == 1 and out.splitlines()[-1] == "data_qa gate: FAILED at results, readme."
+    assert lines_of(out)["FAIL results"].startswith("cfg-abababababab.json holds arm F, but its recordings are gone: restore them")
+    # Taken out whole, it is the evaluation of three arms again.
+    results.write(evaluated[1], suite.results_file)
+    scoreboard.write(evaluated[1], readme)
+    assert verdict(suite, readme, capsys)[0] == 0
+
+
+def test_the_readme_must_have_the_row_of_arm_f(world_with_f, capsys):
+    suite, _, readme = world_with_f
+    text = readme.read_text(encoding="utf-8")
+    rows = [line for line in text.splitlines(keepends=True) if line.startswith("| F: agent with free SQL |")]
+    assert len(rows) == 2, "all questions, and the held-out ones"
+    readme.write_text(text.replace(rows[0], ""), encoding="utf-8", newline="\n")
+    code, out = verdict(suite, readme, capsys)
+    assert code == 1 and out.splitlines()[-1] == "data_qa gate: FAILED at readme."
+    assert lines_of(out)["FAIL readme"].startswith("README.md holds another block")
+
+
+@pytest.mark.parametrize("stored", ["[]", '{"arms": 3}', "null"])
+def test_a_results_file_of_another_shape_fails_and_does_not_break_the_gate(world, capsys, stored):
+    suite, _, readme = world
+    suite.results_file.write_text(stored, encoding="utf-8")
+    code, out = verdict(suite, readme, capsys)
+    assert code == 1 and "FAILED at results." in out
 
 
 # --- before the first evaluation ------------------------------------------------------------------------------

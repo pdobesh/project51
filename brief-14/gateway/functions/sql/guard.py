@@ -32,7 +32,9 @@ After the list, the rules it cannot carry:
             ON true and a condition under OR are refused as cross_join.
   limit     every LIMIT is a whole number from 1 to limits.max_rows. Without one on the outer SELECT, max_rows is
             added. A larger one is refused, as in query_metric, and not lowered in silence. No OFFSET, no FETCH.
-  size      MAX_CHARS, MAX_NODES and MAX_RELATIONS.
+  size      MAX_CHARS, MAX_NODES, MAX_RELATIONS and MAX_COLUMNS, with one * per SELECT. Before parsing, the tokens
+            are read once: sqlglot tries a type name with a bracket, a [ and a JOIN in two ways each, so every level
+            of nesting doubles its work and 140 characters would keep the function busy until its timeout.
 
 UNION, INTERSECT and EXCEPT are refused ("one SELECT", brief). Subqueries and CTEs are allowed, not recursive ones.
 
@@ -43,12 +45,16 @@ checked again and must come out the same.
 
 Known gaps. gateway/tests/test_sql_guard.py holds a statement for each that passes, so a change shows:
   1. A join on equal columns with few values (drill = drill) returns nearly every pair. The scan limit counts the bytes
-     read and not the pairs; only the 20-second limit of the function and MAX_RELATIONS bound the work.
+     read and not the pairs; only the 20-second limit of the function and MAX_RELATIONS bound the work. A correlated
+     EXISTS with nothing but an inequality compares all pairs too.
   2. A number can still be invented with arithmetic on data: 42 + 0 * COUNT(*).
   3. No time range is required, as query_metric does. A scan of the large table is the workgroup's to stop.
   4. LIMIT without ORDER BY returns any rows, so the same statement may answer differently.
   5. Every serving column is readable, also those only an internal metric uses, and rows with synthetic = true are not
      left out. The caller has to know what the semantic file knows; that is what arm F measures.
+  6. An alias makes its name known in the whole statement, so SELECT x, drill AS x passes for any x. If a serving table
+     had a column that the semantic file does not name, this would show it. The dbt models have none, and their
+     contracts refuse one (handover/brief-11/dbt/).
 Also: sqlglot is not Athena's parser. The second pass checks that sqlglot reads its own text the same way, not that
 Athena does.
 """
@@ -61,6 +67,8 @@ from dataclasses import dataclass
 
 import sqlglot
 from sqlglot import exp
+from sqlglot.parser import Parser
+from sqlglot.tokens import TokenType
 
 from semantic.model import Model
 
@@ -70,10 +78,11 @@ logging.getLogger("sqlglot").setLevel(logging.CRITICAL)
 MAX_CHARS = 4_000
 MAX_NODES = 600
 MAX_RELATIONS = 8  # tables, CTE references and subqueries in FROM, together
+MAX_COLUMNS = 50  # items of one SELECT list
 
 CODES = frozenset({
     "bad_sql",                # it does not parse (also when nested too deep), or holds a backslash or a character outside ASCII
-    "too_complex",            # too long, or too many nodes or relations
+    "too_complex",            # too long, or too many nodes, relations or columns, or nested in a way that is slow to parse
     "multiple_statements",
     "not_a_select",
     "set_operation",          # UNION, INTERSECT, EXCEPT
@@ -200,10 +209,33 @@ def _check_text(model: Model, text: str) -> Checked:
     return Checked(tree.sql(dialect=WRITE, identify=True, comments=False), limit, tables)
 
 
+def _check_tokens(tokens: list) -> None:
+    """Refuse what makes the parser's work grow exponentially (module docstring, size)."""
+    brackets: list[bool] = []  # of each open bracket: is it one the parser tries twice?
+    joins = 0
+    for before, token in zip([None, *tokens], tokens):
+        kind = token.token_type
+        if kind in (TokenType.L_PAREN, TokenType.L_BRACKET):
+            twice = kind is TokenType.L_BRACKET or (before is not None and before.token_type in Parser.TYPE_TOKENS)
+            if twice and any(brackets):
+                raise Refused("too_complex")
+            brackets.append(twice)
+        elif kind in (TokenType.R_PAREN, TokenType.R_BRACKET):
+            if brackets:
+                brackets.pop()
+        elif kind is TokenType.JOIN:
+            joins += 1
+            if joins >= MAX_RELATIONS:
+                raise Refused("too_complex")
+
+
 def _parse(text: str) -> exp.Select:
     try:
+        _check_tokens(sqlglot.tokenize(text, read=READ))
         statements = sqlglot.parse(text, read=READ)
-    except sqlglot.errors.SqlglotError:  # its message quotes the caller's text
+    except (Refused, RecursionError):
+        raise
+    except Exception:  # noqa: BLE001 - sqlglot has bugs that raise ValueError or AttributeError; its messages quote the text
         raise Refused("bad_sql") from None
     if len(statements) > 1:
         raise Refused("multiple_statements")
@@ -241,8 +273,11 @@ def _check_nodes(tree: exp.Select) -> None:
             raise Refused("construct_not_allowed")
         if type(node) in (exp.Subquery, exp.CTE, exp.Exists) and type(node.this) not in (exp.Select, exp.Subquery):
             raise _refused_type(node.this)  # a join in parentheses, for example
-        if type(node) is exp.Select and node.args.get("from_") is None:
-            raise Refused("no_data")
+        if type(node) is exp.Select:
+            if node.args.get("from_") is None:
+                raise Refused("no_data")
+            if len(node.expressions) > MAX_COLUMNS or sum(item.is_star for item in node.expressions if type(item) in (exp.Star, exp.Column)) > 1:
+                raise Refused("too_complex")
 
 
 def _refused_type(node: exp.Expression) -> Refused:
@@ -361,7 +396,7 @@ def _ties(part: exp.Expression, joined: str, earlier: set[str], data: set[str]) 
     if part.this.name not in data or part.expression.name not in data:
         return False
     left, right = part.this.table, part.expression.table
-    return bool(joined) and left != right and ((left == joined and right in earlier) or (right == joined and left in earlier))
+    return bool(joined and left and right) and left != right and ((left == joined and right in earlier) or (right == joined and left in earlier))
 
 
 def _check_limits(tree: exp.Select, max_rows: int) -> int:

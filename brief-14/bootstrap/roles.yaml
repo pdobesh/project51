@@ -23,10 +23,10 @@ roles:
     description: "Brief 14: the evaluation's second principal. The same IAM as rl-data-agent; the Cedar policies differ."
     trust: {identities: owner_read_only}
   rl-data-tool-metric:
-    description: "Brief 14: Lambda rl-data-tool-metric. Queries in workgroup rl-data-agent, reads rl_serve and serve/, counts the budget. No S3 write."
+    description: "Brief 14: Lambdas rl-data-tool-metric and rl-data-tool-sql. Queries in workgroup rl-data-agent, reads rl_serve and serve/, counts the budget. No S3 write."
     trust: {service: lambda.amazonaws.com}
   rl-data-gateway:
-    description: "Brief 14: gateway rl-data-tools. Invokes rl-data-tool-metric and asks the policy engine rl_data_tools."
+    description: "Brief 14: gateway rl-data-tools. Invokes rl-data-tool-metric and rl-data-tool-sql, asks the policy engine rl_data_tools."
     trust:
       service: bedrock-agentcore.amazonaws.com
       source_arn: "arn:${partition}:bedrock-agentcore:${region}:${account_id}:gateway/rl-data-tools-*"

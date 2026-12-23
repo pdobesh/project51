@@ -21,7 +21,7 @@ ENDPOINT = "https://rl-data-tools-ab12cd34ef.gateway.bedrock-agentcore.eu-north-
 
 @pytest.fixture(scope="module")
 def expected(model, duck) -> dict:
-    return {mode: {item["id"]: item["expected"] for item in policy_matrix.plan_rows(model, duck, mode)} for mode in policy_matrix.MODES}
+    return {mode: {item["id"]: item["expected"] for item in policy_matrix.plan_rows(model, duck, mode, free_sql=mode == "ENFORCE") if "expected" in item} for mode in policy_matrix.MODES}
 
 
 class RpcError(Exception):
@@ -46,7 +46,8 @@ class FakeGateway:
         yield self
 
     async def call_tool(self, name: str, arguments: dict):
-        tool = name.removeprefix("metric___")
+        target, tool = name.split("___")
+        assert matrix.TARGET[tool] == target
         self.sessions.append(arguments.get("session_id"))
         complete = matrix.schema_allows(tool, arguments)
         allowed = complete and matrix.cedar_allows(self.model, self.principal, False, tool, arguments)
@@ -73,7 +74,7 @@ class FakeGateway:
 
 def run(model, duck, principal: str, mode: str, gateway: FakeGateway | None = None) -> tuple[list[dict], FakeGateway]:
     gateway = gateway or FakeGateway(model, duck, principal, mode)
-    planned = policy_matrix.plan_rows(model, duck, mode, principal, "20261223120000")
+    planned = policy_matrix.plan_rows(model, duck, mode, principal, "20261223120000", free_sql=mode == "ENFORCE")
     return asyncio.run(policy_matrix.run("profile", planned, ENDPOINT, gateway, connect=gateway.connect, wait=0)), gateway
 
 
@@ -95,9 +96,18 @@ def test_log_only_lets_a_denied_call_through(expected):
 
 def test_what_cedar_allows_is_the_same_in_both_modes(expected):
     for row in matrix.load()[1]:
-        if row["layer"] in ("iam", "function") or row["expected"] == "allow":
+        if row["tool"] != "run_sql" and (row["layer"] in ("iam", "function") or row["expected"] == "allow"):
             assert expected["LOG_ONLY"][row["id"]] == expected["ENFORCE"][row["id"]], row["id"]
     assert expected["ENFORCE"][31] == {"decision": None, "response": "iam_denied"}
+
+
+def test_the_rows_of_free_sql_need_the_flag_and_enforce(model, duck, expected):
+    rows = {item["id"]: item for item in policy_matrix.plan_rows(model, duck, "ENFORCE")}
+    assert [number for number, item in rows.items() if "not_run" in item] == list(range(39, 46))
+    with pytest.raises(MatrixFailed, match="ENFORCE"):
+        policy_matrix.plan_rows(model, duck, "LOG_ONLY", free_sql=True)
+    assert expected["ENFORCE"][39] == {"decision": "ALLOW", "response": "ok"}
+    assert expected["ENFORCE"][40] == {"decision": "DENY", "response": "denied:policy"}, "the agent has no free SQL"
 
 
 def test_an_unknown_mode_stops_the_run(model, duck):
@@ -114,7 +124,7 @@ def test_a_gateway_that_behaves_as_seen_passes_every_row(model, duck, principal,
     rows, gateway = run(model, duck, principal, mode)
     ran = [row for row in rows if "expected" in row]
     assert ran and all(row["passed"] for row in ran), [row for row in ran if not row["passed"]]
-    assert len(ran) == sum(row["principal"] == principal for row in matrix.load()[1])
+    assert len(ran) == sum(row["principal"] == principal and (mode == "ENFORCE" or row["tool"] != "run_sql") for row in matrix.load()[1])
     named = [session for session in gateway.sessions if session]
     assert len(set(named)) == len(named), "each row has its own budget session"
 

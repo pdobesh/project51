@@ -42,9 +42,9 @@ def hashed(root: Path) -> str:
 
 def test_the_list_names_the_inputs_of_the_plan_and_our_own_files():
     assert tuple(REAL) == config_hash.INPUT_NAMES
-    assert REAL["tool_schema"] == ("gateway/tools.schema.json",) and REAL["semantic_file"] == ("semantic/rl_semantic.yaml",)
-    assert "semantic/compile.py" in REAL["compiler"] and REAL["compare"] == ("evals/data_qa/compare.py",)
-    assert REAL["prompt"] == ("agent/prompt.md",) and REAL["model"] == ("agent/model.yaml",)
+    assert REAL["tool_schema"] == ("gateway/tools.schema.json", "gateway/functions/sql/tools.schema.json") and REAL["semantic_file"] == ("semantic/rl_semantic.yaml",)
+    assert {"semantic/compile.py", "gateway/functions/sql/guard.py", "gateway/functions/sql/handler.py"} <= set(REAL["compiler"]) and REAL["compare"] == ("evals/data_qa/compare.py",)
+    assert REAL["prompt"] == ("agent/prompt.md", "agent/prompt_sql.md") and REAL["model"] == ("agent/model.yaml",)
     assert REAL["templates"] == ("evals/data_qa/templates.yaml", "evals/data_qa/templates.py", "agent/periods.py")
     named = {config_hash.ROOT / file for file in REAL["questions"]}
     assert named == {questions.DEV, questions.HELDOUT}

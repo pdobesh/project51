@@ -9,7 +9,10 @@
 # An empty list means the part is not built yet. While an input is empty, or a file of the list is missing,
 # config_hash() refuses, so nothing can be recorded under an incomplete hash.
 
-# The system prompt and the task text of the agent of arms R and H.
+# Arm F has its files in this list too, also while nobody runs it: its recordings lie under the same hash as those
+# of the other arms, so that one table compares one configuration.
+#
+# The system prompt and the task text of the agent, of arms R and H and of arm F.
 #
 # The code around them is not listed: agent/loop.py, evals/data_qa/arms.py and grade.py.
 # The rule is "listed, if a replay would not notice the change". Replay runs that code itself. Every request it
@@ -19,23 +22,26 @@
 # run or new results, and a comment or a new name in the loop does not cost the owner an evening of recording.
 prompt:
   - agent/prompt.md
+  - agent/prompt_sql.md
 
 # The model ID, its Region, the inference parameters and the budgets of one run.
 model:
   - agent/model.yaml
 
-# What the gateway shows the model of the two tools.
+# What the gateway shows the model of its tools; the second file is arm F's.
 tool_schema:
   - gateway/tools.schema.json
+  - gateway/functions/sql/tools.schema.json
 
 semantic_file:
   - semantic/rl_semantic.yaml
 
-# The three policies of this brief. The policies of Brief 15 on the same engine are not ours to hash.
+# The four policies of this brief. The policies of Brief 15 on the same engine are not ours to hash.
 policies:
   - gateway/policies/metric_describe_dataset.cedar.tftpl
   - gateway/policies/metric_query_metric_agent.cedar.tftpl
   - gateway/policies/metric_query_metric_eval.cedar.tftpl
+  - gateway/policies/sql_run_sql_eval.cedar.tftpl
 
 # PLAN.md B7 does not name the compiler; it is here because the recorded rows are the answer to the SQL it
 # wrote. Replay reads the rows from the recording and runs no query, so without this input a compiler that
@@ -43,9 +49,13 @@ policies:
 # belongs to it: it parses the expressions the SQL is built from, and its describe() is the text the agent
 # reads from describe_dataset. The rest of the tool function (gateway/functions/metric/) stays out: the shape
 # of its answer is fixed by gateway/tests/test_metric_handler.py, not by a recording.
+# The guard of run_sql is here for the same reason: it writes the statement Athena runs. Its handler too: it
+# chooses the names of Athena's errors and the types of the values that the model reads.
 compiler:
   - semantic/compile.py
   - semantic/model.py
+  - gateway/functions/sql/guard.py
+  - gateway/functions/sql/handler.py
 
 compare:
   - evals/data_qa/compare.py

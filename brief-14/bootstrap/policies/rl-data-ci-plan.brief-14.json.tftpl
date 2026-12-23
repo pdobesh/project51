@@ -34,6 +34,7 @@
       ],
       "Resource": [
         "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-metric",
+        "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-tool-sql",
         "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-fn-boundary"
       ]
     },
@@ -44,6 +45,8 @@
       "Resource": [
         "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-metric",
         "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-metric:*",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-sql",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-sql:*",
         "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-boundary",
         "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-boundary:*",
         "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools",

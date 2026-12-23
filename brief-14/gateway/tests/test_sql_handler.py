@@ -6,70 +6,26 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import duckdb
 import pytest
 import yaml
 
 from gateway.functions.metric import budget, switch
 from gateway.functions.sql import guard, handler, tool_schema
-from gateway.tests.fakes import ACCOUNT, ClientError, FakeAthena, World, context
+from gateway.tests.fakes import ACCOUNT, ClientError, SqlAthena, SqlWorld, World, context
 
 SESSION = "session-0001"
 SQL = "SELECT drill, COUNT(*) AS runs, AVG(detection_seconds) AS s FROM srv_drill_runs GROUP BY drill ORDER BY drill"
 REFUSALS = yaml.safe_load(Path(__file__).with_name("test_sql_refusals.yaml").read_text(encoding="utf-8"))["rows"]
 
 
-class SqlAthena(FakeAthena):
-    """FakeAthena for free SQL: an EXPLAIN scans nothing and has an outcome of its own, a statement DuckDB cannot
-    bind fails as Athena would report it, and a result describes its columns."""
-
-    def __init__(self, duck, explain: str = "SUCCEEDED", reason: str = "", **options):
-        super().__init__(duck, **options)
-        self.query_outcome, self.query_scanned = self.outcome, self.scanned
-        self.explain, self.reason, self.fail_query, self.results_read = explain, reason, None, 0
-
-    def start_query_execution(self, **arguments):
-        dry_run = arguments["QueryString"].startswith("EXPLAIN ")
-        self.outcome = self.explain if dry_run else self.query_outcome
-        self.scanned = 0 if dry_run else self.query_scanned
-        if not dry_run and self.fail_query:
-            raise ClientError(self.fail_query)
-        try:
-            return super().start_query_execution(**arguments)
-        except duckdb.Error:
-            self.outcome, self.reason = "FAILED", f"TYPE_MISMATCH: line 1:8: in account {ACCOUNT}"
-            return {"QueryExecutionId": f"00000000-0000-4000-8000-{len(self.started):012d}"}
-
-    def get_query_execution(self, QueryExecutionId):  # noqa: N803
-        response = super().get_query_execution(QueryExecutionId)
-        if response["QueryExecution"]["Status"]["State"] == "FAILED" and self.reason:
-            response["QueryExecution"]["Status"]["StateChangeReason"] = self.reason
-        return response
-
-    def get_query_results(self, QueryExecutionId, MaxResults):  # noqa: N803
-        self.results_read += 1
-        response = super().get_query_results(QueryExecutionId, MaxResults)
-        kinds = [str(column[1]).lower().replace("hugeint", "bigint") for column in self.duck.description]
-        response["ResultSet"]["ResultSetMetadata"] = {"ColumnInfo": [{"Name": name, "Type": kind} for name, kind in zip(self._names, kinds, strict=True)]}
-        return response
-
-    @property
-    def texts(self) -> list[str]:
-        return [arguments["QueryString"] for arguments in self.started]
-
-
-class SqlWorld(World):
-    def __init__(self, model, duck, **athena):
-        super().__init__(model, duck)
-        self.athena = SqlAthena(duck, **athena)
-
+class Asked(SqlWorld):
     def run(self, sql: object = SQL, **changes) -> dict:
-        return handler.serve({"sql": sql, "session_id": SESSION, **changes}, context("run_sql", "sql"), self.deps)
+        return self.call(handler.TOOL, {"sql": sql, "session_id": SESSION, **changes})
 
 
 @pytest.fixture
 def world(model, duck):
-    return SqlWorld(model, duck)
+    return Asked(model, duck)
 
 
 def test_a_statement_is_planned_then_run_and_answers_like_query_metric(world, model, duck):
@@ -181,7 +137,7 @@ def test_a_statement_athena_cannot_plan_is_not_run_but_counted(world):
 
 @pytest.mark.parametrize("reason", [f"GENERIC_INTERNAL_ERROR: account {ACCOUNT}", f"arn:aws:athena:eu-north-1:{ACCOUNT}: no", "", "SOMETHING_NEW: x"])
 def test_an_unknown_reason_is_not_passed_on(model, duck, reason, capsys):
-    world = SqlWorld(model, duck, explain="FAILED", reason=reason)
+    world = Asked(model, duck, explain="FAILED", reason=reason)
     assert world.run() == {"error": "explain_failed", "retryable": False}
     assert ACCOUNT not in capsys.readouterr().out
 
@@ -193,7 +149,7 @@ def test_an_explain_athena_does_not_start_gives_its_reservation_back(world):
 
 
 def test_an_explain_that_does_not_end_is_stopped_and_stays_charged(model, duck):
-    world = SqlWorld(model, duck, explain="NEVER")
+    world = Asked(model, duck, explain="NEVER")
     assert world.run() == {"error": "timeout", "retryable": True}
     assert len(world.athena.started) == len(world.athena.stopped) == 1
     assert world.session(SESSION)["scanned_bytes"] == budget.RESERVE_BYTES
@@ -206,7 +162,7 @@ def test_an_explain_that_does_not_end_is_stopped_and_stays_charged(model, duck):
     ("SCAN_LIMIT", "scan_limit_exceeded", False, 3_000_000), ("FAILED", "query_failed", False, 3_000_000), ("NEVER", "timeout", True, budget.RESERVE_BYTES),
 ])
 def test_a_query_that_fails_after_a_good_plan(model, duck, outcome, error, retryable, scanned):
-    world = SqlWorld(model, duck, outcome=outcome)
+    world = Asked(model, duck, outcome=outcome)
     assert world.run() == {"error": error, "retryable": retryable}
     assert len(world.athena.started) == 2 and world.session(SESSION)["scanned_bytes"] == scanned
 

@@ -6,7 +6,7 @@ rl_data_tools. Cedar allows a call when any permit matches, so a permit of anoth
 configuration hash of data_qa (evals/data_qa/config_inputs.yaml) would show it.
 
 The test reads the Cedar files of the other brief-*/ folders as text. It finds a policy that names an action
-of our target. A permit that names no action at all is not found here: the live decision matrix shows it.
+of our targets, `metric` and `sql`. A permit that names no action at all is not found here: the live decision matrix shows it.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import pytest
 
 BRIEF = Path(__file__).resolve().parents[2]
 REPOSITORY = BRIEF.parent
-OUR_ACTION = re.compile(r"(?<![A-Za-z0-9_-])metric___")  # <target>___<tool>, not the end of another target's name
+OUR_ACTION = re.compile(r"(?<![A-Za-z0-9_-])(metric|sql)___")  # <target>___<tool>, not the end of another target's name
 SUFFIXES = (".cedar", ".cedar.tftpl")
 SKIPPED = {".venv", "venv", ".git", ".terraform", ".pytest_cache", "__pycache__", "node_modules", "build", "target"}
 
@@ -55,9 +55,10 @@ def write(root: Path, path: str, text: str) -> None:
     (root / path).write_text(text, encoding="utf-8")
 
 
+@pytest.mark.parametrize("action", ["metric___query_metric", "sql___run_sql"])
 @pytest.mark.parametrize("path", ["brief-15/gateway/policies/x.cedar.tftpl", "brief-13/deep/er/x.cedar"])
-def test_a_policy_that_names_our_tool_is_caught(tmp_path, path):
-    write(tmp_path, path, PERMIT.format(action="metric___query_metric"))
+def test_a_policy_that_names_our_tool_is_caught(tmp_path, path, action):
+    write(tmp_path, path, PERMIT.format(action=action))
     assert naming_our_target(tmp_path) == [f"{path}:3"]
 
 

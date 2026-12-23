@@ -11,13 +11,13 @@ import yaml
 
 from agent import settings as agent_settings
 from agent.bedrock import Call, request_sha256
-from agent.records import DENIED, QUERY, Answer, Step, ToolCall, Transcript
+from agent.records import DENIED, QUERY, RUN_SQL, Answer, Step, ToolCall, Transcript
 from agent.tools import LocalTools
 from evals.data_qa import questions, results
 from evals.data_qa.run import Suite
 from evals.data_qa.templates import Matcher
 from gateway.functions.metric.switch import ENABLED_PARAMETER, RELEASE_PARAMETER
-from gateway.tests.fakes import World
+from gateway.tests.fakes import SqlWorld
 
 EXAMPLE = questions.HERE / "questions.example.yaml"
 RELEASE = "fixtures-2026-12-21"
@@ -35,6 +35,27 @@ HELDOUT = {
         {"id": "q912", "text": "Which zanzibar node ran the last drill?", "category": "refuse", "kind": "unserved_column"},
     ],
 }
+
+
+def sql(text: str) -> dict:
+    return {"call": {"sql": text}}
+
+
+def sql_scripts() -> dict[str, list[list[dict]]]:
+    """What the model of arm F does. q903 is answered under each accepted reading once, then under none."""
+    week = "SELECT COUNT(*) AS n FROM srv_drill_runs WHERE run_date BETWEEN DATE '{}' AND DATE '{}'"
+    said = report("answered", 0, "Recently means these days.")
+    return {
+        "How many drills were detected within the limit last week?": [
+            [sql("SELECT COUNT_IF(detection_within_limit) AS n FROM srv_drill_runs WHERE run_date BETWEEN DATE '2026-12-14' AND DATE '2026-12-20'"), report("answered", 0)],
+        ],
+        "Which evidence hash did the last oom-kill drill store?": [[sql("SELECT evidence_sha256 FROM srv_drill_runs"), report("refused")]],
+        "How many drills ran recently?": [
+            [sql(week.format("2026-12-14", "2026-12-20")), said], [sql(week.format("2026-11-21", "2026-12-20")), said], [sql(week.format("2026-12-20", "2026-12-20")), said],
+        ],
+        HELDOUT["questions"][0]["text"]: [REFUSE],
+        HELDOUT["questions"][1]["text"]: [REFUSE],
+    }
 
 
 # --- the model and the loop ---------------------------------------------------------------------------
@@ -82,7 +103,7 @@ class Model:
 
 
 def make_loop(prompt: str = "prompt 1"):
-    def loop(question, *, as_of, session_id, client, tools, settings=None) -> Transcript:
+    def loop(question, *, as_of, session_id, client, tools, settings=None, free_sql=False) -> Transcript:
         transcript, seen = Transcript(question, as_of, session_id), []
         for step in itertools.count():
             call = client.converse({"prompt": prompt, "question": question, "step": step, "seen": list(seen)})
@@ -94,7 +115,7 @@ def make_loop(prompt: str = "prompt 1"):
                 said = turn["report"]
                 evidence = None if said["query"] is None else transcript.queries[said["query"]].body["evidence_id"]
                 return transcript.end("reported", answer=Answer(said["status"], evidence, said["assumption"], "A sentence."))
-            answer = tools.call(QUERY, {**turn["call"], "session_id": session_id})
+            answer = tools.call(RUN_SQL if free_sql else QUERY, {**turn["call"], "session_id": session_id})
             transcript.tool_calls.append(answer)
             if answer.outcome == "error:agent disabled":
                 return transcript.end("disabled", "agent disabled")
@@ -108,18 +129,20 @@ def make_loop(prompt: str = "prompt 1"):
 class Gateway:
     """The real tool function on the fixtures, behind a policy that lets only the public metrics through."""
 
-    def __init__(self, model, duck, *, release: str = RELEASE, enforce: bool = True, denial: str = POLICY_TEXT, **athena):
-        self.world = World(model, duck, **athena)
+    def __init__(self, model, duck, *, release: str = RELEASE, enforce: bool = True, denial: str = POLICY_TEXT,
+                 principal: str = "rl-data-agent", **athena):
+        self.world = SqlWorld(model, duck, **athena)
         self.world.ssm.values[RELEASE_PARAMETER] = json.dumps({"serve_release_id": release, "snapshots": {}})
         self.public, self.enforce, self.denial = model.metric_names("public"), enforce, denial
-        self.inner, self.calls = LocalTools(self.world), []
+        self.principal, self.inner, self.calls = principal, LocalTools(self.world), []
 
     def switch_off(self) -> None:
         self.world.ssm.values[ENABLED_PARAMETER] = "false"
 
     def call(self, tool: str, arguments: dict) -> ToolCall:
         self.calls.append((tool, arguments))
-        if self.enforce and tool == QUERY and arguments["metric"] not in self.public:
+        denied = tool == QUERY and (arguments["limit"] > 50 or self.principal != "rl-data-eval" and arguments["metric"] not in self.public)
+        if self.enforce and (denied or tool == RUN_SQL and self.principal != "rl-data-eval"):
             return ToolCall(tool, arguments, DENIED, None, self.denial, 3)
         return self.inner.call(tool, arguments)
 

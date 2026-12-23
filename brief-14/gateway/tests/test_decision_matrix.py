@@ -50,7 +50,7 @@ def test_the_matrix_uses_every_layer_every_caller_every_tool_and_every_policy(mo
     assert {row["principal"] for row in ROWS} == PRINCIPALS
     assert {row["tool"] for row in ROWS} == set(matrix.SCHEMA)
     allowed = {(row["principal"], row["tool"]) for row in ROWS if row["expected"] == "allow"}
-    assert allowed == {(role, tool) for role in ("rl-data-agent", "rl-data-eval") for tool in matrix.SCHEMA}
+    assert allowed == {(role, tool) for role in ("rl-data-agent", "rl-data-eval") for tool in matrix.SCHEMA} - {("rl-data-agent", "run_sql")}
 
 
 def test_the_matrix_denies_more_than_it_allows():
@@ -98,10 +98,12 @@ def test_a_principal_whose_name_only_starts_like_a_role_is_denied(model):
         for with_session in (False, True):
             assert not matrix.cedar_allows(model, role, with_session, "query_metric", dict(BASE)), role
             assert not matrix.cedar_allows(model, role, with_session, "describe_dataset", {}), role
+            assert not matrix.cedar_allows(model, role, with_session, "run_sql", {"sql": "SELECT 1", "session_id": "s"}), role
 
 
 def test_another_gateway_or_another_tool_is_denied(model, monkeypatch):
-    assert not matrix.cedar_allows(model, "rl-data-agent", False, "run_sql", dict(BASE))
+    monkeypatch.setitem(matrix.TARGET, "export_rows", "metric")
+    assert not matrix.cedar_allows(model, "rl-data-agent", False, "export_rows", dict(BASE))
     monkeypatch.setattr(render, "TEST_GATEWAY_ARN", render.TEST_GATEWAY_ARN.replace("abcdefghij", "zzzzzzzzzz"))
     golden = "\n".join(render.golden_path(name).read_text(encoding="utf-8") for name in render.policy_names())
     monkeypatch.setattr(matrix, "policies", lambda model: golden)

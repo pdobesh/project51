@@ -12,8 +12,7 @@ module "data_gateway" {
   deliveries    = var.gateway_deliveries
   tags          = local.tags
 
-  # Arm F (PLAN.md, section 6) would be a second entry here, with its own function, role and policies.
-  targets = {
+  targets = merge({
     metric = {
       function_name     = "rl-data-tool-metric"
       function_role_arn = "${local.role_arn_prefix}/rl-data-tool-metric"
@@ -30,5 +29,22 @@ module "data_gateway" {
         WORKGROUP    = aws_athena_workgroup.agent.name
       }
     }
-  }
+    }, var.sql_target_enabled ? {
+    # Arm F of the evaluation: free SQL (PLAN.md, section 6). The role, the workgroup and the budget are those of
+    # `metric`, as the brief asks: what a query can reach is the same, whoever wrote it.
+    sql = {
+      function_name     = "rl-data-tool-sql"
+      function_role_arn = "${local.role_arn_prefix}/rl-data-tool-metric"
+      package           = var.sql_package
+      handler           = "gateway.functions.sql.handler.lambda_handler"
+      tools_json        = file("${local.brief}/gateway/functions/sql/tools.schema.json")
+      # Two executions, the EXPLAIN and the query, each stopped by the function after its own limit.
+      timeout     = 60
+      memory_size = 1769
+      environment = {
+        BUDGET_TABLE = aws_dynamodb_table.budget.name
+        WORKGROUP    = aws_athena_workgroup.agent.name
+      }
+    }
+  } : {})
 }

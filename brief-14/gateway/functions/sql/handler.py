@@ -6,10 +6,9 @@ rl-data-tool-metric, and so is the code for them: this module imports it.
   run_sql(sql, session_id)   check the statement, dry-run it, run it, and return at most 50 rows in the body of
                              query_metric.
 
-NOT CONNECTED: no gateway target, no Cedar policy and no role names this function yet. It is only for the evaluation,
-and the function cannot see who called. So whoever connects it has to add the policy that lets only rl-data-eval call
-it, and a condition in Terraform that the target exists under ENFORCE only: in LOG_ONLY everybody who may invoke the
-gateway could call it.
+OFF BY DEFAULT: infra/14-serve creates the function and its target only with sql_target_enabled, and only under
+ENFORCE. The function cannot see who called: that only rl-data-eval gets through is the work of the Cedar policy
+sql_run_sql_eval, and in LOG_ONLY everybody who may invoke the gateway could call it.
 
 The controls inside this function, in the order a call passes them:
   1. the switch    as in the metric function

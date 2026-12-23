@@ -2,11 +2,15 @@
 
     python -m tools.policy_matrix --dry-run [--mode ENFORCE]          the rows and what each should give; no AWS
     python -m tools.policy_matrix --profile rl-data-agent [--save]    the rows of the principal this profile signs as
+    ... --free-sql                                                    the rows of run_sql too (arm F)
 
 The rows are gateway/tests/decision_matrix.yaml, the same rows the offline matrix runs. A profile runs the rows
 whose principal is the identity it signs as; the others are listed as not run. The rows of rl-data-tool-metric and
 rl-data-gateway stay offline: only AWS services may assume those roles. Nothing is created or changed, but an
 allowed row is a real query: it scans data and counts against the day budget.
+
+The rows of run_sql run only with --free-sql, and only in ENFORCE: the target `sql` exists only there, and only while
+the stack has sql_target_enabled. Without the flag they are listed as not run.
 
 What a row should give is worked out offline, for the mode the gateway is in:
 
@@ -48,6 +52,7 @@ from typing import Any
 from agent import gateway_client
 from agent.gateway_client import Refused
 from agent.masking import mask, mask_tree
+from agent.records import RUN_SQL
 from agent.tools import answer_of
 from gateway.functions.metric.errors import DISABLED
 from gateway.tests import matrix
@@ -83,8 +88,11 @@ def expectation(model, duck, row: dict, base: dict, mode: str) -> dict:
     return {"decision": "ALLOW" if allowed else "DENY", "response": f"error:{body['error']}" if "error" in body else "ok"}
 
 
-def plan_rows(model, duck, mode: str, principal: str | None = None, stamp: str = "dry-run") -> list[dict]:
+def plan_rows(model, duck, mode: str, principal: str | None = None, stamp: str = "dry-run", *,
+              free_sql: bool = False) -> list[dict]:
     """Every row in the order of the file, with its arguments and expectation, or why it is not run."""
+    if free_sql and mode != "ENFORCE":
+        raise MatrixFailed(f"--free-sql needs a gateway in ENFORCE, this one is in {mode}")
     base, rows = matrix.load()
     planned = []
     for row in rows:
@@ -92,7 +100,9 @@ def plan_rows(model, duck, mode: str, principal: str | None = None, stamp: str =
         if arguments.get("session_id") == base["session_id"]:
             arguments["session_id"] = f"matrix-{stamp}-row{row['id']}"
         item = {"id": row["id"], "principal": row["principal"], "tool": row["tool"], "arguments": arguments}
-        if principal in (None, row["principal"]):
+        if row["tool"] == RUN_SQL and not free_sql:
+            item["not_run"] = "run_sql: only with --free-sql"
+        elif principal in (None, row["principal"]):
             item["expected"] = expectation(model, duck, row, base, mode)
         else:
             item["not_run"] = f"the row is for {row['principal']}"
@@ -106,7 +116,7 @@ def plan_rows(model, duck, mode: str, principal: str | None = None, stamp: str =
 async def call(client: Any, item: dict) -> dict:
     try:
         try:
-            result = await client.call_tool(f"{gateway_client.TARGET}___{item['tool']}", dict(item["arguments"]))
+            result = await client.call_tool(gateway_client.wire_name(item['tool']), dict(item["arguments"]))
         except Exception as exc:  # noqa: BLE001 - a refusal arrives wrapped in exception groups
             meaning = gateway_client.refusal_of(exc)
             if meaning is None:
@@ -263,12 +273,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="print the rows and their expectations, with no AWS call")
     parser.add_argument("--mode", choices=MODES, default="LOG_ONLY", help="mode assumed by --dry-run (default: %(default)s)")
     parser.add_argument("--save", action="store_true", help="write the masked report to results/data-agent/matrix/")
+    parser.add_argument("--free-sql", action="store_true", help="also run the rows of run_sql; needs ENFORCE and the target sql")
     args = parser.parse_args(argv)
     model, duck = offline()
 
     if args.dry_run:
-        for item in plan_rows(model, duck, args.mode):
-            print(f"row {item['id']:>2}  {item['principal']:<19} {item['tool']:<16} decision {item['expected']['decision']}, response {item['expected']['response']}")
+        try:
+            planned = plan_rows(model, duck, args.mode, free_sql=args.free_sql)
+        except MatrixFailed as exc:
+            print(f"FAILED: {exc}", file=sys.stderr)
+            return 1
+        for item in planned:
+            gives = f"decision {item['expected']['decision']}, response {item['expected']['response']}" if "expected" in item else f"not run: {item['not_run']}"
+            print(f"row {item['id']:>2}  {item['principal']:<19} {item['tool']:<16} {gives}")
         return 0
 
     import boto3
@@ -279,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         principal = principal_of(caller)
         endpoint, mode = lookup_gateway(reader.client("bedrock-agentcore-control"))
-        planned = plan_rows(model, duck, mode, principal, dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S"))
+        planned = plan_rows(model, duck, mode, principal, dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S"), free_sql=args.free_sql)
         rows = asyncio.run(run(args.profile, planned, endpoint, reader.client("logs")))
     except (MatrixFailed, gateway_client.GatewayError) as exc:
         print(f"FAILED: {mask(str(exc))}", file=sys.stderr)
@@ -292,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
     if any(row.get("observed", {}).get("response") == f"error:{DISABLED}" for row in rows):
         print("The switch /rl/data/agent/enabled is off: turn it on and run again.")
     summary = document["summary"]
-    print(f"{summary['passed']} of {summary['run']} rows as expected as {principal}, mode {mode}; {summary['not_run']} rows of other principals not run")
+    print(f"{summary['passed']} of {summary['run']} rows as expected as {principal}, mode {mode}; {summary['not_run']} rows not run")
     if args.save:
         print(f"saved results/data-agent/matrix/{save(document).name}")
     return 0 if summary["passed"] == summary["run"] else 1

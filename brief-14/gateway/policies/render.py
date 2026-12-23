@@ -22,7 +22,9 @@ same pull request, where it is reviewed.
 What these policies decide, and what they cannot (ADR 0004 has the long form):
   - who may call which tool: the principal's role;
   - which metrics: public for rl-data-agent, every metric for rl-data-eval;
-  - that every dimension is a known one, and that limit is from 1 to max_rows.
+  - that every dimension is a known one, and that limit is from 1 to max_rows;
+  - that only rl-data-eval may call run_sql (arm F). The statement itself is a text to Cedar: the guard of the
+    function reads it (gateway/functions/sql/guard.py).
 Cedar sees the typed arguments only. It cannot tell whether a dimension is allowed for the metric that
 was asked (it has no map from one argument to another here), cannot read the keys of `filters`, and
 cannot compare dates. Those are the compiler's checks.
@@ -41,7 +43,6 @@ from semantic.model import Model
 TEMPLATES = Path(__file__).resolve().parent
 RENDERED = TEMPLATES.parent / "tests" / "rendered"
 SUFFIX = ".cedar.tftpl"
-TARGET = "metric"
 
 PLACEHOLDER = re.compile(r"\$\{([a-z_]+)\}")
 REQUIRED = frozenset({"account_id", "gateway_arn"})

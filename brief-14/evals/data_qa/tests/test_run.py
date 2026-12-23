@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import shutil
 from collections import Counter
 
 import pytest
@@ -13,10 +14,10 @@ import yaml
 from agent.bedrock import Throttled
 from agent.gateway_client import GatewayError
 from agent.records import OK, QUERY, ToolCall, Transcript
-from evals.data_qa import config_hash, questions, recordings, results, run
+from evals.data_qa import config_hash, questions, recordings, results, run, scoreboard
 from evals.data_qa.recordings import RecordingError, ReplayMismatch
 from evals.data_qa.tests.scripted import (
-    ASK, HELDOUT, MARKS, RELEASE, Gateway, Model, every_text, make_loop, make_suite, scripts, write_heldout,
+    ASK, HELDOUT, MARKS, RELEASE, Gateway, Model, every_text, make_loop, make_suite, scripts, sql_scripts, write_heldout,
 )
 
 RUNS = 5 * 3 * 3  # questions, arms, trials
@@ -210,6 +211,73 @@ def test_the_budget_of_the_session_is_told_from_that_of_the_day():
     assert not run.day_budget_used_up(spent(*[OK] * 20, gone)), "the 21st query of a session"
     assert not run.day_budget_used_up(spent(*["error:timeout"] * 5, gone)), "500 MB may be reserved"
     assert not run.day_budget_used_up(spent(OK, "error:timeout"))
+    assert not run.day_budget_used_up(spent(*["error:explain_failed"] * 20, gone)), "a failed EXPLAIN used a query of the session"
+
+
+# --- arm F ------------------------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def with_free_sql(tmp_path_factory, model, duck):
+    done = make_suite(tmp_path_factory.mktemp("free-sql"), model)
+    first = run.live(done, Model(), Gateway(model, duck), log=lambda line: None)
+    gateway = Gateway(model, duck, principal="rl-data-eval")
+    return done, first, run.live(done, Model(sql_scripts()), gateway, free_sql=True, log=lambda line: None), gateway
+
+
+def test_arm_f_is_added_to_the_same_results_and_changes_nothing_of_the_others(with_free_sql):
+    suite, first, body, gateway = with_free_sql
+    assert list(first["arms"]) == ["T", "R", "H"] and list(body["arms"]) == ["T", "R", "H", "F"]
+    assert {arm: body["arms"][arm] for arm in "TRH"} == first["arms"]
+    assert len(files(suite)) == RUNS + 15 and run.evaluate(suite) == body == json.loads(suite.results_file.read_text(encoding="utf-8"))
+    counts = body["arms"]["F"]["all"]
+    # q901 is right three times; q903 under each accepted reading once and once under none; q902 and q912 are refused.
+    assert (counts["correct_first"], counts["correct_all"], counts["wrong_number"], counts["refused_correctly"]) == (4, 3, 1, 2)
+    assert counts["assumption_stated_trials"] == 2 and counts["wrong_number_trials"] == 1
+    assert counts["rejected_calls"] == 3 and counts["queries"] == 6, "the guard refused the unserved column before Athena"
+    canary = gateway.calls[1]
+    assert canary[0] == QUERY and canary[1]["limit"] == 5000 and "run_sql" in {tool for tool, _ in gateway.calls}
+
+
+def test_arm_f_comes_after_the_others_and_needs_its_own_role(suite, finished, model, duck, tmp_path):
+    with pytest.raises(run.Refused, match="come first"):
+        run.live(suite, Model(sql_scripts()), Gateway(model, duck, principal="rl-data-eval"), free_sql=True)
+    copy = dataclasses.replace(finished[0], results=tmp_path)
+    for gateway, reason in ((Gateway(model, duck), "run_sql.*another role"), (Gateway(model, duck, principal="rl-data-eval", enforce=False), "canary")):
+        with pytest.raises(run.Refused, match=reason):
+            run.live(copy, Model(sql_scripts()), gateway, free_sql=True)
+    assert copy.arms == ("T", "R", "H")
+
+
+def test_a_broken_recording_of_another_arm_stops_arm_f_before_it_starts(finished, model, duck, tmp_path):
+    copy = dataclasses.replace(finished[0], recordings=tmp_path / "recordings", results=tmp_path)
+    shutil.copytree(finished[0].recordings, copy.recordings)
+    (copy.folder / "dev" / "R" / "q901-t1.json").write_text("{}", encoding="utf-8")
+    client = Model(sql_scripts())
+    with pytest.raises(RecordingError, match="arm R, q901"):
+        run.live(copy, client, Gateway(model, duck, principal="rl-data-eval"), free_sql=True)
+    assert client.requests == [] and copy.arms == ("T", "R", "H")
+
+
+def test_a_half_recorded_arm_f_is_not_overlooked(with_free_sql, tmp_path, capsys):
+    suite, first, _, _ = with_free_sql
+    copy = dataclasses.replace(suite, recordings=tmp_path / "recordings")
+    shutil.copytree(suite.recordings, copy.recordings)
+    (copy.folder / "dev" / "F" / "q901-t1.json").unlink()
+    with pytest.raises(RecordingError, match="arm F, q901, trial 1: not recorded"):
+        run.evaluate(copy)
+    assert run.main(["--replay"], copy) == 1 and "--live --resume makes it again, with --free-sql for arm F." in capsys.readouterr().err
+    for split in ("dev", "heldout"):
+        shutil.rmtree(copy.folder / split / "F")
+    assert run.evaluate(copy) == first, "without arm F the evaluation is the first one again"
+
+
+def test_the_table_shows_arm_f_only_when_it_ran(with_free_sql):
+    _, first, body, _ = with_free_sql
+    assert "free SQL" not in scoreboard.render(first)
+    table = scoreboard.render(json.loads(results.render(body)))
+    assert [line.split(" |")[0] for line in table.splitlines() if line.startswith("| ") and ": " in line][:4] == ["| T: templates", "| R: agent", "| H: templates, then agent", "| F: agent with free SQL"]
+    assert "any accepted reading" in table
 
 
 # --- drift -------------------------------------------------------------------------------------------------------
@@ -350,6 +418,7 @@ def test_the_plan_says_what_is_left_and_how_long_it_takes(finished, suite, capsy
     # R asks the model for 15 runs, H for 12: the template takes q901. 27 runs of 3 to 4 calls, 6.5 s apart.
     assert f"0 of {RUNS} runs recorded, {RUNS} to do, 27 of them with the model: about 9 to 12 minutes" in capsys.readouterr().out
     assert run.main(["--plan"], finished[0]) == 0 and "0 to do" in capsys.readouterr().out
+    assert run.main(["--plan", "--free-sql"], suite) == 0 and "0 of 15 runs recorded, 15 to do, 15 of them with the model" in capsys.readouterr().out
 
 
 def test_a_live_run_does_not_start_without_a_configuration_hash(monkeypatch, capsys):
@@ -369,3 +438,5 @@ def test_the_module_text_agrees_with_the_code():
     agent_runs = 40 * recordings.TRIALS * 2  # arms R and H, when no template matches
     low, high = (round(agent_runs * calls * run.MIN_INTERVAL_S / 60) for calls in run.CALLS_PER_RUN)
     assert f"{low} to {high} minutes" in run.__doc__
+    low, high = (round(120 * calls * run.MIN_INTERVAL_S / 60) for calls in run.CALLS_PER_RUN)
+    assert f"{low} to {high} minutes" in run.__doc__, "arm F"

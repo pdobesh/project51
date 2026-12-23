@@ -5,11 +5,11 @@
               user with AWS's ReadOnlyAccess) has no grant.
     schema    is a required argument of the tool schema missing? Brief 6 saw the gateway answer that
               itself, before the policy and the function (project46, docs/observations.md, B6).
-    Cedar     the three rendered policies in cedarpy, asked with the request the gateway builds: principal
-              AgentCore::IamEntity whose id is the assumed-role ARN, action "metric___<tool>", the gateway
+    Cedar     the four rendered policies in cedarpy, asked with the request the gateway builds: principal
+              AgentCore::IamEntity whose id is the assumed-role ARN, action "<target>___<tool>", the gateway
               as resource, the tool arguments as context.input.
-    function  the real tool function (gateway.functions.metric.handler) with the fake AWS clients, on
-              the DuckDB fixtures.
+    function  the real tool function (gateway.functions.metric.handler, or sql.handler for run_sql) with the
+              fake AWS clients, on the DuckDB fixtures.
 
 decide() returns the layer that decided and the outcome: "allow" (every layer let the call through and
 the function returned a result), "deny" (IAM, the schema or Cedar) or "error:<code>" (the function).
@@ -29,15 +29,19 @@ from pathlib import Path
 import cedarpy
 import yaml
 
-from gateway.functions.metric.errors import is_error
+from gateway.functions.sql import tool_schema as sql_tool_schema
+from gateway.functions.sql.handler import TOOL as RUN_SQL
 from gateway.policies import render
-from gateway.tests.fakes import World
+from gateway.tests.fakes import SqlWorld
+from semantic import tool_schema
 from semantic.model import Model
 
 ROOT = Path(__file__).resolve().parents[2]
 MATRIX = Path(__file__).with_name("decision_matrix.yaml")
 GOLDEN_ROLES = ROOT / "bootstrap" / "tests" / "golden"
-SCHEMA = {tool["name"]: tool["inputSchema"] for tool in json.loads((ROOT / "gateway" / "tools.schema.json").read_text(encoding="utf-8"))["tools"]}
+_FILES = [json.loads(path.read_text(encoding="utf-8")) for path in (tool_schema.PATH, sql_tool_schema.PATH)]
+SCHEMA = {tool["name"]: tool["inputSchema"] for file in _FILES for tool in file["tools"]}
+TARGET = {tool["name"]: file["target"] for file in _FILES for tool in file["tools"]}
 
 ACCOUNT = render.TEST_ACCOUNT
 INVOKE = "bedrock-agentcore:InvokeGateway"
@@ -50,8 +54,10 @@ def load() -> tuple[dict, list[dict]]:
 
 
 def arguments(row: dict, base: dict) -> dict:
-    """The tool arguments of a row: for query_metric the base with the row's changes, else the row's own."""
-    merged = {**copy.deepcopy(base), **copy.deepcopy(row["input"])} if row["tool"] == "query_metric" else copy.deepcopy(row["input"])
+    """The tool arguments of a row: for query_metric the base with the row's changes, for run_sql the session of the
+    base and the row's own, else the row's own."""
+    under = {"query_metric": base, RUN_SQL: {"session_id": base["session_id"]}}.get(row["tool"], {})
+    merged = {**copy.deepcopy(under), **copy.deepcopy(row["input"])}
     for key in row.get("unset", []):
         del merged[key]
     return merged
@@ -115,7 +121,7 @@ def cedar_allows(model: Model, role: str, with_session: bool, tool: str, call: d
     uid = principal_id(role, with_session)
     request = {
         "principal": f'AgentCore::IamEntity::"{uid}"',
-        "action": f'AgentCore::Action::"{render.TARGET}___{tool}"',
+        "action": f'AgentCore::Action::"{TARGET[tool]}___{tool}"',
         "resource": f'AgentCore::Gateway::"{render.TEST_GATEWAY_ARN}"',
         "context": {"input": call},
     }
@@ -129,7 +135,7 @@ def cedar_errors(model: Model, role: str, tool: str, call: dict) -> list:
     uid = principal_id(role, False)
     request = {
         "principal": f'AgentCore::IamEntity::"{uid}"',
-        "action": f'AgentCore::Action::"{render.TARGET}___{tool}"',
+        "action": f'AgentCore::Action::"{TARGET[tool]}___{tool}"',
         "resource": f'AgentCore::Gateway::"{render.TEST_GATEWAY_ARN}"',
         "context": {"input": call},
     }
@@ -141,7 +147,7 @@ def cedar_errors(model: Model, role: str, tool: str, call: dict) -> list:
 
 
 def function_answer(model: Model, duck, tool: str, call: dict) -> dict:
-    return World(model, duck).call(tool, call)
+    return SqlWorld(model, duck).call(tool, call)
 
 
 def decide(model: Model, duck, row: dict, base: dict, *, with_session: bool = False) -> tuple[str, str]:
@@ -154,4 +160,4 @@ def decide(model: Model, duck, row: dict, base: dict, *, with_session: bool = Fa
     if not cedar_allows(model, row["principal"], with_session, row["tool"], call):
         return "cedar", "deny"
     body = function_answer(model, duck, row["tool"], call)
-    return ("function", f"error:{body['error']}") if is_error(body) else ("cedar", "allow")
+    return ("function", f"error:{body['error']}") if "error" in body else ("cedar", "allow")

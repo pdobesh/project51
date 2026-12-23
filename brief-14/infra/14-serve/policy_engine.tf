@@ -1,4 +1,4 @@
-# The policy engine and its three Cedar policies (PLAN.md, A8).
+# The policy engine and its Cedar policies (PLAN.md, A8): three, and a fourth while the target `sql` is on.
 #
 # Default deny: a call is allowed only when a permit matches it. The templates are the ones
 # gateway/policies/render.py renders for the offline matrix, and the lists come from the same semantic
@@ -9,11 +9,13 @@
 
 locals {
   # Key: the policy name, which also names its template and its golden render.
-  policies = {
+  policies = merge({
     metric_describe_dataset   = "rl-data-agent and rl-data-eval may read the description of the data product."
     metric_query_metric_agent = "rl-data-agent may read the public metrics, by known dimensions, at most max_rows rows."
     metric_query_metric_eval  = "rl-data-eval may read every metric, by known dimensions, at most max_rows rows."
-  }
+    }, var.sql_target_enabled ? {
+    sql_run_sql_eval = "rl-data-eval, and nobody else, may run free SQL (arm F of the evaluation)."
+  } : {})
 
   # The inside of a Cedar set. Names are lower-case letters, digits and underscores (semantic.schema.json),
   # so they need no escaping.

@@ -77,7 +77,7 @@ def test_every_role_has_the_path_and_the_session_length_of_the_lab_settings():
 # --- what this brief adds to the roles of Brief 11 -------------------------------------------------------
 
 READS = ("Get", "List", "Describe")
-LARGEST = {APPLY: 5_800, PLAN: 3_300, DBT: 1_400}
+LARGEST = {APPLY: 6_000, PLAN: 3_500, DBT: 1_400}
 assert max(LARGEST.values()) < render.MANAGED_POLICY_LIMIT
 
 
@@ -235,13 +235,13 @@ def test_the_parameters_and_the_table_are_the_ones_the_function_uses():
     assert resources("rl-data-tool-metric", "ssm:") == wanted
 
 
-def test_the_gateway_role_invokes_the_tool_function_and_asks_its_own_engine():
+def test_the_gateway_role_invokes_the_two_tool_functions_and_asks_its_own_engine():
     role = "rl-data-gateway"
     assert actions(role) == {
         "lambda:InvokeFunction", "bedrock-agentcore:GetPolicyEngine",
         "bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions",
     }
-    assert resources(role, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:rl-data-tool-metric"}
+    assert resources(role, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:rl-data-tool-{tool}" for tool in ("metric", "sql")}
     assert "bedrock-agentcore:InvokeGateway" not in actions(role)
 
 

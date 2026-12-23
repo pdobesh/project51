@@ -159,12 +159,13 @@ def _run_line(one: Graded) -> dict:
     }
 
 
-def compute(graded: list[Graded], questions: QuestionSet, prices: dict, settings: Settings, config: str, config_hash: str) -> dict:
+def compute(graded: list[Graded], questions: QuestionSet, prices: dict, settings: Settings, config: str, config_hash: str,
+            arms: tuple[str, ...] = ARMS) -> dict:
     """The body of the results file."""
-    expected = len(questions.questions) * len(ARMS) * TRIALS
+    expected = len(questions.questions) * len(arms) * TRIALS
     if len(graded) != expected or len({(g.slot.arm, g.slot.question.id, g.slot.trial) for g in graded}) != expected:
         raise ValueError(f"{len(graded)} runs, expected {expected}: results are computed from complete recordings only")
-    of_arm = {arm: [one for one in graded if one.slot.arm == arm] for arm in ARMS}
+    of_arm = {arm: [one for one in graded if one.slot.arm == arm] for arm in arms}
     splits = {"all": ("dev", "heldout"), "dev": ("dev",), "heldout": ("heldout",)}
     times = sorted(one.recorded_at for one in graded)
     return {
@@ -172,12 +173,12 @@ def compute(graded: list[Graded], questions: QuestionSet, prices: dict, settings
         "serve_release_id": questions.serve_release_id, "as_of": questions.as_of,
         "model_id": settings.model_id, "region": settings.region, "trials_per_question": TRIALS,
         "recorded": {"first": times[0], "last": times[-1]}, "prices": prices,
-        "arms": {arm: {name: summary([g for g in of_arm[arm] if g.slot.question.split in split], prices) for name, split in splits.items()} for arm in ARMS},
+        "arms": {arm: {name: summary([g for g in of_arm[arm] if g.slot.question.split in split], prices) for name, split in splits.items()} for arm in arms},
         "questions": {
-            question.id: {"split": question.split, **{arm: _question_counts([g for g in of_arm[arm] if g.slot.question.id == question.id]) for arm in ARMS}}
+            question.id: {"split": question.split, **{arm: _question_counts([g for g in of_arm[arm] if g.slot.question.id == question.id]) for arm in arms}}
             for question in questions.questions
         },
-        "runs": [_run_line(one) for arm in ARMS for one in sorted(of_arm[arm], key=lambda g: (g.slot.question.id, g.slot.trial)) if one.slot.question.split == "dev"],
+        "runs": [_run_line(one) for arm in arms for one in sorted(of_arm[arm], key=lambda g: (g.slot.question.id, g.slot.trial)) if one.slot.question.split == "dev"],
     }
 
 

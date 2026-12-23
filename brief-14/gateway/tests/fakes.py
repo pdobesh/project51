@@ -1,4 +1,4 @@
-"""Fakes of the three AWS clients the metric tool function uses. No boto3, no network.
+"""Fakes of the three AWS clients the two tool functions use. No boto3, no network.
 
 FakeAthena runs the compiled query on the DuckDB fixtures: it reads the ExecutionParameters back from
 their literal form and swaps the one function that differs between the dialects. So a handler test goes
@@ -13,10 +13,13 @@ from __future__ import annotations
 import datetime as dt
 from types import SimpleNamespace
 
+import duckdb
+
 from gateway.functions.metric import budget as budget_module
 from gateway.functions.metric import handler, switch
 from gateway.functions.metric.budget import Budget
 from gateway.functions.metric.switch import Switch
+from gateway.functions.sql import handler as sql_handler
 from semantic.fixture_db import on_duckdb
 
 ACCOUNT = "111122223333"
@@ -187,3 +190,55 @@ class World:
 
     def session(self, session_id: str) -> dict:
         return self.dynamo.items.get(f"session#{session_id}", {"query_count": 0, "scanned_bytes": 0})
+
+
+class SqlAthena(FakeAthena):
+    """FakeAthena for free SQL: an EXPLAIN scans nothing and has an outcome of its own, a statement DuckDB cannot
+    bind fails as Athena would report it, and a result describes its columns."""
+
+    def __init__(self, duck, explain: str = "SUCCEEDED", reason: str = "", **options):
+        super().__init__(duck, **options)
+        self.query_outcome, self.query_scanned = self.outcome, self.scanned
+        self.explain, self.reason, self.fail_query, self.results_read = explain, reason, None, 0
+
+    def start_query_execution(self, **arguments):
+        dry_run = arguments["QueryString"].startswith("EXPLAIN ")
+        self.outcome = self.explain if dry_run else self.query_outcome
+        self.scanned = 0 if dry_run else self.query_scanned
+        if not dry_run and self.fail_query:
+            raise ClientError(self.fail_query)
+        try:
+            return super().start_query_execution(**arguments)
+        except duckdb.Error:
+            self.outcome, self.reason = "FAILED", f"TYPE_MISMATCH: line 1:8: in account {ACCOUNT}"
+            return {"QueryExecutionId": f"00000000-0000-4000-8000-{len(self.started):012d}"}
+
+    def get_query_execution(self, QueryExecutionId):  # noqa: N803
+        response = super().get_query_execution(QueryExecutionId)
+        if response["QueryExecution"]["Status"]["State"] == "FAILED" and self.reason:
+            response["QueryExecution"]["Status"]["StateChangeReason"] = self.reason
+        return response
+
+    def get_query_results(self, QueryExecutionId, MaxResults):  # noqa: N803
+        self.results_read += 1
+        response = super().get_query_results(QueryExecutionId, MaxResults)
+        kinds = [str(column[1]).lower().replace("hugeint", "bigint") for column in self.duck.description]
+        response["ResultSet"]["ResultSetMetadata"] = {"ColumnInfo": [{"Name": name, "Type": kind} for name, kind in zip(self._names, kinds, strict=True)]}
+        return response
+
+    @property
+    def texts(self) -> list[str]:
+        return [arguments["QueryString"] for arguments in self.started]
+
+
+class SqlWorld(World):
+    """Both functions with one set of clients, as in AWS: the budget and the switch are shared."""
+
+    def __init__(self, model, duck, **athena):
+        super().__init__(model, duck)
+        self.athena = SqlAthena(duck, **athena)
+
+    def call(self, tool: str, event: object = None) -> dict:
+        if tool != sql_handler.TOOL:
+            return super().call(tool, event)
+        return sql_handler.serve({} if event is None else event, context(tool, sql_handler.TARGET), self.deps)

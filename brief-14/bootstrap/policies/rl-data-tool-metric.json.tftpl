@@ -83,7 +83,10 @@
         "logs:CreateLogStream",
         "logs:PutLogEvents"
       ],
-      "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-metric:*"
+      "Resource": [
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-metric:*",
+        "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-tool-sql:*"
+      ]
     }
   ]
 }

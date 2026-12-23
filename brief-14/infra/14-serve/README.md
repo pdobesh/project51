@@ -15,10 +15,11 @@ Nothing has been deployed yet. What is below was checked with a mocked provider 
 | DynamoDB table | `rl-data-agent-budget` | Queries and bytes per session and per day. Items expire after two days. |
 | SSM parameters | `/rl/data/agent/enabled`, `/rl/data/serve/release` | The switch, which starts as `false`, and the release record, which the dbt deployment writes. Terraform sets both once and ignores later changes. |
 | Function | `rl-data-tool-metric` | The tools `describe_dataset` and `query_metric`. 1769 MB for one full vCPU: importing `sqlglot` is slow. |
+| Function and target, **off by default** | `rl-data-tool-sql`, `sql` | The tool `run_sql` for arm F of the evaluation. Same role, workgroup and budget as the metric tool. Exists only with `sql_target_enabled`. |
 | Function | `rl-data-fn-boundary` | Tries what the tool role must not do. Same role, not behind the gateway, invoked by the owner only (`tools/layers.py`). |
 | Gateway and target | `rl-data-tools`, `metric` | AWS_IAM, MCP `2025-11-25`. The target's schema is `gateway/tools.schema.json`. |
-| Policy engine and three policies | `rl_data_tools`, `metric_*` | Rendered from `gateway/policies/`, the same templates the offline matrix uses. |
-| Log groups | two for the functions, one for the gateway | 7 days. The gateway's log holds the arguments and results of every call. |
+| Policy engine and three policies, a fourth with the target `sql` | `rl_data_tools`, `metric_*`, `sql_*` | Rendered from `gateway/policies/`, the same templates the offline matrix uses. |
+| Log groups | one for each function, one for the gateway | 7 days. The gateway's log holds the arguments and results of every call. |
 | Log and trace delivery | `rl-data-tools-logs`, `rl-data-tools-traces` | Policy decisions are read from the log (`docs/reference-agentcore.md`, section 8). |
 
 It creates no IAM role. The roles come from the shared bootstrap of Brief 11; the ARNs are built from the account
@@ -32,8 +33,9 @@ it from its own root, with the output `gateway.gateway_id` as input.
 | Variable | Default | Change it when |
 |---|---|---|
 | `policy_mode` | `LOG_ONLY` | the live matrix agrees with the offline one: `ENFORCE`, by a pull request that changes the default and the test. **It never goes back** (PLAN.md, U10). |
+| `sql_target_enabled` | `false` | only for the live pass of arm F, and back afterwards. Refused unless `policy_mode` is `ENFORCE`: in `LOG_ONLY` the agent could call free SQL too. |
 | `gateway_deliveries` | `true` | only to remove the gateway's log group and deliveries |
-| `metric_package`, `boundary_package` | `../../build/lambda/*.zip` | never; the zips are built from the checkout |
+| `metric_package`, `boundary_package`, `sql_package` | `../../build/lambda/*.zip` | never; the zips are built from the checkout |
 
 ## Check
 
@@ -53,7 +55,8 @@ The shared `terraform.yml` of Brief 11 deploys it after the owner's approval in 
 1. The bootstrap of Brief 11 with the roles and fragments of this brief. It also needs the two resource policies for
    the log deliveries (`bootstrap/policies/README.md`).
 2. `11-lake`. Without the lake bucket the plan stops at the data source.
-3. The zips, in `brief-14/`: `python -m tools.package_lambda metric boundary --download`. The plan job and the apply
+3. The zips, in `brief-14/`: `python -m tools.package_lambda metric boundary --download`, with `sql` too while
+   `sql_target_enabled` is true. The plan job and the apply
    job build them each; the bytes must be the same, or the saved plan does not apply.
 4. This stack. It comes before the first build of the serving layer, because it creates `rl_serve` and the release
    parameter.
@@ -109,7 +112,7 @@ How sure the prices are:
 - Whether AgentCore can still be created on the account's plan (probe A0 answers first).
 - Whether the service accepts `filters`, an object with nested arrays, and whether a second plan is then empty. No tool
   of the lab had a nested schema so far. If it is refused, decision D4 applies: `filters` becomes an array of strings.
-- Whether the analyzer accepts the three policies with `FAIL_ON_ANY_FINDINGS`.
+- Whether the analyzer accepts the policies with `FAIL_ON_ANY_FINDINGS`.
 - Whether the gateway passes a session ID to the function (PLAN.md, O5).
 - Whether the bootstrap fragments miss an action: the tests compare the names with the golden policies, not what the
   provider really calls. One is known: the data source of the lake bucket sends `HeadBucket`, so the plan and the
