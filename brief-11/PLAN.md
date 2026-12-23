@@ -470,6 +470,10 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 - Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty (`data_drill.py`, `send_batch.py`,
   `kb_empty.py`), ještě nejsou v `.claude/settings.json`. Široký vzor by zastavil i jejich testy, takže
   přesný tvar dohodnu s těmi sessions a ukážu ti ho.
+  - Brief 13 navrhl `*kb_empty*--yes*` a navíc `*kb_rollback*--yes*` (přepisuje živý ukazatel indexu),
+    obojí pro Bash i PowerShell. Bez `--yes` nástroje jen vypíšou, co by udělaly. Doporučuji přijmout;
+    **čeká na tvé schválení.** Nástroje zatím neexistují, vzniknou ve fázích 6 a 7 Briefu 13.
+  - Brief 12 tvar ještě neposlal.
 - Kontrola bezpečnostním agentem `public-repo-security` (už existuje, oddíl 11.2) před commitem
   `.claude/` a `CLAUDE.md`, a přesun tří dokumentů do kořene: fáze A0.
 
