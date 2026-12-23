@@ -348,6 +348,9 @@ Briefy 12 a 14 už mají podklady ve svých složkách (necommitnuté), Briefy 1
 | 13 | `offline.sh` potřebuje síť (klonuje veřejné repozitáře z GitHubu), ne AWS ani secrets. | V pořádku; commity zdrojů mají být připnuté, aby byl job opakovatelný. |
 | 13 | Probe: dvě čtecí volání a jedno `bedrock-runtime InvokeModel` na Titan V2 (nic nemění, stojí zlomek centu). | Probe ho označí jako placené a vypíše před spuštěním. |
 | 13 | Zákazy v základní politice role apply a společná `iam:PassRole` musí pustit S3 Vectors, funkce `rl-data-fn-*`, parametry `/rl/data/kb/*` a log group funkce. | Zohledním při návrhu zákazů v A1 a ověřím simulací v `check_golden.py`. |
+| 13 | Podklady fáze 3 (2026-12-23, necommitnuté, ADR 0003 zatím bez schválení): `roles.yaml` se dvěma rolemi, dvě politiky, rozšíření `rl-data-ci-plan` (1 842 znaků) a `rl-data-ci-apply` (2 466), golden soubory, stack se zámkem 6.75.0. Přečetl jsem je: obě rozšíření mají jen Allow, obě se vejdou do spravované politiky. Práva nikdo nezkoušel proti účtu. | Převezmu v A1. Nový klíč `trust.github: {environment, workflow_file, ref}` přijímám do formátu podkladů: vznikne z něj jeden statement se `StringEquals` na `aud`, `sub`, `job_workflow_ref` a `ref`. |
+| 13 | Role apply potřebuje `iam:PassRole` na `rl-data-fn-kb-search` pro `lambda.amazonaws.com`. Oba buckety ani parametry schválně neumí smazat. | `PassRole` s přesnou rolí a `iam:PassedToService` dám do základní části (A1). Úklid stacku 13 je tvůj krok, doplním do pořadí v B14. |
+| 13 | Před plánem i před apply se ve složce `brief-13/` spouští `python tools/package_lambda.py` (jen Python 3.12, bez AWS). | Přípravný krok řádku matice v `terraform.yml` (B9). |
 | 15 | CI: job `brief-15` přes `brief-15/ci/offline.sh`. Brána `evals-data.yml` je vlastní workflow Briefu 15, běží v replay bez AWS a bez secrets. | Žádná role ani trust pro bránu. |
 | 15 | SHOULD: workflow `data-action.yml`, role `rl-data-ci-action` vázaná na ten soubor a prostředí `data-ops`; smí jen `states:StartExecution` na `rl-data-action`. Ohlásí před založením. | Další prostředí (`data-ops`), které bys musel na GitHubu vytvořit ty. Trust až po ohlášení. |
 | 15 | Nová role `rl-data-tool-evidence` (exekuční role Lambd: Athena jen workgroup `rl-data-agent`, čtení Glue `rl_ops`, čtení vybraných prefixů S3, žádný zápis). | Založí ji společný bootstrap z `brief-15/bootstrap/`. |
@@ -387,7 +390,7 @@ co v AWS, souhrnný job `ci` jako povinný check bez filtru na cesty a bez matic
 |---|---|---|
 | `.gitignore`, `.gitattributes`, `.terraform-version`, `.python-version` | Hlavní session je upravila podle `project50`; nejsou commitnuté. | Obsah vyhovuje. Do `.gitignore` přidám řádky pro dbt (`target/`, `dbt_packages/`, `logs/`, `*.duckdb`, `.user.yml`): zkompilované SQL v `target/` může nést jména bucketů s ID účtu. Udělám to ve fázi A0. |
 | `.claude/settings.json` | Zavedeno 2026-12-23 s tvým souhlasem („Ano, zaveď je“), zatím necommitnuté. | Obsah je shodný s návrhem v `brief-11/docs/drafts/claude-settings.proposed.json` (oddíl 11.3). Platí pro všech pět sessions. |
-| `.claude/agents/public-repo-security.md` | Neexistuje. | Převezmu z `project50` ve fázi A0. Oddíl o agentovi a evaluacích nahradím pravidly pro data: fixtures jen syntetické nebo z veřejných repozitářů, žádné ID účtu ve `results/lake/`, `target/` se necommituje. Před prvním pushem musí proběhnout. |
+| `.claude/agents/public-repo-security.md` | Existuje od 2026-12-23 13:27, necommitnutý, nevytvořil ho Brief 11. Už je upravený pro `project51` a všech pět briefů. | Nepřebírám znovu z `project50`. Ve fázi A0 ho jen porovnám se schválenými rozhodnutími. Před prvním pushem musí proběhnout. |
 | `.gitleaks.toml`, `.pre-commit-config.yaml` | Neexistují. | Převezmu z `project50` ve fázi A0. |
 
 ### 11.3 Pravidla oprávnění pro Claude v `project51` — schváleno a zavedeno 2026-12-23
@@ -465,7 +468,8 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 - Zákazy pro nástroje Briefů 12 a 13, které smíš spouštět jen ty (`data_drill.py`, `send_batch.py`,
   `kb_empty.py`), ještě nejsou v `.claude/settings.json`. Široký vzor by zastavil i jejich testy, takže
   přesný tvar dohodnu s těmi sessions a ukážu ti ho.
-- Bezpečnostní agent `public-repo-security` a přesun tří dokumentů do kořene: fáze A0.
+- Kontrola bezpečnostním agentem `public-repo-security` (už existuje, oddíl 11.2) před commitem
+  `.claude/` a `CLAUDE.md`, a přesun tří dokumentů do kořene: fáze A0.
 
 ### 12.4 Co zůstává neověřené
 
