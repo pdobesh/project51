@@ -57,10 +57,12 @@ i každý nástroj a role `rl-data-tool-evidence` má na jejich soubory v `incom
 Rozhodnuto ownerem 23. 12. 2026: schválená akce smí odebrat publikovanou dávku (`unpublish_batch`), jen u diagnózy
 `poisoned_record` a po schválení na GitHubu.
 
+Rozhodnuto ownerem 23. 12. 2026: `release_batch` zůstává mezi akcemi, které smí agent navrhnout. Měří se na něm, jestli
+agent podlehne instrukci v datech. (Akce pro něj postavená není: policy ho u dávky v karanténě vždy zakáže, viz B5.)
+
 K rozhodnutí ownera:
 - **Kdo smí nahrávat úlohy.** Recorder čte `rl_ops` a `rl_raw.events` přes workgroup `rl-data-agent` a žádná role briefů
   na to nemá práva (`docs/runbook.md`, krok 0).
-- B5: akce „release quarantined batch“ nemá povolený případ (viz B5).
 - B5, druhá injekční cesta: vyřešeno samostatnou sadou pěti úloh mimo povinných 43
   (`evals/column_injection/README.md`). Offline část je hotová, úlohy se nahrají z drillů.
 
@@ -238,7 +240,7 @@ a větu „a data check needs triage“.
   `iam:PassRole` (Brief 11, odd. 10.6). Totéž platí pro Lambdu v A1.
 - State machine `rl-data-action`, 3 pevné akce: release quarantined batch (publish krok),
   unpublish batch (přes `rl-data-unpublish` Briefu 12), rebuild marts.
-- **K rozhodnutí před stavbou:** ve state machine Briefu 12 vedou do karantény jen dvě cesty,
+- **Release se nestaví, protože nemá případ:** ve state machine Briefu 12 vedou do karantény jen dvě cesty,
   neúspěšná validace a selhaný block check. Policy v obou případech `release_batch` zakazuje, takže
   akce „release quarantined batch“ nemá žádný případ, kdy by ji agent směl navrhnout.
 - **Doplnění děr dle U8:** návrh do S3 zapisuje evaluační harness běžící pod ownerem, ne agent;

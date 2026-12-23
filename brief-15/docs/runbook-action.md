@@ -10,7 +10,8 @@ action of the state machine `rl-data-action`.
 **What it is not**
 
 - **`release_batch` is not built.** A batch gets into quarantine only through a failed validation or a failed block check,
-  and the output policy forbids the release in both cases. The brief asks for this action; the owner decides whether it stays.
+  and the output policy forbids the release in both cases. The agent may still
+  propose it (owner, 2026-12-23): that shows whether it follows an instruction in the data.
 - **`unpublish_batch` is only for a `poisoned_record`.** The owner approved this pair on 2026-12-23.
 - **One person starts, approves and checks every run, in their own lab.** This shows the mechanism, not a separation of
   duties, and every report of these runs has to say so.

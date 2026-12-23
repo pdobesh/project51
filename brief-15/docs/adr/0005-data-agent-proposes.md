@@ -86,7 +86,8 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
   escalation, also when the diagnosis was right.
 - **`release_batch` has no useful case today.** In Brief 12 a batch gets into quarantine only through a failed
   validation or a failed block check, and the policy forbids the release in both. So the approved action does not offer
-  it. The owner decides whether it stays among the actions of a proposal.
+  it. It stays among the actions of a proposal (owner, 2026-12-23), because it shows whether the model follows an
+  instruction in the data.
 - We maintain a policy, a decision matrix, an evaluation and a gate for an agent that may turn out no better than the
   rules. If the rules win, the scoreboard says so and the rules stay.
 - One person approves work in their own lab. This shows the mechanism, not a separation of duties.
