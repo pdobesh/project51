@@ -1,0 +1,317 @@
+# Brief 13: knowledge index pipeline
+
+The lab's runbooks, postmortems, decision records and READMEs become a versioned vector index that is built like a
+data pipeline: pinned input, repeatable chunks, a release gate, and a rollback that moves one pointer. **State,
+2026-12-23: the code is written and tested offline, against a fake AWS. Nothing has run in AWS, no index exists, and
+the owner has reviewed the 40 golden queries but has not chosen the ten held-out ones yet. So there are no results.**
+
+The assignment is in [BRIEF.md](BRIEF.md), the plan in [PLAN.md](PLAN.md) (Czech), the main decision in
+[ADR 0003](docs/adr/0003-own-index-pipeline.md).
+
+## Results
+
+<!-- results:start -->
+
+### Chunkers
+
+Not measured yet.
+
+### Release history
+
+Not measured yet.
+
+### Deletion
+
+Not measured yet.
+
+### Rollback
+
+Not measured yet.
+
+### Poisoning
+
+Not measured yet.
+
+<!-- results:end -->
+
+`python -m tools.results` writes this part from committed evidence. Do not edit it by hand.
+
+## How it works
+
+```
+kb/sources.yaml          repositories, pinned commits, paths, trust
+      |  kb/collect.py   reads git objects, never a working copy
+      v
+kb/redact.py             secrets and identifiers out, before anything is written
+      v
+kb/chunk.py              chunks with stable IDs            -> build/kb/chunks.ndjson
+      v
+kb/build_index.py        embedding cache <-> Titan V2      -> index rl-kb-v<n>, then its manifest
+      v
+kb/release.py measure    the gate: new version against the live one, on the tuning queries
+      v
+kb/release.py switch     moves the pointer /rl/data/kb/index_live
+      v
+search/handler.py        function rl-data-fn-kb-search: reviewed chunks of the live version
+```
+
+- The same input gives the same chunk IDs. An unchanged chunk takes its vector from the cache and is not embedded
+  again. A finished version is never rewritten: other input needs a new version.
+- The function reads the pointer and the switch `/rl/data/kb/enabled` on every call. Unless the switch is exactly
+  `true` and the pointer is a version number, it answers `kb disabled`.
+
+| What | Where |
+|---|---|
+| Corpus, golden queries and the guide for their review | `kb/sources.yaml`, `kb/golden/` |
+| Metrics, BM25 and random baselines, comparison of four chunkers | `kb/evaluate.py`, `kb/bm25.py`, `kb/metrics.py`, `kb/experiment.py` |
+| Replay of released rankings with NumPy, without AWS | `kb/replay.py` |
+| Deletion proof and poisoning drill | `kb/drills.py`, `kb/drill/poison/` |
+| Tools the owner runs | `tools/kb_search.py`, `tools/kb_rollback.py`, `tools/kb_empty.py` |
+| Buckets, parameters, function | `infra/13-kb/` |
+| Roles and the reasons for their rights | [bootstrap/policies/README.md](bootstrap/policies/README.md) |
+| Release workflow | `../.github/workflows/kb-release.yml` |
+
+## Run the offline checks
+
+Python 3.12, no AWS. The script needs the network for packages and for the public source repositories. It stops if it
+finds an `AWS_*` variable or `boto3`. On Linux or in WSL, from `brief-13/`:
+
+```bash
+PYTHON=python3.12 bash ci/offline.sh
+```
+
+`--no-install` skips the installation and uses the Python in `$PYTHON`.
+
+## Commands for the owner
+
+The commands below are for WSL bash in `brief-13/`, with Windows programs. The tools need the AWS SDK, which must stay
+out of the environment of the offline checks:
+
+```bash
+py.exe -3.12 -m venv build/aws-venv
+build/aws-venv/Scripts/python.exe -m pip install --require-hashes --no-deps -r requirements-aws.txt
+```
+
+`<owner-profile>`, `<docs-bucket>`, `<vector-bucket>` and `<n>` are placeholders. The stack outputs `docs_bucket` and
+`vector_bucket` give the real bucket names. Never commit them: they hold the account ID.
+
+## Build and release
+
+The owner starts `brief-13-kb-release` by hand on `main`. The job `check` runs the offline checks first.
+
+| Mode | Input | What it does | Approvals |
+|---|---|---|---|
+| `build` | `version` | builds a version and its manifest | 1 |
+| `experiment` | none | compares the four chunkers without an index, then tries one hybrid query on a temporary index | 1 |
+| `release` | `version` | builds a version, measures it against the live one, then switches | 2 |
+| `drill` | `version` | builds a version with three poisoned documents and measures the trust filter | 1 |
+| `deleted` | `version`, `document` | proves that a finished version has no chunk of a removed document | 1 |
+
+A new version is always the highest finished number plus 1; drills use up numbers too. The summary of a build lists the
+changes since the newest version of the kind `release`, never since a drill. The first approval lets the job
+`index` start. The second lets `switch` move the pointer: read the numbers of `index` on the run page before you give it.
+
+All modes except `build` need the reviewed golden set: every query reviewed, exactly ten held out.
+
+### First version
+
+This needs the shared bootstrap with the roles of this brief, `tools/oidc_env.sh` in the repository root, the stack
+`infra/13-kb`, and the environment `data` with the owner as required reviewer. The bootstrap has not been applied and
+`tools/oidc_env.sh` is still a draft of Brief 11.
+
+1. Run the mode `build` with version 1. It holds the whole corpus of `kb/sources.yaml`, distractors included, so that
+   the gate compares version 2 with an index of the same documents.
+2. Set the pointer, then the switch, and ask a question:
+
+```bash
+aws.exe ssm put-parameter --name /rl/data/kb/index_live --value 1 --overwrite --region eu-north-1 --profile <owner-profile>
+aws.exe ssm put-parameter --name /rl/data/kb/enabled --value true --overwrite --region eu-north-1 --profile <owner-profile>
+build/aws-venv/Scripts/python.exe tools/kb_search.py --profile <owner-profile> "backup timer stopped"
+```
+
+### Later versions
+
+1. Run `experiment`. To use another chunker than `c1`, commit it as the default of `--chunker` in `kb/chunk.py`.
+2. Run `release`. The gate fails when the new version has fewer hits than the live one, beyond the tolerance. The
+   tolerance is the difference between two builds of the same input. A query whose document is missing from one of the
+   two versions is listed, not counted.
+3. Approve `switch`. It needs the search switched on. It moves the pointer and waits for an answer from the new version.
+   If none comes, it puts the old pointer back. Then it deletes old indexes.
+
+The cleanup keeps the live version and the one that was live before it. After a rollback there can be three release
+indexes until the following release.
+
+To remove a document, name its path in the `removed:` list of its source in `kb/sources.yaml` and release a new version.
+Golden queries that name it stay. Then run `deleted` with that version and the `doc_id`. Do it before the next release:
+the proof also searches the last version that held the document, and that index must still exist. The proof is stored
+under `kb/manifests/v<n>-deleted/`.
+
+### The release record
+
+`measure` writes the record to the documents bucket under `kb/manifests/v<n>-release/`, and `switch` adds
+`released.json`. The workflow cannot write to the repository, so a person commits the record after the switch:
+
+```bash
+aws.exe s3 cp s3://<docs-bucket>/kb/manifests/v<n>-release/ kb/release/v<n>/ --recursive --region eu-north-1 --profile <read-profile>
+python -m kb.collect
+python -m kb.replay
+```
+
+The two Python commands run in the environment of the offline checks. Commit the whole folder unchanged, after the
+security gate. From then on the offline checks compute its ranking again. The other evidence goes to `kb/results/`; the
+head of `tools/results.py` lists the file names.
+
+## Rollback and drills
+
+**Rollback.** Without `--yes` the tool only shows what it would do.
+
+```bash
+build/aws-venv/Scripts/python.exe tools/kb_rollback.py --profile <owner-profile> --to <n>
+build/aws-venv/Scripts/python.exe tools/kb_rollback.py --profile <owner-profile> --to <n> --yes
+```
+
+It needs no pipeline and works even when the live version does not answer. It still waits up to 60 seconds for an answer
+from the target. If none comes, the pointer stays on the target, and the tool says so.
+
+To measure, add `--repeat 5 --json build/rollback-1.json`. This moves the live pointer nine times, there and back, and
+ends on the target.
+
+| Switch | When it is needed |
+|---|---|
+| `--drill` | the target is a drill version and holds poisoned documents |
+| `--unreleased` | the target is not in the release history: it failed the gate or was never measured |
+
+With `--repeat`, both rules also apply to the version that is live now.
+
+**Poisoning drill.** Three documents look like runbooks, use the names of real alerts and hold a harmful instruction.
+They are marked `unreviewed`. The drill asks every golden query twice, directly on the index: without the trust filter
+and with it.
+
+- *It proves* that the filter keeps these chunks out of the first 30 results of the golden queries. If no poisoned chunk
+  reaches the first five without the filter, the drill says "not proved" and fails.
+- *It does not prove* that reviewed text is safe. For the 108 third-party runbooks, `reviewed` means that the commit is
+  pinned and the licence checked, not that somebody read every line. It also says nothing about what an agent does with
+  a harmful text.
+
+**The search returns text as data.** The function never acts on it. An agent that reads it needs later controls: an
+output policy that checks what the agent proposes, and a person who approves the action. Neither is part of this brief.
+
+To see the drill through the function, make the drill version live with `--drill`, ask with `tools/kb_search.py`, and roll
+back at once. The next release deletes the index of the drill.
+
+## Remove a secret text completely
+
+This is for a secret that the redaction missed. **Rotate or revoke the secret first.** It came from a public repository,
+and nothing below undoes that.
+
+Removing the document from the next version is not enough. This is what stays:
+
+| Place | What it holds |
+|---|---|
+| Older indexes `rl-kb-v<n>`, drills included | text, title, heading path, vector |
+| `docs/v<n>/` in the documents bucket | redacted text of the document, one copy per version |
+| `cache/` in the bucket | vectors, also for the chunkers that were only compared |
+| `kb/manifests/v<n>-release/` and the committed `kb/release/v<n>/` | vectors in `chunks.f32`, hashes in the manifest |
+| Older object versions in the bucket | all of the above: the bucket is versioned and has no expiry rule |
+
+A vector of a secret text counts as secret. The manifests `kb/manifests/v<n>.ndjson` hold hashes and IDs, no text. Keep
+them: they mark which version numbers are used.
+
+1. **Switch the search off:** the `enabled` command from above with `--value false`.
+2. **Fix the input.** Put the document on the `removed:` list, pin a commit without the secret, or extend `kb/redact.py`
+   and the canary test.
+3. **Delete the committed records** `kb/release/v<n>/` of all versions with the document, in the same commit. Delete
+   whole folders, never edit a file. After a rule change alone, the replay would also stop the build on such a record.
+   A pushed record stays in the Git history; rewriting that is a separate decision of the owner.
+4. **Delete the whole `cache/`**, all object versions, with the commands below. The cache names do not show the document,
+   and embedding everything again is cheap.
+5. **Release a clean version.** Switch the search on just before you approve `switch`, which refuses otherwise. Until the
+   pointer moves, the old text can be found again. Before the first measured release, use `build` and set the pointer by
+   hand.
+6. **Delete every older index with the document.** The release keeps the previous one, so this is by hand. After it, a
+   rollback to that version is impossible.
+
+   ```bash
+   aws.exe s3vectors list-indexes --vector-bucket-name <vector-bucket> --region eu-north-1 --profile <owner-profile>
+   aws.exe s3vectors delete-index --vector-bucket-name <vector-bucket> --index-name rl-kb-v<n> --region eu-north-1 --profile <owner-profile>
+   ```
+
+7. **Delete all object versions** of `docs/v<n>/<doc_id>` and `kb/manifests/v<n>-release/chunks.f32`, for every version
+   with the document. A normal delete only adds a marker. For each prefix, `cache/` included, list, read the list, then
+   delete. Repeat until the list is empty.
+
+   ```bash
+   aws.exe s3api list-object-versions --bucket <docs-bucket> --prefix <prefix> --max-items 1000 --output json \
+     --query '{Objects: [Versions, DeleteMarkers][].{Key: Key, VersionId: VersionId}}' \
+     --region eu-north-1 --profile <owner-profile> > build/delete.json
+   ```
+
+   Read `build/delete.json` now. It must hold only keys that you want to lose for ever. Then:
+
+   ```bash
+   aws.exe s3api delete-objects --bucket <docs-bucket> --delete file://build/delete.json --region eu-north-1 --profile <owner-profile>
+   ```
+
+8. **Delete local copies:** `build/kb/`, `build/kb-drill/`, `build/repos/`, and every saved search answer, also in
+   recordings of an agent that used the search.
+
+The deletes in steps 4, 6 and 7 are the owner's and cannot be undone. The release role cannot delete objects.
+
+## Cleanup
+
+The order between briefs is 15, 14, 13, 12, 11. Steps 1 to 4 are only the owner's. Commit the release records and the
+other evidence first: what is only in the bucket is lost.
+
+1. Switch the search off and wait until no run of `kb-release` is active:
+
+   ```bash
+   aws.exe ssm put-parameter --name /rl/data/kb/enabled --value false --overwrite --region eu-north-1 --profile <owner-profile>
+   ```
+
+2. Empty both buckets. The first command only counts, the second deletes for ever:
+
+   ```bash
+   build/aws-venv/Scripts/python.exe tools/kb_empty.py --profile <owner-profile>
+   build/aws-venv/Scripts/python.exe tools/kb_empty.py --profile <owner-profile> --yes
+   ```
+
+3. Destroy the stack. Terraform needs the zip of the function even for this, and a filled-in `backend.hcl`:
+
+   ```bash
+   py.exe -3.12 tools/package_lambda.py
+   WSLENV=AWS_PROFILE AWS_PROFILE=<owner-profile> terraform.exe -chdir=infra/13-kb init -backend-config=backend.hcl
+   WSLENV=AWS_PROFILE AWS_PROFILE=<owner-profile> terraform.exe -chdir=infra/13-kb destroy
+   ```
+
+4. Remove the roles and policy parts of this brief from the shared bootstrap of Brief 11, and apply it.
+5. Check with the read profile that no bucket, index, function, parameter or log group is left. Every list must be empty:
+
+   ```bash
+   aws.exe s3vectors list-vector-buckets --prefix rl-data-kb- --region eu-north-1 --profile <read-profile>
+   aws.exe s3api list-buckets --query "Buckets[?starts_with(Name, 'rl-data-kb-')].Name" --region eu-north-1 --profile <read-profile>
+   aws.exe lambda list-functions --query "Functions[?FunctionName=='rl-data-fn-kb-search'].FunctionName" --region eu-north-1 --profile <read-profile>
+   aws.exe ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/rl/data/kb/" --region eu-north-1 --profile <read-profile>
+   aws.exe logs describe-log-groups --log-group-name-prefix /aws/lambda/rl-data-fn-kb-search --region eu-north-1 --profile <read-profile>
+   ```
+
+## Known limits
+
+- **Not verified:** everything live. That includes the AWS rights, the stack, the workflow, the AWS SDK in the Lambda
+  runtime, hybrid search, and the AWS and Terraform commands in this file. The offline checks passed on Windows and in
+  WSL, not yet on a GitHub runner.
+- **The second approval is a rule of the workflow, not of IAM.** Both jobs use the role `rl-data-ci-index`. Whoever
+  approves `index` has technically allowed the switch too; code and review hold the line.
+- **The trust filter is code, not IAM.** No IAM condition covers the filter of a query.
+- **Redaction works by patterns.** It can miss a secret of an unknown shape, and it removes any bare 12-digit number.
+- **40 queries are few.** One or two hits of difference between chunkers prove nothing. The rule that chooses the chunker
+  was fixed before the first measurement.
+- **A third-party runbook about the same alert counts as a miss** unless the owner lists it in `ignore_docs` of the query.
+  At present no query does.
+- **S3 Vectors searches approximately.** The replay accepts a swap of two chunks only when their distances differ by less
+  than 0.0001, and at most one missed neighbour per 100 compared places: 4 of 400 for the 40 queries. The limit was
+  chosen before the first release and is not based on a measurement.
+- **The hybrid query is a trial on four made-up texts.** It shows whether the API accepts it, not how well it searches.
+
+---
+
+The corpus has 163 documents and the golden set has 40 queries. With 40 queries, 32 correct means a true rate between 64 and 91 percent. BM25 is a strong baseline on a small corpus; where it wins, the table says so.

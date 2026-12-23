@@ -1,0 +1,119 @@
+{
+  "merged_into": "rl-data-ci-apply",
+  "statements": [
+    {
+      "Action": [
+        "s3vectors:CreateVectorBucket",
+        "s3vectors:TagResource",
+        "s3vectors:GetVectorBucket",
+        "s3vectors:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:s3vectors:eu-north-1:111122223333:bucket/rl-data-kb-111122223333-eu-north-1",
+      "Sid": "B13VectorBucket"
+    },
+    {
+      "Action": "s3:CreateBucket",
+      "Effect": "Allow",
+      "Resource": "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1",
+      "Sid": "B13CreateDocsBucket"
+    },
+    {
+      "Action": [
+        "s3:TagResource",
+        "s3:PutBucketTagging",
+        "s3:PutBucketVersioning",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketOwnershipControls",
+        "s3:PutBucketPolicy",
+        "s3:ListBucket",
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketWebsite",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetBucketRequestPayment",
+        "s3:GetBucketLogging",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketTagging",
+        "s3:GetBucketVersioning",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketOwnershipControls",
+        "s3:GetBucketPolicy"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "111122223333"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1",
+      "Sid": "B13DocsBucket"
+    },
+    {
+      "Action": [
+        "lambda:CreateFunction",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:DeleteFunction",
+        "lambda:TagResource",
+        "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:ListVersionsByFunction",
+        "lambda:ListTags"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-kb-search",
+      "Sid": "B13Function"
+    },
+    {
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-kb-search",
+        "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-kb-search:*"
+      ],
+      "Sid": "B13LogGroup"
+    },
+    {
+      "Action": [
+        "ssm:PutParameter",
+        "ssm:AddTagsToResource",
+        "ssm:GetParameter",
+        "ssm:ListTagsForResource"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/kb/enabled",
+        "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/kb/index_live"
+      ],
+      "Sid": "B13Parameters"
+    },
+    {
+      "Action": "logs:DescribeLogGroups",
+      "Effect": "Allow",
+      "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:*",
+      "Sid": "B13DescribeLogGroups"
+    },
+    {
+      "Action": "ssm:DescribeParameters",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-north-1"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "*",
+      "Sid": "B13DescribeParameters"
+    }
+  ]
+}

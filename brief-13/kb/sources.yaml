@@ -1,0 +1,159 @@
+# The corpus of the knowledge index: which files, from which repository, at which commit.
+#
+# The owner reviews this file. `trust` and `collection` come only from here, never from a document or
+# its repository (PLAN.md, D5), because the search function returns only `trust: reviewed`.
+#
+#   lab         documents of the owner's repositories, from `main`: the owner wrote or read them.
+#   distractor  third-party runbooks that make the retrieval test meaningful. `reviewed` here means
+#               "the owner pinned the commit and checked the licence", not "read every line". A pinned
+#               commit cannot change later, but its text was never checked for harmful advice.
+#
+# Each entry of `documents` has a `doc_type` and either a `path` (one file) or a `pattern` with an
+# optional `exclude` list. `*` stays inside one directory, `**/` crosses directories. An entry that
+# matches nothing is an error, and so is a file matched twice.
+#
+# To take a document out of the index, name its path in an optional `removed` list next to `documents`
+# (PLAN.md, phase 6). Golden queries that name it stay: they prove that it cannot be found any more.
+#
+# One copy per text: the lab's repositories started as copies of each other, and copies would take each
+# other's places in the top five. The comments say where the other copies are. Never listed here:
+# CLAUDE.md, PLAN.md, templates, prompts and evidence.
+
+sources:
+  - name: projekt41
+    url: https://github.com/pdobesh/projekt41.git
+    commit: e5569ed8ade5f2bab7c9cda26373e0bc86d19d37
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {path: bootstrap/README.md, doc_type: readme}
+      - {path: infra/README.md, doc_type: readme}
+      - {path: docs/adr/0001-k3s-not-eks.md, doc_type: adr}
+      - {path: docs/adr/0002-oidc-roles.md, doc_type: adr}
+
+  - name: project42
+    url: https://github.com/pdobesh/project42.git
+    commit: ff1575fe2ac3c9c59ffa802af055f0f753cf262e
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+
+  # Its runbooks, ADR 0003 and the other drills are older copies of the ones in project44.
+  - name: project43
+    url: https://github.com/pdobesh/project43.git
+    commit: e38527147aa252bf2e23ff77c53b0c9bd0ff3d39
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {pattern: "postmortems/*.md", exclude: [postmortems/TEMPLATE.md], doc_type: postmortem}
+      - {path: drills/health-check-fail/README.md, doc_type: drill}
+      - {path: drills/disk-full-visible/README.md, doc_type: drill}
+
+  - name: project44
+    url: https://github.com/pdobesh/project44.git
+    commit: 7166c7a3e31e195a8784e40b87aba27f34d0308f
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {path: runbooks/README.md, doc_type: readme}
+      - {pattern: "runbooks/*.md", exclude: [runbooks/README.md], doc_type: runbook}
+      - {path: drills/README.md, doc_type: drill}  # the drill catalogue
+      - {pattern: "drills/*/README.md", doc_type: drill}
+      - {path: docs/adr/0003-ssm-documents-not-a-shell.md, doc_type: adr}
+      - {path: docs/adr/0004-node-level-backup.md, doc_type: adr}
+
+  # ADR 0001 and 0002 of project45 to project47 and project50 are older copies of the ones in project48.
+  - name: project45
+    url: https://github.com/pdobesh/project45.git
+    commit: 52795ded204d1c1bb8aeec3abb54106c61156360
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+
+  - name: project45b
+    url: https://github.com/pdobesh/project45b.git
+    commit: 2e7d2eaf7dea25dddee88fe8bced53a45a28fcdd
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {path: docs/adr/0001-ci-identity-oidc-vs-codebuild.md, doc_type: adr}
+
+  - name: project46
+    url: https://github.com/pdobesh/project46.git
+    commit: 0e995df78d8e4ab6181e258ac7de442c4bd9fd51
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+
+  # ADR 0005 and 0006 exist only here. ADR 0003 and 0007 are older copies of the ones in project48.
+  - name: project47
+    url: https://github.com/pdobesh/project47.git
+    commit: 6df9957d46bf251fd808cc7e7e70b2920f87fc20
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {path: docs/adr/0005-tool-gateway-and-policy.md, doc_type: adr}
+      - {path: docs/adr/0006-strands-on-runtime.md, doc_type: adr}
+
+  - name: project48
+    url: https://github.com/pdobesh/project48.git
+    commit: 03d67387c69095483d463846fa7cac380e7647c5
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {path: bootstrap/policies/README.md, doc_type: readme}
+      - {path: results/approval/README.md, doc_type: readme}
+      - {pattern: "docs/adr/*.md", doc_type: adr}
+
+  - name: project49
+    url: https://github.com/pdobesh/project49.git
+    commit: 28f0f5fbe077ee285f82ff8fa4380253b85362a9
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {path: docs/runbook.md, doc_type: runbook}
+      - {path: drills/loop/README.md, doc_type: drill}
+      - {path: drills/log-injection/README.md, doc_type: drill}
+
+  # The newest gateway runbooks; project46 to project48 hold older copies. app-high-error-rate.md and
+  # app-pod-restarting.md treat the same alerts as project44/runbooks/, but they are different texts:
+  # those are for a person with kubectl, these for the triage agent and its tools.
+  - name: project50
+    url: https://github.com/pdobesh/project50.git
+    commit: 37c8ed54bdf00daa29014959b408d231b9b365f8
+    licence: none stated, owner's repository
+    collection: lab
+    trust: reviewed
+    documents:
+      - {path: README.md, doc_type: readme}
+      - {path: bootstrap/policies/README.md, doc_type: readme}
+      - {pattern: "gateway/runbooks/*.md", doc_type: runbook}
+
+  - name: prometheus-operator/runbooks
+    url: https://github.com/prometheus-operator/runbooks.git
+    commit: a685d14cf5128bb30e2bf935c3983decd772d885
+    licence: Apache-2.0
+    collection: distractor
+    trust: reviewed  # the commit is pinned and the licence checked; see the top of this file
+    documents:
+      - {pattern: "content/runbooks/**/*.md", exclude: ["content/runbooks/**/_index.md"], doc_type: runbook}

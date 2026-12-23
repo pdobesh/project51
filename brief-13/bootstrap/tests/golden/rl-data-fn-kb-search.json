@@ -1,0 +1,61 @@
+{
+  "exclusive_inline": [
+    "rl-data-fn-kb-search"
+  ],
+  "inline_policies": {
+    "rl-data-fn-kb-search": {
+      "Statement": [
+        {
+          "Action": "bedrock:InvokeModel",
+          "Effect": "Allow",
+          "Resource": "arn:aws:bedrock:eu-north-1::foundation-model/amazon.titan-embed-text-v2:0",
+          "Sid": "EmbedWithTheOneModel"
+        },
+        {
+          "Action": [
+            "s3vectors:QueryVectors",
+            "s3vectors:GetVectors"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:s3vectors:eu-north-1:111122223333:bucket/rl-data-kb-111122223333-eu-north-1/index/rl-kb-v*",
+          "Sid": "SearchReleasedVersions"
+        },
+        {
+          "Action": "ssm:GetParameters",
+          "Effect": "Allow",
+          "Resource": [
+            "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/kb/enabled",
+            "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/kb/index_live"
+          ],
+          "Sid": "ReadSwitchAndPointer"
+        },
+        {
+          "Action": [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ],
+          "Effect": "Allow",
+          "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-kb-search:*",
+          "Sid": "OwnLogs"
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  },
+  "managed_policy_arns": [],
+  "max_session_duration": 3600,
+  "path": "/rl/data/",
+  "trust_policy": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "lambda.amazonaws.com"
+        },
+        "Sid": "LambdaService"
+      }
+    ],
+    "Version": "2012-10-17"
+  }
+}

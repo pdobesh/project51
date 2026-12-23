@@ -1,0 +1,43 @@
+# What Brief 13 asks the shared probe to call (brief-11/tools/probe_data.py; brief-11/PLAN.md 10.4).
+# The owner runs the probe. PLAN.md phase 0: it is the gate before infra/13-kb is applied.
+#
+#   service, operation   the boto3 client and the API operation
+#   parameters           the request; no account ID, no ARN, no name of a person
+#   read_only            false when the call is not a pure read
+#   costs                true when AWS bills the call
+#   decides              what the answer changes for this brief
+#
+# Hybrid search is not probed here: it needs an index, and the probe creates nothing. The mode
+# `experiment` of kb-release.yml tries it on a temporary index (PLAN.md, phase 5).
+
+version: 1
+brief: brief-13
+
+calls:
+  - id: s3vectors-buckets
+    service: s3vectors
+    operation: ListVectorBuckets
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Critical. If S3 Vectors does not answer for this account in eu-north-1, the brief stops here.
+
+  - id: titan-embedding
+    service: bedrock-runtime
+    operation: InvokeModel
+    parameters:
+      modelId: "amazon.titan-embed-text-v2:0"
+      contentType: application/json
+      accept: application/json
+      body: '{"inputText": "backup timer stopped", "dimensions": 512, "normalize": true}'
+    read_only: false  # changes nothing, but it runs the model
+    costs: true  # a few input tokens, far below one cent
+    decides: Critical. Without the embedding model there is no index. The answer should hold 512 numbers and inputTextTokenCount.
+
+  - id: knowledge-bases
+    service: bedrock-agent
+    operation: ListKnowledgeBases
+    parameters: {maxResults: 10}
+    read_only: true
+    costs: false
+    decides: Nothing. The brief only records whether Bedrock Knowledge Bases answer in this Region; nothing is built on them.

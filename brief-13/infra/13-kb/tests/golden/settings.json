@@ -1,0 +1,75 @@
+{
+  "docs_bucket": {
+    "force_destroy": false,
+    "name": "rl-data-kb-docs-111122223333-eu-north-1",
+    "object_ownership": "BucketOwnerEnforced",
+    "policy": {
+      "Statement": [
+        {
+          "Action": "s3:*",
+          "Condition": {
+            "Bool": {
+              "aws:SecureTransport": "false"
+            }
+          },
+          "Effect": "Deny",
+          "Principal": "*",
+          "Resource": [
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1",
+            "arn:aws:s3:::rl-data-kb-docs-111122223333-eu-north-1/*"
+          ],
+          "Sid": "DenyInsecureTransport"
+        }
+      ],
+      "Version": "2012-10-17"
+    },
+    "public_access_block": {
+      "block_public_acls": true,
+      "block_public_policy": true,
+      "ignore_public_acls": true,
+      "restrict_public_buckets": true
+    },
+    "sse_algorithms": [
+      "AES256"
+    ],
+    "versioning": "Enabled"
+  },
+  "function": {
+    "architectures": [
+      "arm64"
+    ],
+    "environment": {
+      "ENABLED_PARAMETER": "/rl/data/kb/enabled",
+      "INDEX_LIVE_PARAMETER": "/rl/data/kb/index_live",
+      "VECTOR_BUCKET": "rl-data-kb-111122223333-eu-north-1"
+    },
+    "handler": "search.handler.lambda_handler",
+    "log_group": "/aws/lambda/rl-data-fn-kb-search",
+    "memory_size": 256,
+    "name": "rl-data-fn-kb-search",
+    "role": "arn:aws:iam::111122223333:role/rl/data/rl-data-fn-kb-search",
+    "runtime": "python3.12",
+    "timeout": 30
+  },
+  "log_group": {
+    "name": "/aws/lambda/rl-data-fn-kb-search",
+    "retention_in_days": 7
+  },
+  "parameters": {
+    "/rl/data/kb/enabled": {
+      "first_value": "false",
+      "type": "String"
+    },
+    "/rl/data/kb/index_live": {
+      "first_value": "none",
+      "type": "String"
+    }
+  },
+  "vector_bucket": {
+    "force_destroy": false,
+    "name": "rl-data-kb-111122223333-eu-north-1",
+    "sse_types": [
+      "AES256"
+    ]
+  }
+}

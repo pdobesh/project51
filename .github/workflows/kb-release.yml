@@ -1,0 +1,184 @@
+name: brief-13-kb-release
+run-name: "kb-release: ${{ inputs.mode }} v${{ inputs.version }}"
+
+# The knowledge index of Brief 13 (brief-13/PLAN.md, phases 4 to 6; brief-13/docs/adr/0003-own-index-pipeline.md).
+#   check   the offline checks of the brief on the commit that will be used. No AWS access.
+#   index   environment data (the owner approves), role rl-data-ci-index through GitHub OIDC and
+#           tools/oidc_env.sh. It works on index versions that nothing serves. The live pointer stays where it is.
+#   switch  mode `release` only, a second approval of the same environment: the owner reads the numbers of
+#           `index` first. It moves the live pointer, tests it and deletes old indexes.
+# No other job may ask for an ID token (ADR 0003).
+#
+# Modes of `index`:
+#   build       index version n and its manifest
+#   experiment  the four chunkers on the tuning queries, without an index, and one hybrid query on a temporary one
+#   release     build version n, measure it against the live one, stop if it is worse; then `switch`
+#   drill       version n with the three poisoned documents, and what the trust filter does to them
+#   deleted     proof that no chunk of the removed `document` is left in version n
+#
+# By hand only. Never add `workflow_call`: the role trusts this file by its job_workflow_ref, so a reusable
+# version would lend the role to every caller. brief-13/tests/test_workflow.py checks the rules above.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to do; the head of the file explains the modes"
+        type: choice
+        options: [build, experiment, release, drill, deleted]
+        default: build
+        required: true
+      version:
+        description: "Index version, a whole number; a new one is the highest finished one plus 1. Not for experiment."
+        type: string
+        required: false
+      document:
+        description: "Only for deleted: the doc_id of the removed document"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# One run at a time, and never cancelled: a cancelled build leaves an index without a manifest.
+concurrency:
+  group: kb-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: brief-13
+
+jobs:
+  check:
+    name: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: offline checks (redaction with canaries, chunker, build against a fake AWS, policies)
+        run: bash ci/offline.sh
+
+  index:
+    name: index
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    environment: data
+    runs-on: ubuntu-24.04
+    # Below the hour that a session of the role lasts. The ID token is too old by then to get a second one.
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the drill reads which commit changed its documents last
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: install the AWS SDK (pinned, with hashes)
+        run: |
+          python -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps -r requirements-aws.txt
+          python -m pip check
+
+      # Before the role, so that no AWS credentials are there yet while foreign text is read. The order is not
+      # a wall: any code in this job could ask for the ID token itself. Nothing foreign is ever run here, only
+      # read as text by git and our own modules.
+      - name: collect, redact and chunk the pinned documents
+        run: |
+          python -m kb.collect
+          python -m kb.chunk
+
+      - name: assume rl-data-ci-index
+        env:
+          ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
+        run: bash ../tools/oidc_env.sh rl-data-ci-index
+
+      - name: build the index version
+        if: inputs.mode == 'build' || inputs.mode == 'release'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python -m kb.build_index --version "$VERSION"
+
+      - name: measure the version and compare it with the live one
+        if: inputs.mode == 'release'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python -m kb.release measure --version "$VERSION"
+
+      - name: compare the chunkers
+        if: inputs.mode == 'experiment'
+        run: python -m kb.experiment
+
+      - name: try one hybrid query on a temporary index
+        if: inputs.mode == 'experiment'
+        run: python -m kb.experiment --hybrid
+
+      - name: build the poisoned version and measure the trust filter
+        if: inputs.mode == 'drill'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -m kb.drills build --version "$VERSION"
+          python -m kb.drills measure --version "$VERSION"
+
+      - name: prove that a removed document is gone
+        if: inputs.mode == 'deleted'
+        env:
+          VERSION: ${{ inputs.version }}
+          DOCUMENT: ${{ inputs.document }}
+        run: python -m kb.drills deleted --version "$VERSION" --document "$DOCUMENT"
+
+  switch:
+    name: switch
+    needs: index
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'release'
+    environment: data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: install the AWS SDK (pinned, with hashes)
+        run: |
+          python -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps -r requirements-aws.txt
+          python -m pip check
+
+      - name: assume rl-data-ci-index
+        env:
+          ACCOUNT_ID: ${{ secrets.ACCOUNT_ID }}
+        run: bash ../tools/oidc_env.sh rl-data-ci-index
+
+      - name: switch the live version, test it, delete old indexes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python -m kb.release switch --version "$VERSION"
+
+      # A job that was killed could not put the old version back. This only reads, and says what is live.
+      - name: after a failure, say which version is live
+        if: failure() || cancelled()
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python -m kb.release status --version "$VERSION"

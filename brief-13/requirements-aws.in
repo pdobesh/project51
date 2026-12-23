@@ -1,0 +1,8 @@
+# For the jobs of kb-release.yml with access to AWS, and for the owner's tools. Never for the required
+# check: ci/offline.sh stops when boto3 is installed (docs/lab-settings.md).
+#
+#   python -m piptools compile --generate-hashes --strip-extras --output-file requirements-aws.txt requirements-aws.in
+-c requirements-ci.txt
+boto3
+numpy
+pyyaml

@@ -1,0 +1,8 @@
+# Dependencies of the offline tier (ci/offline.sh) and of local tests. No boto3: the required check
+# never calls AWS (docs/lab-settings.md).
+# Compile with (pip-tools):
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements-ci.txt requirements-ci.in
+numpy
+pytest
+# Same pin as Brief 10 (project50/requirements-ci.in).
+pyyaml==6.0.4

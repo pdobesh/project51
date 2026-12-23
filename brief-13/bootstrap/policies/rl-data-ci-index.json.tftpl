@@ -1,0 +1,87 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EmbedWithTheOneModel",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:${partition}:bedrock:${region}::foundation-model/amazon.titan-embed-text-v2:0"
+    },
+    {
+      "Sid": "ReadTheVectorBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3vectors:GetVectorBucket",
+        "s3vectors:ListIndexes"
+      ],
+      "Resource": "arn:${partition}:s3vectors:${region}:${account_id}:bucket/${kb_vector_bucket}"
+    },
+    {
+      "Sid": "BuildAndRetireIndexVersions",
+      "Effect": "Allow",
+      "Action": [
+        "s3vectors:CreateIndex",
+        "s3vectors:GetIndex",
+        "s3vectors:DeleteIndex",
+        "s3vectors:TagResource",
+        "s3vectors:PutVectors",
+        "s3vectors:GetVectors",
+        "s3vectors:ListVectors",
+        "s3vectors:QueryVectors"
+      ],
+      "Resource": "arn:${partition}:s3vectors:${region}:${account_id}:bucket/${kb_vector_bucket}/index/rl-kb-*"
+    },
+    {
+      "Sid": "ListTheDocumentsBucket",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:${partition}:s3:::${kb_docs_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadDocuments",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:${partition}:s3:::${kb_docs_bucket}/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "WriteDocumentsCacheAndManifests",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:${partition}:s3:::${kb_docs_bucket}/docs/*",
+        "arn:${partition}:s3:::${kb_docs_bucket}/cache/*",
+        "arn:${partition}:s3:::${kb_docs_bucket}/kb/manifests/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "SwitchTheLiveVersion",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:PutParameter"
+      ],
+      "Resource": "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/kb/index_live"
+    },
+    {
+      "Sid": "SmokeTestTheSearchFunction",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:${partition}:lambda:${region}:${account_id}:function:rl-data-fn-kb-search"
+    }
+  ]
+}

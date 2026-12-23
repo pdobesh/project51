@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EmbedWithTheOneModel",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:${partition}:bedrock:${region}::foundation-model/amazon.titan-embed-text-v2:0"
+    },
+    {
+      "Sid": "SearchReleasedVersions",
+      "Effect": "Allow",
+      "Action": [
+        "s3vectors:QueryVectors",
+        "s3vectors:GetVectors"
+      ],
+      "Resource": "arn:${partition}:s3vectors:${region}:${account_id}:bucket/${kb_vector_bucket}/index/rl-kb-v*"
+    },
+    {
+      "Sid": "ReadSwitchAndPointer",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameters",
+      "Resource": [
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/kb/enabled",
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/kb/index_live"
+      ]
+    },
+    {
+      "Sid": "OwnLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:${partition}:logs:${region}:${account_id}:log-group:/aws/lambda/rl-data-fn-kb-search:*"
+    }
+  ]
+}
