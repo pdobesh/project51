@@ -149,6 +149,23 @@ def test_the_approved_action_is_started_by_hand_only(triggers, refused):
     assert any("by hand only" in problem for problem in check_workflows.check("data-action.yml", text)) is refused
 
 
+def test_one_stack_at_a_time_and_only_13_kb_runs_after_a_rejected_one():
+    jobs = yaml.safe_load(TEXT["terraform.yml"])["jobs"]
+    assert {name: value["needs"] for name, value in jobs.items() if name.startswith("plan-")} == {
+        "plan-11-lake": "stacks",
+        "plan-12-ingest": ["stacks", "apply-11-lake"],
+        "plan-13-kb": ["stacks", "apply-12-ingest"],
+        "plan-14-serve": ["stacks", "apply-12-ingest", "apply-13-kb"],
+        "plan-15-triage": ["stacks", "apply-14-serve"],
+        "plan-15-action": ["stacks", "apply-15-triage"],
+    }
+    conditions = {name: " ".join(value["if"].split()).split(" && ") for name, value in jobs.items() if name != "stacks"}
+    assert all("!cancelled()" in parts for parts in conditions.values())
+    assert {name for name, parts in conditions.items() if "!failure()" not in parts} == {"plan-13-kb", "apply-13-kb"}
+    assert "needs.stacks.result == 'success'" in conditions["plan-13-kb"]
+    assert "needs.plan-13-kb.result == 'success'" in conditions["apply-13-kb"]
+
+
 def test_the_allowed_roles_of_oidc_env():
     text = root_file("tools/oidc_env.sh").read_text(encoding="utf-8")
     allowed = re.search(r'^readonly ROLES="(.*)"$', text, re.MULTILINE).group(1).split()

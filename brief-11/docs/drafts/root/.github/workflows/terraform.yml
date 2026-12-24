@@ -6,7 +6,9 @@ name: brief-11-terraform
 #                   plan becomes a comment. On main a plan with changes is kept in the state bucket.
 #   apply-<stack>   rl-data-ci-apply, main only, environment data: the owner approves. It applies the plan file of the
 #                   plan job after comparing its SHA-256, and only then is the next stack planned, because a stack
-#                   reads what the one before it created.
+#                   reads what the one before it created. 13-kb reads no other stack: it waits for its turn, but a
+#                   failed or rejected stack before it does not stop it. One at a time, because a review on GitHub
+#                   selects an environment, not a job: it may cover every job that waits for `data`.
 # Never add workflow_call: the roles trust this file by name, and a reusable version would lend them to every caller.
 # No other job may ask for an ID token (brief-11/docs/adr/0002-aws-access-from-ci.md).
 #
@@ -202,9 +204,9 @@ jobs:
   plan-13-kb:
     name: plan-13-kb
     needs: [stacks, apply-12-ingest]
-    # A pull request from a fork gets no role: it is skipped.
+    # No !failure(): it runs after 12-ingest however that ended. A pull request from a fork gets no role: it is skipped.
     if: >-
-      !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '13-kb') &&
+      !cancelled() && needs.stacks.result == 'success' && contains(fromJSON(needs.stacks.outputs.deployed), '13-kb') &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -223,7 +225,8 @@ jobs:
   apply-13-kb:
     name: apply-13-kb
     needs: plan-13-kb
-    if: github.ref == 'refs/heads/main' && !cancelled() && !failure() && needs.plan-13-kb.outputs.changes == 'true'
+    # Not !failure(): that also looks at 12-ingest, the job before its plan.
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.plan-13-kb.result == 'success' && needs.plan-13-kb.outputs.changes == 'true'
     environment: data
     runs-on: ubuntu-24.04
     timeout-minutes: 50 # below the hour of the session
@@ -241,7 +244,7 @@ jobs:
 
   plan-14-serve:
     name: plan-14-serve
-    needs: [stacks, apply-13-kb]
+    needs: [stacks, apply-12-ingest, apply-13-kb]
     # A pull request from a fork gets no role: it is skipped.
     if: >-
       !cancelled() && !failure() && contains(fromJSON(needs.stacks.outputs.deployed), '14-serve') &&

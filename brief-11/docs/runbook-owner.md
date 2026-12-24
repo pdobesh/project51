@@ -385,14 +385,16 @@ Marks: reversible. From here a merge into `main` can start a deployment, always 
   `docs/drafts/root/`. The security check says PASS.
 - **Do:** read and merge the pull request with "Rebase and merge". Two runs start on `main`:
   1. `brief-11-terraform`: `plan-11-lake` must say "No changes". The workflow then goes on to the next stack. When `apply-12-ingest`
-     waits for `data`: open "Review deployments" and **reject**, unless Brief 12 is ready to be deployed. A run that waits holds up all
+     waits for `data`: open "Review deployments" and **reject**, unless Brief 12 is ready to be deployed. The stacks of Briefs 14 and 15
+     are then skipped and the run ends as failed. `13-kb` should still get its turn: if its plan has changes, `apply-13-kb` waits for its
+     own review after that. GitHub was not tested here: if `13-kb` is skipped too, tell the session. A run that waits holds up all
      later ones. Read the name of the job every time: all stacks use the same environment.
   2. `brief-11-dbt-deploy` waits for `data`. That is step 10.
 - **Good result:** zero changes for `11-lake`. The log shows `<account>` where the account ID was. The log also lists the token claims;
   the session compares them with the trust policies.
 - **If it fails:** "AWS refused the role": the claims differ from the trust, or the bootstrap is missing. Red plans of later stacks on
   the pull request are expected, because their predecessors are not deployed; they are not required. If `11-lake` shows changes,
-  reject and let the session find out why.
+  reject it, reject `apply-13-kb` in the same run too, and let the session find out why.
 - **Cost:** a few S3 requests.
 - **Undo:** Actions, the workflow, "Disable workflow". Or revert the pull request.
 
