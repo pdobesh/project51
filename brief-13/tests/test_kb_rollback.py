@@ -224,7 +224,7 @@ def drill_is_live(lab):
         (no_manifest, ["--to", "2"], "no manifest"),
         (no_index, ["--to", "2"], "was deleted"),
         (empty_index, ["--to", "2"], "is empty"),
-        (no_summary, ["--to", "2"], "not a release"),
+        (no_summary, ["--to", "2"], "no readable summary"),
         (never_released, ["--to", "2"], "add --unreleased"),
         (search_is_off, ["--to", "2", "--repeat", "2"], "disabled: kb disabled"),
         (search_lags_behind, ["--to", "2", "--repeat", "2"], "It said v1"),
@@ -270,6 +270,80 @@ def test_a_version_that_was_never_released_needs_its_own_switch(lab, capsys):
 def test_the_version_that_was_live_before_the_first_release_is_in_the_history(lab, capsys):
     assert run(lab, "--to", "1", "--yes") == 0
     assert "It is in the release history." in capsys.readouterr().out and lab.pointer == "1"
+
+
+# --- a damaged record must not close the way back ---------------------------------------------------
+
+DAMAGE = [b"", b'{"version": 3, "prev', b"\xff\xfe", b"[]", b"null", b"{}", b'{"previous_version": "2"}']
+DAMAGE += [b"[" * 100_000]
+
+
+@pytest.mark.parametrize("body", DAMAGE, ids=range(len(DAMAGE)))
+def test_a_damaged_record_of_the_live_version_does_not_stop_the_way_back(lab, body, capsys):
+    lab.objects[release.released_key(3)] = body
+    assert run(lab, "--to", "2", "--yes") == 0
+    out = capsys.readouterr().out
+    assert "WARNING: the release record of v3 cannot be read" in out and "It is in the release history." in out
+    assert lab.written() == ["2"] and lab.pointer == "2"
+
+
+def test_a_damaged_record_still_proves_that_its_own_version_was_released(lab, capsys):
+    lab.objects[release.released_key(2)] = lab.objects[release.released_key(3)] = b"{"
+    assert run(lab, "--to", "2", "--yes") == 0
+    out = capsys.readouterr().out
+    assert "the release record of v2, v3 cannot be read" in out and "It is in the release history." in out
+
+
+def test_a_version_that_only_a_damaged_record_names_needs_the_switch_and_the_reason_is_said(lab, capsys):
+    lab.objects[release.released_key(2)] = b"{"  # it alone says that v1 was live before
+    assert run(lab, "--to", "1", "--yes") == 2
+    err = capsys.readouterr().err
+    assert "the record of v2 cannot be read" in err and "add --unreleased" in err and "never released" not in err
+    assert lab.written() == []
+    assert run(lab, "--to", "1", "--unreleased", "--yes") == 0
+    out = capsys.readouterr().out
+    assert "NOT in the part of the release history that can be read" in out and "NEVER RELEASED" not in out
+    assert lab.pointer == "1"
+
+
+def test_a_record_that_s3_does_not_give_proves_nothing_and_stops_nothing(lab, capsys):
+    read = lab.get_object
+
+    def get_object(**request):
+        if request["Key"] in {release.released_key(2), release.released_key(3)}:
+            raise AwsError("AccessDenied")
+        return read(**request)
+
+    lab.get_object = get_object
+    assert run(lab, "--to", "2", "--yes") == 2
+    assert "the record of v2, v3 cannot be read" in capsys.readouterr().err and lab.written() == []
+    assert run(lab, "--to", "2", "--unreleased", "--yes") == 0 and lab.pointer == "2"
+
+
+@pytest.mark.parametrize("body", [b"{", b"[]", b"\xff"])
+def test_a_damaged_summary_needs_the_switch_for_an_unknown_kind(lab, body, capsys):
+    lab.objects["kb/manifests/v2.summary.json"] = body
+    assert run(lab, "--to", "2", "--yes") == 2
+    assert "no readable summary" in capsys.readouterr().err and lab.written() == []
+    assert run(lab, "--to", "2", "--drill", "--yes") == 0 and lab.pointer == "2"
+
+
+def damaged_summary(lab):
+    lab.objects["kb/manifests/v2.summary.json"] = b"{"
+
+
+@pytest.mark.parametrize("prepare", [no_summary, damaged_summary])
+def test_the_drill_switch_is_no_way_around_the_gate(lab, prepare, capsys):
+    prepare(lab)
+    never_released(lab)
+    assert run(lab, "--to", "2", "--drill", "--yes") == 2
+    assert "never released" in capsys.readouterr().err and lab.written() == []
+    assert run(lab, "--to", "2", "--drill", "--unreleased", "--yes") == 0 and lab.pointer == "2"
+
+
+def test_without_damage_there_is_no_warning(lab, capsys):
+    assert run(lab, "--to", "2") == 0
+    assert "WARNING" not in capsys.readouterr().out
 
 
 def test_the_drill_version_needs_its_switch_and_the_way_back_does_not(lab):

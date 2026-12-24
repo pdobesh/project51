@@ -399,7 +399,7 @@ výstup dema je uložený.
 - *Upřesnění při stavbě (2026-12-23):* **Rollback** se ptá po 0,2 s po každé odpovědi, ne jednou za vteřinu, jinak by
   výsledek v jednotkách sekund byl o vteřinu nepřesný. Jeden návrat funguje, i když živá verze neodpovídá; opakované
   měření zdravé vyhledávání vyžaduje. Drill verzi zvolíš jen s přepínačem `--drill`, verzi mimo historii vydání jen
-  s `--unreleased`.
+  s `--unreleased`. Poškozený `released.json` návrat nezastaví, jen se ohlásí (2026-12-24); vydání ho dál odmítne.
 - **Důkaz smazání** má vlastní režim `deleted`. Než prohlásí „nic se nenašlo“, ověří, že tytéž dotazy dokument
   ve starší verzi našly. Výsledek ukládá do `kb/manifests/v<n>-deleted/`. Podobně otrava bez zasaženého dotazu skončí jako „neprokázáno“, ne jako úspěch.
 - **Otrávené dokumenty** čte drill z commitu, který je změnil naposled, ne z pracovní kopie. Než ho pustíš, musí být

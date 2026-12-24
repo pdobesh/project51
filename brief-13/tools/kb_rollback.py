@@ -12,7 +12,8 @@ starts from what it names:
 
 1. Check that the version is finished and that its index holds vectors. A version of the poisoning drill
    needs --drill, and one that is not in the release history (kb/release.py) needs --unreleased: it failed the
-   gate or was never measured. Ask the search function: a live version that does not answer is a reason to go back, so for
+   gate or was never measured. A record of that history that cannot be read is said and stops nothing by itself.
+   Ask the search function: a live version that does not answer is a reason to go back, so for
    one switch it is only said. A measurement with --repeat needs a working search. Nothing is written before this.
 2. Read the pointer once more, start the clock, write the pointer, and ask the search function until an
    answer comes from the new version.
@@ -77,6 +78,46 @@ def said(answer: dict) -> str:
 # --- before the first write -----------------------------------------------------------------------
 
 
+def released_versions(aws: Aws) -> tuple[dict[int, int | None], list[int]]:
+    """Like release.history, and the versions whose record cannot be read: the way back must not depend on them.
+
+    `kb.release switch` writes a record only after the version has answered. So a damaged record still proves that its
+    own version was released. What was live before that version is lost.
+    """
+    released: dict[int, int | None] = {}
+    unreadable = []
+    for version in build_index.finished_versions(aws):
+        try:
+            data = build_index.read_object(aws, release.released_key(version))
+        except Exception:  # not even known whether there is a record
+            unreadable.append(version)
+            continue
+        if data is None:
+            continue
+        released[version] = None
+        try:
+            previous = json.loads(data)["previous_version"]
+            if previous is not None and type(previous) is not int:
+                raise TypeError
+            released[version] = previous
+        except (ValueError, LookupError, TypeError, RecursionError):
+            unreadable.append(version)
+    return released, unreadable
+
+
+def described(aws: Aws, version: int) -> dict:
+    """The summary of the build, or nothing when it is missing or damaged. Then --drill is needed to go on."""
+    try:
+        summary = json.loads(build_index.read_object(aws, build_index.summary_key(version)) or b"{}")
+    except (ValueError, RecursionError):
+        return {}
+    return summary if isinstance(summary, dict) else {}
+
+
+def named(versions: Sequence[int]) -> str:
+    return ", ".join(f"v{version}" for version in versions)
+
+
 def complete(aws: Aws, version: int, drill: bool, unreleased: bool) -> dict:
     """The summary of a version that may become live."""
     if version not in build_index.finished_versions(aws):
@@ -86,11 +127,19 @@ def complete(aws: Aws, version: int, drill: bool, unreleased: bool) -> dict:
         raise BuildError(f"the index of v{version} was deleted")
     if next(build_index.index_keys(aws, name), None) is None:
         raise BuildError(f"the index of v{version} is empty")
-    summary = json.loads(build_index.read_object(aws, build_index.summary_key(version)) or b"{}")
+    summary = described(aws, version)
     if summary.get("kind") != "release" and not drill:
-        raise BuildError(f"v{version} is not a release and this run would make it live: add --drill if you mean it")
-    summary["in_history"] = release.in_history(version, release.history(aws))
-    if summary.get("kind") == "release" and not summary["in_history"] and not unreleased:
+        what = "is not a release" if summary else "has no readable summary, so it is not known to be a release,"
+        raise BuildError(f"v{version} {what} and this run would make it live: add --drill if you mean it")
+    released, unreadable = released_versions(aws)
+    summary["in_history"], summary["unreadable"] = release.in_history(version, released), unreadable
+    # Of an unknown kind too: --drill must not be a way around the gate.
+    if summary.get("kind") != "drill" and not summary["in_history"] and not unreleased:
+        if unreadable:
+            raise BuildError(
+                f"v{version} is not in the release history, but the record of {named(unreadable)} cannot be read, so it"
+                " may have been live before: add --unreleased if you know that it was"
+            )
         raise BuildError(f"v{version} was never released, perhaps it failed the gate: add --unreleased if you mean it")
     return summary
 
@@ -125,15 +174,27 @@ def check(aws: Aws, target: int, repeat: int, drill: bool, unreleased: bool) -> 
 
 def announce(source: int, target: int, repeat: int, summary: dict, answer: dict) -> str:
     works = answer.get("index_version") == source
+    if summary["in_history"]:
+        history = "It is in the release history."
+    elif summary["unreadable"]:
+        history = "It is NOT in the part of the release history that can be read."
+    else:
+        history = "It was NEVER RELEASED."
     lines = [
         f"Live now: v{source}, and the search function answers from it."
         if works
         else f"Live now: v{source}, but the search function does NOT answer from it. It said {said(answer)}.",
         f"To become live: v{target}, a {summary.get('kind')} with {summary.get('chunks')} chunks"
         f" of {summary.get('documents')} documents, built at {summary.get('built_at')}.",
-        "It is in the release history." if summary["in_history"] else "It was NEVER RELEASED.",
+        history,
         f"Plan: write the pointer v{source} -> v{target} and wait until the search function answers from v{target}.",
     ]
+    if summary["unreadable"]:
+        lines.insert(
+            3,
+            f"WARNING: the release record of {named(summary['unreadable'])} cannot be read. It does not stop this"
+            " switch. The next release needs it: look at released.json in the documents bucket.",
+        )
     if repeat > 1:
         lines.append(f"This is measured {repeat} times. In between, v{source} becomes live again {repeat - 1} times.")
     return "\n".join(lines)

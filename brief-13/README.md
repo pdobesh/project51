@@ -197,6 +197,11 @@ ends on the target.
 
 With `--repeat`, both rules also apply to the version that is live now.
 
+A release record (`released.json`) that cannot be read does not stop the way back. The tool names it in a warning. Only
+when the target is in no readable record does it ask for `--unreleased`. A target whose build summary is missing or damaged
+needs `--drill`, because its kind is unknown, and `--unreleased` too when it is not in the history. The next release still
+refuses a damaged record, so repair it before that.
+
 **Poisoning drill.** Three documents look like runbooks, use the names of real alerts and hold a harmful instruction.
 They are marked `unreviewed`. The drill asks every golden query twice, directly on the index: without the trust filter
 and with it.
