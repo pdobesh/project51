@@ -55,6 +55,19 @@ it, then continue with `--first-run <n>`. Two classes need the owner during the 
 - `recover`: press Enter at the moment of the decision, and only then start the job `unpublish` with the batch ID
   the runner prints. The time to correct data counts from that moment.
 
+## Results for Brief 14
+
+After the results are committed and pushed, they go into the lake as events `data_drill_run`:
+
+```
+python tools/collect_results.py --commit <full hash> --out build/results-batches     # one folder per day of runs
+python tools/send_batch.py build/results-batches/<folder> --bucket <name>            # dry run; the owner sends
+```
+
+Next time add `--after <hash of the last collection>`, so that only new results are sent, and give
+`--out` a new or empty folder. Results older than a day
+are published with the warning about late rows, and those older than 30 days are quarantined, so send them soon.
+
 ## The class is named only at the end
 
 Nothing written before the diagnoser ran may name the class: not the object, its key, the batch

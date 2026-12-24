@@ -5,9 +5,7 @@ Pure: a dict in, a dict out. Brief 14 reads these events from ``rl_stg.stg_event
 null for a missing value, lowercase names, no free text. So ``abort_reason``, the evidence folder and
 the object key stay in the result file.
 
-The envelope, the event ID and the sending are not here yet: they use Brief 11's collector library, which
-does not exist. Agreed for the envelope: ``source_path`` starts with ``brief-12/results/data-drills/``, and
-``synthetic`` is false, because a drill run is a real run (the marts leave out synthetic events).
+The envelope and the event ID are added in tools/collect_results.py with Brief 11's collector library.
 """
 
 from __future__ import annotations

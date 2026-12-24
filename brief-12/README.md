@@ -39,6 +39,7 @@ What to do with a quarantined batch: [runbook](docs/runbooks/data-quarantine.md)
 | From observed rows to a result file | `ops/drill_result.py` | simulated executions of most classes |
 | Drill runner, a dry run without the owner's profile | `tools/data_drill.py` | fake AWS clients: every class, time limits, interruptions |
 | Roles and policies for the shared bootstrap | `bootstrap/` | exact actions, named resources, exact callers in the trust |
+| Collector of the drill results, for Brief 14 | `tools/collect_results.py` | synthetic results against Brief 11's contract, the validator and the sender |
 | Zips of the two functions | `tools/package_lambda.py` | the same bytes twice; the handlers import from the unpacked zip |
 | Masking of evidence before a commit | `tools/redact.py` | made-up evidence with every kind of value |
 | Data contracts of the published tables (ODCS) | `contracts/odcs/`, `ci/contracts.sh` | columns and value lists against the migration and the SQL; a breaking change needs a new major version |
@@ -46,8 +47,6 @@ What to do with a quarantined batch: [runbook](docs/runbooks/data-quarantine.md)
 
 ## What does not exist yet
 
-- The collector of the drill results. It needs Brief 11's collector library.
-- Brief 11's own contracts. The validator is tested on proposed and made-up ones.
 - Every measurement: drills, recovery, cost per batch, time per batch.
 
 ## What the checks do not cover
