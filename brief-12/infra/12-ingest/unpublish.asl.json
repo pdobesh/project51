@@ -1,5 +1,5 @@
 {
-  "Comment": "rl-data-unpublish: remove one published batch from ${stg_db}.${stg_table} under the lock of the ingest pipeline, so the table still has one writer (PLAN.md D17). Started by the job unpublish of dbt-deploy.yml after the owner's approval, input {batch_id, reason}. Rendered by Terraform templatefile(). It never writes an error row: that would hide the published row of the batch and let its bytes come in again.",
+  "Comment": "rl-data-unpublish: remove one published batch from ${stg_db}.${stg_table} under the lock of the ingest pipeline, so the table still has one writer (PLAN.md D17). Started by the job unpublish of dbt-deploy.yml or by rl-data-action of Brief 15, each after the owner's approval, input {batch_id, reason}. Rendered by Terraform templatefile(). It never writes an error row: that would hide the published row of the batch and let its bytes come in again.",
   "StartAt": "Init",
   "States": {
     "Init": {

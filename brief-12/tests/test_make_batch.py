@@ -248,6 +248,13 @@ def test_the_five_ways_a_schema_drifts(make):
     assert meta["drill"]["faulty_rows"] == len(events) and not any("source_path" in e for e in events)
 
 
+@pytest.mark.parametrize("variant", CLASSES["schema_drift"]["variants"])
+def test_no_drift_is_only_a_change_of_case(variant, make):
+    """Athena returns the keys of the payload in lower case (Brief 11's probe, C6), so only the validator would see one."""
+    for event in read(make("schema_drift", variant))[1]:
+        assert all(key == key.lower() for key in [*event, *event["payload"]])
+
+
 def test_sizes_and_shapes(make):
     usual = len(read(make("none"))[1])
     size = {(name, v): len(read(make(name, v))[1]) for name, v in SENT if name in ("control", "late_data")}

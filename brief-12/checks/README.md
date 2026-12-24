@@ -74,6 +74,14 @@ and, for `data_drill_run`, the contract proposed in `handover/brief-11/contracts
   block. It cannot see a value shifted inside the normal spread (the `bad_publish` recovery
   drill), a wrong value in one row, or a shift in a field that is not listed as `numeric`.
 
+## Freshness, the check without a batch
+
+A batch that never comes cannot be checked, so freshness is not a file of this folder. The state machine
+`rl-data-freshness` runs `ops/sql/freshness_lookup.sql` on a schedule, which is off by default, and compares the time since the last landing of
+every source in `freshness_sources` with `freshness_window_seconds`. For the stalest source over the limit it writes
+one row into `ops_dq_results`: `check_name` `freshness`, severity `warn`, `metric_name` `age_seconds`, no `batch_id`,
+and the source in `column_name`. A source that never landed a batch is not reported.
+
 ## Columns the checks read
 
 As fixed in `../../data-interfaces-v1.md`, section 7. Raw events table: `event_id`, `event_type`,

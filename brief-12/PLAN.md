@@ -173,8 +173,10 @@ settled or found:
 15. `tools/make_batch.py` builds all 40 variants of the catalogue; each passed the real validator, the checks on
    DuckDB and the diagnoser with the expected outcome, with one seed each. `event_id` is computed before the
    fault, because a blanked key field would otherwise give many rows one ID. The random numbers come from a hash
-   of class, variant, seed, source and `now`. It has a generated base of its own; Brief 11's raw fixtures
-   exist since the evening and have not been tried as `--base`.
+   of class, variant, seed, source and `now`. It has a generated base of its own. With Brief 11's raw
+   fixtures as `--base`, its contracts and our real limits, 36 of the 40 variants gave the expected outcome (one
+   seed each, 2026-12-24). The other 4 (`late_data` variant 2, `bad_publish` variant 5, `control` variant 3, `poisoned_record` variant 5) were blocked
+   by the distribution check, the problem of point 16. So the drills keep the generated base.
 16. Even with 30 batches of history good batches are blocked now and then: 9 of 100 plain ones on the generated
    base, where a batch has 10 numeric fields. A floor for the MAD of 3 percent of the history median gave 0 of
    100 there. **Tested on Brief 11's raw events on 2026-12-23 and not adopted:** of 400 good batches of 20 events
@@ -186,6 +188,16 @@ settled or found:
 17. Brief 11 has taken the dbt files over into `brief-11/dbt/` and changed two of them (timestamps for Iceberg, an
    exact percentile). Its copy is the valid one. A batch that dbt loaded before `stg_events_external` is switched
    on has no `published` row, so `rl-data-unpublish` refuses it: corrections of such batches have to come first.
+18. The owner's probe of 2026-12-24 (`brief-11/docs/evidence/probe-2026-12-24.json`) needs no change here:
+    - Athena returns the nested payload as JSON text without spaces and with keys in lower case. Our SQL
+      extracts only lower-case fields and never hashes the payload; the `MERGE` stores this text of Athena, not the
+      original bytes. A field renamed only in the case of its letters is
+      therefore visible to the validator alone, which reads the object itself.
+    - A broken line fails every query over that day unless `ignore.malformed.json` is true, as it is in Brief 11's
+      table and in ours. The line then becomes a row of NULLs. No check or `MERGE` meets one from its own batch:
+      the validator refuses such a batch first, and the `"$path"` filter leaves out the others.
+    - The scan limit ends a query as `CANCELLED`. The state machines are built to treat that as a failed task, after
+      their retries. This path has not run on AWS.
 
 Facts marked *(checked 2026-12-23)* were read on that day from the account with the read-only
 user `claude-ro`, from the sibling folders, from `gh`, or from the pages listed at the end.
@@ -656,7 +668,8 @@ finds Brief 11 complete.
   DuckDB harness mirrors the table shape. The check files stay the same for both engines either way.
 - **`"$path"` filter.** Projection prunes to one source and day; the path filter then reads every
   object of that day. Fine at this size; say so in the README with the bytes scanned.
-- **Services on the Free plan account** (review, R-D). EventBridge Scheduler is unconfirmed; D14
+- **Services on the Free plan account** (review, R-D). In EventBridge Scheduler a group can be
+  created (probe, 2026-12-24); a schedule itself is unconfirmed. D14
   names the fallback. The Phase 0 probe (one read call per service of the five briefs, the review's
   proposal) settles it before anything is applied. The Free plan's end date goes into
   `reference-data-stack.md`.
