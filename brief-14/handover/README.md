@@ -24,7 +24,11 @@ What holds now:
 1. The copy in `brief-11/dbt/` is the original. Changes are made there, and Brief 14 asks Brief 11 for them.
 2. `tests/test_dbt_serve.py` and `contracts/tests/test_contracts.py` read Brief 11's copy, the one a deployment builds. A
    change there that no longer fits the semantic file or the contracts fails here. What stands before the serving models
-   (facts, marts, sources) is still a stand-in in `tests/dbt_stub/`.
+   (facts, marts, sources) is a stand-in in `tests/dbt_stub/`, so that rare rows can be tested.
+   `tests/test_real_project.py` has no stand-in: it builds the serving models and everything they depend on in
+   Brief 11's project. The drill and tool call metrics are compared with counts from the committed event files, the ingest
+   metrics with counts from the committed fixture of the ops log. The tables for data drills and
+   evaluations are empty there, because no such real event is committed yet.
 3. Nothing reads the SQL and YAML under `handover/brief-11/` any more. They are a record of what was handed over and can be
    removed; the README beside them holds decisions and stays.
 
