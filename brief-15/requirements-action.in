@@ -1,6 +1,7 @@
 # The job of data-action.yml: python -m triage_ops.start_action. It holds an AWS role, so it gets only what it imports.
 # Never installed in the required check, which must not have boto3 (docs/lab-settings.md).
-#   pip-compile --generate-hashes --strip-extras --output-file requirements-action.txt requirements-action.in
+# requirements-action.txt is taken from ../brief-14/requirements-agent.txt, like requirements-agent.txt, but without awscrt:
+# only the gateway client asks for that extra of botocore.
 -c requirements-ci.txt
 boto3==1.45.7
 jsonschema

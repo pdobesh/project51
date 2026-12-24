@@ -40,7 +40,7 @@ time is given, the basis is named. All other times are unknown, and the first ru
 2. **The drill tools have never run on AWS.** Brief 12 has the generator (`../brief-12/tools/make_batch.py`), the runner
    (`../brief-12/tools/data_drill.py`) and the upload (`../brief-12/tools/send_batch.py`), tested offline only. Step 5 needs
    them, also for the poisoned batches (class `poisoned_record` in `../brief-12/drills/data/catalogue.yaml`).
-3. `requirements-agent.txt` does not exist yet.
+3. `requirements-agent.txt` was never installed. It is a part of Brief 14's locked list, with the same hashes.
 
 **What has to be deployed:** `11-lake`, `12-ingest` with its migrations, and `14-serve` with the gateway in `ENFORCE`.
 In `LOG_ONLY` Cedar refuses nothing. Look, with the read-only profile:
@@ -51,18 +51,16 @@ aws bedrock-agentcore-control get-gateway --gateway-identifier <gateway ID> --qu
 ```
 
 **The computer.** The live commands need boto3, which CI must not have, so they get an environment of their own. The
-commands are the ones in the header of `requirements-agent.in`:
+list has a Windows package in it, so use the Windows Python, not WSL:
 
 ```
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install pip-tools
-pip-compile --generate-hashes --strip-extras --output-file requirements-agent.txt requirements-agent.in
-pip install --require-hashes --no-deps -r requirements-agent.txt
+python -m pip install --require-hashes --no-deps -r requirements-agent.txt
 ```
 
 - Worked when: `python -m triage_agent.ask --batch-id 0123456789abcdef --dry-run`† prints the plan and
-  `python -c "import boto3"` says nothing. Commit `requirements-agent.txt`.
+  `python -c "import boto3"` says nothing.
 - The free plan of the account ends on 2027-05-09 (`../brief-11/PLAN.md`). All live steps have to be done before.
 
 ## 1. Probe
@@ -368,4 +366,4 @@ or `--check`). Not checked: any live run.
 | `python -m triage_agent.ask --batch-id ID --profile NAME [--endpoint URL] [--out FILE]` | `--dry-run` |
 | `python -m triage_tools.event_contract --check` | run: exit code 0. Run it again when Brief 11 or 12 changes a contract; after `--write` the zip and the stack need a new deployment |
 
-Not checked at all: the options of the probe, the `pip-compile` command, and everything that Brief 12 has not built.
+Not checked at all: the options of the probe, the installation of `requirements-agent.txt`, and the drill tools of Brief 12 on AWS.

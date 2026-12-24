@@ -37,7 +37,7 @@ rozhraní mezi nimi v [docs/interfaces.md](docs/interfaces.md).
 | B2 | rules, gradery, počítání, scoreboard, živý runner `triage_evals/live.py` | dva živé běhy, čísla |
 | B3 | gate, workflow v `handover/` | zavedení do kořene, první běh na GitHubu, povinný check |
 | B4 | ADR 0005 (přijal owner 23. 12. 2026), `docs/runbook.md`, `docs/understanding-check.md` | „Where it was wrong“ |
-| B5 | offline: uložení návrhu, kontroly a spuštění akce (`triage_ops/`), workflow v `handover/`, stack `infra/15-action`, tabulka `ops_actions`, sada pro instrukci v názvu sloupce | nasazení, `requirements-action.txt`, živé běhy |
+| B5 | offline: uložení návrhu, kontroly a spuštění akce (`triage_ops/`), workflow v `handover/`, stack `infra/15-action`, tabulka `ops_actions`, sada pro instrukci v názvu sloupce | nasazení, živé běhy |
 
 Změny proti plánu zjištěné při stavbě:
 - Limit tokenů na běh je 80 000: osm povolených volání toolů vyjde až na ~50 000, nižší limit by
