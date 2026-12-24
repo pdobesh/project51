@@ -14,9 +14,10 @@ on:
 permissions:
   contents: read
 
-# A newer push replaces the run of a pull request. A run on main always finishes, so a failure there stays visible.
+# A newer push replaces the run of a pull request. On main every commit has a group of its own, so no run is replaced
+# and a failure stays visible.
 concurrency:
-  group: brief-11-ci-${{ github.ref }}
+  group: brief-11-ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -81,6 +82,18 @@ jobs:
       - name: offline checks
         run: bash brief-14/ci/offline.sh
 
+  # The recorded evaluation of Brief 14, replayed. Until there is a recording it passes and says NOT EVALUATED.
+  data_qa:
+    name: data_qa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *no-aws
+      - *checkout
+      - *python
+      - name: gate of the evaluation
+        run: bash brief-14/ci/data_qa_gate.sh
+
   brief-15:
     name: brief-15
     runs-on: ubuntu-24.04
@@ -93,8 +106,9 @@ jobs:
         run: bash brief-15/ci/offline.sh
 
   # The data contracts against the commit before: the base of the pull request, or the last commit of main before the
-  # push. NOT decided by the owner: datacontract-cli brings boto3 into an environment of its own, and
-  # docs/lab-settings.md allows no boto3 in a required check. So these are jobs of their own.
+  # push. datacontract-cli brings boto3 into an environment of its own. The owner allowed that on 2026-12-24 for these two
+  # jobs only, as an exception to docs/lab-settings.md: they have no AWS access either. The offline
+  # checks of every brief still refuse boto3.
   contracts-12:
     name: contracts-12
     runs-on: ubuntu-24.04
@@ -160,7 +174,7 @@ jobs:
     name: ci
     # Every other job. Without always() a failed job would leave this one skipped, and GitHub lets a skipped
     # required check pass.
-    needs: [brief-11, brief-12, brief-13, brief-14, brief-15, contracts-12, contracts-14, stacks, secrets]
+    needs: [brief-11, brief-12, brief-13, brief-14, data_qa, brief-15, contracts-12, contracts-14, stacks, secrets]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

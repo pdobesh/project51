@@ -101,6 +101,7 @@ BLOCK:
 - Script injection: outsider-controlled `${{ github.event.* }}` text (titles, bodies, branch names, commit messages) or a `workflow_dispatch` input used directly in `run:`. It goes through `env:` first.
 - An AWS credential in GitHub: `aws-actions/*`, `secrets.AWS_*`, `vars.AWS_*`, a credential variable, `AWS_PROFILE`. Any secret other than `GITHUB_TOKEN` and `ACCOUNT_ID`, or `toJSON(secrets)`.
 - A required check with AWS access. The summary job `ci`, every brief's job in `ci.yml`, `data_qa` and `evals-data` have no `id-token: write`, no secrets, no `AWS_*` variables and no `boto3`.
+  Exception, accepted by the owner on 2026-12-24: the jobs `contracts-12` and `contracts-14` of `ci.yml` may install `boto3`, because `datacontract-cli` needs it. They lint the data contracts and look for breaking changes. They still have no ID token, no secret and no `AWS_*` variables.
 - AWS access (`id-token: write` or `tools/oidc_env.sh`) outside the jobs that an accepted ADR names. The plans foresee only:
 
   | Workflow | Role | Runs |

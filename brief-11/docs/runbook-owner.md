@@ -220,7 +220,7 @@ Marks: **not reversible**. The repository is public; what is pushed stays publis
 - **Why:** the bootstrap is applied only from code that is on `origin/main`, and the ruleset needs a finished run of `ci`.
 - **Before:**
   - Steps 2, 3 and 4 are done. The pushed files say that the block of step 3 was missing on 2026-12-23.
-  - You approved the root files `.github/workflows/ci.yml`, `tools/mask.py` and `tools/oidc_env.sh`, now in `docs/drafts/root/`, and
+  - You approved the root files `.github/workflows/ci.yml`, `tools/mask.py` and `tools/oidc_env.sh` (done on 2026-12-24), and
     the session committed them. `terraform.yml`, `dbt-pr.yml` and `dbt-deploy.yml` stay out until step 9: their roles do not exist yet.
     `.github/workflows/kb-release.yml` of Brief 13 is in Git and goes out with this push. It starts only by hand: do not start it
     before step 6. It names the environment `data`, so step 4 really has to be done first.

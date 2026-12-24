@@ -63,6 +63,7 @@ reject a direct push to `main`.
 - `concurrency` on every workflow. A run on `main` and a job that writes state are never cancelled.
 - **Required checks have no AWS access:** no `id-token: write`, no secrets, no `AWS_*` variables, no
   `boto3`; the job fails if it finds one.
+  Exception, accepted by the owner on 2026-12-24: the jobs `contracts-12` and `contracts-14` of `ci.yml` may install `boto3`, because `datacontract-cli` needs it. They lint the data contracts and look for breaking changes. They still have no ID token, no secret and no `AWS_*` variables.
 
 ### Jobs that need AWS
 
