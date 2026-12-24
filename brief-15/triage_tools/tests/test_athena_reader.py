@@ -416,7 +416,7 @@ def test_a_healthy_batch_from_the_tables_to_the_snapshot(lake):
     assert set(evidence["columns"]) == set(CONTRACT.columns({"drill_run"})) and len(evidence["recent"]["batches"]) == 7
     for name, column in evidence["columns"].items():
         number, text = column["type"] == "number" and name != "schema_version", column["type"] in ("string", "timestamp")
-        assert (column["count"], column["null_rate"], column["history"]["batches"], column["history"]["null_rate"]) == (10, 0, 5, 0)
+        assert (column["count"], column["null_rate"], column["history"]["batches"], column["history"]["null_rate"]) == (10, 0, 6, 0)
         assert (column["median"], column["spread"], column["history"]["median"]) == ((104.5, 2.5, 104.5) if number else (1, 0, 1) if name == "schema_version" else (None,) * 3)
         assert bool(column["samples"]) is text
     assert evidence["columns"]["run"]["samples"] == ["text-000", "text-001", "text-002"]
@@ -515,10 +515,13 @@ def past(lake: Lake, medians: list[float], **changes) -> None:
         lake.land(bid(100 + n), rows, NOON - dt.timedelta(minutes=10 * (n + 1)), **changes)
 
 
-def test_the_history_is_the_middle_of_the_last_five_batches(lake):
-    past(lake, [50, 10, 40, 20, 30, 9000, 9000])
+def test_the_history_is_the_middle_of_the_last_batches(lake):
+    """As many as Brief 12's check looks back at, in any order. The two before them do not count."""
+    medians = [50, 10, 40, 20, 30, *range(60, 60 + 10 * (readers.HISTORY_BATCHES - 5), 10)]
+    past(lake, [*medians, 9000, 9000])
     batch = lake.land(bid(1), events(3, recovery_seconds=100000))
-    assert lake.column(batch, "recovery_seconds")["history"] == {"batches": 5, "null_rate": 0, "median": statistics.median([50, 10, 40, 20, 30]), "spread": 3}
+    assert lake.column(batch, "recovery_seconds")["history"] == {
+        "batches": readers.HISTORY_BATCHES, "null_rate": 0, "median": statistics.median(medians), "spread": statistics.median(range(1, readers.HISTORY_BATCHES + 1))}
 
 
 def test_what_is_not_history(lake):
@@ -530,11 +533,11 @@ def test_what_is_not_history(lake):
     lake.land(bid(4), wrong, NOON - dt.timedelta(minutes=5), status="unpublished")
     lake.land(bid(5), wrong, NOON - dt.timedelta(minutes=5), source=OTHER)
     history = lake.column(batch, "recovery_seconds")["history"]
-    assert (history["batches"], history["median"]) == (2, 30), "two batches fill five places and count once each"
+    assert (history["batches"], history["median"]) == (2, 30), "two batches fill all places and count once each"
 
 
 def test_a_batch_of_another_day_and_one_of_another_type(lake):
-    """The five batches are those of the source, as in Brief 12's check. Only the ones with this type have a number."""
+    """The batches are those of the source, as in Brief 12's check. Only the ones with this type have a number."""
     past(lake, [50], day="2026-12-19")
     lake.land(bid(2), events(3, "synthetic_note"), NOON - dt.timedelta(minutes=5))
     batch = lake.land(bid(1), events(3))

@@ -21,10 +21,10 @@ new tools are targets on that gateway. A test fails if a template for that role 
 | Statement | Why |
 |---|---|
 | `QueryInOneWorkgroup` | The tools read with Athena, in the workgroup of Brief 14 with its scan limit and managed query results. So there is no result bucket, and no S3 write action. |
-| `ReadEvidenceCatalog` | Six tables by name, no pattern: see the next table. |
+| `ReadEvidenceCatalog` | Four tables and one view by name, no pattern: see the next table. |
 | `ReadIncomingObjects`, `ListIncomingPrefix` | The raw events. Quarantine is a copy and never a move (Brief 12, D13), so `incoming/` holds every batch, also a quarantined one. |
-| `NeverReadDrillResults` | A Deny. The events of the source `data_drill_results` name the fault class of every drill (Brief 12, D21), so they would hand the agent the answers. It covers the raw files only: `stg_events` keeps all sources in the same files, so there the `source` condition of each query is the only barrier. |
-| `ReadLakeTables`, `ListLakeTables` | The Iceberg files of four tables. The view has none. |
+| `NeverReadDrillResults` | A Deny. The events of the source `data_drill_results` name the fault class of every drill (Brief 12, D21), so they would hand the agent the answers. The role cannot read `stg_events`, which keeps all sources in the same files. |
+| `ReadLakeTables`, `ListLakeTables` | The Iceberg files of three tables. The view has none, and the raw events are not Iceberg. |
 | `LocateDataBuckets` | As in Brief 14; whether Athena needs it here is open, see below. |
 | `ReadSwitch` | The kill switch of Brief 14, and only that parameter. `GetParameters` is the call Brief 14's function makes. |
 | `OwnLogs` | Its own log group. The stack creates the group, so there is no `CreateLogGroup`. |
@@ -34,8 +34,7 @@ new tools are targets on that gateway. A test fails if a template for that role 
 | `rl_ops.ops_batches` through the view `rl_ops.v_batch_status` | `get_batch_summary`, `get_recent_batches`. A query on a view needs the view and its table. |
 | `rl_ops.ops_dq_results` | `get_check_results` |
 | `rl_ops.ops_quarantine` | `get_check_results`: the validator's failures are in `failed_checks` |
-| `rl_raw.events` | `get_schema_diff`, `get_column_stats` |
-| `rl_stg.stg_events` | `get_column_stats`: the last published batches. The query is not written yet. If it reads `rl_raw.events` instead, remove this table, its database and its prefix. |
+| `rl_raw.events` | `get_schema_diff`, `get_column_stats`, also for the earlier batches. Not `rl_stg.stg_events`: a batch that was stopped is not in it. |
 
 **What IAM cannot do here: hide a column.** These columns name the fault class or give it away:
 
@@ -121,7 +120,7 @@ Only the first apply can confirm:
 3. **The Deny guardrails** let through the function and the log group above.
 4. **State**: the key `project51/brief-15/15-triage/terraform.tfstate` and its lock file, for both CI roles.
 5. **The rights for `14-serve` to write two SSM parameters**, `/rl/data/gateway/id` and `/rl/data/gateway/policy-engine-id`.
-   They are Brief 14's to hand in and do not exist yet (2026-12-24). Here both CI roles only read these two
+   Brief 14 has handed them in; the parameters exist once `14-serve` is deployed. Here both CI roles only read these two
    (`B15ReadGatewayIds`). That spares them `ListGateways` and `ListPolicyEngines`, which take only
    `"Resource": "*"`.
 6. **This order**: the statement `B15InvokeEvidenceTool` has to be on the gateway's role before the stack is applied.
@@ -139,7 +138,7 @@ and the migrations really create is still to be seen. A change changes the templ
 | `incoming/` in the raw bucket | `brief-11/PLAN.md` 10.2 |
 | `tables/<database>/<table>/` in the lake bucket | `brief-11/PLAN.md` 10.2 |
 | the tables and the view of `rl_ops` | `brief-12/ops/migrations/0001_ops_tables.sql` |
-| `rl_raw.events`, `rl_stg.stg_events` | the plans of Briefs 11 and 12 |
+| `rl_raw.events` | the plans of Briefs 11 and 12 |
 | function and log group `rl-data-tool-evidence` | this brief, `PLAN.md` A1 |
 
 ## Checked and open
@@ -154,7 +153,6 @@ Open until the first live call:
 - whether Athena needs `s3:ListBucket` and `s3:GetBucketLocation` on these buckets (the same question as in
   Brief 14); remove what it does not need;
 - whether `glue:GetDatabase` and `glue:GetTable` are enough for a query on a view over an Iceberg table;
-- whether dbt puts `stg_events` directly under `tables/rl_stg/stg_events/`;
 - whether Athena asks for the database `default`. The AWS example policy names it; this role has no right to it.
 
 An action that turns out to be missing is added on its own, never as a wildcard.

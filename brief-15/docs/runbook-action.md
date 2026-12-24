@@ -25,7 +25,7 @@ profiles: one that may write to the lake bucket and set the switch, and those of
 | # | What | Notes |
 |---|---|---|
 | 1 | ADR 0005 accepted and naming the job `data-action` | `id-token: write` is allowed only on a job that an accepted ADR names (`../docs/lab-settings.md`). Done: accepted on 2026-12-23 |
-| 2 | Everything that `docs/runbook.md` needs for one live triage (its steps 0 to 4 and 8) | also the drill generator and runner of Brief 12, which do not exist yet |
+| 2 | Everything that `docs/runbook.md` needs for one live triage (its steps 0 to 4 and 8) | also the drill generator and runner of Brief 12, which have never run on AWS |
 | 3 | `../tools/oidc_env.sh` | Brief 11 writes it. Its list of roles must have `rl-data-ci-action` |
 | 4 | `requirements-action.txt` | not compiled yet. The job needs `boto3` and `jsonschema`, with hashes |
 | 5 | Roles through the shared bootstrap: `rl-data-ci-action` for the job, `rl-data-action` for the state machine | the first one trusts only `data-action.yml` on `main` in the environment `data-ops` |

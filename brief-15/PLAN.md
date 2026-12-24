@@ -51,8 +51,8 @@ s vlastním typem události `synthetic_note` (kontrola ve variantě 5 posílá s
 textem, takže typ třídu neprozradí). Všechny drilly mají zdroj `synthetic_drills`, proto recorder
 počítá každý sloupec jen z řádků typů, které ho mají.
 Události se zdrojem `data_drill_results` jmenují třídu poruchy. Odmítne je recorder, načtení úlohy
-i každý nástroj a role `rl-data-tool-evidence` má na jejich soubory v `incoming/` Deny. Tabulka
-`stg_events` má všechny zdroje ve stejných souborech, tam brání jen podmínka `source` v dotazu.
+i každý nástroj a role `rl-data-tool-evidence` má na jejich soubory v `incoming/` Deny. Na
+tabulku `stg_events`, která má všechny zdroje ve stejných souborech, role právo nemá.
 
 Rozhodnuto ownerem 23. 12. 2026: schválená akce smí odebrat publikovanou dávku (`unpublish_batch`), jen u diagnózy
 `poisoned_record` a po schválení na GitHubu.

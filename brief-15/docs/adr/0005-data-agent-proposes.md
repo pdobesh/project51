@@ -28,7 +28,7 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
    contract reaches the model only as `untrusted_data`, cut to 80 characters.
 
 3. **It has no write path.** The role `rl-data-agent` may call one model and the gateway `rl-data-tools`, no more:
-   no Athena, no S3, no state machine. The function behind the gateway has a role of its own, which reads five tables
+   no Athena, no S3, no state machine. The function behind the gateway has a role of its own, which reads four tables
    and one view by name and has no S3 write action. Five Cedar policies permit exactly the five tools, for exactly
    the agent's role (`gateway/policies/`). A model that tries to release a batch calls a tool that does not exist.
 

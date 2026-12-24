@@ -26,13 +26,11 @@
             "arn:aws:glue:eu-north-1:111122223333:catalog",
             "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
             "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
-            "arn:aws:glue:eu-north-1:111122223333:database/rl_stg",
             "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_batches",
             "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/v_batch_status",
             "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_dq_results",
             "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_quarantine",
-            "arn:aws:glue:eu-north-1:111122223333:table/rl_raw/events",
-            "arn:aws:glue:eu-north-1:111122223333:table/rl_stg/stg_events"
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_raw/events"
           ],
           "Sid": "ReadEvidenceCatalog"
         },
@@ -78,8 +76,7 @@
           "Resource": [
             "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_batches/*",
             "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_dq_results/*",
-            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_quarantine/*",
-            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_stg/stg_events/*"
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_quarantine/*"
           ],
           "Sid": "ReadLakeTables"
         },
@@ -93,8 +90,7 @@
               "s3:prefix": [
                 "tables/rl_ops/ops_batches/*",
                 "tables/rl_ops/ops_dq_results/*",
-                "tables/rl_ops/ops_quarantine/*",
-                "tables/rl_stg/stg_events/*"
+                "tables/rl_ops/ops_quarantine/*"
               ]
             }
           },

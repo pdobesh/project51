@@ -106,7 +106,7 @@ class LocalReader:
 #   events has no row of its own there, and that table keeps every source in the same files. Nothing under
 #   incoming/ is ever deleted (Brief 12, CopyToQuarantine), so the rows of an old batch are still there.
 
-HISTORY_BATCHES = 5  # history_batches of ../brief-12/checks/limits.yaml: the check and the tool look back equally far
+HISTORY_BATCHES = 30  # history_batches of ../brief-12/checks/limits.yaml: the check and the tool look back equally far
 COLUMN_NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
 
 # The envelope: {field: (its text in rl_raw.events, its JSON type)}, the fields of contracts/event-fields.json. A field

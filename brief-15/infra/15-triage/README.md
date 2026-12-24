@@ -31,7 +31,7 @@ The role `rl-data-tool-evidence` comes from the shared bootstrap (`bootstrap/pol
    ```
    aws bedrock-agentcore-control get-gateway --gateway-identifier <gateway ID> --query policyEngineConfiguration.mode
    ```
-3. For answers, not for the apply: the tables of `rl_ops` (Brief 12), `rl_raw.events` and `rl_stg.stg_events` (Brief 11).
+3. For answers, not for the apply: the tables of `rl_ops` (Brief 12) and `rl_raw.events` (Brief 11).
 
 ## Inputs
 
@@ -46,8 +46,7 @@ The IDs of the gateway and the policy engine are not inputs. `ids.tf` reads them
 | `/rl/data/gateway/id` | `rl-data-tools-` and 10 random characters |
 | `/rl/data/gateway/policy-engine-id` | `rl_data_tools-` and 10 random characters |
 
-**The parameters do not exist yet** (2026-12-24). `14-serve` would have to write them and needs the rights for that; until
-then the plan of this stack fails.
+`14-serve` writes both. It is not deployed yet (2026-12-24); until then the plan of this stack fails.
 
 An ARN or the ID of another gateway stops the plan, and so does a missing parameter. The gateway's ARN is built from the ID,
 the account and the Region, so it cannot name another gateway. The plan shows both IDs, so its public comment has to mask

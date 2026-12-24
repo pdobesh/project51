@@ -69,7 +69,7 @@ calls:
     read_only: true
     costs: false
     when: after 11-lake
-    decides: "Whether the table has batch_id, and whether its location is under tables/rl_stg/stg_events/."
+    decides: "Whether the table has batch_id, which the check after an unpublish needs (docs/runbook-action.md). No role of this brief reads the table."
 
   - id: ssm-agent-switch
     service: ssm

@@ -2,8 +2,7 @@
 # for either. So this stack reads them from two SSM parameters (type String): no input, no copy in Git, and a new gateway
 # reaches this stack with its next apply.
 #
-# On 2026-12-24 the parameters do not exist: 14-serve would have to write them, and needs the rights for that. Until then
-# the plan of this stack fails.
+# 14-serve writes them, so the plan of this stack fails until that stack is deployed.
 #
 # insecure_value and not value: value is marked sensitive and would hide the Cedar statements from the plan that the
 # owner approves. The IDs are no secret; the workflow masks them, like the account ID.

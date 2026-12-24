@@ -20,7 +20,7 @@ GATEWAY = "rl-data-gateway.brief-15"
 APPLY, PLAN = "rl-data-ci-apply.brief-15", "rl-data-ci-plan.brief-15"
 ACCOUNT = render.TEST_VALUES["account_id"]
 RAW, LAKE = (f"arn:aws:s3:::{render.TEST_VALUES[name]}" for name in ("raw_bucket", "lake_bucket"))
-TABLE_PREFIXES = ["tables/rl_ops/ops_batches/*", "tables/rl_ops/ops_dq_results/*", "tables/rl_ops/ops_quarantine/*", "tables/rl_stg/stg_events/*"]
+TABLE_PREFIXES = ["tables/rl_ops/ops_batches/*", "tables/rl_ops/ops_dq_results/*", "tables/rl_ops/ops_quarantine/*"]
 
 # The one Deny: these events name the class of every drill.
 ANSWERS = {"Sid": "NeverReadDrillResults", "Effect": "Deny", "Action": "s3:GetObject", "Resource": f"{RAW}/incoming/source=data_drill_results/*"}
@@ -98,13 +98,13 @@ def test_nothing_for_the_evidence_writes_to_s3_or_starts_an_execution(name):
     assert "states:StartExecution" not in actions(name)
 
 
-def test_the_evidence_role_queries_in_one_workgroup_and_reads_six_tables():
+def test_the_evidence_role_queries_in_one_workgroup_and_reads_four_tables_and_a_view():
     glue = f"arn:aws:glue:eu-north-1:{ACCOUNT}"
     assert resources(ROLE, "athena:") == {f"arn:aws:athena:eu-north-1:{ACCOUNT}:workgroup/rl-data-agent"}
     assert resources(ROLE, "glue:") == {
-        f"{glue}:catalog", f"{glue}:database/rl_ops", f"{glue}:database/rl_raw", f"{glue}:database/rl_stg",
+        f"{glue}:catalog", f"{glue}:database/rl_ops", f"{glue}:database/rl_raw",
         f"{glue}:table/rl_ops/ops_batches", f"{glue}:table/rl_ops/v_batch_status", f"{glue}:table/rl_ops/ops_dq_results",
-        f"{glue}:table/rl_ops/ops_quarantine", f"{glue}:table/rl_raw/events", f"{glue}:table/rl_stg/stg_events",
+        f"{glue}:table/rl_ops/ops_quarantine", f"{glue}:table/rl_raw/events",
     }
 
 

@@ -34,13 +34,14 @@ time is given, the basis is named. All other times are unknown, and the first ru
 
 **Open points.** Without them the later steps stop.
 
-1. **No role can run the recorder.** It queries `rl_ops`, `rl_raw.events` and `rl_stg.stg_events` in the workgroup
+1. **No role can run the recorder.** It queries `rl_ops` and `rl_raw.events` in the workgroup
    `rl-data-agent`. `rl-data-agent` has no Athena at all, `rl-data-operator` reads neither `rl_raw` nor that
-   workgroup, and `rl-data-tool-evidence` can be assumed by Lambda only. The owner decides: a read-only identity of
-   their own with these rights, or a new role in the shared bootstrap. Step 5 needs it.
-2. **The drill tools do not exist yet.** Brief 12 plans a generator (`make_batch.py`) and a runner (`data_drill.py`)
-   and has neither. Only the upload exists: `../brief-12/tools/send_batch.py`. Step 5 needs both, and the generator
-   must also make the poisoned batches (class `poisoned_record` in `../brief-12/drills/data/catalogue.yaml`).
+   workgroup, and `rl-data-tool-evidence` can be assumed by Lambda only. The owner decides between two
+   prepared options, two statements more for `rl-data-operator` or a role of its own:
+   `bootstrap/policies/RECORDER_RIGHTS.md`. Step 5 needs it.
+2. **The drill tools have never run on AWS.** Brief 12 has the generator (`../brief-12/tools/make_batch.py`), the runner
+   (`../brief-12/tools/data_drill.py`) and the upload (`../brief-12/tools/send_batch.py`), tested offline only. Step 5 needs
+   them, also for the poisoned batches (class `poisoned_record` in `../brief-12/drills/data/catalogue.yaml`).
 3. `requirements-agent.txt` does not exist yet.
 
 **What has to be deployed:** `11-lake`, `12-ingest` with its migrations, and `14-serve` with the gateway in `ENFORCE`.

@@ -23,13 +23,11 @@
         "arn:${partition}:glue:${region}:${account_id}:catalog",
         "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
         "arn:${partition}:glue:${region}:${account_id}:database/rl_raw",
-        "arn:${partition}:glue:${region}:${account_id}:database/rl_stg",
         "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_batches",
         "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/v_batch_status",
         "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_dq_results",
         "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_quarantine",
-        "arn:${partition}:glue:${region}:${account_id}:table/rl_raw/events",
-        "arn:${partition}:glue:${region}:${account_id}:table/rl_stg/stg_events"
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_raw/events"
       ]
     },
     {
@@ -70,8 +68,7 @@
       "Resource": [
         "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_batches/*",
         "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_dq_results/*",
-        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_quarantine/*",
-        "arn:${partition}:s3:::${lake_bucket}/tables/rl_stg/stg_events/*"
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_quarantine/*"
       ],
       "Condition": {
         "StringEquals": {
@@ -92,8 +89,7 @@
           "s3:prefix": [
             "tables/rl_ops/ops_batches/*",
             "tables/rl_ops/ops_dq_results/*",
-            "tables/rl_ops/ops_quarantine/*",
-            "tables/rl_stg/stg_events/*"
+            "tables/rl_ops/ops_quarantine/*"
           ]
         }
       }
