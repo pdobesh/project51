@@ -2,8 +2,9 @@
 
 The lab's runbooks, postmortems, decision records and READMEs become a versioned vector index that is built like a
 data pipeline: pinned input, repeatable chunks, a release gate, and a rollback that moves one pointer. **State,
-2026-12-23: the code is written and tested offline, against a fake AWS. Nothing has run in AWS, no index exists, and
-the owner has reviewed the 40 golden queries but has not chosen the ten held-out ones yet. So there are no results.**
+2026-12-24: the code is written and tested offline, against a fake AWS. Nothing has run in AWS, no index exists, and
+nothing has been measured, so there are no results. The owner has reviewed the 40 golden queries, and ten of them were
+drawn by lot as held out.**
 
 The assignment is in [BRIEF.md](BRIEF.md), the plan in [PLAN.md](PLAN.md) (Czech), the main decision in
 [ADR 0003](docs/adr/0003-own-index-pipeline.md).

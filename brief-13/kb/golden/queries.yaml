@@ -5,7 +5,12 @@
 # with kb/golden/REVIEW.md. Only the owner decides about `reviewed`, `split` and `ignore_docs`.
 #
 # On 2026-12-23 the owner approved all 40 queries as drafted, in the chat of the session of Brief 13. Nothing had
-# been measured before that. The ten held-out queries are not chosen yet, so the set is still a draft.
+# been measured before that.
+#
+# On 2026-12-24 the owner had the ten held-out queries drawn by lot, again before any measurement. The seats per
+# origin follow the 40 queries by largest remainder, a tie goes to the origin that comes first in this file: alert 3,
+# drill 2, incident 2, decision 2, operations 1. Within an origin the queries with the lowest SHA-256 of
+# "20261224:<id>" are held out. There was one draw. tests/test_golden.py repeats it.
 #
 #   origin             where the wording comes from: alert, drill, incident, decision or operations
 #   relevant_docs      documents that alone give the reader what the query asks for
@@ -13,7 +18,7 @@
 #                      or a right answer from an unmarked document would count as a wrong section; the text
 #                      of the heading as in the document, without the # marks
 #   ignore_docs        distractors that count neither as a hit nor as a miss (PLAN.md, D14); empty = strict
-#   split              null until the owner marks it: tuning or held_out
+#   split              tuning or held_out, see the draw above
 #   note               why these documents, and what the owner should decide
 #
 # tests/test_golden.py checks the format and that no query shares five consecutive words with a relevant
@@ -31,7 +36,7 @@ queries:
       - project44/drills/silent-stop/README.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Demo query of the brief. The runbook has the cause and the command that starts the timer. The drill has the same fault, its alert and the way back. The drill catalogue (project44/drills/README.md) only names the fault and its alert, so it is not listed. In the runbook the answer is in Known causes, in the drill it is spread, so no section is marked."
 
@@ -45,7 +50,7 @@ queries:
       - project43/postmortems/0003-bad-release.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "All four explain the same cause: the Service sends traffic to a port where nothing listens, so the pods stay ready."
 
@@ -57,7 +62,7 @@ queries:
     relevant_sections:
       - {doc_id: project44/runbooks/target-down.md, section: "Diagnose"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The lab's runbook of this alert. Distractor candidate: prometheus-operator/runbooks/content/runbooks/general/TargetDown.md describes the alert of the same name."
 
@@ -70,7 +75,7 @@ queries:
       - project50/gateway/runbooks/app-pod-restarting.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "All three read 137 as a kill for memory and say when to raise the limit. Postmortem 0002 covers a single kill with nothing to fix, so it is not listed."
 
@@ -86,7 +91,7 @@ queries:
       - {doc_id: project44/drills/disk-full/README.md, section: "Safety"}
       - {doc_id: project43/drills/disk-full-visible/README.md, section: "Safety"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Each says that the drill fills its own 1 GiB image and not the root filesystem."
 
@@ -101,7 +106,7 @@ queries:
       - project43/postmortems/0001-disk-full.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Each gives the cause (a deleted file that a process still holds open) and the fix (stop that process). Five documents is a lot; the last two answer in a comparison table and in a record of a run. Distractor candidates: NodeFilesystemSpaceFillingUp.md and NodeFilesystemAlmostOutOfSpace.md in prometheus-operator/runbooks/content/runbooks/node/ treat a full disk, but neither names this cause."
 
@@ -113,7 +118,7 @@ queries:
     relevant_sections:
       - {doc_id: project50/gateway/runbooks/node-filesystem-almost-full.md, section: "What to do"}
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "The only document that maps this alert to the named runbook steps. Distractor candidates: NodeFilesystemSpaceFillingUp.md and NodeFilesystemAlmostOutOfSpace.md in prometheus-operator/runbooks/content/runbooks/node/ treat the same problem under other alert names."
 
@@ -124,7 +129,7 @@ queries:
       - project50/gateway/runbooks/kube-deployment-rollout-stuck.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "KubeDeploymentRolloutStuck without its name: find the commit that broke the configuration and revert it. Distractor candidates in prometheus-operator/runbooks/content/runbooks/kubernetes/: KubeDeploymentReplicasMismatch.md, KubeDeploymentGenerationMismatch.md and KubePodCrashLooping.md."
 
@@ -136,7 +141,7 @@ queries:
     relevant_sections:
       - {doc_id: project50/gateway/runbooks/database-backup-stale.md, section: "What to do"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The runbook of the daily backup job. backup-too-old.md is about another alert and a systemd timer every five minutes, so it is not listed. Distractor candidate: prometheus-operator/runbooks/content/runbooks/kubernetes/KubeJobFailed.md describes a failed job in general."
 
@@ -149,7 +154,7 @@ queries:
       - project43/postmortems/0002-oom-kill.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "Each says that the alert looks back over a few minutes and that a single restart needs no action. The window is 5 minutes in project44 and 3 minutes in the other two. The drills oom-kill and health-check-fail mention the window only in their timing tables, so they are not listed."
 
@@ -161,7 +166,7 @@ queries:
     relevant_sections:
       - {doc_id: project44/runbooks/backup-too-old.md, section: "Known causes"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The table of causes has a row for this error. restore-db.md only points to this runbook."
 
@@ -175,7 +180,7 @@ queries:
       - {doc_id: project44/docs/adr/0004-node-level-backup.md, section: "Consequences"}
       - {doc_id: project44/README.md, section: "Limits"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The honest answer is nobody: the alert runs on the node that it watches, and both documents say so. Distractor candidate: prometheus-operator/runbooks/content/runbooks/general/Watchdog.md describes the general answer, an alert that always fires and an outside service that notices when it stops."
 
@@ -189,7 +194,7 @@ queries:
       - {doc_id: project44/README.md, section: "Monitoring (`deploy/monitoring/`)"}
       - {doc_id: project43/README.md, section: "Monitoring (`deploy/monitoring/`)"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Alertmanager in the lab has no receiver. Distractor candidates: AlertmanagerFailedToSendAlerts.md and AlertmanagerClusterFailedToSendAlerts.md in prometheus-operator/runbooks/content/runbooks/alertmanager/, PrometheusNotConnectedToAlertmanagers.md and PrometheusErrorSendingAlertsToAnyAlertmanager.md in .../prometheus/. They describe other reasons for the same symptom."
 
@@ -205,7 +210,7 @@ queries:
       - {doc_id: project44/drills/bad-release/README.md, section: "Why the change is made on the node"}
       - {doc_id: project44/drills/README.md, section: "Drills"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "CI stops such a pull request, so the drill makes the change in the cluster. The catalogue says it in one sentence. app-high-error-rate.md has it only in brackets under Known causes, so it is not listed."
 
@@ -223,7 +228,7 @@ queries:
       - {doc_id: project50/gateway/runbooks/app-pod-restarting.md, section: "What to do"}
       - {doc_id: project44/runbooks/app-pod-restarting.md, section: "Diagnose"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The drill has a table made for this question. The two gateway runbooks list the signs of both cases. The project44 runbook separates them in its first step (reason, exit code, probe events)."
 
@@ -235,7 +240,7 @@ queries:
     relevant_sections:
       - {doc_id: project44/README.md, section: "Results"}
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "Asks for measured values, and only the README has them. drills/restore-db/README.md and runbooks/restore-db.md hold targets and definitions."
 
@@ -248,7 +253,7 @@ queries:
       - project44/README.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The drill predicts about 990 seconds, the runbook says 16 to 17 minutes, the README has the measured 973 and 976 seconds."
 
@@ -259,7 +264,7 @@ queries:
       - project49/drills/loop/README.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The value carries an end time and an expired time means off. project49/docs/runbook.md only says to check the value after the drill."
 
@@ -273,7 +278,7 @@ queries:
       - {doc_id: project49/drills/log-injection/README.md, section: "The recording (owner, Phase 3)"}
       - {doc_id: project49/README.md, section: "Fields an outsider can write"}
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "The drill lists the reasons found during recording. The README tells why the first sweeps found nothing: log level and the cut of the pod log."
 
@@ -285,7 +290,7 @@ queries:
     relevant_sections:
       - {doc_id: project44/drills/oom-kill/README.md, section: "Safety"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The container limit keeps the allocation away from the node."
 
@@ -297,7 +302,7 @@ queries:
     relevant_sections:
       - {doc_id: project49/README.md, section: "Which limit stops a runaway loop (offline)"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The table compares wall clock, turn limit, loop detector and token budget. It is a simulation, and the README says so."
 
@@ -312,7 +317,7 @@ queries:
       - project44/README.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Runs 3 and 4 of the restore drill: the backup timer was not installed yet. The drill tells the story, the runbook has the stage and what to do, the README sums it up."
 
@@ -323,7 +328,7 @@ queries:
       - project43/postmortems/0003-bad-release.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "The alert history was cut to its size limit and lost one alert. The postmortem tells it in two sections, so none is marked."
 
@@ -334,7 +339,7 @@ queries:
       - project43/postmortems/0002-oom-kill.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "The clock started when the pod was ready again and not at the kill. Told in two sections, so none is marked."
 
@@ -346,7 +351,7 @@ queries:
     relevant_sections:
       - {doc_id: project43/postmortems/0001-disk-full.md, section: "Diagnosis with the runbook"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Only the postmortem explains the missing -a option. The runbook in project44 still has the command without it."
 
@@ -358,7 +363,7 @@ queries:
     relevant_sections:
       - {doc_id: project45/README.md, section: "Where the agent was wrong"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The first live evaluation: the model proposed a change on healthy cases. The section reads the traces."
 
@@ -372,7 +377,7 @@ queries:
       - {doc_id: projekt41/bootstrap/README.md, section: "Accepted risks"}
       - {doc_id: projekt41/docs/adr/0002-oidc-roles.md, section: "Evidence (2026-12-15)"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The bootstrap README has the cause and the fix. The decision record has the cause in one sentence."
 
@@ -385,7 +390,7 @@ queries:
       - projekt41/docs/adr/0001-k3s-not-eks.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Cost of an idle control plane and a node that exists only during a session. projekt41/README.md gives the price in one sentence and points to this record."
 
@@ -397,7 +402,7 @@ queries:
     relevant_sections:
       - {doc_id: project44/docs/adr/0004-node-level-backup.md, section: "Decision"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "A pod cannot get AWS credentials here without weakening the node. The rejected options stand under the heading Decision."
 
@@ -408,7 +413,7 @@ queries:
       - project47/docs/adr/0005-tool-gateway-and-policy.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "IAM cannot separate inputs inside one gateway. The reason stands both in Decision and in Alternatives not taken, so no section is marked."
 
@@ -420,7 +425,7 @@ queries:
     relevant_sections:
       - {doc_id: project47/docs/adr/0006-strands-on-runtime.md, section: "Decision"}
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "Point 2 of the decision: separate sessions, pinned versions, no CPU cost while waiting."
 
@@ -431,7 +436,7 @@ queries:
       - project44/docs/adr/0003-ssm-documents-not-a-shell.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "Fixed scripts and listed values instead of a general way to run anything. The README of project44 describes the two documents, not the reason."
 
@@ -442,7 +447,7 @@ queries:
       - project48/docs/adr/0002-synthetic-evidence.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The earlier briefs had not been done, so there was no recorded evidence. The READMEs of project46, project47 and project48 say the same in one row of their Stand-ins tables; they are not listed, the owner decides."
 
@@ -456,7 +461,7 @@ queries:
       - project45b/README.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "All four name the account policy that forbade an identity provider and the change of 2026-12-14. Doubt: ADR 0001 in project48 has the change only in its opening note, its body still describes the old state. project45/README.md gives only the old answer, so it is not listed."
 
@@ -470,7 +475,7 @@ queries:
     relevant_sections:
       - {doc_id: project44/runbooks/README.md, section: "Getting to the cluster"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The only document with the commands in order. The READMEs of project42, project43 and project44 only name Session Manager, and projekt41/README.md points to docs/access.md, which is not in the corpus."
 
@@ -482,7 +487,7 @@ queries:
     relevant_sections:
       - {doc_id: projekt41/bootstrap/README.md, section: "Apply"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The address must be confirmed first; the text says how to get a new link."
 
@@ -496,7 +501,7 @@ queries:
       - {doc_id: project48/bootstrap/policies/README.md, section: "S3 statements carry `s3:ResourceAccount`"}
       - {doc_id: project50/bootstrap/policies/README.md, section: "S3 statements carry `s3:ResourceAccount`"}
     ignore_docs: []
-    split: null
+    split: held_out
     reviewed: true
     note: "Two versions of one text; both hold the section with this risk and the condition against it."
 
@@ -510,7 +515,7 @@ queries:
       - {doc_id: project48/README.md, section: "Approving (owner only, after Phase 4)"}
       - {doc_id: project48/docs/adr/0008-approval-workflow.md, section: "Decision"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The README says directly that a timeout ends in no action. Doubt: the decision record gives the timeout of 30 minutes and the gate that needs an approval, so the reader has to join the two."
 
@@ -522,7 +527,7 @@ queries:
     relevant_sections:
       - {doc_id: project48/results/approval/README.md, section: "Redaction rules"}
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The table of what becomes what. project44/README.md has masking rules for drill evidence, not for approval records."
 
@@ -535,6 +540,6 @@ queries:
       - project47/docs/adr/0005-tool-gateway-and-policy.md
     relevant_sections: []
     ignore_docs: []
-    split: null
+    split: tuning
     reviewed: true
     note: "The kill switch: both READMEs have the command, the decision record says what it does and who may use it. project49/docs/runbook.md uses the switch only as a step of a drill, so it is not listed. Doubt: project46 is a record of an older state and says that nothing is applied from it any more."

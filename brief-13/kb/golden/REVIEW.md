@@ -4,8 +4,11 @@ V `queries.yaml` je 40 návrhů dotazů a u každého dokumenty, které na něj 
 dokumentů. Vyhledávání, BM25 ani embeddingy nad nimi nepustil a žádný dotaz nevybral ani neupravil podle toho, jak
 snadno se najde.
 
-**Stav 2026-12-23:** všech 40 dotazů jsi schválil beze změn, kroky 1 až 4 jsou hotové. Zbývá krok 5, výběr deseti
-odložených dotazů. Otázky ve sloupci „Co rozhodnout“ tím platí tak, jak jsou navržené.
+**Stav 2026-12-23:** všech 40 dotazů jsi schválil beze změn, kroky 1 až 4 jsou hotové. Otázky ve sloupci „Co rozhodnout“ tím platí tak, jak jsou navržené.
+
+**Stav 2026-12-24:** krok 5 je hotový, deset odložených dotazů se na tvůj pokyn vylosovalo: q004, q007, q010, q016,
+q019, q023, q024, q031, q034 a q037. Postup losu je v hlavičce `queries.yaml` a test ho přepočítává. Nic se ještě
+neměřilo.
 
 ## Co udělat a v jakém pořadí
 

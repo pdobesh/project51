@@ -194,7 +194,7 @@ stojí zlomek centu.
 
 **Stav 2026-12-23:** kód fází 1 a 2 je napsaný a offline testy prošly na Windows i na Linuxu (WSL); hashe
 korpusu, chunků i zipu funkce jsou na obou stejné. Zdroje a znění
-40 dotazů jsi schválil 2026-12-23. Zbývá vybrat 10 odložených dotazů; do té doby se nad skutečnými dotazy nic neměří.
+40 dotazů jsi schválil 2026-12-23. Deset odložených se 2026-12-24 vylosovalo; nad skutečnými dotazy se zatím nic neměřilo.
 
 Fáze 3 je připravená, ne nasazená: role a politiky (`bootstrap/`), stack `infra/13-kb`, vyhledávací funkce s balením
 zipu a ADR 0003, který vlastník přijal 2026-12-23. `fmt`, `validate` a `terraform test` s mock providerem prošly. Chybí
@@ -478,8 +478,8 @@ Nic neplatí za běh naprázdno.
 
 ## 10. Co potřebuji teď
 
-1. **Kontrola 40 dotazů a zdrojů: schváleno 2026-12-23** beze změn, i s workflow `kb-release.yml`. Zbývá vybrat 10
-   odložených dotazů (`split`). Bez nich se nesmí nic měřit.
+1. **Kontrola 40 dotazů a zdrojů: schváleno 2026-12-23** beze změn, i s workflow `kb-release.yml`. Deset
+   odložených dotazů se vylosovalo 2026-12-24 (postup je v hlavičce `queries.yaml`). Měřit se už smí.
 2. **`.github/workflows/kb-release.yml`: schváleno 2026-12-23.** Je to jediný soubor Briefu 13 mimo `brief-13/`. Má pět režimů (`build`, `experiment`, `release`, `drill`, `deleted`) a dva joby s přístupem do AWS.
 3. **Environment `data`** existuje, schvaluješ ty a jen pro `main`. Zbývá vypnout, aby správce směl pravidla obejít.
    Kontrola před commitem (2026-12-23) navrhla před prvním pushem ještě dvě nastavení GitHubu: schvalovat workflow

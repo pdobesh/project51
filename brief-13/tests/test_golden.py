@@ -8,6 +8,7 @@ No check here ranks anything: whether a query is easy or hard to find must not d
 
 from __future__ import annotations
 
+import hashlib
 import re
 from functools import cache
 
@@ -20,7 +21,9 @@ MIN_QUERIES = 40
 MAX_QUERY_CHARS = 500  # the limit of the search function
 SHARED_WORDS = 5
 ORIGINS = ("alert", "drill", "incident", "decision", "operations")
-SPLITS = (None, "tuning", "held_out")
+SPLITS = ("tuning", "held_out")
+DRAW_SEED = "20261224"
+HELD_OUT = {"alert": 3, "drill": 2, "incident": 2, "decision": 2, "operations": 1}
 FIELDS = {
     "id",
     "query",
@@ -156,6 +159,19 @@ def test_few_queries_name_an_alert():
     alerts = {title for title in titles if re.fullmatch(r"[A-Za-z]+", title)}
     named = [entry["id"] for entry in QUERIES if alerts & set(re.findall(r"\w+", entry["query"]))]
     assert len(named) * 3 <= len(QUERIES), f"{len(named)} queries name an alert: {named}"
+
+
+def test_the_held_out_queries_are_the_ones_that_were_drawn():
+    """The draw is written down in the header of queries.yaml. Nobody may swap a query after seeing results."""
+
+    def lot(query_id: str) -> str:
+        return hashlib.sha256(f"{DRAW_SEED}:{query_id}".encode()).hexdigest()
+
+    drawn = set()
+    for origin, seats in HELD_OUT.items():
+        drawn |= set(sorted((entry["id"] for entry in QUERIES if entry["origin"] == origin), key=lot)[:seats])
+    assert len(drawn) == 10
+    assert {entry["id"] for entry in QUERIES if entry["split"] == "held_out"} == drawn
 
 
 def test_shared_words_rule():
