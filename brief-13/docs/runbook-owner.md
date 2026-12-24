@@ -5,7 +5,7 @@ that the tools, options, modes and files named here exist.
 
 | Step | What | Marks | Can it start? |
 |---|---|---|---|
-| 1 | Deploy the stack `13-kb` | reversible | after steps 5 to 9 of Brief 11 and the stack `12-ingest`, see below |
+| 1 | Deploy the stack `13-kb` | reversible | after steps 5 to 9 of Brief 11 and your decision about `12-ingest`, see below |
 | 2 | Build v1 | costs | after 1 |
 | 3 | Make v1 live and ask the demo question | reversible | after 2 |
 | 4 | Compare the chunkers | costs | after 3 |
@@ -18,8 +18,11 @@ that the tools, options, modes and files named here exist.
 Everything together stays below 1 USD by calculation (`PLAN.md`, section 9). The Free plan ends on 2027-05-09.
 
 **What step 1 waits for.** Only `brief-11-terraform` deploys this stack, and `tools/apply.py` of Brief 11 does not know it.
-In that workflow the job `plan-13-kb` needs `apply-12-ingest`. If you reject `apply-12-ingest`, `13-kb` is skipped. The stack
-itself needs nothing from Briefs 11 and 12 except the roles of the bootstrap.
+In that workflow `plan-13-kb` waits until `apply-12-ingest` has ended, however it ended: approved, rejected, failed or
+skipped. Decide about `12-ingest` first; while it waits for you, `13-kb` does not start. After a rejection the run ends as
+failed even when `13-kb` was deployed, so read the jobs, not the colour of the run. The stack itself needs nothing from
+Briefs 11 and 12 except the roles of the bootstrap. Not tested on GitHub: if `13-kb` is skipped after a rejection, tell the
+session.
 
 ## How to read it
 
@@ -66,8 +69,9 @@ READ=default; PY=build/aws-venv/Scripts/python.exe; DOCS="rl-data-kb-docs-$ACCOU
 
 ## Step 1: Deploy the stack
 
-- **Do:** on `main`, `brief-11-terraform` stops at `apply-13-kb`. Open the output of `plan-13-kb` and compare it with this list,
-  then approve. Read the name of the job first: all stacks use the same environment.
+- **Do:** on `main`, after `apply-12-ingest` is over, `brief-11-terraform` stops at `apply-13-kb` if the plan has changes. Open
+  the output of `plan-13-kb` and compare it with this list, then approve. Read the name of the job first: all stacks use the
+  same environment.
 - **Good result:** `Plan: 11 to add, 0 to change, 0 to destroy`: the vector bucket, the documents bucket with its five settings
   (public access block, ownership, encryption, versioning, policy), two SSM parameters, the log group and the function. No role:
   those come from the bootstrap. The search is off (`enabled` is `false`) and the pointer says `none`.
