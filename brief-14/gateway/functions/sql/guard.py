@@ -54,7 +54,7 @@ Known gaps. gateway/tests/test_sql_guard.py holds a statement for each that pass
      left out. The caller has to know what the semantic file knows; that is what arm F measures.
   6. An alias makes its name known in the whole statement, so SELECT x, drill AS x passes for any x. If a serving table
      had a column that the semantic file does not name, this would show it. The dbt models have none, and their
-     contracts refuse one (handover/brief-11/dbt/).
+     tests refuse one (brief-11/dbt/models/serve/).
 Also: sqlglot is not Athena's parser. The second pass checks that sqlglot reads its own text the same way, not that
 Athena does.
 """

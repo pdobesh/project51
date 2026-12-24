@@ -1,6 +1,9 @@
-"""The serving models for Brief 11's dbt project (handover/brief-11/dbt/) build on DuckDB.
+"""The serving models in Brief 11's dbt project (brief-11/dbt/), the ones a deployment builds, build on DuckDB.
 
-Assembles a throwaway project: the hand-over files on top of stand-ins for the models of Brief 11
+Brief 14 wrote them and Brief 11 took them over. The tool reads the tables they make, so a change there that no longer
+fits the semantic file has to fail here.
+
+Assembles a throwaway project: the files of ADOPTED on top of stand-ins for the models of Brief 11
 (handover/tests/dbt_stub/). Four dbt runs in one process of their own, because loading dbt takes most of the time:
 
     build      everything, with the data tests and the unit tests
@@ -31,8 +34,16 @@ from semantic.fixture_db import DUCK_TYPES, run
 from semantic.model import load
 
 ROOT = Path(__file__).resolve().parents[2]
-HANDOVER = ROOT / "handover" / "brief-11" / "dbt"
-SERVE = HANDOVER / "models" / "serve"
+PROJECT = ROOT.parent / "brief-11" / "dbt"
+SERVE = PROJECT / "models" / "serve"
+# What Brief 14 handed over, and the macros it calls. Everything else in the project has a stand-in.
+ADOPTED = [
+    *(f"models/serve/{path.name}" for path in sorted(SERVE.iterdir())),
+    "models/staging/stg_data_drill_runs.sql", "models/staging/stg_data_drill_runs.yml",
+    "macros/test_a_plain_name.sql", "macros/test_exactly_these_columns.sql",
+    "macros/xdb/xdb_engine.sql", "macros/xdb/xdb_json_text.sql", "macros/xdb/xdb_partitions.sql",
+    "tests/mart_gate_summary_cost_is_per_split.sql",
+]
 MODELS = sorted(path.stem for path in SERVE.glob("*.sql"))
 VARIANTS = {"build": "project", "athena": "project", "external": "external", "altered": "altered"}
 ARGS = {
@@ -60,9 +71,9 @@ def _assemble(base: Path) -> Path:
     project = base / "dbt"
     shutil.copytree(ROOT / "handover" / "tests" / "dbt_stub", project)
     shutil.copytree(ROOT / "handover" / "tests" / "fixtures", base / "fixtures")
-    shutil.copytree(HANDOVER / "macros", project / "macros", dirs_exist_ok=True)
-    shutil.copytree(HANDOVER / "models", project / "models", dirs_exist_ok=True)
-    shutil.copytree(HANDOVER / "tests", project / "tests")
+    for file in ADOPTED:
+        (project / file).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PROJECT / file, project / file)
     profile = {"type": "duckdb", "path": (base / "serve.duckdb").as_posix(), "schema": "main", "threads": 1, "settings": {"TimeZone": "UTC"}}
     (project / "profiles.yml").write_text(json.dumps({"brief14_stub": {"target": "duckdb", "outputs": {"duckdb": profile}}}), encoding="utf-8")
     return project

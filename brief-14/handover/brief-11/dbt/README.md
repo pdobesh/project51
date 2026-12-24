@@ -7,8 +7,8 @@ no path.
 The files follow Brief 11's conventions: SQL that differs between the engines only under `macros/xdb/`, driven
 by `var('xdb_engine', target.type)`, and the macro `stg_events()` instead of `ref('stg_events')`.
 
-**Taken over on 2026-12-23.** The copy in `brief-11/dbt/` is the one that counts; the files here stay as the tested
-original. Two differences are intended: `srv_gate_summary` also leaves out synthetic evaluations, so it is empty
+**Taken over on 2026-12-23.** The copy in `brief-11/dbt/` is the one that counts; the files here are only the record
+of the handover, and the tests of Brief 14 read Brief 11's copy. Two differences are intended: `srv_gate_summary` also leaves out synthetic evaluations, so it is empty
 until Brief 10 has a live result, and `serve_partitions` lies in `macros/xdb/`.
 
 Short names used below, all in the root of the repository:

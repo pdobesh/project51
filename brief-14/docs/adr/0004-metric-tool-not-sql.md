@@ -38,7 +38,7 @@ The marts of Briefs 11 and 12 become a data product that an agent may ask. Two f
 | the dimensions: a subset of all dimensions in the file | the filters: names and values (compiler) |
 | the limit: 1 to 50 | the dates, the session ID, and how much was already used (compiler, function, budget) |
 
-The left side is all that the three templates in [gateway/policies/](../../gateway/policies/) read. In `LOG_ONLY` the
+The left side is all that the three templates of the metric tool in [gateway/policies/](../../gateway/policies/) read. In `LOG_ONLY` the
 gateway refuses nothing on their word. The function does not know its caller, so until `ENFORCE` the role
 `rl-data-agent` can read the internal metrics too.
 
@@ -50,6 +50,22 @@ gateway refuses nothing on their word. The function does not know its caller, so
 | Views for the agent | no second copy of the data | The role would need the base tables, so IAM would no longer be the boundary. |
 | Text to SQL with a semantic layer | flexible, and the metrics are defined once | The brief notes that the dbt Semantic Layer does not list Athena, and that structured-data knowledge bases need Redshift and are not offered in this Region. A model that still writes SQL around the definitions can still get the rest wrong. |
 | Templates only, no model | no invented request, no model cost | It answers only the wordings it knows. It is arm T of the evaluation, so the comparison will show what the model adds. |
+
+## Exception: arm F runs SQL that a model wrote
+
+The rule of this lab is that no tool runs a model's SQL. Arm F breaks it on purpose, because the brief asks for the
+comparison. The exception holds only as long as all of this is true:
+
+| Condition | Enforced by |
+|---|---|
+| for the evaluation only | the Cedar policy [sql_run_sql_eval](../../gateway/policies/sql_run_sql_eval.cedar.tftpl): `rl-data-eval` and nobody else |
+| off by default | `sql_target_enabled = false` in [variables.tf](../../infra/14-serve/variables.tf) |
+| never in `LOG_ONLY` | the validation of the same variable |
+| one `SELECT` over `rl_serve` | the data: the IAM role of the function, which reads nothing else and has no S3 write. One `SELECT`: [guard.py](../../gateway/functions/sql/guard.py), whose header lists the known gaps |
+| turned off after the pass | the owner, step 11a of the [runbook](../runbook-owner.md). Nothing enforces it |
+
+The security check of the repository rates such a tool as BLOCK. The owner accepted the exception under these conditions
+on 2026-12-24. A change of a condition needs a new decision.
 
 ## Consequences
 

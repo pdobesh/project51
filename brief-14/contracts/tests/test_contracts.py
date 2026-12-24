@@ -14,7 +14,7 @@ import yaml
 from contracts.check import FOLDER, REPO, SUFFIX, major
 from semantic.model import load
 
-SERVE_MODELS = REPO / "handover" / "brief-11" / "dbt" / "models" / "serve"
+SERVE_MODELS = REPO.parent / "brief-11" / "dbt" / "models" / "serve"  # the models a deployment builds
 TYPES = {  # type in the semantic file -> (logicalType, physicalType in Athena)
     "string": ("string", "string"),
     "integer": ("integer", "bigint"),
