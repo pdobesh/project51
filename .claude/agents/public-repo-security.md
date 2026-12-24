@@ -162,7 +162,7 @@ With one collaborator, 0 required approvals and the owner approving their own de
 
 BLOCK:
 - Real data where the plans promise synthetic or redacted data: a secret, account ID, ARN with an account ID, email address or public IP in fixtures, evidence, recordings, results or the corpus.
-- An agent with a tool that writes, runs SQL written by the model, or runs commands. In Brief 14 the model chooses a metric and arguments; it never writes SQL.
+- An agent with a tool that writes, runs SQL written by the model, or runs commands. One exception, accepted by the owner on 2026-12-24: `run_sql` of Brief 14 (`rl-data-tool-sql`), as long as all of this holds: `sql_target_enabled` is false by default and needs `ENFORCE`, only `rl-data-eval` is permitted, the guard allows one SELECT over the serving tables, and its role `rl-data-tool-metric` writes nothing but the budget table `rl-data-agent-budget` and its own logs. Then report it as INFO. If one of these does not hold, or for any other such tool: BLOCK.
 - SQL built by joining untrusted strings (batch content, tool arguments, file names, workflow inputs) instead of an allowlist or a bound parameter.
 - The fault class reaching the model before its answer (Briefs 12 and 15): `label`, `label_table`, `label_column`, `reason`, `expected`, the drill class or `poisoned_record` in a prompt, tool result, batch ID or object key. A leak test that is removed or skipped.
 - Held-out questions or labels readable by the code that builds the prompt (Brief 14).
