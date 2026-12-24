@@ -43,7 +43,7 @@ prepare() {
   case "$1" in
     12-ingest) (cd "$root/brief-12" && "$python" tools/package_lambda.py --contracts ../brief-11/contracts) ;;
     13-kb) (cd "$root/brief-13" && "$python" tools/package_lambda.py) ;;
-    14-serve) (cd "$root/brief-14" && "$python" -m tools.package_lambda metric boundary --download) ;;
+    14-serve) (cd "$root/brief-14" && "$python" -m tools.package_lambda metric boundary sql --download) ;;
     15-triage) (cd "$root/brief-15" && "$python" -m gateway.package_lambda evidence) ;;
   esac
 }

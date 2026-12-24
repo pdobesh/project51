@@ -48,8 +48,10 @@ A change of a part in another brief changes a golden file here. Both belong in o
 
 Nobody writes these statements. `roles.tf` derives them from every `trust.service` (`PLAN.md` 10.6), and a Deny covers
 every role that is not in the list. A Lambda role goes only to the function with its own name, by
-`iam:AssociatedResourceArn`; `more_functions` in `roles.tf` holds the one exception, `rl-data-fn-boundary`, which
-runs under `rl-data-tool-metric`. Whether Lambda sends that key is known after the first apply. If it does not, the
+`iam:AssociatedResourceArn`; `more_functions` in `roles.tf` holds the two exceptions, `rl-data-fn-boundary` and
+`rl-data-tool-sql`, which run under `rl-data-tool-metric`. The second one runs SQL that a model wrote. It is
+optional, only for the evaluation and off by default. The security gate rates such a tool as BLOCK; the owner accepted it as an
+exception on 2026-12-24. Whether Lambda sends that key is known after the first apply. If it does not, the
 apply fails on a missing right and nothing is opened.
 
 ## The roles of Brief 11

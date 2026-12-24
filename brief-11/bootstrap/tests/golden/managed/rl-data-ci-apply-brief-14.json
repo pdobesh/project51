@@ -101,6 +101,7 @@
         "Effect": "Allow",
         "Resource": [
           "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-metric",
+          "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-tool-sql",
           "arn:aws:lambda:eu-north-1:111122223333:function:rl-data-fn-boundary"
         ],
         "Sid": "B14Functions"
@@ -117,6 +118,8 @@
         "Resource": [
           "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric",
           "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric:*",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-sql",
+          "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-sql:*",
           "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-boundary",
           "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-fn-boundary:*",
           "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools",

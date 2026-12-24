@@ -396,7 +396,7 @@ Ověřeno v souborech Briefu 12. Nic z toho ještě není nasazené.
 2. Seznam se nepíše ručně. Bootstrap ho odvodí z `trust.service` v `roles.yaml` všech briefů a výsledek
    ukáže golden soubor, takže každá nová dvojice role a služby je vidět v kontrole změn.
 3. U Lambdy navíc podmínka `iam:AssociatedResourceArn`: role jen k vlastní funkci (`rl-data-tool-metric`
-   i k `rl-data-fn-boundary`, ta má stejnou roli). Podle dokumentace ji podporují služby, které podporují
+   i k `rl-data-fn-boundary` a od 2026-12-24 k volitelné `rl-data-tool-sql`, obě mají stejnou roli). Podle dokumentace ji podporují služby, které podporují
    `iam:PassedToService`. Jestli ji Lambda opravdu posílá, ukáže až první apply; když ne, apply
    bezpečně selže na chybějícím právu a podmínku odeberu.
 4. Rozšíření briefů vyjmenují vlastní funkce, state machines, pravidla a plány. Vzor `rl-data-*` bootstrap

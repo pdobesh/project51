@@ -172,7 +172,7 @@ locals {
 
   # A function has the name of its role. These functions run under the role of another one.
   more_functions = {
-    "rl-data-tool-metric" = ["rl-data-fn-boundary"]
+    "rl-data-tool-metric" = ["rl-data-fn-boundary", "rl-data-tool-sql"]
   }
 
   pass_statements = concat(

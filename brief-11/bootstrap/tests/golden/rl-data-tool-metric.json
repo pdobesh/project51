@@ -86,7 +86,10 @@
             "logs:PutLogEvents"
           ],
           "Effect": "Allow",
-          "Resource": "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric:*",
+          "Resource": [
+            "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-metric:*",
+            "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/lambda/rl-data-tool-sql:*"
+          ],
           "Sid": "OwnLogs"
         }
       ],
