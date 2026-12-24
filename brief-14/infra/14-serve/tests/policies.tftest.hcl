@@ -213,6 +213,23 @@ run "the_gateway_delivers_application_logs_and_traces" {
 # no policy covers would otherwise fail only at the owner's first apply. tests/grants compares action and
 # resource; the condition on the tag Project is checked in serve.tftest.hcl through the tags.
 
+run "the_ids_brief_15_reads_are_those_of_this_gateway_and_engine" {
+  command = plan
+
+  assert {
+    condition = jsonencode({ for name, p in output.shared_ids : name => p.value }) == jsonencode({
+      "/rl/data/gateway/id"               = output.gateway.gateway_id
+      "/rl/data/gateway/policy-engine-id" = output.policy_engine.policy_engine_id
+    })
+    error_message = "Brief 15 reads these two names; another name or a swapped value breaks its plan."
+  }
+
+  assert {
+    condition     = alltrue([for p in values(output.shared_ids) : p.type == "String" && p.tags == tomap({ Project = "aws-reliability-lab", Repo = "project51", ManagedBy = "14-serve" })])
+    error_message = "Plain strings with the three tags of the lab."
+  }
+}
+
 run "stack" {
   command = plan
 
@@ -245,9 +262,9 @@ run "the_apply_role_may_create_every_resource" {
         { action = "dynamodb:${action}", resource = "arn:aws:dynamodb:eu-north-1:111122223333:table/${run.stack.serve_settings.budget.name}" }
       ],
       flatten([
-        for p in values(run.stack.serve_settings.parameters) : [
+        for name in concat([for p in values(run.stack.serve_settings.parameters) : p.name], keys(run.stack.shared_ids)) : [
           for action in ["PutParameter", "GetParameter", "AddTagsToResource", "ListTagsForResource", "DeleteParameter"] :
-          { action = "ssm:${action}", resource = "arn:aws:ssm:eu-north-1:111122223333:parameter${p.name}" }
+          { action = "ssm:${action}", resource = "arn:aws:ssm:eu-north-1:111122223333:parameter${name}" }
         ]
       ]),
       flatten([
@@ -324,7 +341,7 @@ run "the_plan_role_may_read_every_resource" {
         { action = "bedrock-agentcore:GetPolicyEngine", resource = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/${run.stack.policy_documents.engine.name}-abcdefghij" },
         { action = "bedrock-agentcore:GetPolicy", resource = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/${run.stack.policy_documents.engine.name}-abcdefghij" },
       ],
-      [for p in values(run.stack.serve_settings.parameters) : { action = "ssm:GetParameter", resource = "arn:aws:ssm:eu-north-1:111122223333:parameter${p.name}" }],
+      [for name in concat([for p in values(run.stack.serve_settings.parameters) : p.name], keys(run.stack.shared_ids)) : { action = "ssm:GetParameter", resource = "arn:aws:ssm:eu-north-1:111122223333:parameter${name}" }],
       [
         for name in [
           run.stack.gateway_settings.targets.metric.function.name,

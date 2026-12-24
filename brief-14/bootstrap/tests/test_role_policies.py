@@ -77,7 +77,7 @@ def test_every_role_has_the_path_and_the_session_length_of_the_lab_settings():
 # --- what this brief adds to the roles of Brief 11 -------------------------------------------------------
 
 READS = ("Get", "List", "Describe")
-LARGEST = {APPLY: 6_000, PLAN: 3_500, DBT: 1_400}
+LARGEST = {APPLY: 6_100, PLAN: 3_700, DBT: 1_400}
 assert max(LARGEST.values()) < render.MANAGED_POLICY_LIMIT
 
 
@@ -226,6 +226,13 @@ def test_the_tool_role_reaches_one_workgroup_one_database_one_table_and_two_para
     }
     text = json.dumps(render.render(role))
     assert "rl_core" not in text and "rl_mart" not in text and "rl_stg" not in text and "rl_raw" not in text
+
+
+def test_only_the_pipeline_reaches_the_ids_that_brief_15_reads():
+    ids = {f"arn:aws:ssm:eu-north-1:{ACCOUNT}:parameter/rl/data/gateway/{name}" for name in ("id", "policy-engine-id")}
+    assert ids <= resources(APPLY, "ssm:") and ids <= resources(PLAN, "ssm:")
+    for role in ("rl-data-agent", "rl-data-eval", "rl-data-gateway", "rl-data-tool-metric", DBT):
+        assert "/rl/data/gateway/" not in json.dumps(render.render(role)), role
 
 
 def test_the_parameters_and_the_table_are_the_ones_the_function_uses():

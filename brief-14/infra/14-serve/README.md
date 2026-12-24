@@ -14,6 +14,7 @@ Nothing has been deployed yet. What is below was checked with a mocked provider 
 | Athena workgroup | `rl-data-agent` | Enforced; a query is cancelled at 100 MB; results stay in Athena's storage, so the tool role needs no S3 write. |
 | DynamoDB table | `rl-data-agent-budget` | Queries and bytes per session and per day. Items expire after two days. |
 | SSM parameters | `/rl/data/agent/enabled`, `/rl/data/serve/release` | The switch, which starts as `false`, and the release record, which the dbt deployment writes. Terraform sets both once and ignores later changes. |
+| SSM parameters for Brief 15 | `/rl/data/gateway/id`, `/rl/data/gateway/policy-engine-id` | The IDs AWS chose for the gateway and the policy engine. The stack `15-triage` reads them by name. Terraform keeps them current. |
 | Function | `rl-data-tool-metric` | The tools `describe_dataset` and `query_metric`. 1769 MB for one full vCPU: importing `sqlglot` is slow. |
 | Function and target, **off by default** | `rl-data-tool-sql`, `sql` | The tool `run_sql` for arm F of the evaluation. Same role, workgroup and budget as the metric tool. Exists only with `sql_target_enabled`. |
 | Function | `rl-data-fn-boundary` | Tries what the tool role must not do. Same role, not behind the gateway, invoked by the owner only (`tools/layers.py`). |
@@ -26,7 +27,7 @@ It creates no IAM role. The roles come from the shared bootstrap of Brief 11; th
 ID and the path `/rl/data/`. The lake bucket comes from `11-lake` and is read by name.
 
 `../modules/tool-gateway` is the gateway with its own targets. `../modules/tool-target` is one target: Brief 15 uses
-it from its own root, with the output `gateway.gateway_id` as input.
+it from its own root and reads the gateway's ID from `/rl/data/gateway/id`.
 
 ## Inputs
 
@@ -74,7 +75,7 @@ After Brief 15's stack (its target hangs on this gateway) and before `12-ingest`
 2. `DROP TABLE` for every table of `rl_serve`, then empty `serve/`. If the database goes first, Glue forgets the tables
    and their files stay in the bucket.
 3. Destroy this stack. Terraform's order is policies, target, gateway, engine, then the rest. The workgroup goes with
-   its query history (`force_destroy`), and the budget and both parameter values are lost.
+   its query history (`force_destroy`), and the budget and all four parameter values are lost.
 
 ## Cost
 

@@ -546,7 +546,7 @@ WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
 ```
 
 - **Read the plan before you confirm.** It must name only what the table in `infra/14-serve/README.md` lists. This
-  deletes for good the query history of the workgroup, the budget and both parameter values.
+  deletes for good the query history of the workgroup, the budget and all four parameter values.
 - **Time and cost:** no file states them.
 - **If not:**
   - The gateway cannot be deleted because of a target: the stack of Brief 15 is still there.

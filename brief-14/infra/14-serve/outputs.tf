@@ -24,6 +24,11 @@ output "gateway_settings" {
   value       = module.data_gateway.settings
 }
 
+output "shared_ids" {
+  description = "The parameters with the IDs that Brief 15 reads."
+  value       = { for name, p in aws_ssm_parameter.shared_id : name => { value = p.insecure_value, type = p.type, tags = p.tags } }
+}
+
 output "gateway_deliveries" {
   description = "Log group, delivery sources, destinations and deliveries of the gateway, or null when off."
   value       = module.data_gateway.deliveries

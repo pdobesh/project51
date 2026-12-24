@@ -137,18 +137,18 @@ Destroy jde opačně: až po Briefu 15 a před `12-ingest` a `11-lake`. Nejdří
 
 ## 10. Stav po zapracování úprav U1 až U12 (2026-12-23)
 
-Postavená je offline část; nic není nasazené a kromě sondy A0 nebylo nic ověřené proti AWS ani proti modelu. Zelených je 1 585 testů v Pythonu a 44 v Terraformu (34 + 10), všechny bez AWS; jeden se přeskakuje, dokud vlastník nenapíše otázky.
+Postavená je offline část; nic není nasazené a kromě sondy A0 nebylo nic ověřené proti AWS ani proti modelu. Zelených je 1 586 testů v Pythonu a 45 v Terraformu (35 + 10), všechny bez AWS; jeden se přeskakuje, dokud vlastník nenapíše otázky.
 
 | Fáze | Stav | Poznámka |
 |---|---|---|
 | A0 sonda | proběhla 2026-12-23, z volání tohoto briefu uspělo 9 z 9 | Čtení AgentCore Gateway i Policy v `eu-north-1` funguje a Nova Lite odpověděla. Že se gateway dá i vytvořit, ukáže až první apply. Sonda se potom zastavila na kontrole Briefu 11, takže ji vlastník bude opakovat; důkaz je v `brief-11/docs/evidence/` a zatím není commitnutý. Co ukáže až první apply, je v komentáři souboru. |
-| A1 oprávnění | podklady hotové | Čtyři role s trustem v `roles.yaml` a tři rozšíření rolí Briefu 11. Vytvoří je společný bootstrap Briefu 11. Rozšíření rolí pro apply a plan budou vlastní spravované politiky (limit 6 144 znaků), rozšíření role pro dbt se slévá do její inline politiky; největší má pod 6 000 a hlídá to test. |
+| A1 oprávnění | podklady hotové | Čtyři role s trustem v `roles.yaml` a tři rozšíření rolí Briefu 11. Vytvoří je společný bootstrap Briefu 11. Rozšíření rolí pro apply a plan budou vlastní spravované politiky (limit 6 144 znaků), rozšíření role pro dbt se slévá do její inline politiky; největší má pod 6 100 a hlídá to test. |
 | A2 servírovací vrstva | hotovo na DuckDB, předávka pro Brief 11 | Pět modelů v `handover/brief-11/dbt/`, testované v dočasném dbt projektu. Brief 11 je 2026-12-23 převzal do `brief-11/dbt/` (commit `63428ed`) a jeho kopie je platná; testy Briefu 14 sestavují a kontrolují ji. `srv_gate_summary` v ní vynechává syntetické evaluace, takže bude do prvního živého výsledku Briefu 10 prázdná. Záznam vydání píše `tools/serve_release.py`. Objem `srv_tool_calls` rozhodne vlastník (oddíl 12). |
 | A3 kontrakty | hotovo | Pět kontraktů ODCS v `contracts/serve/`; `ci/contracts.sh` je kontroluje a na PR hlídá zpětnou kompatibilitu. |
 | A4 sémantický soubor | hotovo podle schválených rozhraní | 5 datasetů, 11 dimenzí, 17 veřejných a 2 interní metriky. Tabulky samotné ještě nejsou. |
 | A5 kompilátor | hotovo | 32 odmítnutých požadavků, běh na DuckDB, parsování v dialektu Atheny. |
 | A6 funkce nástroje | hotovo proti falešným klientům | Balíček staví `tools/package_lambda.py` z připnutých kol pro arm64; na Windows i na Linuxu vyjde stejný. |
-| A7 infrastruktura | hotovo proti mock provideru | `infra/14-serve`, moduly `tool-gateway` a `tool-target`. Jeden target je vlastní modul, aby ho Brief 15 přidal ze svého stacku. |
+| A7 infrastruktura | hotovo proti mock provideru | `infra/14-serve`, moduly `tool-gateway` a `tool-target`. Jeden target je vlastní modul, aby ho Brief 15 přidal ze svého stacku. ID gateway a policy enginu mu stack předává parametry `/rl/data/gateway/id` a `/rl/data/gateway/policy-engine-id` (schválil vlastník 2026-12-24). |
 | A8 Cedar a matice | offline hotovo, 45 řádků (39 až 45 patří ramenu F) | Živý skript `tools/policy_matrix.py` je napsaný a zná rozdíl mezi `LOG_ONLY` a `ENFORCE`; pouští ho vlastník. |
 | A9 `agent.ask` | hotovo proti skriptovanému modelu | Smyčka, prompt, nahrávky a replay. S Nova Lite ještě neběžel. |
 | B1 formát otázek | hotovo, bez `gold.py` | Otázky a zlaté výsledky píše vlastník podle `docs/questions-guide.md`; ukázka v `questions.example.yaml`. Zlaté dotazy odložených otázek leží v `gold/heldout/`. |

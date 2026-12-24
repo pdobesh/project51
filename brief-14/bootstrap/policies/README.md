@@ -29,7 +29,7 @@ the two agent templates: it is public, and one fixed model is part of the design
 
 | Fragment | Adds | Not in it, on purpose |
 |---|---|---|
-| `rl-data-ci-apply.brief-14` | create, change and delete what `infra/14-serve` manages: the gateway and its target, the policy engine and its policies, three functions, their log groups, the log deliveries, the workgroup, the database `rl_serve`, the budget table, the two parameters | any IAM action, any S3 action, any right on table data |
+| `rl-data-ci-apply.brief-14` | create, change and delete what `infra/14-serve` manages: the gateway and its target, the policy engine and its policies, three functions, their log groups, the log deliveries, the workgroup, the database `rl_serve`, the budget table, the four parameters | any IAM action, any S3 action, any right on table data |
 | `rl-data-ci-plan.brief-14` | the reads of the same resources, for `terraform plan` | any write; every read here is also in the apply fragment, because an apply refreshes first |
 | `rl-data-ci-dbt.brief-14` | tables of `rl_serve`, objects under `serve/`, and writing the release record | creating the database (the stack does that), the switch `/rl/data/agent/enabled`, any other database |
 
@@ -71,7 +71,8 @@ Every S3 statement requires `s3:ResourceAccount`: a bucket ARN names no account 
 2. **The Deny guardrails** must let through what the fragments allow: AgentCore on `rl-data-tools-*` and
    `rl_data_tools*` and their creation, the functions `rl-data-tool-metric`, `rl-data-tool-sql` and `rl-data-fn-boundary`, the
    workgroup `rl-data-agent`, the database `rl_serve`, the table `rl-data-agent-budget`, the parameters
-   `/rl/data/agent/enabled` and `/rl/data/serve/release`, and the log groups and deliveries above.
+   `/rl/data/agent/enabled`, `/rl/data/serve/release`, `/rl/data/gateway/id` and
+   `/rl/data/gateway/policy-engine-id`, and the log groups and deliveries above.
 3. **Resource policies for the log deliveries** of the gateway. Brief 6 keeps them in its bootstrap
    (`rl-gateway-log-delivery`, `rl-gateway-trace-delivery`), and they match `rl-tools-*` only. The data gateway
    needs the same two for the log group `.../APPLICATION_LOGS/rl-data-tools` and the gateway `rl-data-tools-*`.
@@ -88,7 +89,7 @@ Every S3 statement requires `s3:ResourceAccount`: a bucket ARN names no account 
    - No `Deny` guardrail may stop the deletion of tables of `rl_serve` and of objects under `serve/`: dbt replaces a
      table by dropping the old one.
 6. **One managed policy per fragment of the apply and the plan role** (owner's decision N1 in `brief-11/PLAN.md`, 2026-12-23). A managed policy
-   holds 6,144 characters without white space. The apply fragment is the largest; a test keeps it under 6,000.
+   holds 6,144 characters without white space. The apply fragment is the largest; a test keeps it under 6,100.
 7. **`s3:ListBucket` on the lake bucket, without a condition on the prefix,** for `rl-data-ci-plan` and
    `rl-data-ci-apply`. `14-serve` reads the bucket through a data source, which sends `HeadBucket`. The stack
    `11-lake` needs the same right, so it belongs to the base policies of Brief 11 and not to a fragment here.

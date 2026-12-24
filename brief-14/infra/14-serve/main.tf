@@ -123,3 +123,19 @@ resource "aws_ssm_parameter" "release" {
     ignore_changes = [insecure_value]
   }
 }
+
+# The two IDs AWS chooses. The stack 15-triage of Brief 15 reads them by name for its own target and policies, so that
+# nobody copies an ID by hand. They are no secret, and Terraform keeps them current: no ignore_changes here.
+resource "aws_ssm_parameter" "shared_id" {
+  for_each = {
+    "/rl/data/gateway/id"               = module.data_gateway.gateway_id
+    "/rl/data/gateway/policy-engine-id" = aws_bedrockagentcore_policy_engine.data_tools.policy_engine_id
+  }
+
+  name           = each.key
+  description    = "ID of the shared gateway rl-data-tools or of its policy engine (project51, Brief 14). Read by Brief 15."
+  type           = "String"
+  tier           = "Standard"
+  insecure_value = each.value
+  tags           = local.tags
+}
