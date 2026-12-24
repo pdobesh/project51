@@ -16,7 +16,6 @@ The files here were **not** removed after the move, so there are two versions. T
 
 What differs in Brief 11's copy, on purpose (`brief-11/dbt/README.md` in the root of the repository, last section):
 
-- `srv_gate_summary.sql` also leaves out synthetic evaluations, and its unit test in `serve.yml` covers that.
 - `serve_partitions` lies in `macros/xdb/`.
 
 What holds now:
@@ -29,8 +28,9 @@ What holds now:
    Brief 11's project. The drill and tool call metrics are compared with counts from the committed event files, the ingest
    metrics with counts from the committed fixture of the ops log. The tables for data drills and
    evaluations are empty there, because no such real event is committed yet.
-3. Nothing reads the SQL and YAML under `handover/brief-11/` any more. They are a record of what was handed over and can be
-   removed; the README beside them holds decisions and stays.
+3. The SQL and YAML under `handover/brief-11/` are a record of what was handed over; no test reads them. One file is again
+   a proposal, of 2026-12-24: `srv_tool_calls.sql`, with its unit test in `serve.yml`, multiplies the synthetic calls to
+   about 20 million rows. The rest of `models/serve/` equals Brief 11's copy of that day.
 
 Everything else that Brief 14 hands in stays in its own folder and is read from there: `bootstrap/` (roles and
 policies), `infra/14-serve/` (the stack), `ci/offline.sh` (the CI job) and `probe.yaml` (calls for the shared

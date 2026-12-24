@@ -23,3 +23,4 @@ select
 from {{ ref('mart_gate_summary') }} s
 left join evaluated e on e.run_label = s.run_label and e.config_hash = s.config_hash
 where s.task_split in ('dev', 'held-out')
+  and not s.synthetic

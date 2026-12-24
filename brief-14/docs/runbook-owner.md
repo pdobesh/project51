@@ -45,8 +45,9 @@ named. All others are unknown.
 
 **Decide first**
 
-1. **The volume of `srv_tool_calls`** (PLAN.md, section 12). Without it step 8 cannot pass: attempt 5 needs a query that
-   reaches 100 MB. By the offline measurement one million rows scan about 7.5 MB, 20 million about 151 MB.
+1. **The volume of `srv_tool_calls`** is decided: 20 million rows (PLAN.md, section 12). Brief 11 still has to take the
+   model over. The rows exist only after a build of this one table while Brief 11's volume is loaded; step 8 says when.
+   Without them attempt 5 cannot pass: its query has to reach 100 MB and scans about 136 MB by the offline measurement.
 2. **Held-out questions in the public repository** (PLAN.md, section 14). The gate needs both question files and all
    recordings in Git.
 3. **Who invokes `rl-data-fn-boundary`.** Step 8 needs a profile with `lambda:InvokeFunction` on it. No role of this
@@ -270,7 +271,21 @@ $PY -m tools.policy_matrix --dry-run
 
 ## 8. Six layer attempts
 
-- **Before:** step 7, the switch on, and open points 1 and 3 decided. The large table has its volume.
+- **Before:** step 7, the switch on, and open points 1 and 3 decided. The large table has its volume, as follows.
+- **The volume.** Brief 11 loads its synthetic events in step 15 of `../brief-11/docs/runbook-owner.md` and removes them in
+  step 17. Its builds in between leave the serving models out, so the table needs a build of its own. Do steps 1 to 7 of
+  this runbook first. Then, after step 16 and before step 17 of Brief 11, in the terminal of those steps in `brief-11/`:
+
+  ```bash
+  (cd dbt && AWS_PROFILE="$PROFILE" ../build/athena-venv/bin/dbt build --target athena --select srv_tool_calls --exclude-resource-type unit_test)
+  ```
+
+  Brief 11 allows builds by hand in this time only with `raw_dt_from` and `raw_dt_to`. This one needs neither: it reads
+  `fct_tool_calls` and no raw file.
+
+  Step 17 of Brief 11 leaves the table as it is, but the next run of `brief-11-dbt-deploy` makes it small again. So run the
+  six attempts before that. Until then the service level page shows `4 of 5 tables` for the snapshots, because this build
+  does not write the release record; the public metrics are the same as before.
 - **Command:**
 
   ```bash
@@ -285,7 +300,7 @@ $PY -m tools.policy_matrix --dry-run
   | What you see | What to do |
   |---|---|
   | attempts 1 and 2 `no` | the gateway is not in `ENFORCE` |
-  | attempt 5 `no`, code `SUCCEEDED` | the table is too small: open point 1 |
+  | attempt 5 `no`, code `SUCCEEDED` | the table is too small: build it again while the volume is loaded, see above |
   | attempt 5 `no`, code `CANCELLED` or `FAILED` | read `detail`. Perhaps Athena words the scan limit differently. `gateway/functions/metric/athena.py` looks for the same words |
   | attempt 6 `no` | one of the 20 queries failed, or the day budget is used up |
   | `put_under_serve` was allowed | the boundary is broken. Switch off, delete the object `serve/boundary-check`, correct the role |

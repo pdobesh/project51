@@ -197,4 +197,4 @@ What it does not show:
 | `srv_ingest_lag` | `row_count` is `rows_inserted`, the rows the batch added, not the size of the batch. | The same events arrive in a new batch when a source pin moves. That batch is published with 0 new rows, and a sum of sizes would count the events twice. A batch that ended in `error` after its merge is in neither table, although its rows are public. |
 | `srv_data_drills` | The class `bad_publish` is left out. | It publishes bad rows on purpose, to practise the correction. |
 | `srv_data_drills` | Aborted runs are left out. | They have no verdict. |
-| `srv_tool_calls` | The synthetic rows are not multiplied yet. | The volume of the table is an open decision of the owner (`brief-14/PLAN.md`, section 12). Until then each synthetic event is one row. |
+| `srv_tool_calls` | Each synthetic call is there 27 times, with other durations; a real call once. | The owner decided on 2026-12-24 on about 20 million rows, so that one query can pass the scan limit of 100 MB (`brief-14/PLAN.md`, section 12). `fct_tool_calls` keeps one row per event. |

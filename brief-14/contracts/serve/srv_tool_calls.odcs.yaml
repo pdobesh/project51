@@ -13,7 +13,8 @@ description:
     volume tests. The table srv_tool_calls of the database rl_serve, the only one with generated rows.
   limitations: >-
     Always filter on synthetic, and never count or add up real and synthetic rows together. A duration exists in
-    synthetic rows only, so never present it as the speed of a tool. Not in the table: the call that delivers the
+    synthetic rows only, so never present it as the speed of a tool. A synthetic call is copied many times to give
+    the table its volume, so a number of synthetic rows is not a number of calls. Not in the table: the call that delivers the
     agent's own report, and calls of a tool that the agent was never offered. A call that is here was executed; the
     table does not say whether it succeeded. The table has no key, so do not remove duplicates.
 team:
@@ -24,8 +25,8 @@ schema:
     physicalName: srv_tool_calls
     logicalType: object
     physicalType: table
-    description: One tool call that an agent run executed. Real and synthetic rows.
-    dataGranularityDescription: One row per executed tool call.
+    description: One tool call that an agent run executed. A synthetic call has many rows.
+    dataGranularityDescription: One row per executed tool call when synthetic is false. A synthetic call has many rows with other durations.
     properties:
       - name: call_date
         logicalType: date

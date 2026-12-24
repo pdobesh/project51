@@ -95,7 +95,7 @@ datasets:
       rule_label_correct: boolean
   tool_calls:
     table: srv_tool_calls
-    grain: One tool call that an agent run executed.
+    grain: One tool call that an agent run executed. A synthetic call has many rows.
     time_column: call_date
     columns:
       call_date: date
@@ -363,7 +363,7 @@ metrics:
       - How many tool calls were made per tool this month?
   synthetic_tool_call_ms:
     dataset: tool_calls
-    meaning: Total duration in milliseconds of the synthetic tool calls, which exist only for volume tests.
+    meaning: Total duration in milliseconds of the synthetic rows, copies included, which exist only for volume tests.
     aggregation: sum
     expression: duration_ms
     where: synthetic

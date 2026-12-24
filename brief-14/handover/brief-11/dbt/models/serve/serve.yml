@@ -99,7 +99,7 @@ models:
         data_tests: [not_null]
 
   - name: srv_tool_calls
-    description: One tool call that an agent run executed. Real and synthetic rows.
+    description: One tool call that an agent run executed. A synthetic call has many rows.
     data_tests:
       - exactly_these_columns:
           arguments: {columns: [call_date, tool, duration_ms, synthetic]}
@@ -148,12 +148,13 @@ unit_tests:
         format: sql
         rows: |
           select '2026-12-21-first' as run_label, 'aa' as config_hash, 'B' as config, 'dev' as task_split,
-                 20 as tasks, 12 as tasks_correct_majority, 9 as tasks_correct_all, cast(0.012345678 as decimal(18, 9)) as cost_usd
-          union all select '2026-12-21-first', 'aa', 'B', 'held-out', 10, 5, 4, 0.006
-          union all select '2026-12-21-first', 'aa', 'B', 'all', 30, 17, 13, 0.018345678
-          union all select '2026-12-21-first', 'bb', 'A', 'dev', 20, 7, 4, 0
-          union all select '2026-12-23-again', 'aa', 'C', 'dev', 20, 8, 5, 0.25
-          union all select '2026-12-23-lost', 'cc', 'D', 'dev', 20, 9, 6, 0.5
+                 20 as tasks, 12 as tasks_correct_majority, 9 as tasks_correct_all, cast(0.012345678 as decimal(18, 9)) as cost_usd, false as synthetic
+          union all select '2026-12-21-first', 'aa', 'B', 'held-out', 10, 5, 4, 0.006, false
+          union all select '2026-12-21-first', 'aa', 'B', 'all', 30, 17, 13, 0.018345678, false
+          union all select '2026-12-21-first', 'bb', 'A', 'dev', 20, 7, 4, 0, false
+          union all select '2026-12-23-again', 'aa', 'C', 'dev', 20, 8, 5, 0.25, false
+          union all select '2026-12-23-lost', 'cc', 'D', 'dev', 20, 9, 6, 0.5, false
+          union all select '2026-12-24-generated', 'dd', 'B', 'dev', 20, 9, 6, 0.5, true
       - input: ref('fct_eval_results')
         format: sql
         rows: |
@@ -234,8 +235,10 @@ unit_tests:
         union all select cast('2026-12-20' as date), 'duplicate_batch', true, 12.0, 0, true
         union all select cast('2026-12-20' as date), 'schema_drift', false, 9.0, 0, false
 
-  - name: srv_tool_calls_counts_executed_calls_and_keeps_synthetic_rows_apart
+  - name: srv_tool_calls_counts_executed_calls_and_copies_only_synthetic_rows
     model: srv_tool_calls
+    overrides:
+      vars: {synthetic_call_copies: 2}
     given:
       - input: ref('fct_tool_calls')
         format: sql
@@ -251,3 +254,4 @@ unit_tests:
         select cast('2026-12-18' as date) as call_date, 'node_disk' as tool, cast(null as double) as duration_ms, false as synthetic
         union all select cast('2026-12-17' as date), 'get_evidence', null, false
         union all select cast('2026-11-02' as date), 'node_kernel', 412.0, true
+        union all select cast('2026-11-02' as date), 'node_kernel', 412.0 * 0.8680339887498949e0, true

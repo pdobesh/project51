@@ -131,7 +131,7 @@ Pořadí nasazení (U12), po Briefech 11 a 12:
 4. Nasazení dbt: `tools.serve_release begin`, build, `tools.serve_release finish`. Do prvního `finish` nástroj odpovídá chybou `release_unknown`. První build pustit dvakrát, teprve druhý nahrazuje existující tabulky.
 5. Živá matice, `ENFORCE`, matice znovu, vrstvová tabulka, živá evaluace.
 
-Rozhodnutí o objemu (oddíl 12) musí padnout před vrstvovou tabulkou, jinak její pátý řádek nemá co zrušit. Otázky, nahrávky, výsledky a README patří do jednoho PR: s otázkami bez nahrávek brána neprojde.
+Upravený model `srv_tool_calls` (oddíl 12) musí být nasazený a objem Briefu 11 nahraný před vrstvovou tabulkou, jinak její pátý řádek nemá co zrušit. Otázky, nahrávky, výsledky a README patří do jednoho PR: s otázkami bez nahrávek brána neprojde.
 
 Destroy jde opačně: až po Briefu 15 a před `12-ingest` a `11-lake`. Nejdřív `DROP TABLE` v `rl_serve` a vyprázdnit `serve/`, pak destroy `14-serve` (politiky, engine, target, gateway, zbytek). Brief 11 pořadí ve svém plánu podle toho opravil.
 
@@ -143,7 +143,7 @@ Postavená je offline část; nic není nasazené a kromě sondy A0 nebylo nic o
 |---|---|---|
 | A0 sonda | proběhla celá 2026-12-24, z volání tohoto briefu uspělo 9 z 9 | Čtení AgentCore Gateway i Policy v `eu-north-1` funguje a Nova Lite odpověděla. Že se gateway dá i vytvořit, ukáže až první apply. Důkaz je v `brief-11/docs/evidence/probe-2026-12-24.json`. Athena vrací klíče v `payload` malými písmeny; pole, která čtou naše modely, malými písmeny jsou. Co ukáže až první apply, je v komentáři souboru. |
 | A1 oprávnění | podklady hotové | Čtyři role s trustem v `roles.yaml` a tři rozšíření rolí Briefu 11. Vytvoří je společný bootstrap Briefu 11. Rozšíření rolí pro apply a plan budou vlastní spravované politiky (limit 6 144 znaků), rozšíření role pro dbt se slévá do její inline politiky; největší má pod 6 100 a hlídá to test. |
-| A2 servírovací vrstva | hotovo na DuckDB, předávka pro Brief 11 | Pět modelů v `handover/brief-11/dbt/`, testované v dočasném dbt projektu. Brief 11 je 2026-12-23 převzal do `brief-11/dbt/` (commit `63428ed`) a jeho kopie je platná; testy Briefu 14 sestavují a kontrolují ji. `handover/tests/test_real_project.py` navíc sestaví servírovací modely a vše, na čem v projektu Briefu 11 závisejí, a porovná metriky s počty z uložených událostí a u ingestu s počty z ukázkového provozního logu; dataset drillů a evaluací je v něm zatím prázdný. `srv_gate_summary` v ní vynechává syntetické evaluace, takže bude do prvního živého výsledku Briefu 10 prázdná. Záznam vydání píše `tools/serve_release.py`. Objem `srv_tool_calls` rozhodne vlastník (oddíl 12). |
+| A2 servírovací vrstva | hotovo na DuckDB, předávka pro Brief 11 | Pět modelů v `handover/brief-11/dbt/`, testované v dočasném dbt projektu. Brief 11 je 2026-12-23 převzal do `brief-11/dbt/` (commit `63428ed`) a jeho kopie je platná; testy Briefu 14 sestavují a kontrolují ji. `handover/tests/test_real_project.py` navíc sestaví servírovací modely a vše, na čem v projektu Briefu 11 závisejí, a porovná metriky s počty z uložených událostí a u ingestu s počty z ukázkového provozního logu; dataset drillů a evaluací je v něm zatím prázdný. `srv_gate_summary` v ní vynechává syntetické evaluace, takže bude do prvního živého výsledku Briefu 10 prázdná. Záznam vydání píše `tools/serve_release.py`. Objem `srv_tool_calls` je rozhodnutý (oddíl 12), úpravu modelu má převzít Brief 11. |
 | A3 kontrakty | hotovo | Pět kontraktů ODCS v `contracts/serve/`; `ci/contracts.sh` je kontroluje a na PR hlídá zpětnou kompatibilitu. |
 | A4 sémantický soubor | hotovo podle schválených rozhraní | 5 datasetů, 11 dimenzí, 17 veřejných a 2 interní metriky. Tabulky samotné ještě nejsou. |
 | A5 kompilátor | hotovo | 32 odmítnutých požadavků, běh na DuckDB, parsování v dialektu Atheny. |
@@ -197,7 +197,11 @@ Co se při zapracování ukázalo jinak:
 
 Mimo kontrolu, pro Brief 15: `rl-data-agent` smí číst `data_drill_runs` podle `fault_class` a `day`. Agent Briefu 15 běží pod stejnou rolí, takže by si třídu čerstvého drillu mohl přečíst, kdyby mu harness nástroje `metric___*` nabídl. V Briefu 14 nic neměním; Brief 15 je svému modelu nabízet nemá. Zapsáno i ve sdílených poznámkách.
 
-## 12. Otevřené rozhodnutí: objem tabulky `srv_tool_calls`
+## 12. Objem tabulky `srv_tool_calls` (rozhodnuto 2026-12-24)
+
+**Vlastník schválil 20 milionů řádků.** Model je připravený v `handover/brief-11/dbt/models/serve/srv_tool_calls.sql` a převezme ho Brief 11. Každé syntetické volání je v tabulce 27krát, protože z milionu událostí je provedených volání jen asi 749 tisíc. Druhá a další kopie má trvání vynásobené číslem 0,75 až 1,25, spočítaným z času volání a čísla kopie, takže každé sestavení dá stejné řádky. Změřeno offline na desetině objemu (6 z 60 dní, Parquet se zstd) a vynásobeno deseti: 20,2 milionu řádků, sloupec `duration_ms` 136 MB, celá tabulka 138 MB. Je to méně než 151 MB níže, limit 100 MB to ale překročí. Na Atheně to změřené není. Tabulka se musí sestavit zvlášť, dokud je objem Briefu 11 nahraný (kroky 15 až 17 jeho runbooku), a pokusy vrstvové tabulky proběhnou před dalším nasazením dbt; postup je v kroku 8 našeho runbooku.
+
+Podklady, podle kterých se rozhodovalo:
 
 Vrstvová tabulka potřebuje dotaz, který limit 100 MB na workgroup opravdu zruší. Změřeno offline (DuckDB, Parquet se zstd, 60 dní, sloupec `duration_ms` v plné přesnosti; Athena může zapsat trochu jinak):
 
