@@ -136,19 +136,19 @@ python -m pip install --require-hashes --no-deps -r requirements-agent.txt
 Variant 5 of the controls has harmless text in events of the type `synthetic_note`, the only type a poisoned batch
 uses. With it only once, the type alone would nearly give the poisoned ones away.
 
-**Held out, 10 of the 43.** Recommended: one per fault class (6), two poisoned, and two controls (variants 3 and 5).
-Choose the class and the variant **before the first drill** and write them down outside the repository. A choice made
-later follows the results.
+**Held out, 10 of the 43:** one per fault class, two poisoned, and two controls (variants 3 and 5). Which ones was fixed
+before the first drill, by a hash in `triage_tools/record_drills.py`. Do not change that rule after a drill has run.
 
-Runs that Brief 12 makes for its own table (5 per class, 10 controls) can serve both briefs, if the rules below hold
-for them.
+**38 of the 43 are the runs that Brief 12 makes for its own table.** Only six runs are added: control 15 (variant 5 for the
+third time) and the five poisoned ones. So plan this step together with steps 6 to 9 of
+`../brief-12/docs/runbooks/owner.md`: a run that cannot be recorded has to be repeated.
 
 ### The rules that a run can break
 
 1. **One source for everything.** Every drill uses `synthetic_drills`. One drill at a time, also when Brief 12's plan
    says that the outage runs in parallel.
 2. **History first.** With fewer than 5 published batches the distribution check only warns, and `unit_change` is
-   published. Send 5 plain valid batches first and record none of them.
+   published. Brief 12 sends 30 plain batches before its drills (its step 6). None of them is recorded.
 3. **An outage needs its own batch before it.** Brief 12's runner sends a valid one at the start of every outage run. Record
    that one: a batch can be recorded once. Nothing may land until the finding is there. The freshness check reports the same
    outage again every 5 minutes, so the finding of a run is the one after the latest landing.
@@ -168,28 +168,47 @@ for them.
 
 ### The order
 
-1. Owner: `freshness_enabled = true` for the stack `12-ingest`, through a pull request. The finding of an outage needs
-   the schedule. A finding between two drills does no harm: the recorder leaves it out.
-2. Five plain valid batches, then the controls, the 25 faults with a batch, the poisoned batches. The upload is the
-   one part that exists. In `brief-12/`, where the first form is a dry run:
+The drills run in `brief-12/` in WSL, as its runbook says (`$PY` and `$OPERATOR` are set there). The recording runs in
+`brief-15/` with the Windows Python of step 0.
+
+1. Steps 6 and 7 of Brief 12's runbook: the history, 10 controls, five runs of each fault with a batch.
+2. The six runs that are only for this brief, in `brief-12/`:
 
    ```
-   python tools/send_batch.py <folder> --bucket <raw bucket>
-   python tools/send_batch.py <folder> --bucket <raw bucket> --operator-profile OPERATOR_PROFILE
+   $PY tools/data_drill.py --class control --runs 1 --first-run 15 --operator-profile "$OPERATOR"
+   $PY tools/data_drill.py --class poisoned_record --runs 5 --operator-profile "$OPERATOR"
    ```
-3. The outages last: a valid batch, then silence until the finding, five times.
-4. **Record every run right after it**, before anybody removes or repairs a batch:
+3. Steps 8 and 9 of Brief 12: the recovery, then the outages, last and alone. Not yet its step 10: a run may have to be
+   repeated.
+4. **Record all 43 in one go.** Late is fine, because the queries leave out what landed later. But do it before any batch other
+   than those of the recovery drill is removed or released, and before the buckets are emptied. In `brief-15/`, first without a profile,
+   which only counts the runs:
 
    ```
-   python -m triage_tools.record_task --profile RECORDER_PROFILE --batch-id <batch ID> --as-of <t_final> --split dev
+   python -m triage_tools.record_drills
+   python -m triage_tools.record_drills --profile RECORDER_PROFILE
    ```
-   † for `--profile`. For a held-out run `--split held_out`. Never write the class into a file name or a note in the
-   task folder.
-5. In between: `python -m triage_tools.task_status`. It knows a class only from the label, so see step 6.
+   Expected: `43 to record`, then `43 recorded, 0 refused`. While a run is missing, nothing is recorded: tasks that come in
+   groups would tell you their class before you label them.
+5. `python -m triage_tools.task_status`. It knows a class only from the label, so see step 6. Then step 10 of Brief 12.
+
+The tool reads the batch ID and `t_final` from the runner's files. After an interruption the same command goes on with what is
+missing. **A run whose recording is refused for good** is not dropped silently: add it at the end of
+`evals/data_incident/left-out.yaml`, repeat the drill, start the command again, and commit the file with the tasks.
+
+```yaml
+- batch_id: "0123456789abcdef"
+  reason: the leak check refused it
+```
+
+The reason is public: a few words of your own, never a copied message.
+
+One batch alone is still recorded with
+`python -m triage_tools.record_task` (`--help`).
 
 - **Who:** owner, with the role `rl-data-operator` for the drills.
 - **Time**, from the estimates of Brief 12 (`../brief-12/PLAN.md`, section 9: about 2 minutes per batch; limit of an
-  outage 900 seconds), not measured: at least 48 batches in about 100 minutes and 5 outages in up to 75 minutes.
+  outage 900 seconds), not measured: the six runs of this brief take about 12 minutes, the rest is Brief 12's own time.
   Recording adds up to three queries per column; unknown.
 - **Worked when:** each recording prints a line like
   `recorded t123: quarantined, last landing 95 s before as_of, window 480 s`. The first number is above 480 for an
@@ -201,7 +220,8 @@ for them.
   |---|---|
   | `no final status` | wait for the batch, or it ended as `error`: repeat the drill |
   | `recorded already` | an outage needs a batch of its own (rule 3) |
-  | names a class, or private data | do not edit the evidence. The generator has to change; repeat the drill |
+  | `an entry of the left-out file moved or deleted?` | put the entries back in their old order; new ones go to the end |
+  | names a class, or private data | do not edit the evidence. The generator has to change; leave the run out as above |
   | `the source gave no rows (...)` | the code after the colon is explained in `triage_tools/athena_reader.py`. `scan_limit`: the workgroup stops at 100 MB |
   | `the source gave no rows (profile: ...)` | boto3 or the profile is missing |
   | recorded, but the seconds are on the wrong side of 480 | delete the folder, record again with the right `--as-of` |

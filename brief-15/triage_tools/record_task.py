@@ -200,6 +200,8 @@ def main(argv: list[str] | None = None, athena: Callable = _athena) -> int:
     parser.add_argument("--window-seconds", type=int, help="instead of freshness_window_seconds of the contract file")
     parser.add_argument("--out", type=Path, default=snapshot.RECORDED_TASKS)
     args = parser.parse_args(argv)
+    if args.profile is not None and not args.profile.strip():
+        parser.error("--profile is empty")  # boto3 could fall back to another profile
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
         contract, window = Contract.load(args.contract), args.window_seconds

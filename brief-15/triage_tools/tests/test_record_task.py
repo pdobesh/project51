@@ -398,7 +398,7 @@ def no_client(profile: str):
     raise AssertionError("local rows need no client")
 
 
-@pytest.mark.parametrize("source", [[], ["--rows", "x", "--profile", "someone"]])
+@pytest.mark.parametrize("source", [[], ["--rows", "x", "--profile", "someone"], ["--profile", ""], ["--profile", " "]])
 def test_the_command_wants_exactly_one_source(lab, capsys, source):
     with pytest.raises(SystemExit) as stopped:
         record_task.main(options(lab("t903"), *source), no_client)
