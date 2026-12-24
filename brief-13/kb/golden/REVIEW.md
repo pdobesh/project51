@@ -7,8 +7,8 @@ snadno se najde.
 **Stav 2026-12-23:** všech 40 dotazů jsi schválil beze změn, kroky 1 až 4 jsou hotové. Otázky ve sloupci „Co rozhodnout“ tím platí tak, jak jsou navržené.
 
 **Stav 2026-12-24:** krok 5 je hotový, deset odložených dotazů se na tvůj pokyn vylosovalo: q004, q007, q010, q016,
-q019, q023, q024, q031, q034 a q037. Postup losu je v hlavičce `queries.yaml` a test ho přepočítává. Nic se ještě
-neměřilo.
+q019, q023, q024, q031, q034 a q037. Postup losu je v hlavičce `queries.yaml` a test ho přepočítává. Potom
+proběhlo první měření BM25 a náhodného pořadí na 30 ladicích dotazech (krok 7). **Znění dotazů už neměň.**
 
 ## Co udělat a v jakém pořadí
 

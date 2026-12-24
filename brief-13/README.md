@@ -3,8 +3,8 @@
 The lab's runbooks, postmortems, decision records and READMEs become a versioned vector index that is built like a
 data pipeline: pinned input, repeatable chunks, a release gate, and a rollback that moves one pointer. **State,
 2026-12-24: the code is written and tested offline, against a fake AWS. Nothing has run in AWS, no index exists, and
-nothing has been measured, so there are no results. The owner has reviewed the 40 golden queries, and ten of them were
-drawn by lot as held out.**
+no index has been measured. Only the two baselines have been scored offline (see [Baselines](#baselines)). The owner has
+reviewed the 40 golden queries, and ten of them were drawn by lot as held out.**
 
 The assignment is in [BRIEF.md](BRIEF.md), the plan in [PLAN.md](PLAN.md) (Czech), the main decision in
 [ADR 0003](docs/adr/0003-own-index-pipeline.md).
@@ -36,6 +36,13 @@ Not measured yet.
 <!-- results:end -->
 
 `python -m tools.results` writes this part from committed evidence. Do not edit it by hand.
+
+### Baselines
+
+First offline measurement, 2026-12-24, on the 30 tuning queries with chunker `c1` (980 chunks of 163 documents). The
+right document is among the first five results for 26 of 30 queries with BM25 (95 percent interval 69 to 96 %), and for
+an expected 3.0 of 30 in random order. The ten held-out queries were not scored. `python -m kb.evaluate` prints the
+whole table again once the corpus is built. These numbers say nothing about the vector index.
 
 ## How it works
 
