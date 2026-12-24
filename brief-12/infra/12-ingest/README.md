@@ -45,5 +45,6 @@ terraform validate
 terraform test
 ```
 
-Nothing has been deployed yet. Only the owner does that, and a real plan needs the zips in `build/`
+Nothing has been deployed yet. The workflow deploys with the defaults in `variables.tf`, so a pull request that changes
+`ingest_rule_enabled` or `freshness_enabled` there is the switch. Only the owner deploys ([steps](../../docs/runbooks/owner.md)), and a real plan needs the zips in `build/`
 (`tools/package_lambda.py`), the roles of the shared bootstrap and the buckets of `11-lake`.

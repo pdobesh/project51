@@ -263,8 +263,15 @@ run "definitions_name_only_what_this_stack_creates" {
   }
 }
 
-run "nothing_starts_by_itself_by_default" {
+# The defaults of the two switches are what is deployed, so a pull request changes them (docs/runbooks/owner.md).
+# That is why the tests of "off" set the values instead of relying on the defaults.
+run "switched_off_nothing_starts_by_itself" {
   command = plan
+
+  variables {
+    ingest_rule_enabled = false
+    freshness_enabled   = false
+  }
 
   assert {
     condition     = aws_cloudwatch_event_rule.ingest.state == "DISABLED"
@@ -332,10 +339,11 @@ run "freshness_runs_through_the_scheduler" {
   }
 }
 
-run "the_fallback_is_off_by_default_too" {
+run "the_fallback_can_be_off_too" {
   command = plan
 
   variables {
+    freshness_enabled = false
     freshness_trigger = "rule"
   }
 

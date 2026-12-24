@@ -198,6 +198,9 @@ settled or found:
       the validator refuses such a batch first, and the `"$path"` filter leaves out the others.
     - The scan limit ends a query as `CANCELLED`. The state machines are built to treat that as a failed task, after
       their retries. This path has not run on AWS.
+19. `docs/runbooks/owner.md` (2026-12-24) has the owner's steps in order, with commands. Writing it showed two gaps, both closed:
+    two Terraform tests would have failed as soon as a pull request switched the rule or the freshness check on, and no
+    environment had both `boto3` and `jsonschema`, which the live drills need (`requirements-drills.txt`).
 
 Facts marked *(checked 2026-12-23)* were read on that day from the account with the read-only
 user `claude-ro`, from the sibling folders, from `gh`, or from the pages listed at the end.

@@ -40,5 +40,5 @@ roles:
       - service: scheduler.amazonaws.com
         source_arn: "arn:${partition}:scheduler:${region}:${account_id}:schedule-group/default"
   rl-data-operator:
-    description: "Brief 12: the owner's producer. Puts objects under incoming/, reads rl_ops and rl_stg in workgroup rl-data-ingest, reads execution history. Cannot start an execution or delete anything."
+    description: "Brief 12: the owner's producer. Puts objects under incoming/, reads rl_ops and rl_stg in workgroup rl-data-ingest, reads execution history. Brief 15 adds queries in workgroup rl-data-agent and the catalog entry of rl_raw.events. Cannot start an execution or delete anything."
     trust: {identities: owner_operator}

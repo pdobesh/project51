@@ -2,7 +2,7 @@
 
 The assignment is in [BRIEF.md](BRIEF.md), the plan with every decision in [PLAN.md](PLAN.md).
 
-**State, 2026-12-23: the offline part exists and is tested. Nothing is deployed, nothing has run on AWS, and no
+**State, 2026-12-24: the offline part exists and is tested. Nothing is deployed, nothing has run on AWS, and no
 drill has been run.**
 
 ## Results of the data drills
@@ -21,7 +21,8 @@ A producer puts one object per batch under `incoming/`. The state machine `rl-da
 every event against its contract, runs the SQL checks on the raw object where it lies, and only then publishes it
 with one `MERGE` into `rl_stg.stg_events`. A batch that fails a check is copied to `quarantine/`, and a rule names
 the likely cause. Readers never see its rows. Why it works this way: [ADR 0002](docs/adr/0002-audit-before-publish.md).
-What to do with a quarantined batch: [runbook](docs/runbooks/data-quarantine.md).
+What to do with a quarantined batch: [runbook](docs/runbooks/data-quarantine.md). How the owner deploys it and runs
+the drills: [owner's runbook](docs/runbooks/owner.md).
 
 ## What exists
 
