@@ -42,6 +42,7 @@ ADOPTED = [
     "models/staging/stg_data_drill_runs.sql", "models/staging/stg_data_drill_runs.yml",
     "macros/test_a_plain_name.sql", "macros/test_exactly_these_columns.sql",
     "macros/xdb/xdb_engine.sql", "macros/xdb/xdb_json_text.sql", "macros/xdb/xdb_partitions.sql",
+    "macros/xdb/xdb_utc_timestamp.sql",
     "tests/mart_gate_summary_cost_is_per_split.sql",
 ]
 MODELS = sorted(path.stem for path in SERVE.glob("*.sql"))

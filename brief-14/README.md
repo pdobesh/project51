@@ -53,7 +53,7 @@ There are no results: the current configuration has not been evaluated live.
 - **The golden role policies** are rendered by `bootstrap/render.py`. Brief 11's bootstrap creates the roles
   from the same templates.
 - **The volume of `srv_tool_calls`**, the one large table: about 20 million rows, decided by the owner (PLAN.md,
-  section 12). The model for it is handed to Brief 11, and its size is measured offline only.
+  section 12). Brief 11 took the model over, and its size is measured offline only.
 
 ## What does not exist yet
 

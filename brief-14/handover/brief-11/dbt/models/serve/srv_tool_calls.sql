@@ -25,7 +25,7 @@ select
         when copies.n = 1 then cast(c.duration_ms as double)
         else cast(c.duration_ms as double) * (
             0.75e0 + 0.5e0 * mod(
-                (date_diff('second', date_trunc('day', c.occurred_at), c.occurred_at) + 1) * copies.n * 0.6180339887498949e0,
+                (date_diff('second', {{ xdb_timestamp('cast(c.occurred_at as date)') }}, c.occurred_at) + 1) * copies.n * 0.6180339887498949e0,
                 1e0
             )
         )

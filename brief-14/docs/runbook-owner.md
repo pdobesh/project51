@@ -45,8 +45,8 @@ named. All others are unknown.
 
 **Decide first**
 
-1. **The volume of `srv_tool_calls`** is decided: 20 million rows (PLAN.md, section 12). Brief 11 still has to take the
-   model over. The rows exist only after a build of this one table while Brief 11's volume is loaded; step 8 says when.
+1. **The volume of `srv_tool_calls`** is decided: 20 million rows (PLAN.md, section 12). Brief 11 took the
+   model over (commit `a4d9118`). The rows exist only after a build of this one table while Brief 11's volume is loaded; step 8 says when.
    Without them attempt 5 cannot pass: its query has to reach 100 MB and scans about 136 MB by the offline measurement.
 2. **Held-out questions in the public repository** (PLAN.md, section 14). The gate needs both question files and all
    recordings in Git.
