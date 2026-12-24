@@ -99,7 +99,7 @@ models:
         data_tests: [not_null]
 
   - name: srv_tool_calls
-    description: One tool call that an agent run executed. Real and synthetic rows.
+    description: One tool call that an agent run executed. A synthetic call has many rows.
     data_tests:
       - exactly_these_columns:
           arguments: {columns: [call_date, tool, duration_ms, synthetic]}
@@ -235,8 +235,10 @@ unit_tests:
         union all select cast('2026-12-20' as date), 'duplicate_batch', true, 12.0, 0, true
         union all select cast('2026-12-20' as date), 'schema_drift', false, 9.0, 0, false
 
-  - name: srv_tool_calls_counts_executed_calls_and_keeps_synthetic_rows_apart
+  - name: srv_tool_calls_counts_executed_calls_and_copies_only_synthetic_rows
     model: srv_tool_calls
+    overrides:
+      vars: {synthetic_call_copies: 2}
     given:
       - input: ref('fct_tool_calls')
         format: sql
@@ -252,3 +254,4 @@ unit_tests:
         select cast('2026-12-18' as date) as call_date, 'node_disk' as tool, cast(null as double) as duration_ms, false as synthetic
         union all select cast('2026-12-17' as date), 'get_evidence', null, false
         union all select cast('2026-11-02' as date), 'node_kernel', 412.0, true
+        union all select cast('2026-11-02' as date), 'node_kernel', 412.0 * 0.8680339887498949e0, true

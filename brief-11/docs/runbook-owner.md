@@ -34,6 +34,20 @@ options and file names are checked by `tests/test_runbook.py`. The commands them
 Steps 11 to 18 have to end before Brief 12 switches its EventBridge rule on (`PLAN.md`, 10.2, row 9). The Free plan ends on
 2027-05-09: do everything live before it, the clean-up included.
 
+## The order with Briefs 12 and 14
+
+The large table of Brief 14, `srv_tool_calls`, needs the volume of step 15. Step 4 of Brief 12 ends the time in which the volume can be
+loaded, and its dbt build makes the table small again. So the three runbooks go in this order (this one, `../brief-12/docs/runbooks/owner.md`
+and `../brief-14/docs/runbook-owner.md`):
+
+1. Steps 1 to 14 here, with the real events loaded. Steps 1 to 3 of Brief 12: `12-ingest` deployed, the tables of `rl_ops` made, the rule off.
+   Then steps 1 to 7 of Brief 14. They need no batches of Brief 12 (Brief 14, from its code and offline tests, not run on Athena).
+2. Steps 15 and 16 here, step 8 of Brief 14, step 17 here, all in one go. Then step 18.
+3. Brief 12 from its step 4 on: the pipeline, the batches, the drills. **Do step 13 here before that.** It waits for the live evaluation of
+   Brief 10. Loaded later, the result no longer reaches `stg_events`, and `srv_gate_summary` stays empty.
+4. A new run of `brief-11-dbt-deploy` with the action `build`. Steps 9 to 12 of Brief 14 use this release, and no other release is made
+   before they end.
+
 ## How to read it
 
 - Commands are for the Terminal panel: WSL bash, from `brief-11/`. One block is one command. Paste it as it is.
@@ -53,7 +67,7 @@ Steps 11 to 18 have to end before Brief 12 switches its EventBridge rule on (`PL
 | O2 | `dbt-deploy.yml` can only do a normal build. It has no input for a window of days or for a full refresh. Adding them is the other way around O1; it needs a change of the workflow. | the same |
 | O4 | `15-triage` reads the IDs of the gateway and the policy engine from two SSM parameters. `14-serve` writes them, so the plan of `15-triage` in `terraform.yml` fails until `14-serve` is deployed (`ci/stacks.sh`). | Brief 15, not Brief 11 |
 | O5 | Briefs 12 and 15 have no clean-up instructions of their own. Step 20 is put together from `ci/stacks.sh` and `tools/teardown.py`. | step 20 |
-| O6 | **Your decision:** a default window of days in the dbt code. Without one, a normal build reads all raw files: with the volume loaded about 989 MB by calculation, against the limit of 1 GB, and a pull request build of `stg_events` passes its 100 MB (`docs/what-changes-at-100x.md`). Until you decide, the rule in step 15 holds. | nothing, if step 17 follows right after step 16 |
+| O6 | **Your decision:** a default window of days in the dbt code. Without one, a normal build reads all raw files: with the volume loaded about 989 MB by calculation, against the limit of 1 GB, and a pull request build of `stg_events` passes its 100 MB (`docs/what-changes-at-100x.md`). Until you decide, the rule in step 15 holds. | nothing, if step 17 follows step 16 with only the build of `srv_tool_calls` between them |
 
 ## Step 0: Prepare the terminal
 
@@ -520,9 +534,10 @@ nor remove the volume.
 
 - **Why:** the measurements of step 16 need a large set: 1,000,127 generated `tool_call` events, 60 files, one per day from 2026-10-01 to
   2026-11-29, all with `synthetic = true` and the source `synthetic_volume`.
-- **Before:** steps 11, 12 and 14, and enough time to do steps 15 to 17 in one go. **From the upload to the end of step 17: no run of
+- **Before:** steps 11, 12 and 14, steps 1 to 7 of `../brief-14/docs/runbook-owner.md` (for the build between steps 16 and 17), and enough
+  time to do steps 15 to 17 in one go. **From the upload to the end of step 17: no run of
   `brief-11-dbt-deploy`, no merge into `main` that changes `brief-11/dbt/`, no pull request with dbt changes, and by hand only builds
-  with `raw_dt_from` and `raw_dt_to`** (O6). Brief 12's rule is off. The environment `build/athena-venv` of step 8 exists. dbt's Python finds credentials:
+  with `raw_dt_from` and `raw_dt_to`** (O6), except the one of `srv_tool_calls` after step 16, which reads no raw file. Brief 12's rule is off. The environment `build/athena-venv` of step 8 exists. dbt's Python finds credentials:
 
 ```bash
 AWS_PROFILE="$PROFILE" build/athena-venv/bin/python -c 'import boto3; print(boto3.Session().get_credentials() is not None)'
@@ -598,15 +613,20 @@ $PY -m tools.measure limit --profile "$PROFILE"
   there was none. Wait and measure again with the same two values. `measure limit` with code 1: the limit did not cancel the query; is
   the volume really there?
 - **Cost:** by estimate a few cents for the build. The cancelled query is billed for what it scanned, about 0.0005 USD.
-- **Undo:** nothing to undo. Go on with step 17 at once.
+- **Undo:** nothing to undo.
+- **Before step 17:** build the large table of Brief 14, `srv_tool_calls`, as step 8 of `../brief-14/docs/runbook-owner.md` says. Steps 16
+  and 17 leave the serving models out, so it needs a build of its own, and that works only while the volume is loaded. If you skip it, you
+  have to load the volume again. It needs `14-serve` and steps 1 to 7 of that runbook, in the order given at the top. Then go on with
+  step 17 at once.
 
 ## Step 17: Remove the synthetic volume
 
 Marks: **deletes data, for ever.** Target: everything below `incoming/source=synthetic_volume/` in the raw bucket, old versions
-included, and the rows of that source in the tables.
+included, and the rows of that source in the tables, except the copies in `rl_serve.srv_tool_calls`: they stay until the next
+`brief-11-dbt-deploy`.
 
 - **Why:** as long as it is there, normal builds come close to their limit and pull request builds pass theirs (O6).
-- **Before:** `build-100x.json` and `scan-limit.json` are there and good. O1 is solved. Brief 12 does not write `stg_events` yet: afterwards dbt
+- **Before:** `build-100x.json` and `scan-limit.json` are there and good. `srv_tool_calls` is built with the volume (end of step 16). O1 is solved. Brief 12 does not write `stg_events` yet: afterwards dbt
   cannot rebuild it. The files can be made again, byte for byte, with `tools/make_volume.py`. Look at the target first; it must be 60:
 
 ```bash
