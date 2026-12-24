@@ -489,6 +489,8 @@ Nic neplatí za běh naprázdno.
    všech cizích přispěvatelů, ne jen nových, a zapnout Dependabot alerts. Týkají se celého repozitáře.
 4. **Vědět o jedné mezi:** oba joby používají stejnou roli, takže druhé schválení drží workflow a kód, ne IAM. Popis je
    v `bootstrap/policies/README.md`. Kdo schválí `index`, technicky povolil i přepnutí.
+5. **Postup pro tebe krok za krokem** je v `docs/runbook-owner.md` (2026-12-24). Stack `13-kb` nasazuje jen
+   `brief-11-terraform` a v něm čeká na `apply-12-ingest`, i když sám potřebuje jen role z bootstrapu.
 
 Společná jména a pravidla pro data jsou schválená (`brief-11/PLAN.md`, oddíl 12, 2026-12-23). Soubory
 `reference-data-stack.md`, `data-interfaces-v1.md` a `CLAUDE.md` jsou od commitu `73f3372` v kořeni repozitáře.

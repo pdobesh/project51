@@ -98,6 +98,8 @@ PYTHON=python3.12 bash ci/offline.sh
 
 ## Commands for the owner
 
+The whole order, from the deployment to the last drill, is in [docs/runbook-owner.md](docs/runbook-owner.md).
+
 The commands below are for WSL bash in `brief-13/`, with Windows programs. The tools need the AWS SDK, which must stay
 out of the environment of the offline checks:
 
@@ -130,7 +132,7 @@ All modes except `build` need the reviewed golden set: every query reviewed, exa
 ### First version
 
 This needs the shared bootstrap with the roles of this brief, `tools/oidc_env.sh` in the repository root, the stack
-`infra/13-kb`, and the environment `data` with the owner as required reviewer. The bootstrap has not been applied and
+`infra/13-kb`, which only `brief-11-terraform` deploys, and the environment `data` with the owner as required reviewer. The bootstrap has not been applied and
 `tools/oidc_env.sh` is still a draft of Brief 11.
 
 1. Run the mode `build` with version 1. It holds the whole corpus of `kb/sources.yaml`, distractors included, so that
