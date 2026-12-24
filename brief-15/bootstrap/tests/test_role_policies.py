@@ -179,7 +179,9 @@ def test_the_apply_fragment_manages_one_function_one_log_group_and_one_machine()
         "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "logs:ListTagsForResource",
         "states:CreateStateMachine", "states:UpdateStateMachine", "states:DeleteStateMachine", "states:DescribeStateMachine",
         "states:ListStateMachineVersions", "states:TagResource", "states:ListTagsForResource",
+        "ssm:GetParameter",
     }
+    assert resources(APPLY, "ssm:") == {f"arn:aws:ssm:eu-north-1:{ACCOUNT}:parameter/rl/data/gateway/{name}" for name in ("id", "policy-engine-id")}
     assert resources(APPLY, "states:") == {f"arn:aws:states:eu-north-1:{ACCOUNT}:stateMachine:rl-data-action"}
     assert resources(APPLY, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:{ROLE}"}
     group = f"arn:aws:logs:eu-north-1:{ACCOUNT}:log-group:/aws/lambda/{ROLE}"
@@ -189,7 +191,7 @@ def test_the_apply_fragment_manages_one_function_one_log_group_and_one_machine()
 def test_the_plan_fragment_only_reads_what_the_apply_fragment_manages():
     assert render.golden(PLAN)["merged_into"] == "rl-data-ci-plan"
     assert actions(PLAN) == {action for action in actions(APPLY) if action.split(":")[1].startswith(("Get", "List", "Describe"))}
-    for service in ("lambda:", "logs:", "states:"):
+    for service in ("lambda:", "logs:", "states:", "ssm:"):
         assert resources(PLAN, service) and resources(PLAN, service) <= resources(APPLY, service)
 
 

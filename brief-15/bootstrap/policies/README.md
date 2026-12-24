@@ -120,10 +120,10 @@ Only the first apply can confirm:
    derived from `../roles.yaml`.
 3. **The Deny guardrails** let through the function and the log group above.
 4. **State**: the key `project51/brief-15/15-triage/terraform.tfstate` and its lock file, for both CI roles.
-5. **The gateway ID and the policy engine ID** for the plan and the apply job of `infra/15-triage`, as the variables
-   `gateway_id` and `policy_engine_id`. Both have a random suffix, provider 6.75.0 has no data source for them, and they
-   do not belong in this public repository. Variables also spare both roles `ListGateways` and `ListPolicyEngines`,
-   which take only `"Resource": "*"`.
+5. **The rights for `14-serve` to write two SSM parameters**, `/rl/data/gateway/id` and `/rl/data/gateway/policy-engine-id`.
+   They are Brief 14's to hand in and do not exist yet (2026-12-24). Here both CI roles only read these two
+   (`B15ReadGatewayIds`). That spares them `ListGateways` and `ListPolicyEngines`, which take only
+   `"Resource": "*"`.
 6. **This order**: the statement `B15InvokeEvidenceTool` has to be on the gateway's role before the stack is applied.
    The provider retries `CreateGatewayTarget` on the error "Gateway execution role lacks permission", so the service
    seems to check that role when the target is created.

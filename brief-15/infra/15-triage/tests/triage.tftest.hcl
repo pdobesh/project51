@@ -12,9 +12,17 @@ mock_provider "aws" {
   }
 }
 
+override_data {
+  target = data.aws_ssm_parameter.gateway_id
+  values = { insecure_value = "rl-data-tools-abcdefghij" }
+}
+
+override_data {
+  target = data.aws_ssm_parameter.policy_engine_id
+  values = { insecure_value = "rl_data_tools-abcdefghij" }
+}
+
 variables {
-  gateway_id       = "rl-data-tools-abcdefghij"
-  policy_engine_id = "rl_data_tools-abcdefghij"
   evidence_package = "tests/fixtures/package.placeholder"
 }
 
@@ -152,22 +160,44 @@ run "a_missing_package_stops_the_plan" {
 run "an_arn_instead_of_an_id_is_refused" {
   command = plan
 
-  variables {
-    gateway_id       = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/rl-data-tools-abcdefghij"
-    policy_engine_id = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/rl_data_tools-abcdefghij"
+  override_data {
+    target = data.aws_ssm_parameter.gateway_id
+    values = { insecure_value = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:gateway/rl-data-tools-abcdefghij" }
   }
 
-  expect_failures = [var.gateway_id, var.policy_engine_id]
+  override_data {
+    target = data.aws_ssm_parameter.policy_engine_id
+    values = { insecure_value = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/rl_data_tools-abcdefghij" }
+  }
+
+  expect_failures = [data.aws_ssm_parameter.gateway_id, data.aws_ssm_parameter.policy_engine_id]
 }
 
 # Brief 6 has a gateway and an engine in the same account.
 run "another_gateway_or_engine_is_refused" {
   command = plan
 
-  variables {
-    gateway_id       = "rl-tools-cases-abcdefghij"
-    policy_engine_id = "rl_tools-abcdefghij"
+  override_data {
+    target = data.aws_ssm_parameter.gateway_id
+    values = { insecure_value = "rl-tools-cases-abcdefghij" }
   }
 
-  expect_failures = [var.gateway_id, var.policy_engine_id]
+  override_data {
+    target = data.aws_ssm_parameter.policy_engine_id
+    values = { insecure_value = "rl_tools-abcdefghij" }
+  }
+
+  expect_failures = [data.aws_ssm_parameter.gateway_id, data.aws_ssm_parameter.policy_engine_id]
+}
+
+run "the_ids_come_from_the_two_parameters_of_brief_14" {
+  command = plan
+
+  assert {
+    condition = (
+      data.aws_ssm_parameter.gateway_id.name == "/rl/data/gateway/id"
+      && data.aws_ssm_parameter.policy_engine_id.name == "/rl/data/gateway/policy-engine-id"
+    )
+    error_message = "14-serve has to write the same two names, and the CI roles may read exactly these two."
+  }
 }

@@ -23,7 +23,7 @@ resource "aws_bedrockagentcore_policy" "evidence" {
 
   name             = each.key
   description      = each.value
-  policy_engine_id = var.policy_engine_id
+  policy_engine_id = local.policy_engine_id
   # The service's own default, written down so that it stays: the analyzer refuses a policy that allows
   # everything, allows nothing, or reads an argument the tool does not have.
   validation_mode = "FAIL_ON_ANY_FINDINGS"

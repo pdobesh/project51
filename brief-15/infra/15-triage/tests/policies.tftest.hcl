@@ -15,9 +15,17 @@ mock_provider "aws" {
   }
 }
 
+override_data {
+  target = data.aws_ssm_parameter.gateway_id
+  values = { insecure_value = "rl-data-tools-abcdefghij" }
+}
+
+override_data {
+  target = data.aws_ssm_parameter.policy_engine_id
+  values = { insecure_value = "rl_data_tools-abcdefghij" }
+}
+
 variables {
-  gateway_id       = "rl-data-tools-abcdefghij"
-  policy_engine_id = "rl_data_tools-abcdefghij"
   evidence_package = "tests/fixtures/package.placeholder"
 }
 
@@ -98,6 +106,11 @@ run "the_fragment_of_this_brief_lets_apply_manage_the_function_and_its_log_group
         for action in ["TagResource", "ListTagsForResource"] :
         { action = "logs:${action}", resource = "arn:aws:logs:eu-north-1:111122223333:log-group:${nonsensitive(run.stack.target_settings.log_group.name)}" }
       ],
+      # ids.tf
+      [
+        for name in ["id", "policy-engine-id"] :
+        { action = "ssm:GetParameter", resource = "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/gateway/${name}" }
+      ],
     )
   }
 
@@ -122,6 +135,11 @@ run "the_fragment_of_this_brief_lets_plan_read_the_function_and_its_log_group" {
         { action = "lambda:${action}", resource = "arn:aws:lambda:eu-north-1:111122223333:function:${nonsensitive(run.stack.target_settings.function.name)}" }
       ],
       [{ action = "logs:ListTagsForResource", resource = "arn:aws:logs:eu-north-1:111122223333:log-group:${nonsensitive(run.stack.target_settings.log_group.name)}" }],
+      # ids.tf
+      [
+        for name in ["id", "policy-engine-id"] :
+        { action = "ssm:GetParameter", resource = "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/gateway/${name}" }
+      ],
     )
   }
 

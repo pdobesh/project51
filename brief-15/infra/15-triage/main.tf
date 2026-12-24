@@ -25,13 +25,13 @@ locals {
   }
 
   brief       = "${path.module}/../.."
-  gateway_arn = "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account_id}:gateway/${var.gateway_id}"
+  gateway_arn = "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account_id}:gateway/${local.gateway_id}"
 }
 
 module "evidence" {
   source = "../../../brief-14/infra/modules/tool-target"
 
-  gateway_id        = var.gateway_id
+  gateway_id        = local.gateway_id
   target_name       = "evidence"
   tools             = jsondecode(file("${local.brief}/gateway/tools.schema.json")).tools
   function_name     = "rl-data-tool-evidence"

@@ -27,6 +27,15 @@
         "states:ListTagsForResource"
       ],
       "Resource": "arn:${partition}:states:${region}:${account_id}:stateMachine:rl-data-action"
+    },
+    {
+      "Sid": "B15ReadGatewayIds",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": [
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/gateway/id",
+        "arn:${partition}:ssm:${region}:${account_id}:parameter/rl/data/gateway/policy-engine-id"
+      ]
     }
   ]
 }

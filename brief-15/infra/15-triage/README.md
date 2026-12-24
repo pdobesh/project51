@@ -37,28 +37,21 @@ The role `rl-data-tool-evidence` comes from the shared bootstrap (`bootstrap/pol
 
 | Variable | Default | Value |
 |---|---|---|
-| `gateway_id` | none | `rl-data-tools-` and 10 random characters |
-| `policy_engine_id` | none | `rl_data_tools-` and 10 random characters |
 | `evidence_package` | `../../build/lambda/rl-data-tool-evidence.zip` | never change it; the zip is built from the checkout |
 
-The two IDs are variables because provider 6.75.0 has no data source for AgentCore, and the lab does not use
-`terraform_remote_state`. The gateway's ARN is not an input: it is built from the ID, the account and the Region, so it
-cannot name another gateway, and no input holds the account ID. An ARN or the ID of another gateway stops the plan.
+The IDs of the gateway and the policy engine are not inputs. `ids.tf` reads them from two SSM parameters, because provider 6.75.0 has no data source for AgentCore and the lab does not use `terraform_remote_state`:
 
-Where the owner reads them, either way:
+| Parameter | Value |
+|---|---|
+| `/rl/data/gateway/id` | `rl-data-tools-` and 10 random characters |
+| `/rl/data/gateway/policy-engine-id` | `rl_data_tools-` and 10 random characters |
 
-- In `brief-14/infra/14-serve`, with its backend: `terraform output gateway` (`gateway_id`) and
-  `terraform output policy_engine` (`policy_engine_id`).
-- With the read-only profile:
-  ```
-  aws bedrock-agentcore-control list-gateways --query "items[?name=='rl-data-tools'].gatewayId" --output text
-  aws bedrock-agentcore-control list-policy-engines --query "policyEngines[?name=='rl_data_tools'].policyEngineId" --output text
-  ```
+**The parameters do not exist yet** (2026-12-24). `14-serve` would have to write them and needs the rights for that; until
+then the plan of this stack fails.
 
-On the owner's computer they go into `terraform.tfvars`, which is gitignored. In `terraform.yml` they come as
-`TF_VAR_gateway_id` and `TF_VAR_policy_engine_id`; where the workflow keeps them is for Brief 11 to decide. The plan shows
-both IDs, so its public comment has to mask them like the account ID. If Brief 14 ever replaces the gateway or the
-engine, both values change and this stack has to be applied again.
+An ARN or the ID of another gateway stops the plan, and so does a missing parameter. The gateway's ARN is built from the ID,
+the account and the Region, so it cannot name another gateway. The plan shows both IDs, so its public comment has to mask
+them like the account ID. If Brief 14 ever replaces the gateway or the engine, this stack has to be applied again.
 
 ## Check
 
