@@ -5,7 +5,10 @@
       "Sid": "ProduceBatches",
       "Effect": "Allow",
       "Action": "s3:PutObject",
-      "Resource": "arn:${partition}:s3:::${raw_bucket}/incoming/*",
+      "Resource": [
+        "arn:${partition}:s3:::${raw_bucket}/incoming/source=synthetic_drills/*",
+        "arn:${partition}:s3:::${raw_bucket}/incoming/source=data_drill_results/*"
+      ],
       "Condition": {
         "StringEquals": {
           "s3:ResourceAccount": "${account_id}"

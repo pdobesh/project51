@@ -11,7 +11,7 @@ It continues [Brief 11's runbook](../../../brief-11/docs/runbook-owner.md), whos
 | 1 | Deploy `12-ingest`, everything switched off | reversible | after B11 step 9 |
 | 2 | Create the tables of `rl_ops` | reversible | after 1 |
 | 3 | Prepare the terminal and the operator profile | reversible | after B11 step 6 |
-| 4 | Hand `stg_events` over and switch the pipeline on | **reversible only until step 5**, ends dbt's writing | after 2 and B11 steps 10 to 18, some of which wait for other work |
+| 4 | Hand `stg_events` over and switch the pipeline on | **reversible only until step 5**, ends dbt's writing | after 2 and B11 steps 10 to 18 without 13; 15 to 17 are blocked by O1 |
 | 5 | Skeleton demo: four batches | costs | after 3 and 4 |
 | 6 | History: 30 plain batches | costs | after 5 |
 | 7 | Drills with a batch | costs | after 6 |
@@ -52,7 +52,7 @@ SELECT count(*) AS batches FROM rl_ops.v_batch_status
 
 ## Step 3: Prepare the terminal and the operator profile
 
-The drills run under `rl-data-operator`. It may put objects under `incoming/` and read. It cannot start an execution or delete.
+The drills run under `rl-data-operator`. It may put objects of this brief's two sources under `incoming/` and read. It cannot start an execution or delete.
 
 - **Once:** add this to `~/.aws/config` in Windows yourself. `source_profile` is the profile you used in B11 step 6; replace
   `<ACCOUNT_ID>`:
@@ -102,11 +102,11 @@ $PY tools/data_drill.py --class control --runs 2
 
 ## Step 4: Hand `stg_events` over and switch the pipeline on
 
-From here dbt no longer writes `rl_stg.stg_events`. Files that Brief 11 loads later do not get into the table any more, because its
-sources are not in `allowed_sources`.
+From here dbt no longer writes `rl_stg.stg_events`. Files of Brief 11's real sources that land later go through the pipeline and its checks
+("Later: a new file of a real source" below). `synthetic_volume` is not accepted: its files would no longer reach the table.
 
-- **Before:** B11 steps 10 to 18 are done, also every correction with `replaced_batches`: a batch that dbt loaded cannot be removed
-  later. No run of `brief-11-dbt-deploy` is running or waiting.
+- **Before:** B11 steps 10 to 18 are done; only step 13 may come later, through the pipeline. Every correction with `replaced_batches` is
+  done too: a batch that dbt loaded cannot be removed later. No run of `brief-11-dbt-deploy` is running or waiting.
 - **Do:** merge the pull request in which the session sets `stg_events_external: true` in `dbt_project.yml` and the default of
   `ingest_rule_enabled` to `true`. Approve `brief-11-dbt-deploy` first and wait until it is green, then `apply-12-ingest`.
 - **Good result:** the log of the dbt build has no model `stg_events`. The plan changes one resource, the rule `rl-data-ingest`.
@@ -244,3 +244,22 @@ $PY tools/data_drill.py --class upstream_outage --runs 5 --operator-profile "$OP
   landed objects may stay on: it costs nothing while nothing lands, and Brief 15 needs it.
 - **Then the session** fills the results table, writes the postmortem and commits the masked evidence. The files in
   `results/data-drills/` have to be committed before B11 step 22, which empties the buckets.
+
+## Later: a new file of a real source
+
+For example the live result of Brief 10 (B11 step 13), once step 4 is done. Not while a drill is running: both would wait for one lock.
+
+- **Do:** the pull request of B11 step 13, items 1 to 3: the new commit in `brief-11/collectors/sources.yaml` and, for `evals_b10`, no
+  `synthetic_input`, with the fixtures that go with them. Then collect, check and upload as in B11 step 8, with the admin profile. Its
+  precondition "the rule of Brief 12 is not on" holds for the first load only. The operator role cannot write these sources. The
+  upload starts the pipeline by itself, one execution per file. When all batches have ended, run the workflow `brief-11-dbt-deploy` with
+  the action `build`, so that the marts see the new rows.
+- **Good result:** the query of step 5 shows every new batch as `published`. A new commit gives every file of that source a new key, so
+  days that are already in the table come again: their `rows_inserted` is 0 and nothing is there twice.
+- **If a batch is `quarantined`:** look at `label` and at [data-quarantine.md](data-quarantine.md). Three cases are to be expected:
+  - the events are more than 30 days older than the upload (`too_old_rows`). Days that are in the table already lose nothing. New ones
+    need the exception in step 8 of that runbook;
+  - `uniqueness` with `conflicting_ids`: a corrected collector gives the same `event_id` with other content. Remove the old batch first
+    (step 7 of that runbook). A batch that dbt loaded before step 4 cannot be removed or corrected this way;
+  - `distribution` blocks a good batch. It only warns until the source has 5 published batches, then it may block (`PLAN.md`, point 16).
+- **If a batch ends as `error` because of the lock:** many files at once queue up, and a batch gives up after 15 minutes. Tell the session.

@@ -53,8 +53,8 @@ def _one(item, value) -> bool:
 
 @pytest.mark.parametrize("change", [
     {}, {"reason": "CompleteMultipartUpload"}, {"size": 0}, {"size": LIMITS["max_object_bytes"]},
-    {"key": KEY.replace("synthetic_drills", "data_drill_results")},
-], ids=["a landed batch", "a multipart upload", "an empty object", "the largest object", "the results source"])
+    {"key": KEY.replace("synthetic_drills", "data_drill_results")}, {"key": KEY.replace("synthetic_drills", "evals_b10")},
+], ids=["a landed batch", "a multipart upload", "an empty object", "the largest object", "the results source", "a source of Brief 11"])
 def test_a_landed_batch_starts_the_pipeline(change):
     assert matches(pattern(), event(**change))
 
@@ -63,7 +63,7 @@ def test_a_landed_batch_starts_the_pipeline(change):
     {"key": KEY.replace("incoming/", "quarantine/", 1)},
     {"key": KEY.replace("incoming/", "quarantine/", 1), "reason": "CopyObject"},
     {"reason": "CopyObject"},
-    {"key": KEY.replace("synthetic_drills", "drills_b03")},
+    {"key": KEY.replace("synthetic_drills", "synthetic_volume")},
     {"key": KEY.replace("synthetic_drills", "synthetic_drills_2")},
     {"key": KEY.replace("events.ndjson", "events.ndjson.tmp")},
     {"key": KEY.replace("events.ndjson", "_manifest.json")},
@@ -72,7 +72,7 @@ def test_a_landed_batch_starts_the_pipeline(change):
     {"size": LIMITS["max_object_bytes"] + 1},
     {"bucket": "another-bucket"},
     {"detail_type": "Object Deleted"},
-], ids=["quarantine", "the copy to quarantine", "a copy", "a source of Brief 11", "a longer source name", "another suffix",
+], ids=["quarantine", "the copy to quarantine", "a copy", "the volume of Brief 11", "a longer source name", "another suffix",
         "another file", "no batch in the key", "another prefix", "too large", "another bucket", "a deletion"])
 def test_anything_else_starts_nothing(change):
     assert not matches(pattern(), event(**change))
@@ -84,7 +84,7 @@ def test_the_key_pattern_is_the_key_layout_of_the_catalogue():
 
 
 def test_the_service_accepts_the_size_of_the_pattern():
-    """EventBridge allows 2,048 characters. Room for the sources of Brief 11 that come in later."""
+    """EventBridge allows 2,048 characters. Room for ten more sources."""
     sources = [*LIMITS["allowed_sources"], *(f"another_source_{n:02}" for n in range(10))]
     assert len(json.dumps(pattern(sources), separators=(",", ":"))) < 2048
 

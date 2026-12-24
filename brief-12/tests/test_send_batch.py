@@ -123,7 +123,7 @@ def test_the_dry_run_does_not_need_boto3(tmp_path, monkeypatch, run):
 
 
 def test_the_dry_run_refuses_like_the_live_run(tmp_path, aws, run):
-    code, out, err = run(prepared(tmp_path / "b", bytes=1, source="drills_b03"), "--bucket", BUCKET)
+    code, out, err = run(prepared(tmp_path / "b", bytes=1, source="synthetic_volume"), "--bucket", BUCKET)
     assert (code, out) == (1, "")
     lines = err.splitlines()
     assert len(lines) == 3 and all(line.startswith("refused: ") for line in lines)
@@ -248,7 +248,7 @@ def test_a_batch_that_passes_starts_the_pipeline(tmp_path):
     ({"source": "data_drill_results"}, "key: "),
     ({"dt": "2026-12-22"}, "key: "),
     ({"batch_id": "fedcba9876543210"}, "key: "),
-    ({"source": "drills_b03", "key": key_for(source="drills_b03")}, 'source: "drills_b03" is not in allowed_sources'),
+    ({"source": "synthetic_volume", "key": key_for(source="synthetic_volume")}, 'source: "synthetic_volume" is not in allowed_sources'),
     ({"source": "Synthetic"}, 'source: "Synthetic" does not have the right form'),
     ({"dt": "2026-02-30", "key": key_for(dt="2026-02-30")}, 'dt: "2026-02-30" is not a day'),
     ({"dt": "20261223"}, 'dt: "20261223" does not have the right form'),

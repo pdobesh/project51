@@ -7,12 +7,20 @@ schema: 1
 
 # --- sources the pipeline accepts (the key's source= part and the envelope's source) ---------
 # The EventBridge rule starts the pipeline for these sources only (PLAN.md D25), so the list is also
-# what the pipeline may write into rl_stg.stg_events. Brief 11's own sources (drills_b03, evals_b10, ...)
-# come in after its Session B: until then its loads must not start the pipeline. The fixtures of
+# what the pipeline may write into rl_stg.stg_events. The rule stays off until Brief 11's Session B is over
+# (docs/runbooks/owner.md, step 4), so its first loads do not start the pipeline. The fixtures of
 # this brief use placeholder sources; they never go to AWS.
 allowed_sources:
   - synthetic_drills        # every batch of a data drill; the marts leave it out
   - data_drill_results      # results of the drills, for Brief 14 (event type data_drill_run)
+  # The sources Brief 11 collects (brief-11/collectors/sources.yaml), let in by the owner on 2026-12-24.
+  # Never synthetic_volume: its size would hold the lock and it is removed again.
+  - agent_b05
+  - agent_b06
+  - agent_b10
+  - drills_b03
+  - drills_b04
+  - evals_b10
 
 # Key of the objects that start the pipeline, as an EventBridge wildcard. {source} is one of the above.
 landing_key_pattern: "incoming/source={source}/dt=*/batch=*/events.ndjson"

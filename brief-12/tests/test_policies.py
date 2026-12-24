@@ -172,7 +172,8 @@ def test_the_operator_cannot_delete_start_or_write_outside_incoming(docs):
     for s, acts, resources in statements(doc):
         if "s3:PutObject" in acts:
             for r in resources:
-                assert r.endswith("/incoming/*") or r.endswith("/ingest/*"), f"operator writes {r}"
+                # not the whole of incoming/: the real sources would let a made-up batch pass as measured data
+                assert r.endswith(("/incoming/source=synthetic_drills/*", "/incoming/source=data_drill_results/*", "/ingest/*")), f"operator writes {r}"
     # and what it must be able to do
     assert {"s3:PutObject", "athena:StartQueryExecution", "states:DescribeExecution", "states:GetExecutionHistory", "states:ListExecutions"} <= actions
 
