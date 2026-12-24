@@ -1,7 +1,8 @@
 # Runbook for the owner: from the deployment to the last drill
 
 **State on 2026-12-24: no step is done.** `tests/test_owner_runbook.py` checks that every tool, option and class in the
-commands exists. The commands themselves have not been run.
+commands exists. The shell commands of steps 5 and 6 ran in WSL without
+`--operator-profile` and the pauses, so nothing was sent (two rounds of the loop). The others have not been run.
 
 It continues [Brief 11's runbook](../../../brief-11/docs/runbook-owner.md), whose steps are called "B11 step" here.
 

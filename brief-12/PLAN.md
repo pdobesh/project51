@@ -12,7 +12,7 @@ owner the same day**, with the proposals of section 13 (Q2: `unpublish.yml` with
 environment `data`; Q3: ask the Brief 11 session for the two columns and the macro now). **Q1 is
 settled by the owner** (relayed by the main session, 2026-12-23): one shared repository
 `project51` for Briefs 11 to 15, root `C:\pokusy\project51`, branch `main`, first commit
-`c15db91`, no remote yet. Brief 12's code lives in `brief-12/`; Brief 11's tree lives under
+`c15db91`, nothing pushed yet. Brief 12's code lives in `brief-12/`; Brief 11's tree lives under
 `brief-11/` (`brief-11/dbt/`, `brief-11/contracts/`, `brief-11/fixtures/raw/`,
 `brief-11/bootstrap/`, `brief-11/infra/11-lake/`, `brief-11/tools/`); workflows go to the root
 `.github/workflows/` and, like every root file, change only with the owner's consent. Rules for the
@@ -437,8 +437,8 @@ deployment, only its contracts and fixtures; it can start as soon as those are o
   Probe extended with the list calls. Pull request; the owner merges, applies and runs the probe.
 - Checkpoint: the probe's JSON shows the new services answering; `rl-data-operator` can put under
   `incoming/` and cannot `StartExecution` (a denied dry call recorded in `docs/evidence/`).
-- Status 2026-12-23: `bootstrap/` and `probe.yaml` are ready; the shared bootstrap and probe of
-  Brief 11 do not exist yet.
+- Status 2026-12-24: `bootstrap/` and `probe.yaml` are ready, and Brief 11's bootstrap reads them. Its probe has run
+  (point 18 above section 0). The roles are not deployed, so the denied call is not recorded.
 
 ### Phase 2 — Offline core (session A, no AWS)
 
@@ -453,9 +453,8 @@ deployment, only its contracts and fixtures; it can start as soon as those are o
 - `sqlglot` parse of every rendered check in the Trino dialect; `ci.yml` extended.
 - Checkpoint: CI green without AWS; the bad fixture of every check is blocked on DuckDB, the good
   one passes; one fixture event with a renamed field fails the validator.
-- Status 2026-12-23: done except the generator and `ci.yml` (Brief 11's fixtures and workflow). The
-  validator is tested on two proposed contracts and a made-up one, not yet on Brief 11's own. The check fixtures come from `tools/build_check_fixtures.py` until
-  `make_batch.py` can build them from `fixtures/raw/`.
+- Status 2026-12-24: done offline, with the generator. The validator accepts all 7 batches of Brief 11 under its own
+  contracts once their sources are allowed; with the limits as they are it refuses them (`source_not_allowed`). `ci/offline.sh` passes on Linux; the workflow that calls it is a draft of Brief 11 and has not run on GitHub.
 
 ### Phase 3 — Stack, migration and handover (session A)
 
@@ -468,8 +467,10 @@ deployment, only its contracts and fixtures; it can start as soon as those are o
   writes `stg_events`; `terraform plan` is clean.
 - Status 2026-12-23: the migration and `tools/migrate.py` are in (tests on a fake Athena client,
   Trino parse, no reserved column names); the dbt handover is ready under
-  `handover/brief-11/dbt/` and builds on dbt-duckdb. Terraform, the deploy step and the Athena
-  run remain.
+  `handover/brief-11/dbt/` and builds on dbt-duckdb.
+- Status 2026-12-24: Terraform passes `validate` and its tests with a mocked provider, the two zips are built, and the
+  deploy step is in Brief 11's drafts. Remaining: the plan against the account, the apply and the first run on Athena
+  (`docs/runbooks/owner.md`, steps 1, 2 and 4).
 
 ### Phase 4 — Skeleton demo (session A, owner at the keyboard)
 
@@ -496,6 +497,7 @@ deployment, only its contracts and fixtures; it can start as soon as those are o
 - All generator variants; `data_drill.py` with `--dry-run` that only builds and prints hashes.
 - `data_results_table.py` with `--check`; README markers.
 - Checkpoint: `python -m pytest`; `make_batch.py` gives identical SHA-256 on Windows and in WSL.
+- Status 2026-12-24: the tools are done and tested against fakes. No run exists.
 
 ### Phase 6 — Runs (session B, owner)
 
