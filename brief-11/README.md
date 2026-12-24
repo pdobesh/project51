@@ -242,7 +242,7 @@ checks at the end, read-only, that nothing is left.
 
 | Document | State |
 |---|---|
-| [ADR 0001: table format and engine](docs/adr/0001-table-format-and-engine.md) | proposed |
-| [ADR 0002: AWS access from CI](docs/adr/0002-aws-access-from-ci.md) | proposed |
+| [ADR 0001: table format and engine](docs/adr/0001-table-format-and-engine.md) | accepted on 2026-12-24 |
+| [ADR 0002: AWS access from CI](docs/adr/0002-aws-access-from-ci.md) | accepted on 2026-12-24 |
 | [What changes at 100 times the volume](docs/what-changes-at-100x.md) | calculated, not measured |
 | [Plan](PLAN.md) (Czech) | approved |

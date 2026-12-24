@@ -1,6 +1,6 @@
 # ADR 0002: AWS access from GitHub Actions
 
-- Status: **proposed**. The owner accepts it; until then no workflow may have `id-token: write` because of it.
+- Status: **accepted** by the owner on 2026-12-24. Only the jobs named here may have `id-token: write` because of it.
 - Date: 2026-12-23
 - Scope: the workflows of Briefs 11 to 15 in this repository. `brief-13/docs/adr/0003` covers `kb-release.yml`,
   `brief-15/docs/adr/0005` covers `data-action.yml`.

@@ -538,13 +538,13 @@ Implementace tím nezačala, na tu čekám na zvláštní pokyn.
 
 ### 12.4 Stav příprav (2026-12-23)
 
-Připraveno a otestováno offline: A1 až A6, nástroj pro A7, B8 až B10, generátor pro B11, B12, ADR 0001 a 0002 (návrhy) a
+Připraveno a otestováno offline: A1 až A6, nástroj pro A7, B8 až B10, generátor pro B11, B12, ADR 0001 a 0002 (přijaté 2026-12-24) a
 nástroje úklidu pro B14. Na AWS ani na GitHubu nic z toho neběželo. Workflow jsou návrhy v `docs/drafts/root/`.
 
 Odchylka od zadání: `rl-data-ci-plan` nemá právo na zámek stavu. S touto rolí běží kód z pull requestu, který by jinak mohl
 zámek smazat nebo držet; plány proto běží s `-lock=false`.
 
-Čeká na vlastníka: přijetí obou ADR, připnuté commity, schválení workflow, blokace veřejného přístupu k S3 na úrovni
+Čeká na vlastníka: připnuté commity, schválení workflow, blokace veřejného přístupu k S3 na úrovni
 účtu (dnes není nastavená) a první apply. Teprve potom jdou A7, živá parita, měření B11, README a `what-changes-at-100x.md`.
 
 Probe 2026-12-23: 21 z 22 volání podle očekávání. Kontrola `ListEngineVersions` četla špatné pole odpovědi, takže celý běh

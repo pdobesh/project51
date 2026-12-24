@@ -1,6 +1,6 @@
 # 0001: Table format and engine
 
-- Status: **proposed**
+- Status: **accepted** by the owner on 2026-12-24
 - Date: 2026-12-23
 - Decides: the owner
 

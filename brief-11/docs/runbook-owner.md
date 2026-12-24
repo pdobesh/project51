@@ -7,7 +7,7 @@ options and file names are checked by `tests/test_runbook.py`. The commands them
 |---|---|---|---|
 | 0 | Prepare the terminal | | yes |
 | 1 | Probe again | costs | **done on 2026-12-24** |
-| 2 | Accept the ADRs, confirm the source commits | | yes |
+| 2 | Accept the ADRs, confirm the source commits | | ADRs **done on 2026-12-24**, commits open |
 | 3 | Block public S3 access for the whole account | reversible | yes |
 | 4 | GitHub: environments and the secret | reversible | yes |
 | 5 | First push, worktrees, ruleset | **not reversible** | after 2 and 4 |
@@ -51,7 +51,7 @@ Steps 11 to 18 have to end before Brief 12 switches its EventBridge rule on (`PL
 |---|---|---|
 | O1 | **dbt runs in Linux, and no document says how it gets AWS credentials there.** The profiles are in the Windows configuration; the Linux Python does not read that by itself. Decide this with the session. Do not copy keys. The check in step 15 shows whether it is solved. | steps 15 and 17, parity by hand |
 | O2 | `dbt-deploy.yml` can only do a normal build. It has no input for a window of days or for a full refresh. Adding them is the other way around O1; it needs a change of the workflow. | the same |
-| O4 | `15-triage` reads the IDs of the gateway and the policy engine from two SSM parameters. `14-serve` does not write them yet, so the plan of `15-triage` in `terraform.yml` fails until then (`ci/stacks.sh`). | Brief 15, not Brief 11 |
+| O4 | `15-triage` reads the IDs of the gateway and the policy engine from two SSM parameters. `14-serve` writes them, so the plan of `15-triage` in `terraform.yml` fails until `14-serve` is deployed (`ci/stacks.sh`). | Brief 15, not Brief 11 |
 | O5 | Briefs 12 and 15 have no clean-up instructions of their own. Step 20 is put together from `ci/stacks.sh` and `tools/teardown.py`. | step 20 |
 | O6 | **Your decision:** a default window of days in the dbt code. Without one, a normal build reads all raw files: with the volume loaded about 989 MB by calculation, against the limit of 1 GB, and a pull request build of `stg_events` passes its 100 MB (`docs/what-changes-at-100x.md`). Until you decide, the rule in step 15 holds. | nothing, if step 17 follows right after step 16 |
 
@@ -124,7 +124,7 @@ $PY -m tools.probe_data --profile "$PROFILE" --clean-up
   data is loaded and are part of every `batch_id`.
 - **Before:** read `docs/adr/0001-table-format-and-engine.md` and `docs/adr/0002-aws-access-from-ci.md`, above all "Remaining risk" in
   0002. Read the commits in `collectors/sources.yaml`.
-- **Do:** tell the session "ADR 0001 and ADR 0002 of Brief 11 are accepted" and "the commits in sources.yaml are confirmed", or name
+- **Do:** both ADRs are accepted since 2026-12-24. Still open: tell the session "the commits in sources.yaml are confirmed", or name
   the ones to change. The session edits and commits the files. To see that the commits are public on GitHub:
 
 ```bash
@@ -208,8 +208,9 @@ Marks: **not reversible**. The repository is public; what is pushed stays publis
   - Steps 2, 3 and 4 are done. The pushed files say that the block of step 3 was missing on 2026-12-23.
   - You approved the root files `.github/workflows/ci.yml`, `tools/mask.py` and `tools/oidc_env.sh`, now in `docs/drafts/root/`, and
     the session committed them. `terraform.yml`, `dbt-pr.yml` and `dbt-deploy.yml` stay out until step 9: their roles do not exist yet.
-    So does `.github/workflows/kb-release.yml` of Brief 13, which is in the folder but not in Git.
-  - Every brief committed its folder. On 2026-12-23 most of `brief-13/` was not in Git, its `bootstrap/` included.
+    `.github/workflows/kb-release.yml` of Brief 13 is in Git and goes out with this push. It starts only by hand: do not start it
+    before step 6. It names the environment `data`, so step 4 really has to be done first.
+  - Every brief committed its folder.
   - The security check `public-repo-security` says PASS for exactly these commits, and no commit has a personal e-mail address.
 - **Do:** see what goes out, then push.
 
