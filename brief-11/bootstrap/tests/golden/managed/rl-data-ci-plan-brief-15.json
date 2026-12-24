@@ -29,6 +29,15 @@
         "Effect": "Allow",
         "Resource": "arn:aws:states:eu-north-1:111122223333:stateMachine:rl-data-action",
         "Sid": "B15ReadActionStateMachine"
+      },
+      {
+        "Action": "ssm:GetParameter",
+        "Effect": "Allow",
+        "Resource": [
+          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/gateway/id",
+          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/gateway/policy-engine-id"
+        ],
+        "Sid": "B15ReadGatewayIds"
       }
     ],
     "Version": "2012-10-17"

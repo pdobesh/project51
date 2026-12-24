@@ -279,9 +279,8 @@ jobs:
       PLAN_SHA256: ${{ needs.plan-14-serve.outputs.plan_sha256 }}
     steps: *apply-steps
 
-  # OPEN: this stack takes gateway_id and policy_engine_id and has no default for them, so its plan fails until the
-  # owner has decided where they come from. Proposed: 14-serve writes both to SSM parameters and 15-triage reads them
-  # with a data source; then this workflow needs no input. Do not add a secret or a repository variable for them.
+  # This stack reads the IDs of the gateway and the policy engine from two SSM parameters under /rl/data/gateway/. Its plan
+  # fails until 14-serve writes them, which it does not do yet. The plan shows both IDs, so it has to be masked.
   plan-15-triage:
     name: plan-15-triage
     needs: [stacks, apply-14-serve]
