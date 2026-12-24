@@ -159,8 +159,19 @@ $PY -m tools.policy_matrix --dry-run
 
 ## 4. The first release of the serving tables
 
-- **Before:** step 3. `12-ingest` is deployed and batches are loaded. The models are in the dbt project already
-  (`brief-11/dbt/models/serve/`).
+- **Before:** step 3. `12-ingest` is deployed (step 1 of `../brief-12/docs/runbooks/owner.md`), so that the workflow can
+  create the tables of `rl_ops`. Its rule stays off and no batch is needed. Brief 11's real events are loaded. The models
+  are in the dbt project already (`brief-11/dbt/models/serve/`).
+- **Two releases with two purposes.** Steps 4 to 8 come before step 4 of Brief 12's runbook, because after that step dbt
+  cannot load the volume for step 8 any more. In this release `srv_ingest_lag`, `srv_data_drills` and
+  `srv_gate_summary` are empty; no row of the matrix and no layer attempt needs them. The questions do.
+- **Before step 9 fill these three tables,** then start the workflow once more with the action `build`:
+
+  | Table | What fills it |
+  |---|---|
+  | `srv_ingest_lag` | published batches of real sources that came through the pipeline. The batches of Brief 12's runbook do not count: their source is `synthetic_drills`, which the model leaves out. The pipeline accepts one other source, `data_drill_results`, so today only the batches of the next row fill this table, one row each. Too few rows for the ingest questions is an open point; settle it before you write them |
+  | `srv_data_drills` | the drills of Brief 12, and after them the results themselves: commit, push, collect and send them as events ([README of the drills](../../brief-12/drills/data/README.md)). Brief 12's runbook has no step for this |
+  | `srv_gate_summary` | a live result of Brief 10. Files that Brief 11 loads after step 4 of Brief 12's runbook do not reach the table, so load it before that step. Without it no question about the gate has a gold result |
 - **Before, in the workflow:** `NOT_DEPLOYED` in `dbt-deploy.yml` is empty (`""`). The draft says `"12 14"`. As long as
   `14` is in it, the workflow leaves out the serving models, `begin` and `finish`, and **still ends green**.
 - **How:** the shared `dbt-deploy.yml`, approved by you in the environment `data`. **The workflow is only a draft.** It
@@ -182,12 +193,12 @@ $PY -m tools.policy_matrix --dry-run
 - **The first time run the whole workflow twice** and use the second release: one run builds only once. Only the second
   build replaces existing tables, and that is the part nobody has seen. Start the second run by hand, action `build`.
 - **Expected:** `begin` waits 40 seconds, then `begin` and `finish` print `wrote /rl/data/serve/release: ...`.
-  `finish` names the release and one snapshot for each of the five tables. Look at it with:
+  `finish` names the release and one snapshot for each of the five tables; an empty table can have `none`. Look at it with:
 
   ```bash
   aws.exe ssm get-parameter --name /rl/data/serve/release --region eu-north-1 --query Parameter.Value --output text
   ```
-- **Write down the release ID.** Step 9 needs it.
+- **Write down the release ID** of the last build before step 9. Step 9 needs that one, not the first.
 - **Time:** 40 seconds for `begin`, at most 60 seconds for the query of `finish` (`tools/serve_release.py`). The build:
   unknown. **Cost:** no file states it.
 - **If not:**
@@ -195,7 +206,7 @@ $PY -m tools.policy_matrix --dry-run
     stays closed (`release_unknown`) until the next good build.
   - `finish` prints `FAILED: ...`: nothing was written. The text names the table or the missing right.
   - The second build failed half way: a table can be missing. Build again.
-- **From here to the end of step 12 no new release.** A new release makes the gold results and the recordings useless.
+- **From the last build before step 9 to the end of step 12 no new release.** A new release makes the gold results and the recordings useless.
   A push that changes the dbt project or the migrations starts `dbt-deploy.yml` by itself, and its action `unpublish`
   builds too. Do not approve such a run during this time. Also keep `VACUUM` away from `rl_serve`
   (`../reference-data-stack.md`).
@@ -310,7 +321,7 @@ $PY -m tools.policy_matrix --dry-run
 
 ## 9. The questions and the gold results
 
-- **Before:** step 4 for the gold results. **Do this before the first agent run, so before step 10.** Only you write
+- **Before:** the last build of step 4, with the three tables filled, for the gold results. **Do this before the first agent run, so before step 10.** Only you write
   these files. No Claude session opens the held-out file.
 - **Files**, in the format of [questions.example.yaml](../evals/data_qa/questions.example.yaml):
 
@@ -322,7 +333,7 @@ $PY -m tools.policy_matrix --dry-run
 
 - **The counts:** 24 answerable (8 `single_metric`, 8 `dimension_filter`, 8 `time_or_comparison`), 8 to refuse with every
   kind at least once, 8 ambiguous with two to four readings. IDs `q001` to `q040` without a gap.
-- **The release:** both files name the ID from step 4 and the same `as_of`, the day the questions are asked on.
+- **The release:** both files name the ID of that last build and the same `as_of`, the day the questions are asked on.
 - **Gold results: there is no tool.** The planned `gold.py` was not built. Run each reviewed query yourself
   in the Athena console and type the rows into the question file. As long as no new release was built, the current
   tables are the pinned release.

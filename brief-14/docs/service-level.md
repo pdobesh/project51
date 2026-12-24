@@ -53,7 +53,7 @@ Only batches whose latest status is `published` count, without the sources `synt
 | Release ID | `serve_release_id` of the release record. | `/rl/data/serve/release` |
 | Build finished | `finished_at` of that release. `not ok` when a newer build is recorded. The age of a release is not judged here; the lag does that. | `ops_releases` |
 | Metric tool | `open` when the switch is exactly `true` and the record names a valid release, the same rule as in the tool function. `closed` is expected during a build. | both parameters |
-| Snapshots that match the record | *k* of 5 tables whose newest Iceberg snapshot is the one in the record. | `srv_*$snapshots` |
+| Snapshots that match the record | *k* of 5 tables whose newest Iceberg snapshot is the one in the record. An empty table without a snapshot is `none` in both. | `srv_*$snapshots` |
 
 The parameters are read before and after the queries. If they changed, what depends on the release is `unknown`.
 

@@ -39,6 +39,7 @@ from semantic import model as semantic_model
 WORKGROUP = "rl-data-etl"
 COLUMNS = ["table_name", "snapshot_id"]
 SNAPSHOT_ID = re.compile(r"[0-9]+")
+NO_SNAPSHOT = "none"  # a table that never had a row, see check_snapshots
 TIME_LIMIT_SECONDS = 60.0
 POLL_SECONDS = 1.0
 MAX_BYTES = 4096  # the value of a standard SSM parameter
@@ -97,9 +98,14 @@ def run_query(athena: Any, sql: str, database: str, clock: Callable[[], float], 
 
 
 def check_snapshots(rows: list[list[str | None]], expected: list[str]) -> dict[str, str]:
-    """{table: snapshot ID}, when every expected table is there exactly once with an ID and no other table is."""
-    found = {table: [snapshot for name, snapshot in rows if name == table] for table in expected}
-    wrong = [f"{table} has {ids or 'no row'}" for table, ids in found.items() if len(ids) != 1 or not SNAPSHOT_ID.fullmatch(ids[0] or "")]
+    """{table: snapshot ID}, when every expected table is there exactly once and no other table is.
+
+    A table may have no snapshot: srv_data_drills and srv_gate_summary are empty until the first drill and the first live
+    evaluation, and nobody has seen yet whether Athena gives an empty new table one. It is recorded as "none". A table
+    that does not exist fails the query before this.
+    """
+    found = {table: [NO_SNAPSHOT if snapshot is None else snapshot for name, snapshot in rows if name == table] for table in expected}
+    wrong = [f"{table} has {ids or 'no row'}" for table, ids in found.items() if len(ids) != 1 or ids[0] != NO_SNAPSHOT and not SNAPSHOT_ID.fullmatch(ids[0])]
     wrong += [f"{name} is not in the semantic file" for name, _ in rows if name not in found]
     if wrong:
         raise ReleaseError(f"expected one snapshot ID per table: {'; '.join(wrong)}")

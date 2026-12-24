@@ -92,7 +92,7 @@ def test_the_query_is_athena_sql_over_the_metadata_tables():
 @pytest.mark.parametrize("change, message", [
     (lambda rows: rows[1:], "srv_data_drills has no row"),
     (lambda rows: [*rows, rows[0]], "srv_data_drills has "),
-    (lambda rows: [[name, None if name == "srv_ingest_lag" else snapshot] for name, snapshot in rows], "srv_ingest_lag has "),
+    (lambda rows: [[name, "" if name == "srv_ingest_lag" else snapshot] for name, snapshot in rows], "srv_ingest_lag has "),
     (lambda rows: [[name, "-1" if name == "srv_ingest_lag" else snapshot] for name, snapshot in rows], "srv_ingest_lag has "),
     (lambda rows: [*rows, ["srv_other", 7]], "srv_other is not in the semantic file"),
     (lambda rows: [], "srv_data_drills has no row.*srv_tool_calls has no row"),
@@ -105,10 +105,17 @@ def test_a_wrong_result_writes_nothing_and_names_the_tables(duck, change, messag
     assert ssm.written == []
 
 
-def test_a_table_without_a_snapshot_writes_nothing(duck):
+def test_an_empty_table_without_a_snapshot_does_not_keep_the_tool_closed(duck):
     duck.execute('DELETE FROM rl_serve."srv_gate_summary$snapshots"')
+    record = json.loads(finish(FakeSSM(), FakeAthena(duck)))
+    assert record["snapshots"] == {table: str(newest) for table, newest in NEWEST.items()} | {"srv_gate_summary": "none"}
+    assert switch._release_id(json.dumps(record)) == RELEASE
+
+
+def test_a_missing_table_writes_nothing(duck):
+    duck.execute('DROP TABLE rl_serve."srv_gate_summary$snapshots"')
     ssm = FakeSSM()
-    with pytest.raises(serve_release.ReleaseError, match="srv_gate_summary has "):
+    with pytest.raises(Exception, match="srv_gate_summary"):
         finish(ssm, FakeAthena(duck))
     assert ssm.written == []
 
