@@ -1,0 +1,29 @@
+{
+  "merged_into": "rl-data-operator",
+  "statements": [
+    {
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:StopQueryExecution"
+      ],
+      "Effect": "Allow",
+      "Resource": "arn:aws:athena:eu-north-1:111122223333:workgroup/rl-data-agent",
+      "Sid": "B15RecordInAgentWorkgroup"
+    },
+    {
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable"
+      ],
+      "Effect": "Allow",
+      "Resource": [
+        "arn:aws:glue:eu-north-1:111122223333:catalog",
+        "arn:aws:glue:eu-north-1:111122223333:database/rl_raw",
+        "arn:aws:glue:eu-north-1:111122223333:table/rl_raw/events"
+      ],
+      "Sid": "B15ReadRawEventsCatalog"
+    }
+  ]
+}

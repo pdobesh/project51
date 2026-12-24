@@ -24,7 +24,7 @@ The role `rl-data-tool-evidence` comes from the shared bootstrap (`bootstrap/pol
 
 ## What it needs first
 
-1. The bootstrap of Brief 11 with this brief's role and its three fragments, and with Brief 14's fragments for the CI roles.
+1. The bootstrap of Brief 11 with this brief's role and its fragments, and with Brief 14's fragments for the CI roles.
    The statement for the gateway's role has to be there before the target is created.
 2. `14-serve`, applied, **with the gateway in `ENFORCE`**. Its default is `LOG_ONLY`, and there Cedar refuses nothing: every
    role that may call the gateway could use the new tools. This stack cannot see the mode, so look before the apply:

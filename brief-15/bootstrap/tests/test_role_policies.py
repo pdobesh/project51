@@ -17,6 +17,7 @@ from bootstrap import render
 ROLE = "rl-data-tool-evidence"
 ACTION_ROLES = ["rl-data-action", "rl-data-ci-action"]  # their policies: ../../infra/15-action/tests/test_action_policies.py
 GATEWAY = "rl-data-gateway.brief-15"
+OPERATOR = "rl-data-operator.brief-15"
 APPLY, PLAN = "rl-data-ci-apply.brief-15", "rl-data-ci-plan.brief-15"
 ACCOUNT = render.TEST_VALUES["account_id"]
 RAW, LAKE = (f"arn:aws:s3:::{render.TEST_VALUES[name]}" for name in ("raw_bucket", "lake_bucket"))
@@ -50,8 +51,8 @@ def resources(name: str, prefix: str) -> set[str]:
     }
 
 
-def test_the_golden_files_are_the_render_of_three_roles_and_three_fragments():
-    assert render.roles() == [*ACTION_ROLES, ROLE] and render.fragments() == [APPLY, PLAN, GATEWAY]
+def test_the_golden_files_are_the_render_of_three_roles_and_four_fragments():
+    assert render.roles() == [*ACTION_ROLES, ROLE] and render.fragments() == [APPLY, PLAN, GATEWAY, OPERATOR]
     assert render.differences() == [] and render.main(["--check"]) == 0
 
 
@@ -167,6 +168,18 @@ def test_the_gateway_fragment_invokes_the_evidence_function_and_nothing_else():
     assert resources(GATEWAY, "lambda:") == {f"arn:aws:lambda:eu-north-1:{ACCOUNT}:function:{ROLE}"}
 
 
+def test_the_operator_fragment_lets_the_recorder_read_and_nothing_else():
+    """policies/RECORDER_RIGHTS.md. Exact lists: the role can already put objects under incoming/ (Brief 12)."""
+    glue = f"arn:aws:glue:eu-north-1:{ACCOUNT}"
+    assert render.golden(OPERATOR)["merged_into"] == "rl-data-operator"
+    assert actions(OPERATOR) == {
+        "athena:StartQueryExecution", "athena:GetQueryExecution", "athena:GetQueryResults", "athena:StopQueryExecution",
+        "glue:GetDatabase", "glue:GetTable",
+    }
+    assert resources(OPERATOR, "athena:") == {f"arn:aws:athena:eu-north-1:{ACCOUNT}:workgroup/rl-data-agent"}
+    assert resources(OPERATOR, "glue:") == {f"{glue}:catalog", f"{glue}:database/rl_raw", f"{glue}:table/rl_raw/events"}
+
+
 def test_the_apply_fragment_manages_one_function_one_log_group_and_one_machine():
     """Exact lists: whoever may change the code of a function runs code under its role (brief-11/PLAN.md, 10.6). So no
     function of another brief, no iam:PassRole (the shared bootstrap derives it from roles.yaml), and no
@@ -198,13 +211,13 @@ def test_the_plan_fragment_only_reads_what_the_apply_fragment_manages():
 def test_the_agents_role_gets_no_policy_and_no_fragment():
     """Acceptance check: rl-data-agent has the same policy as after Brief 14."""
     targets = {name.removesuffix(render.FRAGMENT) for name in render.names()} | set(render.role_entries()["roles"])
-    assert targets == {ROLE, *ACTION_ROLES, "rl-data-gateway", "rl-data-ci-apply", "rl-data-ci-plan"}
+    assert targets == {ROLE, *ACTION_ROLES, "rl-data-gateway", "rl-data-operator", "rl-data-ci-apply", "rl-data-ci-plan"}
     files = [path.name for folder in (render.TEMPLATES, render.GOLDEN) for path in folder.iterdir()]
     assert files and not [name for name in files if name.startswith("rl-data-agent")]
 
 
 def test_the_templates_name_no_account_and_the_readme_names_every_statement():
-    readme = "".join((render.TEMPLATES / name).read_text(encoding="utf-8") for name in ("README.md", "ACTION_ROLES.md"))
+    readme = "".join((render.TEMPLATES / name).read_text(encoding="utf-8") for name in ("README.md", "ACTION_ROLES.md", "RECORDER_RIGHTS.md"))
     for name in render.names():
         assert not re.search(r"\d{12}", (render.TEMPLATES / f"{name}{render.SUFFIX}").read_text(encoding="utf-8"))
         assert all(f"`{statement['Sid']}`" in readme for statement in render.render(name)["Statement"])

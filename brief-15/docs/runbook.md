@@ -10,7 +10,8 @@ time is given, the basis is named. All other times are unknown, and the first ru
 - Commands run in `brief-15/` unless a step says otherwise. Use PowerShell for the `aws` commands: Git Bash turns
   `/rl/data/...` into a Windows path.
 - `AGENT_PROFILE`, `EVAL_PROFILE`, `OPERATOR_PROFILE` and `RECORDER_PROFILE` stand for the owner's profiles of the
-  roles `rl-data-agent`, `rl-data-eval`, `rl-data-operator`, and of the identity from open point 1.
+  roles `rl-data-agent`, `rl-data-eval` and `rl-data-operator`.
+  `OPERATOR_PROFILE` and `RECORDER_PROFILE` are the same profile (open point 1).
 - † marks a command that was written on the same day as this text. Its `--help` or dry run was checked, no live run.
   Section "Commands to check again" lists them.
 
@@ -34,11 +35,8 @@ time is given, the basis is named. All other times are unknown, and the first ru
 
 **Open points.** Without them the later steps stop.
 
-1. **No role can run the recorder.** It queries `rl_ops` and `rl_raw.events` in the workgroup
-   `rl-data-agent`. `rl-data-agent` has no Athena at all, `rl-data-operator` reads neither `rl_raw` nor that
-   workgroup, and `rl-data-tool-evidence` can be assumed by Lambda only. The owner decides between two
-   prepared options, two statements more for `rl-data-operator` or a role of its own:
-   `bootstrap/policies/RECORDER_RIGHTS.md`. Step 5 needs it.
+1. **The recorder runs as `rl-data-operator`** (owner, 2026-12-24). The role needs two reading statements more, which step 2
+   brings: `bootstrap/policies/RECORDER_RIGHTS.md`. So `RECORDER_PROFILE` is the same profile as `OPERATOR_PROFILE`.
 2. **The drill tools have never run on AWS.** Brief 12 has the generator (`../brief-12/tools/make_batch.py`), the runner
    (`../brief-12/tools/data_drill.py`) and the upload (`../brief-12/tools/send_batch.py`), tested offline only. Step 5 needs
    them, also for the poisoned batches (class `poisoned_record` in `../brief-12/drills/data/catalogue.yaml`).

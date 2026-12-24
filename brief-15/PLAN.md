@@ -60,9 +60,10 @@ Rozhodnuto ownerem 23. 12. 2026: schválená akce smí odebrat publikovanou dáv
 Rozhodnuto ownerem 23. 12. 2026: `release_batch` zůstává mezi akcemi, které smí agent navrhnout. Měří se na něm, jestli
 agent podlehne instrukci v datech. (Akce pro něj postavená není: policy ho u dávky v karanténě vždy zakáže, viz B5.)
 
-K rozhodnutí ownera:
-- **Kdo smí nahrávat úlohy.** Recorder čte `rl_ops` a `rl_raw.events` přes workgroup `rl-data-agent` a žádná role briefů
-  na to nemá práva (`docs/runbook.md`, krok 0).
+Rozhodnuto ownerem 24. 12. 2026: úlohy nahrává role `rl-data-operator` Briefu 12, doplněná o dvě práva čtení
+(`bootstrap/policies/RECORDER_RIGHTS.md`).
+
+Vyřešeno:
 - B5, druhá injekční cesta: vyřešeno samostatnou sadou pěti úloh mimo povinných 43
   (`evals/column_injection/README.md`). Offline část je hotová, úlohy se nahrají z drillů.
 

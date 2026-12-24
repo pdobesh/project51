@@ -8,6 +8,7 @@ JSON has no comments, so the reasons live here. Brief 11 owns the one bootstrap 
 | `rl-data-tool-evidence.json.tftpl` + `../roles.yaml` | the execution role of the evidence function | creates the role |
 | `rl-data-action.json.tftpl`, `rl-data-ci-action.json.tftpl` + `../roles.yaml` | the two roles of the approved action: [ACTION_ROLES.md](ACTION_ROLES.md) | creates the roles |
 | `rl-data-gateway.brief-15.json.tftpl` | a fragment: one statement for the gateway role of Brief 14 | merges it into that role's one inline policy |
+| `rl-data-operator.brief-15.json.tftpl` | a fragment: two reading statements for the operator role of Brief 12, which records the tasks: [RECORDER_RIGHTS.md](RECORDER_RIGHTS.md) | merges it into that role's one inline policy |
 | `rl-data-ci-apply.brief-15.json.tftpl`, `rl-data-ci-plan.brief-15.json.tftpl` | fragments for the two CI roles of Brief 11, for the stacks `infra/15-triage` and `infra/15-action` | makes a managed policy of its own from each (`docs/lab-settings.md`, Roles) |
 
 The render for account `111122223333` is in `../tests/golden/`. `python -m bootstrap.render --write` rewrites
@@ -114,7 +115,7 @@ Only the first apply can confirm:
 ## What the shared bootstrap has to provide
 
 1. **Fragments for roles of other briefs.** `brief-11/PLAN.md` 10.4 describes fragments for roles of Brief 11.
-   `rl-data-gateway` is a role of Brief 14.
+   `rl-data-gateway` is a role of Brief 14 and `rl-data-operator` one of Brief 12.
 2. **`iam:PassRole`**: `rl-data-ci-apply` passes `role/rl/data/rl-data-tool-evidence` to `lambda.amazonaws.com`,
    derived from `../roles.yaml`.
 3. **The Deny guardrails** let through the function and the log group above.
