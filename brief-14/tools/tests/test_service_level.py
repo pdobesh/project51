@@ -7,13 +7,14 @@ import datetime as dt
 import json
 import re
 import shutil
+from pathlib import Path
 
 import duckdb
 import pytest
 import sqlglot
 from sqlglot import exp
 
-from gateway.functions.metric.switch import ENABLED_PARAMETER, RELEASE_PARAMETER
+from gateway.functions.metric.switch import ENABLED_PARAMETER, RELEASE_ID, RELEASE_PARAMETER
 from gateway.tests.fakes import ACCOUNT, Clock, FakeAthena, FakeSSM
 from semantic import model as semantic_model
 from tools import service_level as sl
@@ -23,6 +24,18 @@ TABLES = sorted(d.table for d in MODEL.datasets.values())
 NOW = dt.datetime(2026, 12, 23, 12, 0, tzinfo=dt.timezone.utc)
 RELEASE = "20261223-0900-41-1"
 SNAPSHOTS = {table: str(2**53 + 1 + 2 * index) for index, table in enumerate(TABLES)}
+
+
+def test_the_tables_of_the_other_briefs_have_the_columns_the_page_reads():
+    """World and the fixtures make these tables by hand, so a renamed column would show only on Athena."""
+    root = Path(__file__).resolve().parents[3]
+    releases = (root / "brief-11" / "dbt" / "models" / "ops" / "ops_releases.sql").read_text(encoding="utf-8")
+    assert {"release_id", "started_at", "finished_at"} <= set(re.findall(r" as (\w+),?$", releases, re.M))
+    assert f"'release_id': '^{RELEASE_ID.pattern}$'" in releases, "the function would refuse a release ID that dbt accepts"
+    migration = (root / "brief-12" / "ops" / "migrations" / "0001_ops_tables.sql").read_text(encoding="utf-8")
+    table = re.search(r"ops_batches\s*\((.*?)\n\)", migration, re.S).group(1)
+    columns = set(re.findall(r"^\s*(\w+)\s+\w+", table, re.M))
+    assert {"batch_id", "source", "object_sha256", "status", "published_at", "recorded_at"} <= columns
 
 
 class World:

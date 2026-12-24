@@ -7,8 +7,8 @@
 #
 # Names, allowed values and definitions follow data-interfaces-v1.md of Brief 11, approved on 2026-12-23
 # (section 8 for the marts). The models that build the tables are in brief-11/dbt/models/serve/, their contracts in
-# contracts/serve/; tests compare all three. Still PROVISIONAL (PLAN.md Z1, Z2): what the models read, because
-# neither the marts nor the result files of Brief 12 exist yet.
+# contracts/serve/; tests compare all three. handover/tests/test_real_project.py builds them on the
+# real models of Brief 11. Not seen yet: Athena, a live evaluation and a data drill of Brief 12.
 #
 # Where each serving table comes from (PLAN.md section 11, U5 and U6):
 #   srv_drill_runs    rl_core.fct_drill_runs, real runs only

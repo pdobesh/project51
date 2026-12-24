@@ -55,11 +55,11 @@ of `rl_ops` come with Brief 12's `rl_ops.yml` (`brief-12/handover/brief-11/dbt/`
 | | `source('rl_ops', 'ops_dq_results')` | `batch_id`, `check_name`, `metric_name`, `severity` |
 | `srv_tool_calls` | `ref('fct_tool_calls')` | `occurred_at`, `gen_ai_tool_name`, `status`, `duration_ms`, `synthetic` |
 
-Where each one is promised, and what is only assumed today:
+Where each one is promised, and what was only assumed at the handover (section 3 says what became of it):
 
 | Input | Promised in | Only assumed |
 |---|---|---|
-| `stg_events` | interfaces, section 7: all columns of `rl_raw.events`, with `occurred_at` as a UTC timestamp | nothing in the interfaces; but see point 1 of section 3 |
+| `stg_events` | interfaces, section 7: all columns of `rl_raw.events`, with `occurred_at` as a UTC timestamp | nothing in the interfaces; see point 1 of section 3 |
 | payload of `data_drill_run` | `brief-12/handover/brief-11/contracts/data_drill_run-v1.schema.json`, a proposal | that it goes to `contracts/` as version 1. Any other `schema_version` stops the build. |
 | `fct_drill_runs` | interfaces, section 4: the fields of the event `drill_run` | that the table uses the same names, and has `occurred_at` and `synthetic` of the envelope |
 | `fct_eval_results` | interfaces, section 5: the fields of `eval_result`; A/A reruns stay in this table (8.1) | the same |
@@ -82,15 +82,16 @@ join and the second input could go.
   up to 64 of a-z, 0-9, `_`, `-`); a sentence or a path stops the build. It is counted and shows up in an
   answer, but nobody can filter by it until Brief 14 adds it to the semantic file and to `serve.yml`.
 
-## 3. To settle before or during the move
+## 3. Settled on 2026-12-24
 
-| # | Point | What happens otherwise | Who |
-|---|---|---|---|
-| 1 | `stg_events` has to carry `synthetic` and `schema_version`. The pipeline of Brief 12 writes them since 2026-12-23 (`STG_COLUMNS` in `brief-12/ops/render_sql.py`); the DuckDB model `stg_events` must do the same. | The `not_null` tests of `stg_data_drill_runs` stop the build. Every other model that filters with `not synthetic`, Brief 11's marts included, drops such rows without a word. | Brief 11 |
-| 2 | `brief-11/PLAN.md` (10.2, row 6) lets the pull request role read `rl_raw`, `rl_stg`, `rl_core` and `rl_mart`, not `rl_ops`. | `srv_ingest_lag` cannot build in a pull request. Brief 12's `mart_ingest_lag` reads the same database. | Brief 11 |
+| # | Point | How it was settled |
+|---|---|---|
+| 1 | `stg_events` has to carry `synthetic` and `schema_version`. | Brief 11's model has both, as the pipeline of Brief 12 does. |
+| 2 | The pull request role has to read `rl_ops`. | `rl-data-ci-pr` reads `ops_batches` and `ops_dq_results`. A first pull request without a manifest still leaves the serving models out (`brief-11/ci/dbt_pr.sh`). |
+| 3 | The contract of `data_drill_run`. | Brief 11 took it over unchanged as version 1. |
+| 4 | The column names in section 2 that were only assumed. | `brief-14/handover/tests/test_real_project.py` builds the models on the real ones. |
 
-The fixtures of `rl_ops` for the DuckDB target, `ops_batches.ndjson` and `ops_dq_results.ndjson`, come with Brief 12's
-hand-over.
+Not settled by an offline build: that all this also holds on Athena.
 
 ## 4. Additions to `dbt_project.yml`
 

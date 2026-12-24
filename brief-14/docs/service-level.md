@@ -80,6 +80,6 @@ The brief asks for numbers "read from the marts". They cannot supply all of them
 
 ## Not verified
 
-Nothing has run on AWS. `ops_releases` is a plan of Brief 11 (`reference-data-stack.md`, 4.3) and does not exist yet; the
-page uses its columns `release_id`, `started_at` and `finished_at`. The queries were run on DuckDB and parsed in the
+Nothing has run on AWS. `ops_releases` is a dbt model of Brief 11 and `ops_batches` a migration of Brief 12; a test checks
+that their code still has the columns this page reads. Neither table exists on Athena yet. The queries were run on DuckDB and parsed in the
 Athena dialect, which proves the syntax only.
