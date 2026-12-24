@@ -209,6 +209,8 @@ $PY tools/data_drill.py --class late_data --runs 5 --operator-profile "$OPERATOR
 ```
 
 - **Good result:** 35 files in `results/data-drills/`, none with `aborted`.
+- **For Brief 15:** its [runbook](../../../brief-15/docs/runbook.md), step 5, adds six runs after this step (one more control and the five
+  `poisoned_record`) and records 43 of the runs as tasks. Read it before you start: a run it cannot record has to be repeated.
 
 ## Step 8: Recovery drill
 
@@ -240,6 +242,7 @@ $PY tools/data_drill.py --class upstream_outage --runs 5 --operator-profile "$OP
 
 ## Step 10: Switch off
 
+- **Before:** the 43 tasks of Brief 15 are recorded (its runbook, step 5), if you do that brief.
 - **Do:** merge the pull request in which the session sets `freshness_enabled` back to `false`, and approve `apply-12-ingest`. The rule for
   landed objects may stay on: it costs nothing while nothing lands, and Brief 15 needs it.
 - **Then the session** fills the results table, writes the postmortem and commits the masked evidence. The files in
