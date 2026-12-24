@@ -3,6 +3,8 @@
 # Install with: pip install --require-hashes --no-deps -r requirements-agent.txt
 # Compile with (pip-tools, on Windows, where the owner runs it: a package can need others there):
 #   pip-compile --generate-hashes --strip-extras --output-file requirements-agent.txt requirements-agent.in
+# Brief 15 takes versions and hashes from the result (brief-15/triage_ops/tests/test_requirements.py compares them), so tell
+# its session after every new compile.
 mcp-proxy-for-aws==2.0.1
 boto3==1.45.7
 # The same versions as in requirements-ci.in: the request must be the one the tests and the replay rebuild.
