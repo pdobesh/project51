@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from kb import build_index, contract, drills, evaluate, experiment, measure, metrics, release
+from kb import build_index, chunk, contract, drills, evaluate, experiment, measure, metrics, release
 from tests import test_drills, test_experiment, test_kb_rollback, test_release
 from tests.fake_aws import Corpus, FakeAws
 from tools import kb_rollback, results
@@ -21,6 +21,7 @@ from tools import kb_rollback, results
 FIRST, SECOND = "c" * 40, "d" * 40
 EXPERIMENT, LATER = f"results/experiment-{'c' * 12}.json", f"results/experiment-{'d' * 12}.json"
 OUTSIDE = (b"# Title \xc5\x99\r\n\r\nbefore\n", b"\n\nafter | no table\r\n")
+BASELINE = "results/baseline-c1.json"
 EMPTY = OUTSIDE[0] + results.START + b"stale text" + results.END + OUTSIDE[1]
 
 
@@ -33,11 +34,21 @@ def experiments(folder: Path, patch: pytest.MonkeyPatch) -> dict[str, bytes]:
         patch.setattr(contract, name, folder / path)
     test_experiment.write_corpus(test_experiment.TEXTS)
     test_experiment.write_golden(test_experiment.golden())
+    documents = contract.read_ndjson(contract.DOCUMENTS)
+    chunks = [
+        one
+        for document in documents
+        for one in chunk.chunk_document(document, (contract.DOCS / document["doc_id"]).read_text("utf-8"), "c1")
+    ]
+    contract.write_ndjson(folder / "chunks.ndjson", chunks)
+    argv = ["--chunks", str(folder / "chunks.ndjson"), "--golden", str(contract.GOLDEN)]
+    assert evaluate.main([*argv, "--json", str(folder / "baseline.json")]) == 0
     fake = FakeAws()
     for commit in (FIRST, SECOND):
         patch.setenv("GITHUB_SHA", commit)
         assert experiment.main([], fake.aws()) == 0
     return {
+        BASELINE: (folder / "baseline.json").read_bytes(),
         EXPERIMENT: fake.objects[experiment.result_key(FIRST)],
         LATER: fake.objects[experiment.result_key(SECOND)],
     }
@@ -198,7 +209,7 @@ def test_the_places_are_those_of_this_brief(monkeypatch):
 
 def test_without_evidence_every_table_says_so(capsys):
     assert results.main([]) == 0
-    assert results.README.read_bytes().count(b"\n\nNot measured yet.\n") == 5
+    assert results.README.read_bytes().count(b"\n\nNot measured yet.\n") == 6
     assert results.main(["--check"]) == 0
 
 
@@ -247,6 +258,31 @@ def test_a_missing_readme_is_refused(capsys):
     results.README.unlink()
     assert results.main([]) == 2
     assert "README.md is missing" in capsys.readouterr().err and not results.README.exists()
+
+
+# --- baselines --------------------------------------------------------------------------------------
+
+
+def test_the_baselines_are_the_page_of_the_evaluation(put):
+    result = put(BASELINE)
+    text = section("Baselines")
+    assert text.strip() == evaluate.to_markdown(result).strip()
+    assert [cells[1] for cells in rows(text)[2:]] == ["bm25", "random"]
+    assert "held-out queries were not scored" in text
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda result: result.update(held_out_looked_at=True), "`held_out_looked_at`"),
+        (lambda result: result["splits"].update(held_out=result["splits"]["tuning"]), "something else than its name"),
+        (lambda result: result.update(chunker="c2"), "something else than its name"),
+        (lambda result: result["splits"]["tuning"]["arms"].pop("bm25"), "lacks the field `splits.tuning.arms.bm25`"),
+    ],
+)
+def test_a_baseline_that_is_not_one_is_refused(put, capsys, change, message):
+    put(BASELINE, change)
+    assert message in refusal(capsys)
 
 
 # --- chunkers ---------------------------------------------------------------------------------------

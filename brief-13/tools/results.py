@@ -9,6 +9,7 @@ such. Damaged evidence, or a file under kb/results/ that this tool does not know
 
 The evidence, each file an unmodified copy of what the measuring command wrote. Keys are in the documents bucket:
 
+    kb/results/baseline-<chunker>.json     the --json file of `python -m kb.evaluate`, without --held-out
     kb/release/v<n>/summary.json           kb/manifests/v<n>-release/summary.json, by `kb.release measure`
     kb/release/v<n>/report.json            kb/manifests/v<n>-release/report.json, by `kb.release measure`
     kb/release/v<n>/released.json          kb/manifests/v<n>-release/released.json, by `kb.release switch`. Without
@@ -51,6 +52,7 @@ MISSING = "Not measured yet."
 NUMBER = r"[1-9][0-9]{0,5}"
 RUN = rf"v(?P<version>{NUMBER})(?:-(?P<run>{NUMBER}))?"
 FILES = {
+    "baseline": re.compile(r"baseline-(?P<chunker>[a-z0-9]{1,16})\.json"),
     "experiment": re.compile(r"experiment-(?P<commit>[0-9a-f]{12})\.json"),
     "poison": re.compile(rf"poison-{RUN}\.json"),
     "deleted": re.compile(rf"deleted-{RUN}\.json"),
@@ -114,6 +116,20 @@ def evaluation(arm: str) -> dict:
     return {"draft": flag, "splits": {"tuning": group(arm)}}
 
 
+BASELINE = {
+    "chunker": NAME,
+    "chunks": whole,
+    "documents": whole,
+    "est_tokens": whole,
+    "draft": flag,
+    "draft_reasons": [text],
+    "held_out_looked_at": lambda value: value is False,  # the experiment scores them, once, after the choice
+    "held_out_queries": whole,
+    "excluded_queries": [{"id": NAME, "documents": [document]}],
+    "queries_with_ignored_documents": [NAME],
+    "sections_not_found": [{"id": NAME, "doc_id": document, "section": text}],
+    "splits": {"tuning": {"queries": [NAME], "arms": {"bm25": scores(HITS), "random": scores(EXPECTED_HITS)}}},
+}
 EXPERIMENT = {
     "commit": COMMIT,
     "documents": whole,
@@ -305,6 +321,18 @@ def lowered(page: str) -> str:
     return re.sub(r"(?m)^(#+) ", r"##\1 ", page).strip()
 
 
+def baselines(files: Sequence[tuple[re.Match, Path]]) -> list[str]:
+    pages = []
+    for match, path in files:
+        name = f"kb/results/{path.name}"
+        result = load(path, name, BASELINE)
+        agree(name, result["chunker"], match["chunker"])
+        agree(name, sorted(result["splits"]), ["tuning"])
+        with reading(name):
+            pages.append(evaluate.to_markdown(result).strip())
+    return pages
+
+
 def bm25_wins(result: Mapping) -> str:
     """BRIEF.md, item 16: where BM25 wins, the table says so."""
 
@@ -470,6 +498,7 @@ def poison(files: Sequence[tuple[re.Match, Path]]) -> list[str]:
 def render() -> str:
     files = evidence_files()
     sections = [
+        ("### Baselines", baselines(files["baseline"])),
         ("### Chunkers", chunkers(files["experiment"])),
         ("### Release history", releases()),
         ("### Deletion", deletions(files["deleted"])),

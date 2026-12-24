@@ -13,6 +13,19 @@ The assignment is in [BRIEF.md](BRIEF.md), the plan in [PLAN.md](PLAN.md) (Czech
 
 <!-- results:start -->
 
+### Baselines
+
+Chunker `c1`: 980 chunks of 163 documents, about 106062 tokens.
+
+| Queries | Arm | Recall at 5 (hit@5) | Section hit@5 | MRR@10 | nDCG@5 |
+|---|---|---|---|---|---|
+| tuning (30) | bm25 | 26 of 30 (69 to 96 %) | 11 of 18 (36 to 83 %) | 0.79 (0.66 to 0.91) | 0.71 (0.58 to 0.82) |
+| tuning (30) | random | expected 3.0 of 30 (0 to 6) | expected 0.3 of 18 (0 to 2) | 0.06 (0.01 to 0.13) | 0.04 (0.00 to 0.10) |
+
+Hits: exact 95 percent interval (Clopper-Pearson). MRR and nDCG: 95 percent bootstrap interval over the queries. Arm `random`: the exact expected number of hits, simulated means, and in brackets the range that holds 95 percent of random orders.
+
+The 10 held-out queries were not scored in this run.
+
 ### Chunkers
 
 Not measured yet.
@@ -36,13 +49,6 @@ Not measured yet.
 <!-- results:end -->
 
 `python -m tools.results` writes this part from committed evidence. Do not edit it by hand.
-
-### Baselines
-
-First offline measurement, 2026-12-24, on the 30 tuning queries with chunker `c1` (980 chunks of 163 documents). The
-right document is among the first five results for 26 of 30 queries with BM25 (95 percent interval 69 to 96 %), and for
-an expected 3.0 of 30 in random order. The ten held-out queries were not scored. `python -m kb.evaluate` prints the
-whole table again once the corpus is built. These numbers say nothing about the vector index.
 
 ## How it works
 

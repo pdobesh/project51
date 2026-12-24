@@ -13,6 +13,9 @@ import yaml
 
 from kb import build_index, contract
 
+# GitHub reads names in an expression without regard to case, and a whole context needs no dot: toJSON(secrets).
+STATUS_CHECK = re.compile(r"\b(always|failure|cancelled|success)\s*\(", re.IGNORECASE)
+SECRETS = re.compile(r"\bsecrets\b", re.IGNORECASE)
 PATH = contract.ROOT.parent / ".github" / "workflows" / "kb-release.yml"
 WITH_AWS = {"index", "switch"}  # the jobs that ADR 0003 names
 # docs/lab-settings.md, "GitHub Actions"
@@ -32,6 +35,7 @@ def problems(workflow: dict) -> list[str]:
 
     triggers = workflow.get(True, workflow.get("on"))  # YAML 1.1 reads the key `on` as true
     rule("by hand only", isinstance(triggers, dict) and set(triggers) == {"workflow_dispatch"})
+    rule("no secret for every job", not SECRETS.search(str({key: workflow[key] for key in workflow if key != "jobs"})))
     rule("name", workflow["name"] == "brief-13-kb-release")
     rule("read only", workflow["permissions"] == {"contents": "read"})
     rule("one run, never cancelled", workflow["concurrency"] == {"group": "kb-release", "cancel-in-progress": False})
@@ -40,7 +44,7 @@ def problems(workflow: dict) -> list[str]:
         rule("runner", job.get("runs-on") == "ubuntu-24.04")
         rule("main only", job.get("if", "").split(" && ")[0] == "github.ref == 'refs/heads/main'")
         rule("no way around main", "||" not in job.get("if", ""))
-        rule("no job after a failure", not re.search(r"(always|failure|cancelled|success) *\(", job.get("if", "")))
+        rule("no job after a failure", not STATUS_CHECK.search(job.get("if", "")))
         rule("no reusable workflow", "uses" not in job)
         rule("timeout", isinstance(job.get("timeout-minutes"), int) and job["timeout-minutes"] < 60)
         permissions = job.get("permissions", {"contents": "read"})
@@ -50,14 +54,15 @@ def problems(workflow: dict) -> list[str]:
         else:
             rule("no token elsewhere", permissions == {"contents": "read"})
             rule("no environment elsewhere", "environment" not in job)
-            rule("no secret elsewhere", "secrets." not in str(job))
+            rule("no secret elsewhere", not SECRETS.search(str(job)))
         rule("switch only after the numbers", name != "switch" or (job.get("needs"), job["if"].split(" && ")[1:]) == (
             "index", ["inputs.mode == 'release'"]))
+        rule("no secret for every step", not SECRETS.search(str({key: job[key] for key in job if key != "steps"})))
         role_taken = False
         for step in job["steps"]:
             run = step.get("run", "")
             named = re.findall(r"inputs\.mode == '(\w+)'", step.get("if", ""))
-            if re.search(r"(always|failure|cancelled|success) *\(", step.get("if", "")):
+            if STATUS_CHECK.search(step.get("if", "")):
                 rule("after a failure only the status", run == 'python -m kb.release status --version "$VERSION"')
             else:
                 rule("known modes", set(named) <= set(modes) and ("if" in step) == bool(named))
@@ -69,8 +74,8 @@ def problems(workflow: dict) -> list[str]:
             rule("hashes", "pip install" not in run or {"--require-hashes", "--no-deps"} <= set(run.split()))
             rule("every failure counts", "continue-on-error" not in step)
             takes_role = "oidc_env.sh" in run
-            if "secrets." in str(step):
-                rule("the one secret", takes_role and step["env"] == {"ACCOUNT_ID": "${{ secrets.ACCOUNT_ID }}"})
+            if SECRETS.search(str(step)):
+                rule("the one secret", takes_role and step.get("env") == {"ACCOUNT_ID": "${{ secrets.ACCOUNT_ID }}"})
             if takes_role:
                 rule("the one role", run.split() == ["bash", "../tools/oidc_env.sh", "rl-data-ci-index"])
                 role_taken = True
@@ -155,6 +160,12 @@ def index(workflow: dict) -> dict:
         (lambda w: w["permissions"].update({"id-token": "write"}), "read only"),
         (lambda w: w["jobs"]["check"].update(permissions={"id-token": "write"}), "no token elsewhere"),
         (lambda w: w["jobs"]["check"].update(env={"X": "${{ secrets.ACCOUNT_ID }}"}), "no secret elsewhere"),
+        (lambda w: w["jobs"]["check"].update(env={"X": "${{ toJSON(secrets) }}"}), "no secret elsewhere"),
+        (lambda w: w["jobs"]["check"].update(env={"X": "${{ Secrets['ACCOUNT_ID'] }}"}), "no secret elsewhere"),
+        (lambda w: w.update(env={"X": "${{ secrets.ACCOUNT_ID }}"}), "no secret for every job"),
+        (lambda w: index(w).update(env={"X": "${{ secrets.ACCOUNT_ID }}"}), "no secret for every step"),
+        (lambda w: index(w)["steps"][-1].update(env={"T": "${{ toJSON(secrets) }}"}), "the one secret"),
+        (lambda w: index(w)["steps"][-1].update({"with": {"token": "${{ SECRETS.TOKEN }}"}}), "the one secret"),
         (lambda w: index(w).pop("environment"), "approval"),
         (lambda w: index(w).pop("if"), "main only"),
         (lambda w: index(w).update({"timeout-minutes": 90}), "timeout"),
@@ -172,6 +183,8 @@ def index(workflow: dict) -> dict:
         (lambda w: index(w)["steps"][-1].update({"if": "inputs.mode == 'delete'"}), "known modes"),
         (lambda w: index(w)["steps"][-1].update({"if": "always()"}), "after a failure only the status"),
         (lambda w: index(w).update({"if": "github.ref == 'refs/heads/main' && !cancelled()"}), "no job after a failure"),
+        (lambda w: index(w).update({"if": "github.ref == 'refs/heads/main' && !Cancelled ()"}), "no job after a failure"),
+        (lambda w: index(w)["steps"][-1].update({"if": "ALWAYS()"}), "after a failure only the status"),
         (lambda w: w["jobs"]["switch"]["steps"][-1].update(run='python -m kb.release status --version "$VERSION"\nid'),
          "after a failure only the status"),
         (lambda w: w["concurrency"].update({"cancel-in-progress": True}), "one run, never cancelled"),

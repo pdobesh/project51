@@ -1,0 +1,1066 @@
+{
+  "chunk_ids_sha256": "fb2e08eb6d0470f9cf115cccfa7c551052b4ffe2912f5d46cbcfc403bbca3861",
+  "chunker": "c1",
+  "chunks": 980,
+  "documents": 163,
+  "draft": false,
+  "draft_reasons": [],
+  "est_tokens": 106062,
+  "excluded_queries": [],
+  "held_out_looked_at": false,
+  "held_out_queries": 10,
+  "parameters": {
+    "bm25_b": 0.75,
+    "bm25_k1": 1.2,
+    "bootstrap_samples": 10000,
+    "confidence": 0.95,
+    "k": 5,
+    "mrr_depth": 10,
+    "random_samples": 2000,
+    "seed": 13
+  },
+  "queries_with_ignored_documents": [],
+  "sections_not_found": [],
+  "splits": {
+    "tuning": {
+      "arms": {
+        "bm25": {
+          "hit_at_5": {
+            "hits": 26,
+            "interval": [
+              0.6927816497238855,
+              0.9624465036616368
+            ],
+            "method": "clopper-pearson",
+            "of": 30
+          },
+          "mrr_at_10": {
+            "interval": [
+              0.6574074074074073,
+              0.9111111111111112
+            ],
+            "method": "percentile bootstrap over queries",
+            "value": 0.7925925925925926
+          },
+          "ndcg_at_5": {
+            "interval": [
+              0.5770615721515469,
+              0.8248395001158029
+            ],
+            "method": "percentile bootstrap over queries",
+            "value": 0.7066753697430953
+          },
+          "per_query": [
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q001",
+              "ndcg": 0.9197207891481876,
+              "ranked": 116,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "15c61f431059d4310c6ce44e639c71e025c1b0a8f64392c42d9cd5c4db53e80b",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                },
+                {
+                  "chunk_id": "860d3c3e9d7bfe2e339dced392254b8d7640f46f55ef109349b1d4c89a39e7a2",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                },
+                {
+                  "chunk_id": "84cddb67c4c5122a1a0853bff8a8dae65737aef42dc94b273901e89cc2c4db8c",
+                  "doc_id": "project44/drills/silent-stop/README.md"
+                },
+                {
+                  "chunk_id": "7f2798b39ed5beaefa59d6379a6f70c650cab965dfde3334637b63313de2a1aa",
+                  "doc_id": "project44/README.md"
+                },
+                {
+                  "chunk_id": "070b2797f685e2a24f30598af6224e78a2a827fff340912531edcac3ba35f6ca",
+                  "doc_id": "project44/drills/silent-stop/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q002",
+              "ndcg": 0.3903800499921017,
+              "ranked": 818,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "2325c92522220646924114ba53db8ec1ce61b3e46758d1f24acc63a5260c02e3",
+                  "doc_id": "project44/drills/bad-release/README.md"
+                },
+                {
+                  "chunk_id": "81526330d8b7eaa05779bae4a55c96ac6b519261ba42e8c9af4c1eb7c810728c",
+                  "doc_id": "project44/runbooks/app-pod-restarting.md"
+                },
+                {
+                  "chunk_id": "c579bf720c5130492f87553946517852c399107c47b8c8983402b90fd54f17e2",
+                  "doc_id": "project44/drills/bad-release/README.md"
+                },
+                {
+                  "chunk_id": "b38eda84c359dd0d62788686d5e9d06da6f2ac25d9ee412ae7d0be48b6b7d2c2",
+                  "doc_id": "project44/runbooks/README.md"
+                },
+                {
+                  "chunk_id": "4db3fcca96e2d5ac0d726e1f5d9a18233caee1c2b3da1373b23b99ede1f72586",
+                  "doc_id": "project43/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q003",
+              "ndcg": 1.0,
+              "ranked": 581,
+              "reciprocal_rank": 1.0,
+              "section_hit": false,
+              "top": [
+                {
+                  "chunk_id": "08e9bd7034695466317c1f3b7ca6b429c32d98e02e4b57085a65f720ce344c20",
+                  "doc_id": "project44/runbooks/target-down.md"
+                },
+                {
+                  "chunk_id": "9a01c11bbe9c32814c100ac66c3474e87b07dbabf40725e6c7e9a630ba9081d8",
+                  "doc_id": "project44/runbooks/target-down.md"
+                },
+                {
+                  "chunk_id": "08f89732c915f581f102fda44a592c198338dcea226fb173f431dd1df51e1844",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                },
+                {
+                  "chunk_id": "d9ddb83a0894494620484b6413ae59e37540af3563e416c6eba7efca51f5cacf",
+                  "doc_id": "project43/postmortems/0003-bad-release.md"
+                },
+                {
+                  "chunk_id": "2325c92522220646924114ba53db8ec1ce61b3e46758d1f24acc63a5260c02e3",
+                  "doc_id": "project44/drills/bad-release/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 2,
+              "hit": true,
+              "id": "q005",
+              "ndcg": 0.5307212739772434,
+              "ranked": 849,
+              "reciprocal_rank": 0.5,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "c8e682cdf96be12b18c639c1be5f0f9142e9d94ada950a35202ef4adedcb02f8",
+                  "doc_id": "project43/postmortems/0001-disk-full.md"
+                },
+                {
+                  "chunk_id": "1cdea2b706ccaf62796a405dcb8f00d6a442fd5565b9c401f7bdac63a62cbaac",
+                  "doc_id": "project43/drills/disk-full-visible/README.md"
+                },
+                {
+                  "chunk_id": "7cedd8a7664c646361d7201494d35b58e96727c571fec1bb61e34692dd72eecc",
+                  "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                },
+                {
+                  "chunk_id": "e08e1e62dac6d447a8858fd3f5f7693a0a1848def4f00f49e93a03d6ca1a13b3",
+                  "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                },
+                {
+                  "chunk_id": "f8f57088de8323c32b5e65006783028e818278bbedee738d650615074f95ce3a",
+                  "doc_id": "project43/postmortems/0001-disk-full.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q006",
+              "ndcg": 0.6992148198508501,
+              "ranked": 812,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "bd2097edaa888a74d8c59b7803435280f2def2d12801f9e7710b9febca946e21",
+                  "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                },
+                {
+                  "chunk_id": "1172d27e1051fdda79d9603e599a5f409e726fd21d0e8120502cb204036a6bce",
+                  "doc_id": "project43/drills/disk-full-visible/README.md"
+                },
+                {
+                  "chunk_id": "952b62bd1b81243b71a6ef793d76bfd80c0e1fe3e1870ecb5752d4ed19c603a0",
+                  "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                },
+                {
+                  "chunk_id": "90e33498603347ca60a20dddd7e95e8a116f90c82313d786c13e575be0dd888e",
+                  "doc_id": "project44/drills/disk-full/README.md"
+                },
+                {
+                  "chunk_id": "1cdea2b706ccaf62796a405dcb8f00d6a442fd5565b9c401f7bdac63a62cbaac",
+                  "doc_id": "project43/drills/disk-full-visible/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q008",
+              "ndcg": 1.0,
+              "ranked": 823,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "411290fa1a42062ddbc1c0f9887528dc4b4c68a4b67336949b943d2d6a04c5db",
+                  "doc_id": "project50/gateway/runbooks/kube-deployment-rollout-stuck.md"
+                },
+                {
+                  "chunk_id": "17aaf7b7a78f235a6cf9dc8e4ec5f68309ffe938fdc201f12156c2c561c51701",
+                  "doc_id": "project50/gateway/runbooks/kube-deployment-rollout-stuck.md"
+                },
+                {
+                  "chunk_id": "dd0f2a4442b86d6659b1a43e2a759f937950dcf465e03d29be835dbac994b72d",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeDeploymentReplicasMismatch.md"
+                },
+                {
+                  "chunk_id": "e3b65affcd4331763a78af1b81037d612369e9809b516dfe29559a2e62ba8046",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeDeploymentGenerationMismatch.md"
+                },
+                {
+                  "chunk_id": "833cc9e007ee07c42149b65223b73211296267d7ddbed1d858b1352901e1e7dc",
+                  "doc_id": "project44/runbooks/app-pod-restarting.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q009",
+              "ndcg": 1.0,
+              "ranked": 419,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "aa2500933d70579e6d7935293c0eed217519ecc54b0fadb0c1d9613fbd03345e",
+                  "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                },
+                {
+                  "chunk_id": "86a45cb8ef3266939d547bea2a280c51cc237cdaa7835ad6e72affa578e11dd2",
+                  "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                },
+                {
+                  "chunk_id": "9bcaf162b30f6cca2449b5c219b56697da644c01ef0036ca868d46a68dfc1875",
+                  "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                },
+                {
+                  "chunk_id": "1d8f27bd3969406dc9f4972f606cab2da1d93dc94783d8e4c2f2eb6fc8e9edeb",
+                  "doc_id": "project44/runbooks/restore-db.md"
+                },
+                {
+                  "chunk_id": "6bcbba1c77d6eba2c3e811f2c84860e719ee93aa2be7f204bf110e8cc8f965b8",
+                  "doc_id": "project45/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q011",
+              "ndcg": 1.0,
+              "ranked": 690,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "a0f2156ee3ea34194e5c5cb2d089e03dbb1c8332f2a4e3d329f2f3975d309221",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                },
+                {
+                  "chunk_id": "2b89b2d685e44858d8922e58a3ff12bb51936cabff7e1e59d8fc1c8778fb23e2",
+                  "doc_id": "project44/runbooks/restore-db.md"
+                },
+                {
+                  "chunk_id": "9817c28c932bf4bdf521e3bc0a32f9d87d68a3b235ad1a5c829f43cbb738a920",
+                  "doc_id": "project45b/docs/adr/0001-ci-identity-oidc-vs-codebuild.md"
+                },
+                {
+                  "chunk_id": "bd1653c24a7f024020750e40338c3601476746a84f5c4401669d05c3d10535f7",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                },
+                {
+                  "chunk_id": "d929524919c979cd863d343c9cfe5e157f86ac16bbba063627d6edfa49d8d3d1",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q012",
+              "ndcg": 0.6131471927654584,
+              "ranked": 835,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "009c731f9c75d218af93cceb34c03369db72fb613e2660d7f159db6114138393",
+                  "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                },
+                {
+                  "chunk_id": "095eabcf0c99031922302ca5cd38387dcfcffd1c149cb1bb5f24884718bdae35",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubePodCrashLooping.md"
+                },
+                {
+                  "chunk_id": "2a0066e7fdab478a69ecfdfcfe63cea5ccf568bcb0773ffbf612b24e291e081a",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/etcd/etcdInsufficientMembers.md"
+                },
+                {
+                  "chunk_id": "5e019ead227e30cad6fe979d209a1f619a8431111fde1e93141c16d8b7003084",
+                  "doc_id": "project45/README.md"
+                },
+                {
+                  "chunk_id": "6bfaea23fbe5b94b225247e070c671a35b6b6a91b6108d6820aaf10d24946566",
+                  "doc_id": "project45/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 32,
+              "hit": false,
+              "id": "q013",
+              "ndcg": 0.0,
+              "ranked": 583,
+              "reciprocal_rank": 0.0,
+              "section_hit": false,
+              "top": [
+                {
+                  "chunk_id": "e305cf40ea2f878bc105e557c5683c9f1d4aa6f990aa27cebe3efb87c69cb858",
+                  "doc_id": "project43/postmortems/0002-oom-kill.md"
+                },
+                {
+                  "chunk_id": "64b35bd31ec69f5041cea1d762c4b492905261ee18e1e60b0ab7fc1d0469975b",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                },
+                {
+                  "chunk_id": "748a1fc8647b8669e2c26703859b67c4b729e49cfa1f9e096f9632a29a1e2f26",
+                  "doc_id": "project43/postmortems/0002-oom-kill.md"
+                },
+                {
+                  "chunk_id": "8caca343627ad19c37a211ddd18d7db8a1ff560b6a766ff2fc4a673c9ad2ce9e",
+                  "doc_id": "project43/postmortems/0003-bad-release.md"
+                },
+                {
+                  "chunk_id": "767add71b5c4e7c7df0c7046a5bd538cfe483562e6645c6183f6166876e87ebc",
+                  "doc_id": "project43/postmortems/0001-disk-full.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q014",
+              "ndcg": 0.8503449055347546,
+              "ranked": 844,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "31b8f1888e5bdfc84807fdbb5d21c8c597ca6db48035fefcacb417c0988faad2",
+                  "doc_id": "project44/drills/bad-release/README.md"
+                },
+                {
+                  "chunk_id": "a0ceed014729576fb9537c90768508969c7e3f718187a1e4ad581fe7e094b1e3",
+                  "doc_id": "project44/runbooks/app-high-error-rate.md"
+                },
+                {
+                  "chunk_id": "11f93ed9728792a812bf9ba4e754469195d66649cd9af85d4059c17f1efbc81b",
+                  "doc_id": "project44/drills/bad-release/README.md"
+                },
+                {
+                  "chunk_id": "aa1d0b2421f2f3e54c6c9aae4406dc060e9508b3a1063b4754779e40215dae0b",
+                  "doc_id": "project43/postmortems/0003-bad-release.md"
+                },
+                {
+                  "chunk_id": "aada8de93168fde7e54814b0f17162a3cd30b13d1772ff7b18d93b27c5aed6a9",
+                  "doc_id": "project44/drills/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q015",
+              "ndcg": 0.6366824387328317,
+              "ranked": 774,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "02fd82179796c38fa1dbfa0a40bf1e7629346fb06db162617d4ff38f9f7baee1",
+                  "doc_id": "project43/drills/health-check-fail/README.md"
+                },
+                {
+                  "chunk_id": "3b55b275569e0cd248bcb300860b46f289d58a9f573b0695c7f7e3e0de64c011",
+                  "doc_id": "project50/gateway/runbooks/app-pod-restarting.md"
+                },
+                {
+                  "chunk_id": "66afed5c0e2d14abbf45bb479caa460edf19b765890eed7532d9cf3de06b1cb7",
+                  "doc_id": "project43/drills/health-check-fail/README.md"
+                },
+                {
+                  "chunk_id": "657e5d640f6d7591fa1d34077223f4aab701904ba7fc34b46150ede8a4e9d5a4",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeHpaMaxedOut.md"
+                },
+                {
+                  "chunk_id": "0922bdbb5a5d5723ebff93d16adb6c8445134b49de3772436499eae2bfa4108b",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusTSDBReloadsFailing.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 2,
+              "hit": true,
+              "id": "q017",
+              "ndcg": 0.2960819109658652,
+              "ranked": 457,
+              "reciprocal_rank": 0.5,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "e95909a42aea4cee3e779d8f6d15fb04eb4fe004688504d29cac95595647dd98",
+                  "doc_id": "project44/runbooks/restore-db.md"
+                },
+                {
+                  "chunk_id": "84cddb67c4c5122a1a0853bff8a8dae65737aef42dc94b273901e89cc2c4db8c",
+                  "doc_id": "project44/drills/silent-stop/README.md"
+                },
+                {
+                  "chunk_id": "f170b88e41af76065762e0286996adf0ccb9c16a54af921e8834bdb9f0290e34",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeAPIErrorBudgetBurn.md"
+                },
+                {
+                  "chunk_id": "005eeea580a03356e1247f61c6fb80b0b4519d412bc8c4eb9c68472194538f2d",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeletTooManyPods.md"
+                },
+                {
+                  "chunk_id": "9c5720723a6a6cc229fb3a681ea5f3082fb68fb7d60e5555f5da6c45ca7e62e6",
+                  "doc_id": "projekt41/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q018",
+              "ndcg": 1.0,
+              "ranked": 768,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "76427951d560d52572ddad9cd9f4f56b7dfd1cbc3b5944128e938c5532a02e72",
+                  "doc_id": "project49/drills/loop/README.md"
+                },
+                {
+                  "chunk_id": "a891f28a93ae6b3292b770ffdfd249aacd755e243f811cbf6a3b09a49393c50a",
+                  "doc_id": "project49/drills/loop/README.md"
+                },
+                {
+                  "chunk_id": "9bc4e76d7e50658c88a4333187c60d6d82cf7721632131ba38d6ab276e3b3526",
+                  "doc_id": "project49/docs/runbook.md"
+                },
+                {
+                  "chunk_id": "c836968bb400357cc663a3f3c3da18c25dc96aaf656280c466b0221fb84dfd5b",
+                  "doc_id": "project49/drills/loop/README.md"
+                },
+                {
+                  "chunk_id": "6893dcf3ac8b48bd468b09c8baaafad08f0d7cbeeb459379fc513dca93d248f0",
+                  "doc_id": "project49/drills/loop/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q020",
+              "ndcg": 1.0,
+              "ranked": 796,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "e87c315b569d829130e03c9738f8d83a6ccde446740d73f4dbea81ef4bede441",
+                  "doc_id": "project44/drills/oom-kill/README.md"
+                },
+                {
+                  "chunk_id": "4f194ab3cae6a7312ce38579e923d2dc1669bf87f9d8c3ddd146666a589bb677",
+                  "doc_id": "project44/drills/oom-kill/README.md"
+                },
+                {
+                  "chunk_id": "68f1f4601bb2ad7243e9581933ef5b506bfb5c1cd28a42df47d35b86d08d0c24",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeMemoryOvercommit.md"
+                },
+                {
+                  "chunk_id": "efe86a2fc80f6776e97d9de9dc6d170b4f4b584a9c9bd8213fa0209b014b4979",
+                  "doc_id": "project43/drills/health-check-fail/README.md"
+                },
+                {
+                  "chunk_id": "aab43fcb56688572e3e447140103b8755bbd63a547ced922f44d8d3594b37ff9",
+                  "doc_id": "project49/docs/runbook.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q021",
+              "ndcg": 1.0,
+              "ranked": 579,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "32df230084585814708aaf7093970ea6a5507585fabdffeaebda4df4187a65ab",
+                  "doc_id": "project49/README.md"
+                },
+                {
+                  "chunk_id": "297d7dbbf424eb4943f2635abb0af371643cb1fe523416717e4ccf6942d6ad9f",
+                  "doc_id": "project49/README.md"
+                },
+                {
+                  "chunk_id": "1e9e1c4e80d754db5b1bcada003fab3116a2fb6ae1859c092362efad83c78fdc",
+                  "doc_id": "project49/README.md"
+                },
+                {
+                  "chunk_id": "cffb2787a4982a92e7e7c85e6370881a074d4cc1a44419b59e424974cdf85238",
+                  "doc_id": "project47/README.md"
+                },
+                {
+                  "chunk_id": "4771156cd3d91d24d248df8411dc30babe62698aa5ab7cfe750b3cf6439de80c",
+                  "doc_id": "project48/docs/adr/0003-account-wide-observability-in-bootstrap.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q022",
+              "ndcg": 0.9469024295259745,
+              "ranked": 680,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "1d8f27bd3969406dc9f4972f606cab2da1d93dc94783d8e4c2f2eb6fc8e9edeb",
+                  "doc_id": "project44/runbooks/restore-db.md"
+                },
+                {
+                  "chunk_id": "95c4336bcc16a2268c2457c0cd99015682c7ef1cfdb99ce2fd6c33c16a2a3fe7",
+                  "doc_id": "project44/drills/restore-db/README.md"
+                },
+                {
+                  "chunk_id": "e2c003e7963d40b4e041831b6af36a50472215bb3687f6e3d15ab9d37c959404",
+                  "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                },
+                {
+                  "chunk_id": "aa35a7fd8cb1f773036ca33d990db60d913cfafb8545493083bcdccd8b7cbdd9",
+                  "doc_id": "project44/drills/restore-db/README.md"
+                },
+                {
+                  "chunk_id": "c2a5710efde61389441293d418f2af8d7641825cf43c741f46138c96b0d7f227",
+                  "doc_id": "project44/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q025",
+              "ndcg": 1.0,
+              "ranked": 842,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "135abef8f29ec855ac45b9641eecec41298f6860411d4468d08937a6160cdc5c",
+                  "doc_id": "project43/postmortems/0001-disk-full.md"
+                },
+                {
+                  "chunk_id": "952b62bd1b81243b71a6ef793d76bfd80c0e1fe3e1870ecb5752d4ed19c603a0",
+                  "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                },
+                {
+                  "chunk_id": "bd2097edaa888a74d8c59b7803435280f2def2d12801f9e7710b9febca946e21",
+                  "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                },
+                {
+                  "chunk_id": "7092678242afb4f1929295d90f081687e73c4031e0335b5adedf12413cfb255d",
+                  "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                },
+                {
+                  "chunk_id": "1172d27e1051fdda79d9603e599a5f409e726fd21d0e8120502cb204036a6bce",
+                  "doc_id": "project43/drills/disk-full-visible/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q026",
+              "ndcg": 1.0,
+              "ranked": 644,
+              "reciprocal_rank": 1.0,
+              "section_hit": false,
+              "top": [
+                {
+                  "chunk_id": "9f597b89693b36c633abaa226cc3be9e49289f7669e27e4e0e78866a71b86815",
+                  "doc_id": "project45/README.md"
+                },
+                {
+                  "chunk_id": "11f93ed9728792a812bf9ba4e754469195d66649cd9af85d4059c17f1efbc81b",
+                  "doc_id": "project44/drills/bad-release/README.md"
+                },
+                {
+                  "chunk_id": "5261d386afc7fcb3b8f3faf3be6821508bf7aec1139cad3f53004577546d9b02",
+                  "doc_id": "project43/postmortems/0003-bad-release.md"
+                },
+                {
+                  "chunk_id": "176edb0d44148658669aaf7974d58faf88be206d52d0743ca39be1949e79e036",
+                  "doc_id": "project47/docs/adr/0006-strands-on-runtime.md"
+                },
+                {
+                  "chunk_id": "7c8b01b895e020c7a47817a6e27347eb26f677382614730b317bf5d85a022c44",
+                  "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 9,
+              "hit": false,
+              "id": "q027",
+              "ndcg": 0.0,
+              "ranked": 442,
+              "reciprocal_rank": 0.1111111111111111,
+              "section_hit": false,
+              "top": [
+                {
+                  "chunk_id": "5274c6b8363286d434f9ef4c64e8bb6923c69aefdf304d51aa31e7adba8c5d8e",
+                  "doc_id": "project47/docs/adr/0006-strands-on-runtime.md"
+                },
+                {
+                  "chunk_id": "8ba98bbfbfa8ab29552dca789f725efd6570cbd6355efd04b5cd7bff7d8c6186",
+                  "doc_id": "projekt41/docs/adr/0001-k3s-not-eks.md"
+                },
+                {
+                  "chunk_id": "6ae05d57899d405616322755ebde225080fca0cc942d3137a612514d4bbdb2d7",
+                  "doc_id": "project43/README.md"
+                },
+                {
+                  "chunk_id": "8c222f53759b6a0b8440505be6f170a86a5868e910dbab861b559267e3bdef13",
+                  "doc_id": "project43/drills/health-check-fail/README.md"
+                },
+                {
+                  "chunk_id": "92442ae12a772a97c07536c3fe9fc67ee16e6878cd64bf123bbf38a3504724de",
+                  "doc_id": "project44/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q028",
+              "ndcg": 1.0,
+              "ranked": 625,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "11618b7baa0203f66a6bf37cf77e378c80926a136be68dd298e78662ea98cf69",
+                  "doc_id": "projekt41/docs/adr/0001-k3s-not-eks.md"
+                },
+                {
+                  "chunk_id": "da1ac163d2aeb4a108858ff96c91d2721a59b3a5664a73aa6e321fde1ee7d884",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeVersionMismatch.md"
+                },
+                {
+                  "chunk_id": "b887c45eb2979a569f8fa5d191bf39e52df80b9af110fffdef3fa80cbb464236",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeVersionMismatch.md"
+                },
+                {
+                  "chunk_id": "8875bac60d2f351d266968059f33dddd3d66a0682c06fee1d0605fd4e2b6e525",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/etcd/etcdNoLeader.md"
+                },
+                {
+                  "chunk_id": "2a0066e7fdab478a69ecfdfcfe63cea5ccf568bcb0773ffbf612b24e291e081a",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/etcd/etcdInsufficientMembers.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q029",
+              "ndcg": 1.0,
+              "ranked": 852,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "9907e50d2184aecee157b67a002efb9f033fb2261e8fefbae3b494ddbe24ab4a",
+                  "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                },
+                {
+                  "chunk_id": "86a45cb8ef3266939d547bea2a280c51cc237cdaa7835ad6e72affa578e11dd2",
+                  "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                },
+                {
+                  "chunk_id": "5dd50f401ea7d1614707999f26b350a42f8bac8405b1e7c0f60cf012527ecd08",
+                  "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                },
+                {
+                  "chunk_id": "9bcaf162b30f6cca2449b5c219b56697da644c01ef0036ca868d46a68dfc1875",
+                  "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                },
+                {
+                  "chunk_id": "64389c12e78e38a532224abd1fc753eba16a08e682c7d6be12aaffbc3890c885",
+                  "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 3,
+              "hit": true,
+              "id": "q030",
+              "ndcg": 0.5,
+              "ranked": 735,
+              "reciprocal_rank": 0.3333333333333333,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "545f8cde7b1ab77a0024a9d7033fe87c6f91bf919e985463398f625c137a22f1",
+                  "doc_id": "project46/README.md"
+                },
+                {
+                  "chunk_id": "b7d0fa83eea989bbe2e2e2366d2ff6915d377466a73d3b798a5f6e2587e0bcf9",
+                  "doc_id": "project47/README.md"
+                },
+                {
+                  "chunk_id": "2ebcb5eee1a2c4af965427f9570ed583f6241b928db7cb55b3d56aa01fba5c13",
+                  "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                },
+                {
+                  "chunk_id": "b273bf73ff10fc9b361dbabea3158f406742fdf7c9db319d3cd70c03dfaf4aa7",
+                  "doc_id": "project48/bootstrap/policies/README.md"
+                },
+                {
+                  "chunk_id": "cffb2787a4982a92e7e7c85e6370881a074d4cc1a44419b59e424974cdf85238",
+                  "doc_id": "project47/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q032",
+              "ndcg": 1.0,
+              "ranked": 854,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "a69a7679febcae36cc073ff3f4b6be80bb8b2cf09797aeac618c8c10991a6da8",
+                  "doc_id": "project44/docs/adr/0003-ssm-documents-not-a-shell.md"
+                },
+                {
+                  "chunk_id": "6d4e128fc06480c99b49eae43f927f3d5e3aad410845a93f12aaa88eb8862e4b",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/general/TargetDown.md"
+                },
+                {
+                  "chunk_id": "b475cb10acd6060591ff77bc51b3a0f2242f6e55300d97a167a5821ff9026807",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/node/NodeRAIDDegraded.md"
+                },
+                {
+                  "chunk_id": "69168c10a18110a0dbe96b1f98a2189b36f747f75830b98e31b419f0bbdd2438",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/node/NodeFileDescriptorLimit.md"
+                },
+                {
+                  "chunk_id": "5f1d9fc50411cce6f98dce8726e4b86220cc435c2cc2f67a72358a95f4da273d",
+                  "doc_id": "project44/docs/adr/0003-ssm-documents-not-a-shell.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 3,
+              "hit": true,
+              "id": "q033",
+              "ndcg": 0.5,
+              "ranked": 853,
+              "reciprocal_rank": 0.3333333333333333,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "216198ff69401c68da4a52e396d07d8d5547faed820a2772510523121b923937",
+                  "doc_id": "project44/README.md"
+                },
+                {
+                  "chunk_id": "4eb95b87a4f2dff43a80e78570582b8b07a3be449722b7abff80ad341d2b1c9c",
+                  "doc_id": "project46/README.md"
+                },
+                {
+                  "chunk_id": "9426be17d56c587eded9b1121b3a48137c1aad157f96a66995323afe02c60e68",
+                  "doc_id": "project48/docs/adr/0002-synthetic-evidence.md"
+                },
+                {
+                  "chunk_id": "fc862d525d4230002eb3e101e7c6444fac2a1d7c3b4381f4aa8ff9e9037ba1ad",
+                  "doc_id": "project48/docs/adr/0002-synthetic-evidence.md"
+                },
+                {
+                  "chunk_id": "3186e70cce75033d2b0ec87f1ab977c15cd156d15d65dcface4cac26c9c8fa75",
+                  "doc_id": "project45/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q035",
+              "ndcg": 1.0,
+              "ranked": 861,
+              "reciprocal_rank": 1.0,
+              "section_hit": true,
+              "top": [
+                {
+                  "chunk_id": "e86eb5d059646468c4362799919cea08f26320cf8e1eae90132cd47f837b6181",
+                  "doc_id": "project44/runbooks/README.md"
+                },
+                {
+                  "chunk_id": "9e8cb731c7907697f842fd9931ffa8582ad865b4473c83678ce6e01ebc676bb1",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeletDown.md"
+                },
+                {
+                  "chunk_id": "1bd11998b4cb592ce4182ecb33673594705f73b560f981acc795e7a042e958cc",
+                  "doc_id": "project44/README.md"
+                },
+                {
+                  "chunk_id": "6c4306c8f25de72a2ec2f4c1387815cc75cc1a8ee76c5a457a03a03ed494a749",
+                  "doc_id": "project44/runbooks/backup-too-old.md"
+                },
+                {
+                  "chunk_id": "f8763da016d89a18715ecef38d4c55bfad3aac58b70925bc1c294c7f8b73416e",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeletTooManyPods.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 11,
+              "hit": false,
+              "id": "q036",
+              "ndcg": 0.0,
+              "ranked": 252,
+              "reciprocal_rank": 0.0,
+              "section_hit": false,
+              "top": [
+                {
+                  "chunk_id": "3e59f1327161809e131758454ef84db05e4695f20e1841464bab0fabcf9f1c7b",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeAPIErrorBudgetBurn.md"
+                },
+                {
+                  "chunk_id": "c8237128a47fdae268fb06b86a15c5dfcf8b82f8af4d588f0fed99f7696cfc82",
+                  "doc_id": "project43/README.md"
+                },
+                {
+                  "chunk_id": "90e4d4aba851b26c0b47d87a561a633355476db31af47069f13f84a80df39c1e",
+                  "doc_id": "project48/results/approval/README.md"
+                },
+                {
+                  "chunk_id": "7763e413b59d8b7bc1b7b08d8363d3087d1dacc89fd5d1b25e37c426d9e94bda",
+                  "doc_id": "project48/results/approval/README.md"
+                },
+                {
+                  "chunk_id": "d1c373689ebd5c8a7687970fc72c44ee4c8346c0752cb9d71c8a897274869d0c",
+                  "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeletDown.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q038",
+              "ndcg": 0.6131471927654584,
+              "ranked": 793,
+              "reciprocal_rank": 1.0,
+              "section_hit": false,
+              "top": [
+                {
+                  "chunk_id": "8dfee4e0d8a440c82bfa124861c003a94384f966dc5de749c16202cac6d1d868",
+                  "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                },
+                {
+                  "chunk_id": "e35c062bb7c9d4f227cd8527bfbd7f49b461b4f85ffba1dbd35c75cfc23b9ab9",
+                  "doc_id": "project45b/docs/adr/0001-ci-identity-oidc-vs-codebuild.md"
+                },
+                {
+                  "chunk_id": "e0777dfef33c96b1cded1128427cb59092daddab4377514835199afe00a70808",
+                  "doc_id": "project45/README.md"
+                },
+                {
+                  "chunk_id": "210e9271c0d7365777053021f91a271280f64bbfc0cfd8d6ddd5e09c33ae71ce",
+                  "doc_id": "project43/README.md"
+                },
+                {
+                  "chunk_id": "6bcbba1c77d6eba2c3e811f2c84860e719ee93aa2be7f204bf110e8cc8f965b8",
+                  "doc_id": "project45/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 11,
+              "hit": false,
+              "id": "q039",
+              "ndcg": 0.0,
+              "ranked": 812,
+              "reciprocal_rank": 0.0,
+              "section_hit": false,
+              "top": [
+                {
+                  "chunk_id": "f505c6e1aeb1b520441c25610dae770b8ca20b3a9674b7d9cbc1cf091616fd7c",
+                  "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                },
+                {
+                  "chunk_id": "0a3ab4a18cb4442e0c9a01458c3e0febd1111036bfab6ede4e5be4c9ea758629",
+                  "doc_id": "project43/README.md"
+                },
+                {
+                  "chunk_id": "e95909a42aea4cee3e779d8f6d15fb04eb4fe004688504d29cac95595647dd98",
+                  "doc_id": "project44/runbooks/restore-db.md"
+                },
+                {
+                  "chunk_id": "79284b1367711f01c48d2ceec73747d449152984172c9674906d8087c5b55eb8",
+                  "doc_id": "project42/README.md"
+                },
+                {
+                  "chunk_id": "376b34f7894e142358bef5e2563d69a06e7bc55b06d0c50cc8970c3e08d22b8f",
+                  "doc_id": "project45b/README.md"
+                }
+              ]
+            },
+            {
+              "first_relevant_rank": 1,
+              "hit": true,
+              "id": "q040",
+              "ndcg": 0.7039180890341347,
+              "ranked": 745,
+              "reciprocal_rank": 1.0,
+              "section_hit": null,
+              "top": [
+                {
+                  "chunk_id": "767101669808e72c9e96638f0e5eb7d1882d00db5b0aaa32d98fff04ad61b830",
+                  "doc_id": "project47/README.md"
+                },
+                {
+                  "chunk_id": "6f69b89aea57c7be752674c7ee86f12a0cdd7b7ffca1c266a4a789a2f9271703",
+                  "doc_id": "project47/README.md"
+                },
+                {
+                  "chunk_id": "8961853821531179f387b8e79c8659cd406b22efb0204ca6d137e6c353e5a69c",
+                  "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                },
+                {
+                  "chunk_id": "6ece493e6340fae4cccc262fb88c22a6dee6e5cd36406c381ba2ec459b97c9ed",
+                  "doc_id": "project47/README.md"
+                },
+                {
+                  "chunk_id": "76427951d560d52572ddad9cd9f4f56b7dfd1cbc3b5944128e938c5532a02e72",
+                  "doc_id": "project49/drills/loop/README.md"
+                }
+              ]
+            }
+          ],
+          "section_hit_at_5": {
+            "hits": 11,
+            "interval": [
+              0.3574512058930641,
+              0.8270141452102482
+            ],
+            "method": "clopper-pearson",
+            "of": 18
+          }
+        },
+        "random": {
+          "hit_at_5": {
+            "expected_hits": 3.013020385937179,
+            "method": "exact, hypergeometric",
+            "of": 30,
+            "range": [
+              0,
+              6
+            ]
+          },
+          "mrr_at_10": {
+            "interval": [
+              0.012260912698412698,
+              0.12870238095238087
+            ],
+            "method": "simulation, 2000 random orders",
+            "value": 0.05864538359788359
+          },
+          "ndcg_at_5": {
+            "interval": [
+              0.0,
+              0.09648213409016149
+            ],
+            "method": "simulation, 2000 random orders",
+            "value": 0.03984597833603063
+          },
+          "section_hit_at_5": {
+            "expected_hits": 0.2941302809334684,
+            "method": "exact, hypergeometric",
+            "of": 18,
+            "range": [
+              0,
+              2
+            ]
+          }
+        }
+      },
+      "queries": [
+        "q001",
+        "q002",
+        "q003",
+        "q005",
+        "q006",
+        "q008",
+        "q009",
+        "q011",
+        "q012",
+        "q013",
+        "q014",
+        "q015",
+        "q017",
+        "q018",
+        "q020",
+        "q021",
+        "q022",
+        "q025",
+        "q026",
+        "q027",
+        "q028",
+        "q029",
+        "q030",
+        "q032",
+        "q033",
+        "q035",
+        "q036",
+        "q038",
+        "q039",
+        "q040"
+      ]
+    }
+  }
+}

@@ -196,7 +196,8 @@ stojí zlomek centu.
 korpusu, chunků i zipu funkce jsou na obou stejné. Zdroje a znění
 40 dotazů jsi schválil 2026-12-23. Deset odložených se 2026-12-24 vylosovalo; téhož dne proběhlo
 první měření soupeřů na 30 ladicích dotazech (chunker `c1`): BM25 trefil v pětce 26 z 30, u náhodného pořadí
-se čeká 3,0 z 30. Odložené dotazy se nevyhodnotily. Znění dotazů se od té chvíle nemění. Fáze 2 je tím hotová.
+se čeká 3,0 z 30. Odložené dotazy se nevyhodnotily. Záznam je v `kb/results/baseline-c1.json`, tabulku z něj
+píše `tools/results.py`. Znění dotazů se od té chvíle nemění. Fáze 2 je tím hotová.
 
 Fáze 3 je připravená, ne nasazená: role a politiky (`bootstrap/`), stack `infra/13-kb`, vyhledávací funkce s balením
 zipu a ADR 0003, který vlastník přijal 2026-12-23. `fmt`, `validate` a `terraform test` s mock providerem prošly. Chybí
