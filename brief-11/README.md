@@ -5,8 +5,8 @@ catalog, models in dbt, queries in Athena. One mart answers from data what a cor
 configuration.
 
 **State on 2026-12-24: the offline part works. Nothing is deployed on AWS, and the workflows have not run on GitHub.** Only the
-probe has called AWS. It stopped before the tests of Iceberg and has to run again. So there is no result from the lake yet, and
-the question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
+probe has called AWS: on 2026-12-24 all 22 calls and 16 tests were as expected, Iceberg included, and it left nothing behind
+([record](docs/evidence/probe-2026-12-24.json)). There is no result from the lake yet, and the question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
 
 `tools/readme_tables.py` writes the tables between the `table` comments from result files. Do not edit them by hand.
 

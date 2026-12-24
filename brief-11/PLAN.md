@@ -1,6 +1,6 @@
 # Plán: Brief 11 — Agent telemetry lakehouse
 
-Stav: **schváleno vlastníkem 2026-12-23, fáze A0 čeká na běh probe; offline části A1 až A6 a B8 až B13 se připravují souběžně (pokyn 2026-12-23), živé kroky čekají na vlastníka.** Oddíl 10 obsahuje
+Stav: **schváleno vlastníkem 2026-12-23, probe 2026-12-24 prošel celý; offline části A1 až A6 a B8 až B13 se připravují souběžně (pokyn 2026-12-23), živé kroky čekají na vlastníka.** Oddíl 10 obsahuje
 změny navržené po nezávislé kontrole plánů: 10.3 vlastník schválil (Brief 11 vlastní společné
 věci), 10.2 a 10.4 jsou můj návrh. Body N1 až N8 a oddíl 12.2 vlastník schválil 2026-12-23. Oddíl 11 srovnává plán s `docs/lab-settings.md` (nastavení
 Briefu 10 pro všech pět briefů); kde se liší, platí ten soubor. Nic z toho ještě není postavené. Zadání je beze změny v [BRIEF.md](BRIEF.md). Názvy souborů, rolí a tabulek jsou přesně
@@ -544,11 +544,15 @@ nástroje úklidu pro B14. Na AWS ani na GitHubu nic z toho neběželo. Workflow
 Odchylka od zadání: `rl-data-ci-plan` nemá právo na zámek stavu. S touto rolí běží kód z pull requestu, který by jinak mohl
 zámek smazat nebo držet; plány proto běží s `-lock=false`.
 
-Čeká na vlastníka: probe, přijetí obou ADR, připnuté commity, schválení workflow, blokace veřejného přístupu k S3 na úrovni
+Čeká na vlastníka: přijetí obou ADR, připnuté commity, schválení workflow, blokace veřejného přístupu k S3 na úrovni
 účtu (dnes není nastavená) a první apply. Teprve potom jdou A7, živá parita, měření B11, README a `what-changes-at-100x.md`.
 
 Probe 2026-12-23: 21 z 22 volání podle očekávání. Kontrola `ListEngineVersions` četla špatné pole odpovědi, takže celý běh
-skončil před testy Icebergu; oprava je v `tools/probe_calls.py`. Probe se musí pustit znovu, A0 proto ještě není uzavřená.
+skončil před testy Icebergu; oprava je v `tools/probe_calls.py`.
+
+Probe 2026-12-24: 22 z 22 volání a 16 z 16 testů podle očekávání, v účtu nic nezůstalo. Athena vrací vnořený `payload` jako text
+JSON, ale bez mezer a s klíči malými písmeny. Rozbitý řádek bez `ignore.malformed.json = true` shodí celý dotaz (C15). Tabulka
+v `glue.tf` proto zůstává, jak je. Živá část A0 je tím hotová.
 
 Role `rl-data-action` a `rl-data-ci-action` Briefu 15 jsou uvolněné a stack `15-action` je poslední v pipeline. Workflow
 `data-action.yml` čeká na prostředí `data-ops` a na rozhodnutí o přesunu do kořene; ADR 0005 Briefu 15 je přijaté (`dd3e66f`).
@@ -556,6 +560,6 @@ Role `rl-data-action` a `rl-data-ci-action` Briefu 15 jsou uvolněné a stack `1
 ### 12.5 Co zůstává neověřené
 
 - dbt-athena 1.11.3 spuštěná pod dbt-core 1.12.8 (fáze A4 a A7).
-- Přesný text vnořeného `payload` v Atheně a založení plánu ve Scheduleru na Free plan (probe).
+- Založení plánu ve Scheduleru na Free plan. Probe ověřil jen skupinu plánů (C14).
 - Evaluace na skutečných datech: Brief 10 zatím nemá žádný živý výsledek.
 - Ceny Titan, Nova Lite, DynamoDB, Lambda a AgentCore (potřebují je Briefy 13 a 14).

@@ -1,12 +1,12 @@
 # Runbook for the owner: from the second probe to the clean-up
 
-**State on 2026-12-23.** Only the probe has run live, and it has to run again. Every other step below is **not done**. Tool
+**State on 2026-12-24.** Step 1, the probe, is done. Every other step below is **not done**. Tool
 options and file names are checked by `tests/test_runbook.py`. The commands themselves have not been run.
 
 | Step | What | Marks | Can it start? |
 |---|---|---|---|
 | 0 | Prepare the terminal | | yes |
-| 1 | Probe again | costs | yes |
+| 1 | Probe again | costs | **done on 2026-12-24** |
 | 2 | Accept the ADRs, confirm the source commits | | yes |
 | 3 | Block public S3 access for the whole account | reversible | yes |
 | 4 | GitHub: environments and the secret | reversible | yes |
@@ -51,7 +51,7 @@ Steps 11 to 18 have to end before Brief 12 switches its EventBridge rule on (`PL
 |---|---|---|
 | O1 | **dbt runs in Linux, and no document says how it gets AWS credentials there.** The profiles are in the Windows configuration; the Linux Python does not read that by itself. Decide this with the session. Do not copy keys. The check in step 15 shows whether it is solved. | steps 15 and 17, parity by hand |
 | O2 | `dbt-deploy.yml` can only do a normal build. It has no input for a window of days or for a full refresh. Adding them is the other way around O1; it needs a change of the workflow. | the same |
-| O4 | `15-triage` has no source for `gateway_id` and `policy_engine_id`, so its plan in `terraform.yml` fails (`ci/stacks.sh`). | Brief 15, not Brief 11 |
+| O4 | `15-triage` reads the IDs of the gateway and the policy engine from two SSM parameters. `14-serve` does not write them yet, so the plan of `15-triage` in `terraform.yml` fails until then (`ci/stacks.sh`). | Brief 15, not Brief 11 |
 | O5 | Briefs 12 and 15 have no clean-up instructions of their own. Step 20 is put together from `ci/stacks.sh` and `tools/teardown.py`. | step 20 |
 | O6 | **Your decision:** a default window of days in the dbt code. Without one, a normal build reads all raw files: with the volume loaded about 989 MB by calculation, against the limit of 1 GB, and a pull request build of `stg_events` passes its 100 MB (`docs/what-changes-at-100x.md`). Until you decide, the rule in step 15 holds. | nothing, if step 17 follows right after step 16 |
 
@@ -91,8 +91,11 @@ echo "${#ACCOUNT_ID} digits"
 
 Marks: costs money; creates temporary things and deletes only those.
 
-- **Why:** the two runs of 2026-12-23 stopped before the tests of Iceberg, because a check read the wrong field. Phase A0 is open
-  until these tests have run. Their result also decides how `rl_raw.events` reads `payload` and broken lines
+**Done on 2026-12-24:** everything as expected, nothing left behind, `glue.tf` stays as it is. Run it again only at the start of another
+brief, because AWS changes the account policy without notice.
+
+- **Why:** the two runs of 2026-12-23 stopped before the tests of Iceberg, because a check read the wrong field. The result of these
+  tests also decides how `rl_raw.events` reads `payload` and broken lines
   (`infra/11-lake/glue.tf`).
 - **Before:** the fix in `tools/probe_calls.py` is there (it is, in the working tree). Nothing named `rl-data-probe` or `rl_probe`
   exists that you want to keep.
@@ -722,7 +725,7 @@ git.exe rev-parse origin/main
 | # | Stack | First |
 |---|---|---|
 | 1 | `../brief-15/infra/15-action` | nothing |
-| 2 | `../brief-15/infra/15-triage` | its zip; `gateway_id` and `policy_engine_id` in its `terraform.tfvars` (O4) |
+| 2 | `../brief-15/infra/15-triage` | its zip. `14-serve` still has to exist: the plan reads two SSM parameters of it (O4) |
 | 3 | tables of `rl_serve`, then `serve/` in the lake bucket | the two commands below |
 | 4 | `../brief-14/infra/14-serve` | its zips, `../../brief-14/docs/runbook-owner.md`, step 14 |
 | 5 | `../brief-13/infra/13-kb` | empty its buckets with its own tool, `../../brief-13/README.md` |

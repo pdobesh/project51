@@ -1,0 +1,741 @@
+{
+  "schema_version": 1,
+  "tool": "brief-11/tools/probe_data.py",
+  "when": "start",
+  "region": "eu-north-1",
+  "started_at": "2026-12-24T12:09:44Z",
+  "finished_at": "2026-12-24T12:11:47Z",
+  "calls": [
+    {
+      "ids": [
+        "brief-11/plan-state"
+      ],
+      "service": "freetier",
+      "operation": "GetAccountPlanState",
+      "region": "us-east-1",
+      "started_at": "2026-12-24T12:09:44Z",
+      "seconds": 1.31,
+      "ok": true,
+      "facts": {
+        "plan_type": "FREE",
+        "plan_status": "ACTIVE",
+        "plan_end_date": "2027-05-09"
+      }
+    },
+    {
+      "ids": [
+        "brief-11/athena-engine-versions"
+      ],
+      "service": "athena",
+      "operation": "ListEngineVersions",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:46Z",
+      "seconds": 1.16,
+      "ok": true,
+      "facts": {
+        "engine_versions": [
+          "AUTO",
+          "Apache Spark version 3.5",
+          "Athena engine version 3"
+        ]
+      }
+    },
+    {
+      "ids": [
+        "brief-11/athena-workgroups",
+        "brief-12/athena-workgroups",
+        "brief-14/athena-workgroups"
+      ],
+      "service": "athena",
+      "operation": "ListWorkGroups",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:47Z",
+      "seconds": 0.12,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-11/athena-quotas"
+      ],
+      "service": "service-quotas",
+      "operation": "ListServiceQuotas",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:47Z",
+      "seconds": 1.44,
+      "ok": true,
+      "facts": {
+        "quota_active_dml": 20,
+        "quota_active_ddl": 20
+      }
+    },
+    {
+      "ids": [
+        "brief-11/glue-databases",
+        "brief-14/glue-databases"
+      ],
+      "service": "glue",
+      "operation": "GetDatabases",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:49Z",
+      "seconds": 1.34,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-11/state-bucket"
+      ],
+      "service": "s3",
+      "operation": "HeadBucket",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:50Z",
+      "seconds": 1.38,
+      "ok": true,
+      "facts": {
+        "exists": true,
+        "bucket_region": "eu-north-1"
+      }
+    },
+    {
+      "ids": [
+        "brief-11/github-oidc-provider"
+      ],
+      "service": "iam",
+      "operation": "ListOpenIDConnectProviders",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:51Z",
+      "seconds": 1.48,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "github_actions": true
+      }
+    },
+    {
+      "ids": [
+        "brief-11/step-functions",
+        "brief-12/step-functions",
+        "brief-15/step-functions"
+      ],
+      "service": "stepfunctions",
+      "operation": "ListStateMachines",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:53Z",
+      "seconds": 1.25,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-11/step-functions-validate",
+        "brief-12/step-functions-validate"
+      ],
+      "service": "stepfunctions",
+      "operation": "ValidateStateMachineDefinition",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:54Z",
+      "seconds": 0.06,
+      "ok": true,
+      "facts": {
+        "result": "OK",
+        "diagnostics": 0
+      }
+    },
+    {
+      "ids": [
+        "brief-11/scheduler",
+        "brief-12/scheduler"
+      ],
+      "service": "scheduler",
+      "operation": "ListSchedules",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:54Z",
+      "seconds": 1.11,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-12/event-rules"
+      ],
+      "service": "events",
+      "operation": "ListRules",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:55Z",
+      "seconds": 1.14,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-12/lambda-concurrency"
+      ],
+      "service": "lambda",
+      "operation": "GetAccountSettings",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:56Z",
+      "seconds": 1.19,
+      "ok": true,
+      "facts": {
+        "concurrent_executions": 400
+      }
+    },
+    {
+      "ids": [
+        "brief-12/dynamodb-tables",
+        "brief-14/dynamodb-tables"
+      ],
+      "service": "dynamodb",
+      "operation": "ListTables",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:58Z",
+      "seconds": 1.27,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-12/athena-engine",
+        "brief-14/athena-engine"
+      ],
+      "service": "athena",
+      "operation": "GetWorkGroup",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:59Z",
+      "seconds": 0.08,
+      "ok": true,
+      "facts": {
+        "state": "ENABLED",
+        "engine_version": "Athena engine version 3",
+        "settings_enforced": false,
+        "scan_limit_bytes": null,
+        "managed_results": false
+      }
+    },
+    {
+      "ids": [
+        "brief-13/s3vectors-buckets"
+      ],
+      "service": "s3vectors",
+      "operation": "ListVectorBuckets",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:09:59Z",
+      "seconds": 1.14,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-13/knowledge-bases"
+      ],
+      "service": "bedrock-agent",
+      "operation": "ListKnowledgeBases",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:10:00Z",
+      "seconds": 1.08,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-14/agentcore-gateways",
+        "brief-15/agentcore-gateways"
+      ],
+      "service": "bedrock-agentcore-control",
+      "operation": "ListGateways",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:10:01Z",
+      "seconds": 1.19,
+      "ok": true,
+      "facts": {
+        "count": 2,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-14/agentcore-policy-engines",
+        "brief-15/agentcore-policy-engines"
+      ],
+      "service": "bedrock-agentcore-control",
+      "operation": "ListPolicyEngines",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:10:02Z",
+      "seconds": 0.11,
+      "ok": true,
+      "facts": {
+        "count": 1,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-14/model-offered"
+      ],
+      "service": "bedrock",
+      "operation": "GetFoundationModel",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:10:03Z",
+      "seconds": 1.17,
+      "ok": true,
+      "facts": {
+        "inference_types": [
+          "INFERENCE_PROFILE",
+          "ON_DEMAND"
+        ],
+        "lifecycle": "ACTIVE"
+      }
+    },
+    {
+      "ids": [
+        "brief-14/ssm-parameters"
+      ],
+      "service": "ssm",
+      "operation": "DescribeParameters",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:10:04Z",
+      "seconds": 1.23,
+      "ok": true,
+      "facts": {
+        "count": 0,
+        "ours": []
+      }
+    },
+    {
+      "ids": [
+        "brief-13/titan-embedding"
+      ],
+      "service": "bedrock-runtime",
+      "operation": "InvokeModel",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:10:05Z",
+      "seconds": 1.62,
+      "ok": true,
+      "facts": {
+        "embedding_length": 512,
+        "input_tokens": 4
+      }
+    },
+    {
+      "ids": [
+        "brief-14/model-answers"
+      ],
+      "service": "bedrock-runtime",
+      "operation": "Converse",
+      "region": "eu-north-1",
+      "started_at": "2026-12-24T12:10:07Z",
+      "seconds": 0.33,
+      "ok": true,
+      "facts": {
+        "answered": true,
+        "stop_reason": "max_tokens",
+        "input_tokens": 6,
+        "output_tokens": 5
+      }
+    }
+  ],
+  "not_run": [],
+  "tests": [
+    {
+      "id": "C0",
+      "title": "the fixed names are free or carry the mark",
+      "started_at": "2026-12-24T12:10:07Z",
+      "seconds": 2.5,
+      "ok": true,
+      "facts": {
+        "from_an_earlier_run": []
+      }
+    },
+    {
+      "id": "C1",
+      "title": "S3 bucket",
+      "started_at": "2026-12-24T12:10:09Z",
+      "seconds": 1.5,
+      "ok": true,
+      "facts": {
+        "created": true
+      }
+    },
+    {
+      "id": "C2",
+      "title": "Athena workgroup with an enforced result location",
+      "started_at": "2026-12-24T12:10:11Z",
+      "seconds": 0.2,
+      "ok": true,
+      "facts": {
+        "enforced": true,
+        "scan_limit_bytes": 10000000,
+        "engine": "Athena engine version 3",
+        "result_location_kept": true
+      }
+    },
+    {
+      "id": "C3",
+      "title": "Glue database",
+      "started_at": "2026-12-24T12:10:11Z",
+      "seconds": 0.2,
+      "ok": true,
+      "facts": {
+        "mark_kept": true
+      }
+    },
+    {
+      "id": "C4",
+      "title": "S3 refuses a second write of the same key",
+      "started_at": "2026-12-24T12:10:11Z",
+      "seconds": 0.3,
+      "ok": true,
+      "facts": {
+        "second_write": {
+          "code": "PreconditionFailed",
+          "http_status": 412
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "title": "external table with partition projection",
+      "started_at": "2026-12-24T12:10:12Z",
+      "seconds": 2.3,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "CREATE EXTERNAL TABLE",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "C6",
+      "title": "nested payload as text, OpenX SerDe",
+      "started_at": "2026-12-24T12:10:14Z",
+      "seconds": 2.4,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "SELECT payload",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 455
+          }
+        ],
+        "rows": 4,
+        "number_read": true,
+        "nested_number_read": true,
+        "text_read": true,
+        "path_shows_batch": true,
+        "object_equals_input": false,
+        "array_equals_input": true,
+        "key_order_kept": true,
+        "spaces_kept": false,
+        "number_1.50_kept": true,
+        "upper_case_kept": false,
+        "null_gives_null": true,
+        "missing_gives_null": true
+      }
+    },
+    {
+      "id": "C7",
+      "title": "a source that is not in the projection gives no rows and no error",
+      "started_at": "2026-12-24T12:10:16Z",
+      "seconds": 2.4,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "SELECT payload",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          }
+        ],
+        "rows": 0
+      }
+    },
+    {
+      "id": "C8",
+      "title": "Iceberg table with CREATE TABLE AS",
+      "started_at": "2026-12-24T12:10:19Z",
+      "seconds": 8.9,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "CREATE TABLE AS",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 455
+          },
+          {
+            "query": "SELECT count",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          }
+        ],
+        "is_iceberg": true,
+        "location_under_tables": true,
+        "rows": 4
+      }
+    },
+    {
+      "id": "C9",
+      "title": "MERGE, the second one changes nothing",
+      "started_at": "2026-12-24T12:10:28Z",
+      "seconds": 11.9,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "SELECT snapshots",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 627
+          },
+          {
+            "query": "first MERGE",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          },
+          {
+            "query": "SELECT snapshots",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 1257
+          },
+          {
+            "query": "second MERGE",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 100
+          },
+          {
+            "query": "SELECT snapshots",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 1257
+          }
+        ],
+        "snapshots_before": 1,
+        "rows_changed_first": 2,
+        "snapshots_after_first": 2,
+        "rows_changed_second": 0,
+        "snapshots_after_second": 2
+      }
+    },
+    {
+      "id": "C10",
+      "title": "read an old snapshot, query with a parameter",
+      "started_at": "2026-12-24T12:10:40Z",
+      "seconds": 9.5,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "SELECT snapshots",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 1257
+          },
+          {
+            "query": "SELECT count",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          },
+          {
+            "query": "SELECT count",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          },
+          {
+            "query": "SELECT with a parameter",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 58
+          }
+        ],
+        "rows_now": 6,
+        "rows_in_first_snapshot": 4,
+        "rows_with_parameter": 1
+      }
+    },
+    {
+      "id": "C11",
+      "title": "OPTIMIZE and VACUUM",
+      "started_at": "2026-12-24T12:10:49Z",
+      "seconds": 4.5,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "OPTIMIZE",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 370
+          },
+          {
+            "query": "VACUUM",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "C12",
+      "title": "the scan limit cancels a query",
+      "started_at": "2026-12-24T12:10:54Z",
+      "seconds": 11.0,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "CREATE EXTERNAL TABLE",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          },
+          {
+            "query": "SELECT over the scan limit",
+            "state": "CANCELLED",
+            "scanned_bytes": 10000000,
+            "reason": "Bytes scanned limit was exceeded"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C13",
+      "title": "workgroup with managed query results",
+      "started_at": "2026-12-24T12:11:05Z",
+      "seconds": 2.6,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "SELECT 1",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          }
+        ],
+        "rows": 1
+      }
+    },
+    {
+      "id": "C14",
+      "title": "EventBridge Scheduler group",
+      "started_at": "2026-12-24T12:11:07Z",
+      "seconds": 1.7,
+      "ok": true,
+      "facts": {
+        "created": true
+      }
+    },
+    {
+      "id": "C15",
+      "title": "one broken line: which queries it stops",
+      "started_at": "2026-12-24T12:11:09Z",
+      "seconds": 10.8,
+      "ok": true,
+      "facts": {
+        "queries": [
+          {
+            "query": "CREATE EXTERNAL TABLE",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 0
+          },
+          {
+            "query": "SELECT default",
+            "state": "FAILED",
+            "scanned_bytes": 76,
+            "reason": "HIVE_CURSOR_ERROR: Failed to read file at <s3 path>"
+          },
+          {
+            "query": "SELECT default_only_the_good_batch",
+            "state": "FAILED",
+            "scanned_bytes": 0,
+            "reason": "HIVE_CURSOR_ERROR: Failed to read file at <s3 path>"
+          },
+          {
+            "query": "SELECT ignore_malformed",
+            "state": "SUCCEEDED",
+            "scanned_bytes": 172
+          }
+        ],
+        "default": "the query failed",
+        "default_only_the_good_batch": "the query failed",
+        "ignore_malformed": {
+          "rows": 3,
+          "rows_with_id": 2
+        }
+      }
+    }
+  ],
+  "clean_up": [
+    {
+      "id": "stop",
+      "title": "stop queries that still run",
+      "ok": true
+    },
+    {
+      "id": "D7",
+      "title": "schedule group",
+      "ok": true
+    },
+    {
+      "id": "D4",
+      "title": "managed workgroup",
+      "ok": true
+    },
+    {
+      "id": "D1",
+      "title": "Iceberg table",
+      "ok": true
+    },
+    {
+      "id": "D2",
+      "title": "external tables",
+      "ok": true
+    },
+    {
+      "id": "D3",
+      "title": "Glue database",
+      "ok": true
+    },
+    {
+      "id": "D5",
+      "title": "workgroup",
+      "ok": true
+    },
+    {
+      "id": "D6",
+      "title": "bucket with all its objects",
+      "ok": true
+    },
+    {
+      "id": "check",
+      "title": "look up every fixed name again",
+      "ok": true
+    }
+  ],
+  "left_behind": [],
+  "stopped_by": null,
+  "interrupted": false
+}

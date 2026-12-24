@@ -136,7 +136,7 @@ run "databases_and_table" {
 
   assert {
     condition     = aws_glue_catalog_table.events.storage_descriptor[0].ser_de_info[0].parameters == tomap({ "ignore.malformed.json" = "true" })
-    error_message = "A broken line does not stop the queries on its source and day (until probe test C15 says otherwise)."
+    error_message = "A broken line does not stop the queries on its source and day (probe test C15)."
   }
 
   assert {
