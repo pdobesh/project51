@@ -213,7 +213,9 @@
         "Effect": "Allow",
         "Resource": [
           "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/agent/enabled",
-          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/serve/release"
+          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/serve/release",
+          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/gateway/id",
+          "arn:aws:ssm:eu-north-1:111122223333:parameter/rl/data/gateway/policy-engine-id"
         ],
         "Sid": "B14Parameters"
       },

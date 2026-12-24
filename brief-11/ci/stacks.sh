@@ -16,7 +16,7 @@ root="${STACKS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 # In the order of deployment (reference-data-stack.md, 4.6): name, folder, who deploys it.
 #
 # 15-triage: reads the IDs of the gateway and the policy engine from two SSM parameters under /rl/data/gateway/. Its plan
-#   fails until 14-serve writes them, which it does not do yet.
+#   fails until 14-serve, which writes them, is deployed.
 # 14-governance: an exercise the owner builds and removes in one session (its README.md). Checked, never deployed here.
 # 15-action: optional, so it comes last: if it fails, no other stack waits for it. It needs only 12-ingest.
 readonly TABLE="
