@@ -428,3 +428,11 @@ def test_the_command_takes_only_a_version_number(fake, command, version):
     with pytest.raises(SystemExit):
         command(fake, version)
     assert fake.calls == []
+
+
+def test_a_delete_whose_first_answer_was_lost_is_fine(fake):
+    fake.fail["delete_index"] = [AwsError("NotFoundException")]
+    build_index.delete_index(fake.aws(), "rl-kb-v9")
+    fake.fail["delete_index"] = [AwsError("AccessDeniedException")]
+    with pytest.raises(AwsError):
+        build_index.delete_index(fake.aws(), "rl-kb-v9")

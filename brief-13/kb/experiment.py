@@ -301,9 +301,7 @@ def report(result: Mapping) -> str:
 
 def drop_index(aws: Aws, name: str) -> None:
     if build_index.index_exists(aws, name):
-        build_index.patiently(
-            aws, lambda: aws.vectors.delete_index(vectorBucketName=aws.vector_bucket, indexName=name)
-        )
+        build_index.delete_index(aws, name)
 
 
 def wait_until_searchable(aws: Aws, name: str) -> dict:

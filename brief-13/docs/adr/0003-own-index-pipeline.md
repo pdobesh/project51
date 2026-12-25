@@ -40,7 +40,9 @@ Facts this decision rests on (checked in the AWS documentation on 2026-12-23):
 4. **The switch belongs to the owner.** `/rl/data/kb/enabled` has to be exactly `true`; anything else, or a
    parameter that cannot be read, means `kb disabled`. The release role has no right on it.
 5. **512 dimensions, the same for every version.** The function embeds the query with one fixed dimension,
-   so a pointer can go back to any version. Cost and quality of 512 against 1,024: phase 5.
+   so a pointer can go back to any version. 1,024 dimensions were not compared, in quality or in cost. The cost of 512 by
+   calculation: 980 chunks of 512 numbers of 4 bytes are about 2 MB of vectors, about 0.0001 USD a month at 0.06 USD per GB
+   (vector data only). Titan bills the input tokens, so the dimension does not change the cost of embedding.
 6. **The trust filter is code, not IAM.** IAM can limit which index a role queries, not which filter it
    sends. The function always filters on `trust = "reviewed"`, refuses unknown input keys, and gives an
    error instead of results if a chunk with another value ever comes back.

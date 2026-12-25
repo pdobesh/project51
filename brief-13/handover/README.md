@@ -1,20 +1,13 @@
 # Handed over by Brief 13
 
-Nothing here is in use. Each brief reviews its part and puts it in place; the paths below the brief's folder are the
+Each brief reviews its part and puts it in place; the paths below the brief's folder are the
 destination paths. Nothing was run on AWS.
 
 ## brief-11: the release mart
 
-`brief-11/dbt/models/`: `stg_kb_chunks` and `mart_kb_releases`, one row per built index version and what changed
-against the one before. Checked on DuckDB with chunk events of the real corpus (980 chunks, two versions) and with
-`tools/check_athena_sql.py`. The contract `kb_chunk_indexed` is in `brief-11/contracts/` already.
-
-Before the mart can hold rows, Brief 11 has to decide how the manifests get into the lake. Nothing loads them today:
-
-- A manifest mixes commit days, so it has to be split into `source=kb_index/dt=/batch=/events.ndjson`.
-- The raw loader accepts a source only with one pinned commit and a `batch_id` that fits it. `kb_index` has the commits
-  of many documents and one `batch_id` per day, commit and index version. It needs its own rule, or its own loader.
-- `rl_raw.events` must start at 2024-10-01 before the first load (the note in `infra/11-lake/variables.tf`).
+Brief 11 took over `stg_kb_chunks` and `mart_kb_releases` unchanged (commit `db8b02c`), added the source `kb_index` and
+`tools/split_manifest.py`. The order of the first load is in its runbook, "The index versions of Brief 13". The files here
+are the copy that was handed over.
 
 ## brief-14: `kb_search` on the data gateway
 

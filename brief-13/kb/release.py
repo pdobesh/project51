@@ -173,11 +173,7 @@ def ask_twin(aws: Aws, chunks: Sequence[dict], by_id: Mapping[str, Mapping], que
         return ask(aws, index, by_id, queries, {name: found.vector for name, found in vectors.items()})
     finally:
         if build_index.index_exists(aws, index):
-            delete_index(aws, index)
-
-
-def delete_index(aws: Aws, name: str) -> None:
-    build_index.patiently(aws, lambda: aws.vectors.delete_index(vectorBucketName=aws.vector_bucket, indexName=name))
+            build_index.delete_index(aws, index)
 
 
 def flaws(asked: Asked, queries: Sequence[Query]) -> list[str]:
@@ -533,7 +529,7 @@ def clean_up(aws: Aws, version: int, previous: int | None) -> Cleanup:
             # The owner may go back at any moment, and then this version is no longer the one to clean up after.
             if build_index.live_version(aws) != str(version):
                 raise BuildError(f"the live pointer is not at v{version} any more")
-            delete_index(aws, name)
+            build_index.delete_index(aws, name)
             done.deleted.append(name)
     except Exception as error:
         done.problem = reason(error)

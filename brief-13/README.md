@@ -281,43 +281,47 @@ The deletes in steps 4, 6 and 7 are the owner's and cannot be undone. The releas
 ## Cleanup
 
 The order between briefs is 15, 14, 13, 12, 11. Steps 1 to 4 are only the owner's. Commit the release records and the
-other evidence first: what is only in the bucket is lost.
+other evidence first: what is only in the bucket is lost. The commands run from `brief-13/`; `PROFILE`, `READ` and
+`ACCOUNT_ID` are those of "Prepare" in [docs/runbook-owner.md](docs/runbook-owner.md). Turn the workflows off first (step 19 of
+the runbook of Brief 11), or a later push builds the stack again.
 
 1. Switch the search off and wait until no run of `kb-release` is active:
 
    ```bash
-   aws.exe ssm put-parameter --name /rl/data/kb/enabled --value false --overwrite --region eu-north-1 --profile <owner-profile>
+   aws.exe ssm put-parameter --name /rl/data/kb/enabled --value false --overwrite --region eu-north-1 --profile "$PROFILE"
    ```
 
 2. Empty both buckets. The first command only counts, the second deletes for ever:
 
    ```bash
-   build/aws-venv/Scripts/python.exe tools/kb_empty.py --profile <owner-profile>
-   build/aws-venv/Scripts/python.exe tools/kb_empty.py --profile <owner-profile> --yes
+   build/aws-venv/Scripts/python.exe tools/kb_empty.py --profile "$PROFILE"
+   build/aws-venv/Scripts/python.exe tools/kb_empty.py --profile "$PROFILE" --yes
    ```
 
 3. Destroy the stack. Terraform needs the zip of the function even for this, and a filled-in `backend.hcl`:
 
    ```bash
    py.exe -3.12 tools/package_lambda.py
-   WSLENV=AWS_PROFILE AWS_PROFILE=<owner-profile> terraform.exe -chdir=infra/13-kb init -backend-config=backend.hcl
-   WSLENV=AWS_PROFILE AWS_PROFILE=<owner-profile> terraform.exe -chdir=infra/13-kb destroy
+   sed "s/<ACCOUNT_ID>/$ACCOUNT_ID/" infra/13-kb/backend.hcl.example > infra/13-kb/backend.hcl
+   WSLENV=AWS_PROFILE AWS_PROFILE="$PROFILE" terraform.exe -chdir=infra/13-kb init -lockfile=readonly -backend-config=backend.hcl
+   WSLENV=AWS_PROFILE AWS_PROFILE="$PROFILE" terraform.exe -chdir=infra/13-kb destroy
    ```
 
-4. Remove the roles and policy parts of this brief from the shared bootstrap of Brief 11, and apply it.
+4. Nothing to do here for the roles: step 23 of the runbook of Brief 11 removes the whole bootstrap.
 5. Check with the read profile that no bucket, index, function, parameter or log group is left. Every list must be empty:
 
    ```bash
-   aws.exe s3vectors list-vector-buckets --prefix rl-data-kb- --region eu-north-1 --profile <read-profile>
-   aws.exe s3api list-buckets --query "Buckets[?starts_with(Name, 'rl-data-kb-')].Name" --region eu-north-1 --profile <read-profile>
-   aws.exe lambda list-functions --query "Functions[?FunctionName=='rl-data-fn-kb-search'].FunctionName" --region eu-north-1 --profile <read-profile>
-   aws.exe ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/rl/data/kb/" --region eu-north-1 --profile <read-profile>
-   aws.exe logs describe-log-groups --log-group-name-prefix /aws/lambda/rl-data-fn-kb-search --region eu-north-1 --profile <read-profile>
+   aws.exe s3vectors list-vector-buckets --prefix rl-data-kb- --region eu-north-1 --profile "$READ"
+   aws.exe s3api list-buckets --query "Buckets[?starts_with(Name, 'rl-data-kb-')].Name" --region eu-north-1 --profile "$READ"
+   aws.exe lambda list-functions --query "Functions[?FunctionName=='rl-data-fn-kb-search'].FunctionName" --region eu-north-1 --profile "$READ"
+   aws.exe ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/rl/data/kb/" --region eu-north-1 --profile "$READ"
+   aws.exe logs describe-log-groups --log-group-name-prefix /aws/lambda/rl-data-fn-kb-search --region eu-north-1 --profile "$READ"
    ```
 
 ## Handed over to other briefs
 
-The release mart and the gateway tool `kb_search` are prepared in [handover/](handover/README.md). Neither is in use.
+Brief 11 has taken over the release mart. The gateway tool `kb_search` is prepared for Brief 14 and is not in use:
+see [handover/](handover/README.md).
 
 ## Known limits
 

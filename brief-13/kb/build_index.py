@@ -297,9 +297,18 @@ def index_keys(aws: Aws, name: str) -> Iterator[str]:
         token = {"nextToken": page["nextToken"]}
 
 
+def delete_index(aws: Aws, name: str) -> None:
+    """Delete an index. One that is gone already is fine: the answer of the first try can be lost."""
+    try:
+        patiently(aws, lambda: aws.vectors.delete_index(vectorBucketName=aws.vector_bucket, indexName=name))
+    except Exception as error:
+        if contract.error_code(error) != "NotFoundException":
+            raise
+
+
 def write_index(aws: Aws, name: str, chunks: Sequence[dict], embeddings: Sequence[Embedding]) -> None:
     if index_exists(aws, name):
-        aws.vectors.delete_index(vectorBucketName=aws.vector_bucket, indexName=name)
+        delete_index(aws, name)
     create_index(aws, name)
     vectors = [
         {"key": chunk["chunk_id"], "data": {"float32": found.vector}, "metadata": manifest.metadata(chunk)}

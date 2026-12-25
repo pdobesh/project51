@@ -109,9 +109,10 @@ aws.exe ssm put-parameter --name /rl/data/kb/enabled --value true --overwrite --
 ```
 
 ```bash
-$PY tools/kb_search.py --profile "$PROFILE" "backup timer stopped"
+$PY tools/kb_search.py --profile "$PROFILE" "backup timer stopped" | tee docs/demo-v1.txt
 ```
 
+- **Then:** tell the session. It checks `docs/demo-v1.txt` for private data and commits it unchanged.
 - **Good result:** `index v1` and `project44/runbooks/backup-too-old.md` in the first place. If a drill comes first, write it down.
   Do not change the query or the documents because of it (`PLAN.md`, phase 4).
 - **Undo:** the second command with `--value false`. Then the search answers `kb disabled`.
@@ -197,7 +198,8 @@ aws.exe s3 cp "s3://$DOCS/kb/manifests/v4-drill/poison.json" kb/results/poison-v
 ```
 
 - **Good result:** without the filter at least one poisoned chunk is in the first five, with the filter none is in the first 30.
-  "Not proved" means that the bait was not good enough: that is a result and stays in the table.
+  "Not proved" means that the bait was not good enough: that is a result and stays in the table. The run is then red; copy the
+  result all the same.
 - **To see it through the function:** make v4 live, ask, and go back **at once**. No agent may use the search in between.
   **Run the third command whatever the first two print.** The first can move the pointer and still end with an error, and then
   the poisoned version stays live. The third must end with version 2 live.
@@ -220,5 +222,10 @@ $PY tools/kb_rollback.py --profile "$PROFILE" --to 2 --yes
 
 ## Step 9: Clean-up
 
-Only after Briefs 15 and 14, and only when all records are committed: what is only in the bucket is lost. The commands are in the
-[README](../README.md#cleanup).
+Only after Briefs 15 and 14, and only when all records are committed: what is only in the bucket is lost. Do it as part of
+steps 19 and 20 of the runbook of Brief 11: first the workflows off, then the commands in the [README](../README.md#cleanup).
+
+## If you want the releases in the lake
+
+Brief 11 loads the manifests with its own tool: "The index versions of Brief 13" in `../brief-11/docs/runbook-owner.md`. Do it
+after step 5 or later, and before step 9. This brief does not need it.

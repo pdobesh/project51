@@ -49,6 +49,20 @@ if [ "$first" != "$(digest)" ]; then
 fi
 echo "$first"
 
+echo "== random ranking and BM25 on the corpus just built"
+# A document on a `removed` list is gone on purpose; the queries that need it are left out. Not compared with
+# kb/results/: that is the record of one measurement, and the corpus may have changed since.
+excluded="$("$python" - <<'PY'
+from kb import collect, contract
+
+for source in collect.parse_sources(contract.SOURCES.read_text(encoding="utf-8")):
+    for path in source.removed:
+        print(f"--exclude-doc={source.name}/{path}")
+PY
+)"
+# shellcheck disable=SC2086  # one option per line, and a document ID holds no space
+"$python" -m kb.evaluate $excluded
+
 echo "== role policies: the golden files are the render"
 "$python" -m bootstrap.render --check
 
