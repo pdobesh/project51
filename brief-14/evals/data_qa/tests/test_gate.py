@@ -67,6 +67,7 @@ def verdict(suite, readme, capsys, **changes) -> tuple[int, str]:
 
 def test_the_table_has_the_columns_and_the_footer_of_the_brief(evaluated):
     text = scoreboard.render(evaluated[1])
+    assert scoreboard.AUTHORS in text
     brief = (config_hash.ROOT / "BRIEF.md").read_text(encoding="utf-8")
     header = text.splitlines()[0].strip("| ").split(" | ")
     assert "\t".join(header) in brief and f'Footer: "{scoreboard.FOOTER}"' in brief and scoreboard.FOOTER in text

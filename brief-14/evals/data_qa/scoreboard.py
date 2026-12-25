@@ -58,6 +58,10 @@ def _price_date(price: dict) -> str:
     return f"prices of {source['publication_date'][:10]}" if source["publication_date"] else "a price not yet checked against the price list"
 
 
+AUTHORS = ("Who wrote the questions: the development questions are a draft by Claude, which also wrote the agent and the templates that "
+           "they test, so their numbers say less than the held-out ones. The held-out questions are the owner's alone.")
+
+
 def render(body: dict | None) -> str:
     """The text between the markers."""
     if body is None:
@@ -93,6 +97,7 @@ def render(body: dict | None) -> str:
     if held:
         lines += ["", f"Held-out questions, {held[0][1].split(' of ')[1]} of the {arms['T']['all']['questions']} above, which nobody used to write the prompt or the templates:", "",
                   *_table(HELDOUT_COLUMNS, held)]
+    lines += ["", AUTHORS]
     lines += ["", f"Configuration `{body['config']}`, release `{body['serve_release_id']}`, questions asked as of {body['as_of']}, model `{body['model_id']}` in "
                   f"`{body['region']}`, recorded {body['recorded']['first'][:10]} to {body['recorded']['last'][:10]}."]
     return "\n".join(lines)
