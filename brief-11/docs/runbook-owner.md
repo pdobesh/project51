@@ -313,7 +313,8 @@ $PY -m tools.apply bootstrap --profile "$PROFILE" --plan-only
 $PY -m tools.apply bootstrap --profile "$PROFILE"
 ```
 
-- **Good result:** the plan only creates roles and policies under `/rl/data/`; nothing is changed or destroyed. A second `--plan-only`
+- **Good result:** the plan only creates roles and policies under `/rl/data/` and the two resource policies
+  `rl-data-tools-log-delivery` and `rl-data-tools-trace-delivery`; nothing is changed or destroyed. A second `--plan-only`
   shows no changes.
 - **If it fails:** "not merged" or a Git message: bring the checkout to `origin/main`. Do not use `--skip-git-check` to get past it. A plan that
   destroys something is refused; do not add `--allow-destroy` for a first apply. After an error half-way, run the same command again.
@@ -927,7 +928,7 @@ WSLENV=AWS_PROFILE AWS_PROFILE="$PROFILE" terraform.exe -chdir=infra/11-lake ini
 WSLENV=AWS_PROFILE AWS_PROFILE="$PROFILE" terraform.exe -chdir=infra/11-lake destroy
 ```
 
-  The second one names only roles and policies under `/rl/data/`. The OIDC provider belongs to `projekt41` and must **not** be in it.
+  The second one names only roles and policies under `/rl/data/` and the two `rl-data-tools-*-delivery` resource policies. The OIDC provider belongs to `projekt41` and must **not** be in it.
 
 ```bash
 WSLENV=AWS_PROFILE AWS_PROFILE="$PROFILE" terraform.exe -chdir=bootstrap init -lockfile=readonly -backend-config=backend.hcl

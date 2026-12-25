@@ -145,3 +145,25 @@ run "refuses_a_stale_name_in_the_list" {
   }
   expect_failures = [var.held_back_file]
 }
+
+# The gateway of Brief 14 writes its decisions to one log group and its traces to X-Ray (deliveries.tf).
+run "delivery_policies_cover_only_the_one_gateway" {
+  command = plan
+
+  assert {
+    condition = (
+      jsondecode(aws_cloudwatch_log_resource_policy.gateway_logs.policy_document).Statement[0].Resource
+      == "arn:aws:logs:eu-north-1:111122223333:log-group:/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools:log-stream:*"
+    )
+    error_message = "The log delivery writes to the log group of rl-data-tools only."
+  }
+
+  assert {
+    condition = (
+      jsondecode(aws_xray_resource_policy.gateway_traces.policy_document).Statement[0].Condition.ArnLike["aws:SourceArn"]
+      == "arn:aws:logs:eu-north-1:111122223333:delivery-source:rl-data-tools-traces"
+      && jsondecode(aws_xray_resource_policy.gateway_traces.policy_document).Statement[0].Condition.StringEquals["aws:SourceAccount"] == "111122223333"
+    )
+    error_message = "Only the trace delivery source of this account may send traces."
+  }
+}
