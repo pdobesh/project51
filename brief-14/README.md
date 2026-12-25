@@ -2,8 +2,9 @@
 
 The assignment is in [BRIEF.md](BRIEF.md), the plan and its state in [PLAN.md](PLAN.md) (Czech).
 
-**State, 2026-12-23: the offline part exists and is tested. Nothing is deployed and nothing has run against AWS
-or a model.**
+**State, 2026-12-25: the offline part exists and is tested. Nothing is deployed; only the shared probe has run
+against AWS and the model (2026-12-24).** The questions that check the reader's understanding are answered in
+[ADR 0004](docs/adr/0004-metric-tool-not-sql.md).
 
 ## Scoreboard
 
@@ -36,6 +37,8 @@ There are no results: the current configuration has not been evaluated live.
 | Configuration hash of the evaluation, from a named list of files | `evals/data_qa/config_hash.py`, `config_inputs.yaml` | every listed file changes it; it refuses while the questions are missing |
 | The five serving models of dbt and their tests, written here and adopted by Brief 11 | `brief-11/dbt/models/serve/`, tested by `handover/tests/` | a throw-away project on dbt-duckdb: every build a deployment can do, the columns against the semantic file, the Athena SQL parsed; a hash in a table or a null `synthetic` stops the build |
 | Data contracts of the serving tables (ODCS v3.1.0) | `contracts/serve/`, `contracts/check.py`, `ci/contracts.sh` | columns and value lists against the semantic file and the dbt tests; a breaking change needs a new major version |
+| Draft of the 30 development questions with gold queries, and the gold rows from Athena, for the owner | `tools/draft_questions.py`, `tools/gold.py` | the validator accepts the draft once filled; DuckDB and fake clients |
+| Evidence of the demo: the saved answer and who called the gateway | `agent.ask --save`, `tools/gateway_log.py` | fake log events; the account ID is masked |
 | Release record: closes the tool before a build and opens it after a good one | `tools/serve_release.py` | fake AWS clients |
 | Service level page: lag, completeness and the last release, for the owner | `tools/service_level.py`, defined in `docs/service-level.md` | DuckDB tables with known answers and fake AWS clients; a missing, empty, stale or changing input is never `ok` |
 | The owner's live steps, from the probe to teardown | `docs/runbook-owner.md` | commands checked against the code, none of them run |
@@ -58,9 +61,8 @@ There are no results: the current configuration has not been evaluated live.
 ## What does not exist yet
 
 The serving tables themselves, the question set (a draft of 30 from `tools/draft_questions.py`; the 10 held-out ones are the owner's), every result (scoreboard, live matrix, layer table),
-a service level page from live data and the final ADR 0004. Nothing has been checked against AWS or run with a
-real model: `probe.yaml` lists the calls for the shared probe, `bootstrap/policies/README.md` what only the
-first apply can show.
+a service level page from live data and the final ADR 0004. Of AWS and the model only the calls of `probe.yaml`
+have been tried; `bootstrap/policies/README.md` lists what only the first apply can show.
 
 ## Run the tests
 

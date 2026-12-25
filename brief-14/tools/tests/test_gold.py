@@ -60,8 +60,8 @@ def test_the_draft_is_filled_and_then_valid_where_the_fixtures_have_rows(tmp_pat
     assert draft_questions.main(["--as-of", AS_OF, "--release-id", RELEASE, "--out", str(tmp_path)]) == 0
     path = tmp_path / "questions.yaml"
     filled, kept, errors = gold.fill(path, Parameters(), TypedAthena(duck, running=0))
-    assert kept == 0 and filled + len(errors) == 30  # 18 answerable and two readings of each of 6 ambiguous
-    assert all("no row" in error for error in errors), errors
+    assert kept == 0 and filled + len(errors) == 38  # 18 answerable and the 20 readings of the 6 ambiguous
+    assert all("no row" in error or "only null" in error for error in errors), errors
     assert path.read_text(encoding="utf-8").startswith("# Drafted by Claude")
     if not errors:
         assert len(questions.load({"dev": path}, partial=True).questions) == 30
@@ -109,3 +109,9 @@ def test_a_query_without_rows_is_reported_and_leaves_the_file(tmp_path, duck):
     filled, _, errors = gold.fill(path, Parameters(), TypedAthena(duck, running=0))
     assert filled == 0 and "no row" in errors[0] and "no such drill" not in errors[0]
     assert path.read_text(encoding="utf-8") == before
+
+
+def test_a_result_of_nothing_but_null_is_reported(tmp_path, duck):
+    path = one_question(tmp_path, "SELECT SUM(bad_rows_published) FROM rl_serve.srv_data_drills WHERE run_date < DATE '2000-01-01'")
+    filled, _, errors = gold.fill(path, Parameters(), TypedAthena(duck, running=0))
+    assert filled == 0 and "only null" in errors[0]

@@ -28,6 +28,7 @@ import json
 import os
 import sys
 import uuid
+from pathlib import Path
 
 from agent import loop, periods, settings
 from agent.bedrock import LiveClient
@@ -36,6 +37,19 @@ from agent.masking import mask, mask_tree
 from agent.records import REPORTED, Transcript
 from agent.tools import GatewayTools, LocalTools
 from gateway.functions.metric.errors import DISABLED
+
+
+SAVED = Path(__file__).resolve().parents[1] / "results" / "data-agent" / "demo"
+
+
+def save(run: Transcript, profile: str, tools: str, folder: Path) -> Path:
+    """The masked transcript as evidence, in a file of its own."""
+    folder.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.now(dt.timezone.utc)
+    path = folder / f"ask-{now:%Y%m%dT%H%M%SZ}-{run.session_id[-8:]}.json"
+    document = {"saved_at": f"{now:%Y-%m-%dT%H:%M:%SZ}", "profile": profile, "tools": tools, "transcript": run.as_dict()}
+    path.write_text(json.dumps(mask_tree(document), indent=2) + "\n", encoding="utf-8", newline="\n")
+    return path
 
 
 def shown(text: str) -> str:
@@ -100,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tools", choices=("gateway", "local"), default="gateway", help="local: the tool function on the fixtures (default: %(default)s)")
     parser.add_argument("--as-of", type=periods.day, help="the day the question is asked, YYYY-MM-DD (default: today, UTC)")
     parser.add_argument("--json", action="store_true", help="print the whole transcript as JSON")
+    parser.add_argument("--save", action="store_true", help="save the masked transcript under results/data-agent/demo/")
     args = parser.parse_args(argv)
     if not args.question.strip():
         parser.error("the question is empty")
@@ -117,6 +132,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"failed: {reason(exc)}", file=sys.stderr)
         return 1
     print(json.dumps(mask_tree(run.as_dict()), indent=2) if args.json else text(run))
+    if args.save:
+        print(f"saved          {save(run, args.profile, args.tools, SAVED).name}", file=sys.stderr)
     return 0 if run.ending == REPORTED else 1
 
 

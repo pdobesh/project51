@@ -22,7 +22,7 @@
 #                     bad rows on purpose, to practise the correction
 #   srv_tool_calls    rl_core.fct_tool_calls without status not_executed, which is the agent's own report; real
 #                     and synthetic rows: the one large table
-# Only srv_tool_calls holds synthetic rows. It is partitioned by `synthetic` and by day, so a metric over
+# Only srv_tool_calls holds synthetic rows. It is partitioned by `synthetic` and by month, so a metric over
 # real rows does not scan the synthetic ones.
 #
 # Rules the loader enforces (semantic/model.py):

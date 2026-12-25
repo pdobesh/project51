@@ -111,7 +111,7 @@ def test_an_open_list_is_a_warning_in_dbt_and_in_the_contract(table):
 @every_table
 def test_partition_columns_are_the_ones_of_the_model(table):
     [text] = re.findall(r"serve_partitions\(\[(.*?)\]\)", (SERVE_MODELS / f"{table}.sql").read_text(encoding="utf-8"))
-    expected = [re.sub(r"^day\((.*)\)$", r"\1", part) for part in re.findall(r"'([^']+)'", text)]
+    expected = [re.sub(r"^(?:day|month)\((.*)\)$", r"\1", part) for part in re.findall(r"'([^']+)'", text)]
     marked = [column for column in columns(table) if column.get("partitioned")]
     assert [column["name"] for column in sorted(marked, key=lambda c: c["partitionKeyPosition"])] == expected
     assert sorted(column["partitionKeyPosition"] for column in marked) == list(range(1, len(marked) + 1))

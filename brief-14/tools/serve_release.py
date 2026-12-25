@@ -43,7 +43,7 @@ NO_SNAPSHOT = "none"  # a table that never had a row, see check_snapshots
 TIME_LIMIT_SECONDS = 60.0
 POLL_SECONDS = 1.0
 MAX_BYTES = 4096  # the value of a standard SSM parameter
-DRAIN_SECONDS = CACHE_SECONDS + 30.0  # the cache, then the timeout of the function (infra/14-serve/gateway.tf)
+DRAIN_SECONDS = CACHE_SECONDS + 60.0  # the cache, then the longest timeout of a query function (run_sql, infra/14-serve/gateway.tf)
 
 
 class ReleaseError(Exception):

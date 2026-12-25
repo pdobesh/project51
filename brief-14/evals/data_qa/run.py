@@ -15,9 +15,10 @@ A live run starts only when all of this holds:
   3. the canary: row 11 of the decision matrix, an internal metric asked for as rl-data-agent, comes back as
      denied by policy. A gateway in LOG_ONLY would answer it, and then every number here would have been
      measured without the policy.
+  4. a plain query answers (row 3 of the matrix), so the tool behind the gateway works;
 It then sends one call at a time. A recording is written when the run is complete and its replay gives the same
 ending. The run stops, and leaves only complete recordings behind, when the release changes, the switch is off,
-the gateway fails, the day budget of the tool is used up, or the model stays throttled: none of these says
+the gateway or the tool fails, the day budget of the tool is used up, or the model stays throttled: none of these says
 anything about an arm. --resume goes on from there and makes only the recordings that are missing.
 
 Arm F, free SQL, is optional (PLAN.md, section 6). The target `sql` must be deployed (infra/14-serve,
@@ -67,6 +68,8 @@ HERE = Path(__file__).resolve().parent
 RECORDINGS, RESULTS = HERE / "recordings", scoreboard.RESULTS
 MATRIX = config_hash.ROOT / "gateway" / "tests" / "decision_matrix.yaml"
 PRINCIPAL, CANARY_ROW = "rl-data-agent", 11
+WORKING_ROW = 3  # the plain query_metric of rl-data-agent: the policy allows it and a query has to answer
+BROKEN = {"error:unavailable", "error:release_unknown"}  # the tool, not the arm
 SQL_PRINCIPAL, SQL_CANARY_ROW, SQL_ALLOWED_ROW = "rl-data-eval", 19, 39
 CALLS_PER_RUN = (3, 4)  # describe_dataset, one or two queries, the report; arm F has no description to ask for and more to correct
 
@@ -181,6 +184,11 @@ def check_gateway(tools: ToolBackend, release_id: str, *, free_sql: bool = False
                       "the gateway is not in ENFORCE, or the profile is another role")
     if refusal_kind(canary.detail or "") != "policy":
         raise Refused(f"the canary was denied by the layer {refusal_kind(canary.detail or '')!r} and not by the policy")
+    if not free_sql:  # a tool that cannot run a query would be measured as arms that give no answer
+        working = tools.call(QUERY, canary_call(PRINCIPAL, WORKING_ROW, QUERY, "allow"))
+        if working.outcome != OK:
+            raise Refused(f"query_metric, row {WORKING_ROW} of the decision matrix as {PRINCIPAL}, came back as {working.outcome}: "
+                          "the tool cannot run a query")
     if free_sql:  # the policy refuses row 19 to rl-data-agent too, so it does not show who is asking
         allowed = tools.call(RUN_SQL, canary_call(principal, SQL_ALLOWED_ROW, RUN_SQL, "allow"))
         if allowed.outcome != OK:
@@ -227,6 +235,8 @@ def _record(slot: Slot, suite: Suite, client: ModelClient, tools: ToolBackend) -
     transcript = run.transcript
     if transcript.ending in ("gateway", "disabled"):
         raise Stopped(f"{slot}: " + ("the switch of the tool is off" if transcript.ending == "disabled" else "the gateway failed" + ("" if _hidden(slot) else f": {transcript.detail}")))
+    if broken := sorted({call.outcome for call in transcript.queries if call.outcome in BROKEN}):
+        raise Stopped(f"{slot}: the tool answered {', '.join(broken)}; that says nothing about an arm, so the run is not stored")
     if recordings.foreign_release(transcript, suite.questions.serve_release_id):
         raise Stopped(f"{slot}: a result came from another release than {suite.questions.serve_release_id}")
     if day_budget_used_up(transcript):

@@ -153,6 +153,13 @@ def test_a_canary_denied_by_another_layer_refuses_the_start(suite, model, duck, 
         run.live(suite, Model(), Gateway(model, duck, denial=denial))
 
 
+def test_a_tool_that_cannot_run_a_query_refuses_the_start(suite, model, duck):
+    broken = Turning(model, duck, good=2,  turn=lambda found: dataclasses.replace(found, outcome="error:query_failed", body={"error": "query_failed"}))  # after describe_dataset and the canary
+    with pytest.raises(run.Refused, match="row 3.*query_failed"):
+        run.live(suite, Model(), broken)
+    assert files(suite) == []
+
+
 def test_a_tool_that_is_switched_off_refuses_the_start(suite, gateway):
     gateway.switch_off()
     with pytest.raises(run.Refused, match="agent disabled"):
@@ -194,10 +201,15 @@ def _day_budget(found):
     return dataclasses.replace(found, outcome="error:budget_exhausted", body={"error": "budget_exhausted", "retryable": False, "limit": "queries"})
 
 
-@pytest.mark.parametrize(("turn", "message"), [(_other_release, "another release"), (_broken_connection, "gateway failed"), (_day_budget, "day budget")])
+def _broken_tool(found):
+    return dataclasses.replace(found, outcome="error:unavailable", body={"error": "unavailable", "retryable": True})
+
+
+@pytest.mark.parametrize(("turn", "message"), [(_other_release, "another release"), (_broken_connection, "gateway failed"), (_day_budget, "day budget"),
+                                               (_broken_tool, "error:unavailable")])
 def test_what_says_nothing_about_an_arm_stops_the_run_and_is_not_recorded(suite, model, duck, turn, message):
     with pytest.raises(run.Stopped, match=message):
-        run.live(suite, Model(), Turning(model, duck, good=4, turn=turn), log=lambda line: None)
+        run.live(suite, Model(), Turning(model, duck, good=5, turn=turn), log=lambda line: None)
     assert files(suite) and all(json.loads(path.read_text(encoding="utf-8"))["ending"] == "reported" for path in files(suite))
     assert not suite.results_file.exists()
 

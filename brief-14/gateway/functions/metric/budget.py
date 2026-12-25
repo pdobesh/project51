@@ -110,10 +110,10 @@ class Budget:
         return reservation
 
     def settle(self, reservation: Reservation, scanned_bytes: int) -> None:
-        """Replace the reservation with what the query scanned. A scan can never exceed the reservation
-        (the workgroup cancels it there), so the difference is given back."""
-        give_back = reservation.reserved - max(0, min(int(scanned_bytes), reservation.reserved))
-        if give_back == 0:
+        """Replace the reservation with what the query scanned. The workgroup cancels a query at the reservation,
+        but Athena can report a little more than the limit: what was scanned is counted in full."""
+        delta = max(0, int(scanned_bytes)) - reservation.reserved
+        if delta == 0:
             return
         for key in (reservation.session_key, reservation.day_key):
             self._client().update_item(
@@ -121,7 +121,7 @@ class Budget:
                 Key={"pk": {"S": key}},
                 UpdateExpression="ADD #b :delta",
                 ExpressionAttributeNames={"#b": "scanned_bytes"},
-                ExpressionAttributeValues={":delta": {"N": str(-give_back)}},
+                ExpressionAttributeValues={":delta": {"N": str(delta)}},
             )
 
 

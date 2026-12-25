@@ -9,8 +9,11 @@ q040) are yours alone: no Claude session writes or opens `questions.heldout.yaml
 $PY -m tools.draft_questions --as-of <the day you ask> --release-id <ID of the last build>
 ```
 
-It writes `evals/data_qa/questions.yaml` and `gold/q001.sql` to `q030...sql`. Review every question, run every query
-in Athena and type the rows into `rows: []`; change or replace what you do not accept. The day of asking is 2026-12-28
+`PY=build/agent-venv/Scripts/python.exe`, the environment of runbook step 0, here and below.
+
+It writes `evals/data_qa/questions.yaml` and `gold/q001.sql` to `q030...sql`. Review every question and query, change
+or replace what you do not accept, then fill the `rows: []` with `$PY -m tools.gold --profile <your profile>`
+(section 5), or type them from the Athena console. The day of asking is 2026-12-28
 or later. Claude also wrote the agent and the templates that these questions test, so the development numbers say less
 than numbers on questions of somebody else; say that next to them. **Write your 10 without reading the 30 as a
 pattern**, and do not copy the `sample_questions` or synonyms of
@@ -21,10 +24,10 @@ As of 2026-12-23. The commands ran offline on the fixtures or on made-up broken 
 
 ## 1. The order of work
 
-1. Decide where the held-out part lives (section 6).
-2. Copy the worksheets of section 3 to a private place, write the 40 texts, choose 10 to hold out.
-3. After runbook step 4: look at which days have data, set `as_of` and the release ID.
-4. Write each gold query, run it in the Athena console, review it, type in the rows.
+1. Copy the worksheets of section 3 to a private place and write your 10 held-out texts (q031 to q040).
+2. After runbook step 4, with the three tables filled: look at which days have data, set `as_of` and the release ID.
+3. Run `tools.draft_questions` for the other 30.
+4. Write your 10 gold queries, review all 40, fill the rows (section 5).
 5. Check, then commit (section 7), before the first agent run.
 
 An answerable or ambiguous question without gold rows and query file is refused, also with `--partial`. So before point
@@ -101,7 +104,6 @@ Code compares the **rows of the one query** the answer names with your rows ([gr
   calendar month or dates. At most 92 days, and always ending before `as_of`.
 
   ```bash
-  PY=.venv/Scripts/python.exe
   $PY -c "from agent.periods import render; print(render('2026-12-21'))"
   ```
 - **Say whether you want one total or one number per value.** The number of columns has to be equal: the groupings plus
@@ -188,15 +190,13 @@ noted in `evals/data_qa/retagged.md`. The validator still wants 10, so you then 
 | Git after the commit (`git show`, `git diff`), and `evals/data_qa/recordings/<hash>/heldout/` after the live run | tell the sessions by name not to open these paths |
 | The security gate, which is a Claude subagent | start it from a session that does no work on the prompt or templates; ask for file names and rules only, no quoted lines |
 
-**Still open, your decision before the commit** ([PLAN.md](../PLAN.md), section 14): do the held-out questions go into the
-public repository? A commit on `main` is published by the next push of any session and stays in history.
-
-- **Commit them** (the plan recommends it): the gate works as built, anybody can check the numbers. Only the rule hides them.
-- **Keep them with you:** the gate and the configuration hash need both files today, so this needs a code change first.
+**Decided on 2026-12-25** ([PLAN.md](../PLAN.md), section 14): the held-out questions go into the public repository.
+The gate works as built and anybody can check the numbers; only the rule hides them from a session. A commit on
+`main` is published by the next push of any session and stays in history.
 
 ## 7. Check and commit
 
-WSL bash, in `/mnt/c/pokusy/project51/brief-14`. `PY` as above; the environment of runbook step 0 has the same packages.
+WSL bash, in `/mnt/c/pokusy/project51/brief-14`. `PY` as above.
 
 ```bash
 $PY -m evals.data_qa.questions --files evals/data_qa/questions.yaml --partial
@@ -241,8 +241,8 @@ question (YAML silently keeps the last one).
 | `the metric is internal`, `does not end before as_of`, `columns, the request gives` | a reading the agent could not deliver, or gold that cannot match it |
 | `is named after another question` | `gold/q003.sql` or `gold/q003a.sql` belongs to `q003` only |
 
-**Commit order.** First the security gate `public-repo-security` (section 6), then the dev part, then the held-out part
-if you decided so. Both before the first agent run, so that the history shows it.
+**Commit order.** First the security gate `public-repo-security` (section 6), then the dev part, then the held-out part.
+Both before the first agent run, so that the history shows it.
 
 ```bash
 git.exe add evals/data_qa/questions.yaml evals/data_qa/gold/q[0-9][0-9][0-9]*.sql

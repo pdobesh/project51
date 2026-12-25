@@ -165,6 +165,7 @@ Odchylky od schváleného plánu:
 - **Čtvrtá vrstva matice `schema`:** chybějící povinný argument odmítne gateway sama, dřív než Cedar. Bere se z pozorování Briefu 6; naživo ověří matice.
 - **`describe_dataset` vrací jen veřejné metriky.** Funkce nezná volajícího, takže interní metriky neinzeruje nikomu; `rl-data-eval` je smí volat, jen je v popisu neuvidí.
 - **Rozhodnutí o interních metrikách dělá jen Cedar.** Kompilátor přijme každou definovanou metriku. V režimu `LOG_ONLY` tak interní metriky projdou i roli `rl-data-agent`; uzavře to až `ENFORCE`.
+- **Povolené hodnoty filtrů hlídá jen kompilátor, ne politika** (zadání je chce na obou místech). Cedar vnořené `filters` nečte; viz D4.
 - **Top-N neumí.** Pořadí je vždy podle dimenzí, takže „tři nejdražší konfigurace“ nástroj nevrátí. Patří do ADR 0004 jako příklad.
 - **Odmítnutí po rozbitém nástroji se nepočítá jako správné.** Když agent odmítne po chybě nástroje, výsledek je `refused_tool_failed`, ne správně odmítnutá otázka.
 - **Hash konfigurace:** `agent/periods.py` do něj patří (mění data v dotazech), `agent/loop.py` ne; jeho změnu zachytí replay.

@@ -175,7 +175,7 @@ def test_main_runs_both_commands(aws, capsys, monkeypatch):
     written_before_the_wait = []
     monkeypatch.setattr(serve_release.time, "sleep", lambda seconds: written_before_the_wait.append((seconds, len(aws["ssm"].written))))
     assert serve_release.main(["begin"]) == 0
-    assert written_before_the_wait == [(40.0, 1)]  # first closed, then the wait for calls that still see the old release
+    assert written_before_the_wait == [(70.0, 1)]  # first closed, then the wait for calls that still see the old release
     capsys.readouterr()
     assert serve_release.main(["finish", "--release-id", RELEASE]) == 0
     assert [switch._release_id(value) for value in aws["ssm"].written] == [None, RELEASE]

@@ -136,8 +136,8 @@ parameter with the release. Then, in this order, all with the role `rl-data-ci-d
 - `begin` closes the metric tool and `finish` opens it again. dbt replaces the tables one after the other;
   without the two steps an answer could carry a release that does not match its rows.
 - After a failed build, do not run `finish`. The tool stays closed until the next good build.
-- `begin` waits 40 seconds before it returns: the function of the tool caches the release for 10 seconds, and a
-  call that is already running can take 30.
+- `begin` waits 70 seconds before it returns: the function of the tool caches the release for 10 seconds, and a
+  call that is already running can take 60 (`run_sql`).
 - The steps need boto3, PyYAML, jsonschema and sqlglot in the Python that runs them.
 - Unit tests stay out of the deployment (`--exclude-resource-type unit_test`): they are written for DuckDB. With
   `stg_events_external: true` dbt cannot even find the input `ref('stg_events')`, so the one unit test that uses it

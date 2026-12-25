@@ -271,3 +271,9 @@ def test_the_error_codes_are_a_closed_set_with_the_compilers_inside():
     assert CODES <= set(RETRYABLE) and not any(RETRYABLE[code] for code in CODES)
     assert {code for code, retry in RETRYABLE.items() if retry} == {"release_unknown", "timeout", "unavailable"}
     assert RELEASE and budget.SESSION_MAX_QUERIES == 20 and budget.SESSION_MAX_BYTES == 500_000_000 and budget.RESERVE_BYTES == 100_000_000
+
+
+def test_a_scan_over_the_limit_is_counted_in_full(model, duck):
+    world = World(model, duck, scanned=budget.RESERVE_BYTES + 50_000_000, outcome="SCAN_LIMIT")
+    query(world)
+    assert world.session(SESSION)["scanned_bytes"] == budget.RESERVE_BYTES + 50_000_000

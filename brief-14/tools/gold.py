@@ -97,6 +97,8 @@ def run_query(athena: Any, sql: str, workgroup: str, where: str, clock: Callable
         raise GoldError(f"{where}: more than {MAX_ROWS} rows")
     if len(rows[0]) > 4:
         raise GoldError(f"{where}: more than 4 columns")
+    if all(row[-1] is None for row in rows):
+        raise GoldError(f"{where}: the query gave no value, only null; arm T would refuse such a result, so change the period")
     return rows
 
 
