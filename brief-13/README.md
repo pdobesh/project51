@@ -133,8 +133,7 @@ All modes except `build` need the reviewed golden set: every query reviewed, exa
 
 This needs the shared bootstrap with the roles of this brief, `tools/oidc_env.sh` in the repository root, the stack
 `infra/13-kb`, which only `brief-11-terraform` deploys, and the environment `data` with the owner as required reviewer.
-The bootstrap has not been applied and
-`tools/oidc_env.sh` is still a draft of Brief 11.
+The bootstrap has not been applied.
 
 1. Run the mode `build` with version 1. It holds the whole corpus of `kb/sources.yaml`, distractors included, so that
    the gate compares version 2 with an index of the same documents.

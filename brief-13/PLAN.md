@@ -215,7 +215,7 @@ Test `tests/test_chain.py` pustí skutečné příkazy za sebou proti falešném
 Fáze 4, offline část: `kb/build_index.py` a `kb/manifest.py`, workflow `kb-release.yml` s režimem `build`, nástroj
 `tools/kb_search.py`, `requirements-aws.txt` (`boto3` 1.45.7 s hashi) a návrh schématu události
 `kb_chunk_indexed`. Testy běží proti falešnému AWS; tvar všech volání jsem navíc jednou ověřil proti modelům služeb
-v `boto3`. Živě neběželo nic. Chybí společný `tools/oidc_env.sh` od Briefu 11 s rolí `rl-data-ci-index`, bootstrap,
+v `boto3`. Živě neběželo nic. Chybí bootstrap,
 push, environment `data`, první build a demo.
 
 Session A ze zadání jsou fáze 1, 3 a 4. Session B jsou fáze 2, 5, 6 a 7. Fázi 2 dávám dopředu, protože nepotřebuje
@@ -506,8 +506,8 @@ schvaluje on, jen větev `main`. Zbývá vypnout, aby správce směl pravidla ob
 - Schéma `kb_chunk_indexed` je v `brief-11/contracts/` beze změny (`1dc73ee`).
 - Bootstrap má obě naše role i doplňky pro `rl-data-ci-apply` a `rl-data-ci-plan` (`500e83d`). Vygenerovaná práva jsem
   porovnal s našimi golden soubory a jsou stejná. Po každé změně našeho `bootstrap/` jim napíšeme.
-- `tools/oidc_env.sh` a `tools/mask.py` jsou jen návrh v `brief-11/docs/drafts/root/` a čekají na tvé schválení. Do té
-  doby `kb-release.yml` nepoběží.
+- `tools/oidc_env.sh` a `tools/mask.py` jsou po tvém schválení v kořeni (Brief 11, commit `d331038`). Na GitHubu s nimi
+  zatím nic neběželo.
 - Událost nese čas commitu dokumentu a nejstarší je z 2024-10-03. Než se `kb_index` poprvé nahraje, musí Brief 11 posunout
   začátek dnů tabulky na 2024-10-01. První build to neblokuje, nahrávání zatím nikdo nepíše.
 
