@@ -24,6 +24,7 @@ There is no result yet: configurations A, B and D have not all run over the whol
 | Five read-only evidence tools, pure functions over one snapshot | `triage_tools/service.py`, `schema.py` | wrong arguments, wrong types, text from the data only as `untrusted_data` |
 | Live reader: the queries over Athena | `triage_tools/readers.py`, `athena_reader.py` | a fake client; the SQL runs on DuckDB |
 | Recorder: from the rows of a drill run to a task folder | `triage_tools/record_task.py` | it writes nothing when a row is missing, of another type, or names the class |
+| All 43 tasks from the drill results of Brief 12, the held-out places fixed in advance | `triage_tools/record_drills.py` | made-up result files (also checked once by hand, not in CI, against the runner of Brief 12 on its fake AWS) |
 | Leak check: nothing on the model's side names a fault class | `triage_tools/leak.py` | every tool result for every argument the tools can tell apart |
 | Agent loop with recording and replay | `triage_agent/` | a scripted model: budgets, unknown tools, no proposal, changed prompt |
 | Configuration A (the rules of Brief 12), graders, counting, scoreboard | `triage_evals/` | tasks made in memory |

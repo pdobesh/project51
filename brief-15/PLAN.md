@@ -32,7 +32,7 @@ rozhraní mezi nimi v [docs/interfaces.md](docs/interfaces.md).
 | A1 | role `rl-data-tool-evidence`, statement pro `rl-data-gateway`, fragmenty pro CI role, `probe.yaml`, stack `infra/15-triage` (testy s mock providerem) | bootstrap a první apply |
 | A2 | 5 toolů nad snapshotem, `gateway/tools.schema.json`, Cedar + matice, Lambda a její zip, živý reader (SQL ověřené jen v DuckDB), nástroj živé matice | cokoli z toho proti AWS |
 | A3 | schéma, output policy, 3 ruční blokované příklady | blokované návrhy z nahrávek |
-| A4 | recorder (místní řádky i živě), leak test, stav sady `triage_tools/task_status.py`, 10 ručních úloh pro testy | 43 nahraných úloh, dvojí labelování |
+| A4 | recorder (místní řádky i živě), nahrání všech 43 z výsledků drillů (`triage_tools/record_drills.py`), leak test, stav sady `triage_tools/task_status.py`, 10 ručních úloh pro testy | 43 nahraných úloh, dvojí labelování |
 | B1 | smyčka s limity, přepínačem, nahráváním a přehráním; klient gateway a `triage_agent/ask.py` | živý běh přes gateway |
 | B2 | rules, gradery, počítání, scoreboard, živý runner `triage_evals/live.py` | dva živé běhy, čísla |
 | B3 | gate, workflow v `handover/` | zavedení do kořene, první běh na GitHubu, povinný check |
