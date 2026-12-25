@@ -321,8 +321,9 @@ $PY -m tools.policy_matrix --dry-run
 
 ## 9. The questions and the gold results
 
-- **Before:** the last build of step 4, with the three tables filled, for the gold results. **Do this before the first agent run, so before step 10.** Only you write
-  these files. No Claude session opens the held-out file.
+- **Before:** the last build of step 4, with the three tables filled, for the gold results. **Do this before the first agent run, so before step 10.** The draft of the 30 comes from
+  `$PY -m tools.draft_questions` ([questions-guide.md](questions-guide.md)); you review it and fill the rows. Only you
+  write the held-out file, and no Claude session opens it.
 - **Files**, in the format of [questions.example.yaml](../evals/data_qa/questions.example.yaml):
 
   | File | Content |

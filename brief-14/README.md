@@ -57,7 +57,7 @@ There are no results: the current configuration has not been evaluated live.
 
 ## What does not exist yet
 
-The serving tables themselves, the question set (the owner's), every result (scoreboard, live matrix, layer table),
+The serving tables themselves, the question set (a draft of 30 from `tools/draft_questions.py`; the 10 held-out ones are the owner's), every result (scoreboard, live matrix, layer table),
 a service level page from live data and the final ADR 0004. Nothing has been checked against AWS or run with a
 real model: `probe.yaml` lists the calls for the shared probe, `bootstrap/policies/README.md` what only the
 first apply can show.

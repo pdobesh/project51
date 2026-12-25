@@ -5,7 +5,8 @@
     python -m evals.data_qa.questions --partial    check what is there; the counts may be short
     python -m evals.data_qa.questions --files evals/data_qa/questions.example.yaml --partial
 
-Two files next to this module, written and verified by the owner before the first agent run:
+Two files next to this module, verified by the owner before the first agent run (the draft of questions.yaml comes
+from tools/draft_questions.py, the held-out file is written by the owner):
 
     questions.yaml           the 30 questions prompt and template work may look at (split dev)
     questions.heldout.yaml   the 10 held-out questions. Only the harness reads this file. Whoever writes

@@ -1,12 +1,21 @@
 # Guide: writing the 40 questions
 
-For the owner. It belongs to step 9 of [runbook-owner.md](runbook-owner.md). Only you write `questions.yaml` and
-`questions.heldout.yaml`. No Claude session writes either file, and none opens the held-out one.
+For the owner. It belongs to step 9 of [runbook-owner.md](runbook-owner.md). The 10 held-out questions (q031 to
+q040) are yours alone: no Claude session writes or opens `questions.heldout.yaml` or `gold/heldout/`.
 
-**This guide proposes no question, on purpose.** Claude wrote the agent and the templates that these questions test, so
-it must not shape the test. The only examples are the three in
-[questions.example.yaml](../evals/data_qa/questions.example.yaml). Do not ask a session for ideas, and do not copy the
-`sample_questions` or synonyms of [rl_semantic.yaml](../semantic/rl_semantic.yaml): arm T reads those synonyms.
+**The 30 development questions are drafted by Claude** (your decision of 2026-12-25), with their gold queries:
+
+```bash
+$PY -m tools.draft_questions --as-of <the day you ask> --release-id <ID of the last build>
+```
+
+It writes `evals/data_qa/questions.yaml` and `gold/q001.sql` to `q030...sql`. Review every question, run every query
+in Athena and type the rows into `rows: []`; change or replace what you do not accept. The day of asking is 2026-12-28
+or later. Claude also wrote the agent and the templates that these questions test, so the development numbers say less
+than numbers on questions of somebody else; say that next to them. **Write your 10 without reading the 30 as a
+pattern**, and do not copy the `sample_questions` or synonyms of
+[rl_semantic.yaml](../semantic/rl_semantic.yaml): arm T reads those synonyms. Your 10 make the counts whole: 2 of each
+answerable kind, 2 to refuse, 2 ambiguous.
 
 As of 2026-12-23. The commands ran offline on the fixtures or on made-up broken files. Nothing ran on Athena.
 

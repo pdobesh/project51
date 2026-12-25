@@ -237,12 +237,16 @@ Vlastník schválil `data-interfaces-v1.md` Briefu 11. Moje provizorní názvy d
 - **`tool_calls` nepočítá `report_triage`:** to je odpověď agenta, nic se nespouští.
 - **`srv_data_drills` vynechá `bad_publish` a přerušené běhy.** `bad_publish` publikuje vadné řádky schválně. Pole pochází z návrhu kontraktu Briefu 12 (`drill_class`, `stage_as_expected`, `detection_seconds`, `bad_rows_published`, `label_correct`), který se ještě může rozšířit.
 
-## 14. Otevřené rozhodnutí: odložené otázky ve veřejném repozitáři
+## 14. Odložené otázky ve veřejném repozitáři: rozhodnuto
 
 Brána přehrává nahrávky celé sady, takže potřebuje v gitu `questions.heldout.yaml` i nahrávky odložených otázek. Repozitář bude veřejný.
 
 - **Doporučení:** commitnout je. Odložené mají zůstat skryté před laděním promptu, a to drží pravidlo, že je neotvírám. Brief 10 má v gitu také všechny úlohy, i odložené.
 - **Alternativa:** v CI přehrávat jen vývojovou část a odloženou nechat u vlastníka. Čísla pro odloženou část by pak nikdo další neověřil.
+
+**Vlastník 2026-12-25:** odložené otázky smějí do veřejného repozitáře.
+
+**Vývojové otázky (změna O6 a B1):** vlastník 2026-12-25 rozhodl, že 30 vývojových otázek s dotazy navrhne Claude (`tools/draft_questions.py`), vlastník je zkontroluje a doplní výsledky. 10 odložených píše jen vlastník a žádná session je neotevírá. Claude psal i agenta a šablony, takže čísla vývojové části mají nižší váhu než odložené části; tabulka výsledků to musí říct.
 
 ## 15. Servírovací modely, kontrakty a záznam vydání (2026-12-23)
 
