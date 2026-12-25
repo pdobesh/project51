@@ -60,6 +60,47 @@ the drills: [owner's runbook](docs/runbooks/owner.md).
 - An event delivered again with another time: the search for its ID covers only the batch's own time range.
 - A null in a list field, for example `alerts`: only the contract looks at it, not the completeness check.
 
+## Questions
+
+The questions of the assignment, answered from the design. No drill has run, so none of this is a measured result.
+
+**Follow one batch from the S3 event to the merge. Which role acts at each step?**
+
+1. The owner's upload puts one object under `incoming/` (`rl-data-operator`; a real source of Brief 11 is loaded with the owner's admin
+   profile).
+2. The EventBridge rule matches the key and starts `rl-data-ingest` (`rl-data-events-ingest`).
+3. From here the state machine acts as `rl-data-sfn-ingest`: it calls the Lambda `rl-data-fn-validate` to register the object and to
+   write SQL, asks in Athena whether these bytes are known, and writes `received`.
+4. The same Lambda reads the object and validates every event under its own role `rl-data-fn-validate`. It only reads and logs. A batch
+   that fails here goes straight to `quarantine/`, without the checks.
+5. The state machine runs the five checks in Athena on the object where it lies and sums them up. A blocking row ends the way here too:
+   copy to `quarantine/`, and the diagnoser (`rl-data-fn-diagnose`, logs only) names a cause.
+6. It takes the lock in DynamoDB, runs the `MERGE` into `rl_stg.stg_events`, compares the counts, releases the lock and writes
+   `published`.
+
+**Why does the audit run before the merge and not after it?** A reader of `stg_events` and the marts never sees a row of a batch that
+failed the validation or the audit (a pipeline error after the `MERGE` is another case: the rows are public and the status is `error`).
+After a merge the bad rows are public until somebody deletes them and rebuilds the marts
+([ADR 0002](docs/adr/0002-audit-before-publish.md)).
+
+**What does the robust z-score compare, and why median and not mean?** It compares the median of one numeric field in this batch with the
+medians of that field in the last 30 published batches of the same source. The distance is measured in MADs (median absolute deviation)
+and adjusted for the batch size; above 3.5 the batch is blocked. With fewer than 5 published batches of the source it only warns. A few extreme rows or one odd batch move a mean and a standard deviation
+far, so they would widen the limit that should catch them. A median and a MAD hardly move. The price: a fault in fewer than half of the
+values can pass.
+
+**Which fault classes can this pipeline never block before publication, and what covers them?**
+
+- `upstream_outage`: there is no batch to block. A scheduled freshness check finds it from outside; it is switched on only for a session.
+- `late_data` within the policy (older than a day, at most 30 days): the rows are correct, so they are published with a warning, and the
+  next dbt build brings the marts up to date. Older than 30 days the batch is blocked.
+- `duplicate_batch`: the same events in new bytes pass, and the `MERGE` inserts nothing. The same bytes again stop at the hash lookup.
+- A wrong value inside the allowed range (`bad_publish`): no check sees it. The owner removes the batch by its `batch_id`, proves the
+  earlier state with the Iceberg snapshot and sends the corrected one.
+
+**What does "five of five" allow you to claim, in one sentence?** Five correct runs of five show only that the true rate is above about
+55 percent (one-sided, 95 percent); they do not show that the checks catch every fault of the class.
+
 ## Run the tests
 
 From this folder, with Python 3.12 and without AWS credentials in the environment:
