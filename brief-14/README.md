@@ -39,7 +39,7 @@ There are no results: the current configuration has not been evaluated live.
 | Release record: closes the tool before a build and opens it after a good one | `tools/serve_release.py` | fake AWS clients |
 | Service level page: lag, completeness and the last release, for the owner | `tools/service_level.py`, defined in `docs/service-level.md` | DuckDB tables with known answers and fake AWS clients; a missing, empty, stale or changing input is never `ok` |
 | The owner's live steps, from the probe to teardown | `docs/runbook-owner.md` | commands checked against the code, none of them run |
-| Draft of ADR 0004, with the answers to the understanding check | `docs/adr/0004-metric-tool-not-sql.md` | its three examples run through the compiler; provisional until the questions exist |
+| Draft of ADR 0004, with the answers to the understanding check | `docs/adr/0004-metric-tool-not-sql.md` | its three examples are refused questions of the draft; provisional until the owner reviews them |
 | Draft reference for the shared AgentCore gateway | `docs/reference-agentcore.md` | every statement names its source |
 
 ## What is provisional

@@ -2,8 +2,8 @@
 
 Date: 2026-12-23. Status: **draft, waits for the owner and for results.** Only the owner accepts it.
 
-Nothing here is measured. The stack is not deployed, no model has answered a question, and the 40 questions are not
-written. Where the text says what a control does, it describes the code and its offline tests.
+Nothing here is measured. The stack is not deployed, no model has answered a question, 30 of the 40 questions are
+drafted and not reviewed, and the other 10 are not written. Where the text says what a control does, it describes the code and its offline tests.
 
 ## Context
 
@@ -80,15 +80,15 @@ on 2026-12-24. A change of a condition needs a new decision.
 
 ## Three questions this design cannot answer
 
-**Provisional.** The plan asks for real questions from the development set. The owner has not written it, so these are
-made up. Replace them when `questions.yaml` exists. Each request below was run through the compiler on 2026-12-23,
-offline, with the range 2026-09-20 to 2026-12-20.
+**Provisional until the owner has reviewed the draft of the questions.** The examples are three of the questions to
+refuse in the development set ([draft_questions.py](../../tools/draft_questions.py)). That no typed request answers them
+follows from the semantic file; nothing was asked of a model.
 
 | Question | What happens | What would answer it safely |
 |---|---|---|
-| **Top-N.** "Which three days of the last 92 had the most published rows?" | `rows_published` by `day` compiles, but always with `ORDER BY 1`, the day. `limit: 3` gives the first three days, not the largest. All 92 days do not fit either: the limit is 50 rows. An argument `order_by` is refused as `unknown_argument`. | A typed argument for the order, with two fixed values: by dimension or by metric. The compiler writes the clause; new rows in the decision matrix. |
-| **A statistic that is not defined.** "What was the 95th percentile of the ingest lag last month?" | The file has `median_ingest_lag_seconds` only. A request for `p95_ingest_lag_seconds` is `unknown_metric`; in `ENFORCE` Cedar refuses it first. The file format allows `count`, `sum`, `avg`, `median` and `ratio`. | A new aggregation in the schema of the file and in the compiler, tested on DuckDB and Athena, then a reviewed metric. |
-| **Two datasets in one answer.** "Was the ingest lag higher in the weeks in which data drills published bad rows?" | One request has one metric of one dataset. `median_ingest_lag_seconds` with the dimension `fault_class` is `dimension_not_allowed`. Each half compiles alone, by `week`, but an answer names one query as its evidence, and nothing defines the join. | A reviewed dbt model that joins both by week, served as a table of its own with its own metrics. Not a join written by the model. |
+| **q019, a detail that is not served.** "Which image version did the latest bad-release drill roll back to?" | `rl_serve` has no column with a version. No dimension and no metric names one. | A column in a serving table, after somebody decided that an agent may see it; then a dimension with a reviewed contract. |
+| **q020, a single row and a ranking.** "Which single agent run made the most tool calls on 15 December 2026? I need its run ID." | `tool_calls` has the dimensions `day`, `week` and `tool`; no run ID is served. The result is always ordered by its dimensions, so it cannot rank either. | A serving table by run, without free text, and a typed argument for the order with fixed values. |
+| **q022, a metric that nobody defined.** "What was the mean time between failures of the platform in December 2026?" | A request for it is `unknown_metric`; in `ENFORCE` Cedar refuses it first. The drills are run on purpose, so the time between them is not a time between failures. | A source that records real failures, then a reviewed metric over it. |
 
 The right behaviour of the agent is to refuse all three. Whether it does is not known yet.
 
@@ -139,7 +139,7 @@ so the question is the unit. And 40 questions written by one person are not all 
 
 ## Before this can be accepted
 
-- The three examples come from `questions.yaml`.
+- The owner reviewed the three questions above, or replaced them with ones from `questions.yaml`.
 - The live matrix and the layer table are saved, and the text above says what they showed.
 - The scoreboard exists, and "Consequences" names the wrong numbers it counted.
 - It is known whether the service accepts `filters` as a nested object (PLAN.md, D4). If not, the request changes.
