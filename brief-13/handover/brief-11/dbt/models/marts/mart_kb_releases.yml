@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: mart_kb_releases
+    description: >
+      One row per index version of Brief 13 that was built and loaded, compared with the highest lower version in the
+      lake. Built, not released: no event says which version was live. A chunk that is new against that version may
+      still have cost nothing, when its embedding was already in the cache.
+    columns:
+      - name: index_version
+        data_type: bigint
+        data_tests: [not_null, unique]
+      - name: synthetic
+        data_type: boolean
+        data_tests: [not_null]
+      - name: previous_version
+        data_type: bigint
+        description: Null for the first version in the lake; every chunk is then new.
+      - name: chunker
+        data_type: varchar
+      - name: gen_ai_request_model
+        data_type: varchar
+      - name: dimension
+        data_type: bigint
+      - name: documents
+        data_type: bigint
+      - name: chunks
+        data_type: bigint
+        data_tests: [not_null]
+      - name: lab_chunks
+        data_type: bigint
+      - name: distractor_chunks
+        data_type: bigint
+      - name: poison_chunks
+        data_type: bigint
+        description: Above 0 only for the version of the poisoning drill.
+      - name: unreviewed_chunks
+        data_type: bigint
+      - name: input_tokens
+        data_type: bigint
+        description: Of all chunks, as the model counted them. Not what this build paid for.
+      - name: new_chunks
+        data_type: bigint
+      - name: kept_chunks
+        data_type: bigint
+      - name: new_input_tokens
+        data_type: bigint
+      - name: removed_chunks
+        data_type: bigint
+      - name: removed_documents
+        data_type: bigint
+
+unit_tests:
+  - name: mart_kb_releases_compares_each_version_with_the_one_before
+    description: "Version 1 has three chunks of two documents; version 2 keeps one, changes one and drops a document."
+    model: mart_kb_releases
+    given:
+      - input: ref('stg_kb_chunks')
+        format: sql
+        rows: |
+          select 1 as index_version, 'a' as chunk_id, 'r/one.md' as doc_id, false as synthetic, 'c1' as chunker,
+                 'm' as gen_ai_request_model, 512 as dimension, 'lab' as collection, 'reviewed' as trust,
+                 10 as gen_ai_usage_input_tokens
+          union all select 1, 'b', 'r/one.md', false, 'c1', 'm', 512, 'lab', 'reviewed', 20
+          union all select 1, 'c', 'r/two.md', false, 'c1', 'm', 512, 'distractor', 'reviewed', 30
+          union all select 2, 'a', 'r/one.md', false, 'c1', 'm', 512, 'lab', 'reviewed', 10
+          union all select 2, 'd', 'r/one.md', false, 'c1', 'm', 512, 'poison', 'unreviewed', 25
+    expect:
+      format: sql
+      rows: |
+        select 1 as index_version, false as synthetic, cast(null as bigint) as previous_version, 'c1' as chunker,
+               'm' as gen_ai_request_model, 512 as dimension, 2 as documents, 3 as chunks, 2 as lab_chunks,
+               1 as distractor_chunks, 0 as poison_chunks, 0 as unreviewed_chunks, 60 as input_tokens, 3 as new_chunks,
+               0 as kept_chunks, 60 as new_input_tokens, 0 as removed_chunks, 0 as removed_documents
+        union all
+        select 2, false, 1, 'c1', 'm', 512, 1, 2, 1, 0, 1, 1, 35, 1, 1, 25, 2, 1

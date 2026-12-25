@@ -315,6 +315,10 @@ other evidence first: what is only in the bucket is lost.
    aws.exe logs describe-log-groups --log-group-name-prefix /aws/lambda/rl-data-fn-kb-search --region eu-north-1 --profile <read-profile>
    ```
 
+## Handed over to other briefs
+
+The release mart and the gateway tool `kb_search` are prepared in [handover/](handover/README.md). Neither is in use.
+
 ## Known limits
 
 - **Not verified:** everything live. That includes the AWS rights, the stack, the workflow, the AWS SDK in the Lambda

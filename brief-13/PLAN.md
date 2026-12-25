@@ -427,8 +427,11 @@ README dostane i oddíl **Úklid**. Buckety mají `force_destroy = false`, proto
 
 Pořadí mezi briefy: 15, 14, 13, 12, 11.
 
-**Mimo tento plán, dokud neřekneš:** nástroj `kb_search` na gateway Briefu 14 s novým během sady Briefu 10,
-`mart_kb_releases` (čeká na Briefy 11 a 12) a všechny body OPTIONAL.
+**Body SHOULD připravené navíc (2026-12-25, po tvém „pokracuj az bude hotovy cely brief“):** v `handover/` je
+`mart_kb_releases` pro Brief 11 a nástroj `kb_search` pro gateway Briefu 14. Nic z toho se nepoužívá, dokud to ty
+briefy nepřevezmou. Manifesty do jezera zatím nikdo nenahraje (`handover/README.md`).
+
+**Mimo tento plán, dokud neřekneš:** nový běh sady Briefu 10 s nástrojem a všechny body OPTIONAL.
 
 ---
 

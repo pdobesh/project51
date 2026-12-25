@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_kb_chunks
+    description: One row per chunk of one index version of Brief 13, from the events kb_chunk_indexed.
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: schema_version
+        description: Staging fails on a version it does not know, instead of reading it as the nearest one.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [1], quote: false}
+      - name: occurred_at
+        description: The commit time of the document, UTC. Not the time of the build.
+        data_tests: [not_null]
+      - name: synthetic
+        description: Whether a generator made the event. False for an index build.
+        data_tests: [not_null]
+      - name: index_version
+        data_tests: [not_null]
+      - name: chunk_id
+        data_tests: [not_null]
+      - name: doc_id
+        data_tests: [not_null]
+      - name: trust
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [reviewed, unreviewed]}
+      - name: collection
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [lab, distractor, poison]}
+      - name: gen_ai_usage_input_tokens
+        data_tests: [not_null]
