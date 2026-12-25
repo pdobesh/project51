@@ -81,7 +81,7 @@ Nejdřív úzká cesta: jedna tabulka (`srv_drill_runs`), jedna metrika, až po 
 
 | Fáze | Obsah | Hotovo, když |
 |---|---|---|
-| B1 | Schéma a validátor `questions.yaml`: 24 + 8 + 8, 10 odložených, u dvojznačných seznam přijatelných výkladů. Revidované dotazy pustí vlastník a výsledky vloží do souboru otázek; nástroj `gold.py` nevznikl. | Validátor odmítne prázdný zlatý výsledek a chybějící vydání. Otázky a zlaté výsledky píše vlastník. |
+| B1 | Schéma a validátor `questions.yaml`: 24 + 8 + 8, 10 odložených, u dvojznačných seznam přijatelných výkladů. Revidované dotazy pustí vlastník a výsledky vloží do souboru otázek; nástroj `tools/gold.py` je pustí za vlastníka. | Validátor odmítne prázdný zlatý výsledek a chybějící vydání. Otázky a zlaté výsledky píše vlastník. |
 | B2 | `compare.py` s testy, zapsaný před prvním během agenta: rovnost množin řádků, pořadí jen na žádost otázky, jména sloupců se ignorují, číselná tolerance uvedená. Fixtures upravené tak, aby špatný join nebo chybějící filtr změnil číslo. | Test mutací: každý zlatý dotaz bez jednoho filtru dá jiný výsledek. |
 | B3 | Ramena T, R, H. T: pravidla nad synonymy ze sémantického souboru, bez modelu. H: štítek `unverified` na odpovědi agenta. | Jednotkové testy; šablony laděné jen na `dev`. |
 | B4 | `run.py`: nahrávky každého volání modelu a nástroje podle konfiguračního hashe, přehrání bez AWS, odmítnutí startu při jiném `serve_release_id`, tempo 10 požadavků za minutu, `--resume`. Před živým během kanárek: řádek 11 matice (`rl-data-agent` na interní metriku) musí dostat odmítnutí, jinak běh nezačne (U10). | Přehrání dá stejné výsledky jako živý běh kromě času a zdroje. |
@@ -151,7 +151,7 @@ Postavená je offline část; nic není nasazené a kromě sondy A0 nebylo nic o
 | A7 infrastruktura | hotovo proti mock provideru | `infra/14-serve`, moduly `tool-gateway` a `tool-target`. Jeden target je vlastní modul, aby ho Brief 15 přidal ze svého stacku. ID gateway a policy enginu mu stack předává parametry `/rl/data/gateway/id` a `/rl/data/gateway/policy-engine-id` (schválil vlastník 2026-12-24). |
 | A8 Cedar a matice | offline hotovo, 45 řádků (39 až 45 patří ramenu F) | Živý skript `tools/policy_matrix.py` je napsaný a zná rozdíl mezi `LOG_ONLY` a `ENFORCE`; pouští ho vlastník. |
 | A9 `agent.ask` | hotovo proti skriptovanému modelu | Smyčka, prompt, nahrávky a replay. S Nova Lite ještě neběžel. |
-| B1 formát otázek | hotovo, bez `gold.py` | Otázky a zlaté výsledky píše vlastník podle `docs/questions-guide.md`; ukázka v `questions.example.yaml`. Zlaté dotazy odložených otázek leží v `gold/heldout/`. |
+| B1 formát otázek | hotovo; `gold.py` doplněn 2026-12-25 (`tools/gold.py`) | 30 vývojových otázek navrhuje `tools/draft_questions.py` (oddíl 14), 10 odložených píše vlastník podle `docs/questions-guide.md`; ukázka v `questions.example.yaml`. Zlaté dotazy odložených otázek leží v `gold/heldout/`. |
 | B2 `compare.py` | hotovo | |
 | B3 až B5 ramena, harness, tabulka | hotovo proti skriptovanému modelu | `evals/data_qa/`: ramena T, R a H a volitelné F, známkování kódem, nahrávky, cena, tabulka do README. |
 | B6 vrstvová tabulka | skript a funkce hotové | `tools/layers.py` a `rl-data-fn-boundary`; výsledky vzniknou až naživo. |

@@ -335,9 +335,16 @@ $PY -m tools.policy_matrix --dry-run
 - **The counts:** 24 answerable (8 `single_metric`, 8 `dimension_filter`, 8 `time_or_comparison`), 8 to refuse with every
   kind at least once, 8 ambiguous with two to four readings. IDs `q001` to `q040` without a gap.
 - **The release:** both files name the ID of that last build and the same `as_of`, the day the questions are asked on.
-- **Gold results: there is no tool.** The planned `gold.py` was not built. Run each reviewed query yourself
-  in the Athena console and type the rows into the question file. As long as no new release was built, the current
-  tables are the pinned release.
+- **Gold results:** review each query first, then let the tool run them and write the rows:
+
+  ```bash
+  $PY -m tools.gold --profile <your profile>
+  $PY -m tools.gold --profile <your profile> --file <your held-out file>
+  ```
+
+  It runs one `SELECT` over `rl_serve` for each query, in the workgroup `rl-data-etl`, and only while the release record
+  names the release of the file. It prints IDs and counts, never a text or a value. A query that gives no row is named:
+  change its period. Or run a query in the Athena console and type the rows yourself. Not run on Athena yet.
 - **Do not take the gold rows from `query_metric`.** They have to be a second, independent reading.
 - **Held-out queries lie in `gold/heldout/`**, apart from the others; the validator accepts no other place. Whoever
   works on the prompt or the templates has to stay away from them too.

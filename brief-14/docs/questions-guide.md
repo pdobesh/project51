@@ -121,6 +121,9 @@ wrong number. If you find more than four, make the question narrower.
 
 ## 5. Gold queries
 
+`$PY -m tools.gold --profile <your profile>` runs the reviewed queries of a file and writes their rows (runbook step 9).
+Review each query before that: the tool checks that it only reads `rl_serve`, not that it answers the question.
+
 Run each query in the Athena console on `rl_serve`. As long as no new dbt build ran, the current tables are the pinned
 release. Which workgroup and identity: open point 4 of the runbook. Do not take rows from `query_metric`; the gold has
 to be a second, independent reading. `as_of` is the day after the last complete day of data. Look at the days first:
