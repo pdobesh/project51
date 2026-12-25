@@ -67,6 +67,15 @@ sources:
     # Generated files in the format of Brief 10, read only while the pin has no live result.
     # Their events have synthetic = true. Remove this line when the pin moves to a real result.
     synthetic_input: collectors/synthetic/evals_b10
+  kb_index:
+    # The manifests of the index versions of Brief 13, split by tools/split_manifest.py. The events carry the
+    # repository and commit of their document, so there is no one pin.
+    repository: pdobesh/project51
+    commit: null
+    revision: 1
+    collector: null
+    brief: 13
+    event_types: [kb_chunk_indexed]
   synthetic_drills:
     repository: pdobesh/project51
     commit: null

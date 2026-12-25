@@ -48,6 +48,19 @@ and `../brief-14/docs/runbook-owner.md`):
 4. A new run of `brief-11-dbt-deploy` with the action `build`. Steps 9 to 12 of Brief 14 use this release, and no other release is made
    before they end.
 
+## The index versions of Brief 13
+
+`mart_kb_releases` stays empty until the manifests of the index versions are loaded. No step below needs it. When a version is
+committed in `../brief-13/kb/release/`:
+
+1. **Before the first load:** a pull request moves the default of `events_first_day` in `infra/11-lake/variables.tf` to `2024-10-01`
+   and its test, and `11-lake` is applied: the events carry the commit time of their document. The upload refuses an earlier day.
+2. Load before step 4 of Brief 12. After it, its pipeline takes every new file of `incoming/`, does not know `kb_index` and would
+   put events older than 30 days into quarantine.
+3. `python -m tools.split_manifest ../brief-13/kb/release/v1/manifest.ndjson --out build/kb`, then `tools.load_raw` with
+   `--folder build/kb`, as in step 8. Then dbt builds it as in step 10. Not tried on Athena: one build may write more than 100
+   day partitions; then build `stg_events` in windows as in step 15.
+
 ## How to read it
 
 - Commands are for the Terminal panel: WSL bash, from `brief-11/`. One block is one command. Paste it as it is.
@@ -818,11 +831,11 @@ for DATABASE in rl_raw rl_stg rl_core rl_mart rl_ops; do aws.exe glue get-tables
 - **Do:** first the views, then the tables. Names that do not exist are skipped.
 
 ```bash
-for VIEW in rl_stg.stg_agent_runs rl_stg.stg_data_drill_runs rl_stg.stg_drill_runs rl_stg.stg_eval_results rl_stg.stg_tool_calls rl_ops.v_batch_status; do aws.exe athena start-query-execution --query-string "DROP VIEW IF EXISTS $VIEW" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE"; done
+for VIEW in rl_stg.stg_agent_runs rl_stg.stg_data_drill_runs rl_stg.stg_drill_runs rl_stg.stg_eval_results rl_stg.stg_kb_chunks rl_stg.stg_tool_calls rl_ops.v_batch_status; do aws.exe athena start-query-execution --query-string "DROP VIEW IF EXISTS $VIEW" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE"; done
 ```
 
 ```bash
-for TABLE in rl_stg.stg_events rl_core.case_map rl_core.dim_config rl_core.dim_task rl_core.fct_agent_runs rl_core.fct_drill_runs rl_core.fct_eval_results rl_core.fct_tool_calls rl_mart.mart_drill_slo rl_mart.mart_gate_summary rl_mart.mart_ingest_lag rl_ops.ops_releases rl_ops.ops_batches rl_ops.ops_dq_results rl_ops.ops_quarantine rl_ops.ops_actions; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE"; done
+for TABLE in rl_stg.stg_events rl_core.case_map rl_core.dim_config rl_core.dim_task rl_core.fct_agent_runs rl_core.fct_drill_runs rl_core.fct_eval_results rl_core.fct_tool_calls rl_mart.mart_drill_slo rl_mart.mart_gate_summary rl_mart.mart_ingest_lag rl_mart.mart_kb_releases rl_ops.ops_releases rl_ops.ops_batches rl_ops.ops_dq_results rl_ops.ops_quarantine rl_ops.ops_actions; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE"; done
 ```
 
 - **Good result:** each command prints one query ID per name. After a minute the list of the first command shows only `rl_raw events`, which

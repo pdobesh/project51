@@ -15,6 +15,7 @@ flowchart LR
   mart_drill_slo["mart_drill_slo"]
   mart_gate_summary["mart_gate_summary"]
   mart_ingest_lag["mart_ingest_lag"]
+  mart_kb_releases["mart_kb_releases"]
   ops_releases["ops_releases"]
   rl_ops_ops_batches["rl_ops.ops_batches"]
   rl_ops_ops_dq_results["rl_ops.ops_dq_results"]
@@ -29,6 +30,7 @@ flowchart LR
   stg_drill_runs["stg_drill_runs"]
   stg_eval_results["stg_eval_results"]
   stg_events["stg_events"]
+  stg_kb_chunks["stg_kb_chunks"]
   stg_tool_calls["stg_tool_calls"]
   fct_eval_results --> dim_config
   case_map --> dim_task
@@ -41,6 +43,7 @@ flowchart LR
   fct_drill_runs --> mart_drill_slo
   fct_eval_results --> mart_gate_summary
   rl_ops_ops_batches --> mart_ingest_lag
+  stg_kb_chunks --> mart_kb_releases
   stg_data_drill_runs --> srv_data_drills
   fct_drill_runs --> srv_drill_runs
   fct_eval_results --> srv_gate_summary
@@ -53,6 +56,7 @@ flowchart LR
   stg_events --> stg_drill_runs
   stg_events --> stg_eval_results
   rl_raw_events --> stg_events
+  stg_events --> stg_kb_chunks
   stg_events --> stg_tool_calls
 ```
 
@@ -67,6 +71,7 @@ flowchart LR
 | `mart_drill_slo` | marts | `fct_drill_runs` |
 | `mart_gate_summary` | marts | `fct_eval_results` |
 | `mart_ingest_lag` | marts | `rl_ops.ops_batches` |
+| `mart_kb_releases` | marts | `stg_kb_chunks` |
 | `ops_releases` | ops | - |
 | `case_map` | seed | - |
 | `srv_data_drills` | serve | `stg_data_drill_runs` |
@@ -82,4 +87,5 @@ flowchart LR
 | `stg_drill_runs` | staging | `stg_events` |
 | `stg_eval_results` | staging | `stg_events` |
 | `stg_events` | staging | `rl_raw.events` |
+| `stg_kb_chunks` | staging | `stg_events` |
 | `stg_tool_calls` | staging | `stg_events` |

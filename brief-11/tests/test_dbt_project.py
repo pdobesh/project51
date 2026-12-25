@@ -70,7 +70,7 @@ def test_the_macro_is_the_only_way_to_stg_events():
     direct = re.compile(r"ref\(\s*['\"]stg_events|source\(\s*['\"]rl_stg")
     assert [path.relative_to(DBT).as_posix() for path in SQL if direct.search(code(path))] == ["macros/stg_events.sql"]
     users = {path.stem for path in (DBT / "models").rglob("*.sql") if "stg_events()" in code(path)}
-    assert users == {*STAGING.values(), "stg_data_drill_runs"}
+    assert users == {*STAGING.values(), "stg_data_drill_runs", "stg_kb_chunks"}
 
 
 def test_each_staging_model_reads_its_own_type_and_none_the_free_text():
