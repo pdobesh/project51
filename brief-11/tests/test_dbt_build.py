@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tools import lineage
+
 pytest.importorskip("dbt.adapters.duckdb")
 duckdb = pytest.importorskip("duckdb")
 
@@ -81,6 +83,11 @@ def test_the_manifest_has_iceberg_everywhere_and_only_the_known_databases(built)
     tables = [node for node in nodes if node["resource_type"] in ("model", "seed")]
     assert {node["config"].get("table_type") for node in tables} == {"iceberg"}
     assert {node["schema"] for node in tables} == {"rl_stg", "rl_core", "rl_mart", "rl_ops", "rl_serve"}
+
+
+def test_the_lineage_page_is_up_to_date(built):
+    manifest = json.loads((built[0].folder / "target" / "manifest.json").read_text(encoding="utf-8"))
+    assert (ROOT / "docs" / "lineage.md").read_text(encoding="utf-8") == lineage.render(manifest), "python -m tools.lineage"
 
 
 def test_every_event_is_there_once_with_the_batch_of_its_path(built):

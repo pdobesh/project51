@@ -211,7 +211,8 @@ source repositories at pinned commits
 - **Agent runs of Brief 10:** there is no recording at the pinned commit, so `agent_b10` is empty.
 - **A default window of days for raw events.** Without one, a normal build with the large set comes close to the 1 GB limit. The
   calculation is in [`docs/what-changes-at-100x.md`](docs/what-changes-at-100x.md).
-- **The SHOULD and OPTIONAL items** of [`BRIEF.md`](BRIEF.md): more sources, a docs site, lineage, S3 Tables, Glue with PySpark.
+- **The SHOULD and OPTIONAL items** of [`BRIEF.md`](BRIEF.md): more sources, model contracts, a docs site, S3 Tables, Glue with PySpark.
+  Lineage is in [`docs/lineage.md`](docs/lineage.md).
 - **The size is small.** Small files and one-day partitions are normal here and say nothing about a large platform.
 
 ## Run it
