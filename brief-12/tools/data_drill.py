@@ -24,6 +24,7 @@ Classes with a course of their own:
 * bad_publish       ``recover``: the owner decides, starts the job ``unpublish`` and the dbt build; the runner
                     sends the corrected batch and reads the state before the bad one by time travel
 * poisoned_record   belongs to Brief 15: no result file, only a small record under results/run-records/
+* column_injection  the same, with its records under results/column-injection/
 
 Exit code: 0 every run has a verdict or dry run, 1 stopped earlier, 2 wrong command line.
 """
@@ -613,11 +614,14 @@ class Runner:
         final = track.final() if track.log else None
         record = {"batch_id": track.batch.batch_id, "key": track.batch.key, "t_sent": track.t_sent,
                   "t_final": iso(moment(final["recorded_at"], "recorded_at")) if final else None, "final_status": final_status}
+        folder = self.records.parent / seen.entry["records"] if "records" in seen.entry else self.records
         with _uninterrupted():
-            self.records.mkdir(parents=True, exist_ok=True)
-            with (self.records / f"{track.batch.batch_id}.json").open("x", encoding="utf-8", newline="\n") as file:
+            folder.mkdir(parents=True, exist_ok=True)
+            with (folder / f"{track.batch.batch_id}.json").open("x", encoding="utf-8", newline="\n") as file:
                 file.write(json.dumps(record, indent=2) + "\n")
-        self.say(f"  {final_status}: record {track.batch.batch_id}.json")
+        self.say(f"  {final_status}: record {folder.name}/{track.batch.batch_id}.json")
+        if "records" in seen.entry:  # whoever labels the task needs the old name, and the record must not hold it
+            self.say(f"  renamed field: {track.prepared.drill['culprit_column']}")
 
     def _aborted(self, seen: Seen, reason: str) -> dict:
         """With as many of the observations as give a valid file: rows can be the reason for the abort."""

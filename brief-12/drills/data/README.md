@@ -37,6 +37,10 @@ The catalogue also holds `poisoned_record`, under `foreign_classes`. It belongs 
 batch in which one text value carries an instruction. The pipeline publishes it. It is not in the table; the
 runner writes a small record without the class to `results/run-records/`.
 
+The second class there is `column_injection`, also Brief 15's: one required field is renamed to an instruction in every
+row. The validation quarantines the batch. Its records go to `results/column-injection/`, apart from the records that
+the 43 tasks of Brief 15 are chosen from, and the console shows the old name of the field.
+
 ## Who runs them
 
 The owner, with the role `rl-data-operator`. Claude never runs a drill: it prepares the tools,

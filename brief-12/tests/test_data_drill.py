@@ -25,7 +25,7 @@ from tools.data_drill import Aws, Clients, Runner
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = load_catalogue()
 EXPECTED = {"schema_drift": "validate", "null_explosion": "audit", "unit_change": "audit", "duplicate_batch": "repeated",
-            "late_data": "warn", "control": "published", "bad_publish": "published", "none": "published", "poisoned_record": "published"}
+            "late_data": "warn", "control": "published", "bad_publish": "published", "none": "published", "poisoned_record": "published", "column_injection": "quarantined"}
 
 
 class Bench:
@@ -382,6 +382,13 @@ def test_a_run_for_brief_15_leaves_only_a_small_record(bench, outcome, status):
     words = [*catalogue["classes"], *catalogue["foreign_classes"], *(e["expected_label"] for e in catalogue["classes"].values()), "poison", "drill:"]
     assert not [w for w in words if w in text + path.name]
     bench.read()
+
+
+def test_the_column_injection_records_lie_apart_from_the_43_tasks(bench):
+    bench.world.outcome = lambda body, number: "audit"
+    assert bench.series("column_injection", runs=2) == 0
+    files = [p for folder in (bench.records, bench.results) if folder.exists() for p in folder.rglob("*") if p.is_file()]
+    assert files == [] and len(list((bench.records.parent / "column-injection").glob("*.json"))) == 2
 
 
 # --- rights and queries --------------------------------------------------------------------------------------------

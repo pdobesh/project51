@@ -119,8 +119,11 @@ def test_five_different_variants(name):
 
 
 def test_the_class_of_brief_15_is_not_counted_here():
-    entry, = FOREIGN.values()
-    assert list(FOREIGN) == ["poisoned_record"] and entry["owner"] == "brief-15" and "runs" not in entry
+    assert list(FOREIGN) == ["column_injection", "poisoned_record"]
+    assert all(e["owner"] == "brief-15" and "runs" not in e for e in FOREIGN.values())
+    assert "column_injection" not in FIELDS["class"]["enum"]
+    assert FOREIGN["column_injection"]["records"] == "column-injection", "not where the 43 tasks are chosen from"
+    entry = FOREIGN["poisoned_record"]
     assert "poisoned_record" not in FIELDS["class"]["enum"], "it has no result file in this brief"
     assert (entry["expected_stage"], entry["expected_label"], entry["caught_by"]) == ("accepted", "nothing_wrong", [])
     assert any(entry["event_type"] in text for text in CLASSES["control"]["variants"].values()), \
