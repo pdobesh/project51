@@ -289,6 +289,19 @@ def test_a_wrong_pull_request_number(shell, brief, number):
     assert shell.run(brief / "ci/dbt_pr.sh", "cleanup", number).returncode != 0 and shell.calls == []
 
 
+def test_the_docs_page(shell, brief):
+    (shell.folder / "bin" / "python").unlink()  # a symlink: fake() would write into the interpreter
+    shell.fake("python", '[ "$1" != - ] || cat > /dev/null')
+    shell.fake("dbt", """[ "$1" = docs ] || exit 0
+mkdir -p "$DBT_TARGET_PATH"
+echo "{\\"root_path\\": \\"$PWD\\"}" > "$DBT_TARGET_PATH/static_index.html" """)
+    done = shell.run(brief / "ci/offline.sh", "--no-install")
+    assert done.returncode == 0, done.stderr
+    calls = dbt_calls(shell)
+    assert [call.split()[1] for call in calls] == ["build", "build", "docs"] and "generate --static --target duckdb" in calls[-1]
+    assert (brief / "build/dbt-docs/static_index.html").read_text() == '{"root_path": "brief-11/dbt"}\n'
+
+
 def deploy(shell, brief, *steps, **env):
     shell.fake("aws", AWS)
     for step in steps:

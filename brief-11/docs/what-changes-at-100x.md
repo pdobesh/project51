@@ -53,8 +53,8 @@ will not have exactly the local size. **To be measured in B11** (`build-100x.jso
 
 - **Now:** one NDJSON file per batch under `source=/dt=/batch=`, no crawler. JSON has no columns to skip, so a query pays for
   whole files; [columnar formats load only the needed columns](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html).
-- **At 100x:** each full read costs 100 times more. A query without a filter also lists every projected partition: 9 sources x
-  85 days (2026-10-01 to 2026-12-24) = 765, and 9 x 815 = 7,335 if `events_first_day` moves to 2024-10-01 for `kb_index`.
+- **At 100x:** each full read costs 100 times more. A query without a filter also lists every projected partition: 10 sources x
+  85 days (2026-10-01 to 2026-12-24) = 850, and 10 x 815 = 8,150 if `events_first_day` moves to 2024-10-01 for `kb_index`.
   AWS says that such a sparse table
   [is listed on S3 even where it has no data](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html),
   and recommends ordinary partitions when

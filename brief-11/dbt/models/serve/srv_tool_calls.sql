@@ -11,7 +11,7 @@
   values would be compressed away. No random(): every build gives the same rows.
 #}
 {%- set copies = var('synthetic_call_copies', 27) | int %}
-{{ config(materialized='table', tags=['volume'], partitioned_by=serve_partitions(['synthetic', 'day(call_date)'])) }}
+{{ config(materialized='table', tags=['volume'], partitioned_by=serve_partitions(['synthetic', 'month(call_date)'])) }}
 
 with copies as (
     select n

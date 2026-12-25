@@ -17,12 +17,10 @@
         "Action": [
           "s3:TagResource",
           "s3:PutBucketTagging",
-          "s3:PutBucketVersioning",
           "s3:PutEncryptionConfiguration",
           "s3:PutBucketPublicAccessBlock",
           "s3:PutBucketOwnershipControls",
           "s3:PutBucketPolicy",
-          "s3:PutLifecycleConfiguration",
           "s3:PutBucketNotification",
           "s3:ListBucket",
           "s3:GetBucketAcl",
@@ -54,6 +52,28 @@
           "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1"
         ],
         "Sid": "B11Buckets"
+      },
+      {
+        "Action": "s3:PutBucketVersioning",
+        "Condition": {
+          "StringEquals": {
+            "s3:ResourceAccount": "111122223333"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1",
+        "Sid": "B11RawVersioning"
+      },
+      {
+        "Action": "s3:PutLifecycleConfiguration",
+        "Condition": {
+          "StringEquals": {
+            "s3:ResourceAccount": "111122223333"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": "arn:aws:s3:::rl-data-athena-results-111122223333-eu-north-1",
+        "Sid": "B11ResultsLifecycle"
       },
       {
         "Action": [

@@ -322,11 +322,14 @@ class Lake:
 
 
 def dbt_command(target: str, scratch: Scratch | None) -> list[str]:
-    variables = {}
+    # The pipeline of Brief 12 is not part of the comparison: stg_events is dbt's own here.
+    variables = {"stg_events_external": False}
     if scratch:
-        variables = {"scratch_schema": scratch.database, "raw_schema": scratch.database, "ops_schema": scratch.database}
+        variables |= {"scratch_schema": scratch.database, "raw_schema": scratch.database, "ops_schema": scratch.database}
     # Unit tests are written for DuckDB and need no data. The data tests run on both.
     return [str(Path(sys.executable).with_name("dbt")), "build", "--target", target, "--select", *SELECT,
+            # A test is run only when everything it reads is selected: one reads a staging view that no mart needs.
+            "--indirect-selection", "cautious",
             "--exclude-resource-type", "unit_test", "--vars", json.dumps(variables)]
 
 

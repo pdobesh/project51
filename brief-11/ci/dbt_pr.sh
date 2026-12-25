@@ -43,8 +43,14 @@ build() {
     # Two exclusions of dbt/README.md: the table of the large volume would pass the limit of the workgroup, and the
     # release record has no values here. The raw events stay those of main, or every model would count as changed.
     # --favor-state: a table that an earlier push left in the database of the pull request is not used.
+    local skip=(tag:volume tag:release)
+    # While Brief 12 is not deployed, what reads its tables cannot be built; --defer does not help for a source.
+    if ! aws glue get-table --database-name rl_ops --name ops_batches > /dev/null 2> "$error"; then
+      only_error EntityNotFoundException "$error"
+      skip+=(source:rl_ops+)
+    fi
     run_dbt build --exclude-resource-type unit_test --vars "{scratch_schema: $database}" \
-      --select state:modified+ --exclude tag:volume tag:release --defer --favor-state --state "$PWD/build/dbt-state"
+      --select state:modified+ --exclude "${skip[@]}" --defer --favor-state --state "$PWD/build/dbt-state"
   else
     only_error NoSuchKey "$error" # a missing right is another error, never "no manifest"
     echo "mode=full" >> "$GITHUB_OUTPUT"
@@ -52,7 +58,7 @@ build() {
     # The pipeline tables of Brief 12 are not part of the fixtures on Athena, so what reads them is left out, and the
     # serving models too (dbt/README.md).
     run_dbt build --exclude-resource-type unit_test --exclude source:rl_ops+ path:models/serve tag:release \
-      --vars "{scratch_schema: $database, raw_schema: $database, raw_table: events}"
+      --vars "{scratch_schema: $database, raw_schema: $database, raw_table: events, stg_events_external: false}"
   fi
 }
 

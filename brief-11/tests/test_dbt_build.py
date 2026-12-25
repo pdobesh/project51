@@ -40,7 +40,7 @@ class Project:
         env = {name: value for name, value in os.environ.items() if not name.startswith(("AWS_", "RL_", "DBT_"))}
         env.update(DBT_PROFILES_DIR=".", DBT_TARGET_PATH="../target", DBT_LOG_PATH="../logs", DBT_SEND_ANONYMOUS_USAGE_STATS="false",
                    NO_COLOR="1", RL_DUCKDB_PATH="../test.duckdb")
-        command = [str(Path(sys.executable).with_name("dbt")), *args, "--target", "duckdb", "--vars", json.dumps(variables)]
+        command = [str(Path(sys.executable).with_name("dbt")), *args, "--target", "duckdb", "--vars", json.dumps({"stg_events_external": False, **variables})]
         done = subprocess.run(command, cwd=self.folder / "dbt", env=env, capture_output=True, text=True, encoding="utf-8")
         return done.returncode, done.stdout + done.stderr
 

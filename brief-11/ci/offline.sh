@@ -47,7 +47,18 @@ python -m pytest -rfEs
 echo "== dbt on DuckDB, twice: the second build adds nothing to the incremental models"
 rm -f build/dbt.duckdb
 export DBT_PROFILES_DIR=. DBT_TARGET_PATH="$PWD/build/dbt-target" DBT_LOG_PATH="$PWD/build/dbt-logs"
-(cd dbt && dbt build --target duckdb && dbt build --target duckdb)
+# Offline there is no pipeline of Brief 12, also after its switch of stg_events_external.
+(cd dbt && for run in 1 2; do dbt build --target duckdb --vars '{stg_events_external: false}' || exit 1; done)
+
+echo "== the dbt docs site, one static page: build/dbt-docs/static_index.html"
+# A target folder of its own keeps the manifest of the build; a relative one keeps its paths relative.
+(cd dbt && DBT_TARGET_PATH=../build/dbt-docs dbt docs generate --static --target duckdb --vars '{stg_events_external: false}')
+# The page is published, and dbt writes the absolute folder of the project into it.
+sed -i "s#$PWD/#brief-11/#g" build/dbt-docs/static_index.html
+if grep -qF "$HOME/" build/dbt-docs/static_index.html; then
+  echo "offline.sh: the docs page holds a path below the home folder" >&2
+  exit 1
+fi
 
 echo "== the SQL for Athena parses"
 python -m tools.check_athena_sql

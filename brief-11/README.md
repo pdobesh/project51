@@ -104,7 +104,7 @@ Source: `results/offline/marts.json`, 2026-12-23T20:48:14Z, commit 5a37707c3811.
 | 1x | not measured yet | not measured yet | not measured yet | not measured yet | not measured yet |
 | 100x | not measured yet | not measured yet | not measured yet | not measured yet | not measured yet |
 
-100x is a name: the lake then also holds 1,000,127 generated tool calls (952,977,208 bytes of raw files, seed 20261223, all synthetic). Source: `tools/make_volume.json`.
+100x is a name: the lake then also holds 1,000,127 generated tool calls (952,977,208 bytes of raw files, seed 20261223, all synthetic). The 100x build does not read those raw files: it reads only a window of the real days. Source: `tools/make_volume.json`.
 
 <!-- /table -->
 

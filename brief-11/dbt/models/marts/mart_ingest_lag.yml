@@ -7,6 +7,8 @@ models:
       duplicate object, error, removed again, still in flight) and the landing-to-publish lag of the published ones
       (p50, p95, max). Brief 12 reads it for the data drills' detection time and the freshness
       question "did anything land today".
+    config:
+      contract: {enforced: true}
     columns:
       - name: source
         data_type: varchar

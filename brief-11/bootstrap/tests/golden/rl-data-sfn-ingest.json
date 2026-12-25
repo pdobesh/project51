@@ -18,6 +18,12 @@
           "Sid": "AthenaInIngestWorkgroup"
         },
         {
+          "Action": "athena:GetDataCatalog",
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:datacatalog/AwsDataCatalog",
+          "Sid": "NameTheCatalog"
+        },
+        {
           "Action": [
             "glue:GetDatabase",
             "glue:GetTable",
@@ -46,7 +52,9 @@
             "arn:aws:glue:eu-north-1:111122223333:database/rl_stg",
             "arn:aws:glue:eu-north-1:111122223333:database/rl_ops",
             "arn:aws:glue:eu-north-1:111122223333:table/rl_stg/stg_events",
-            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/*"
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_batches",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_dq_results",
+            "arn:aws:glue:eu-north-1:111122223333:table/rl_ops/ops_quarantine"
           ],
           "Sid": "GlueIcebergCommit"
         },
@@ -104,7 +112,9 @@
           "Effect": "Allow",
           "Resource": [
             "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_stg/*",
-            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/*"
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_batches/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_dq_results/*",
+            "arn:aws:s3:::rl-data-lake-111122223333-eu-north-1/tables/rl_ops/ops_quarantine/*"
           ],
           "Sid": "LakeTablesReadWrite"
         },

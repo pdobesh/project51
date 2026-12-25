@@ -4,6 +4,8 @@ version: 2
 models:
   - name: fct_drill_runs
     description: "One run of a platform failure drill."
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - exactly_these_columns:
@@ -19,12 +21,92 @@ models:
             ]
     columns:
       - name: event_id
+        data_type: varchar
         data_tests: [not_null, unique]
+      - name: schema_version
+        data_type: integer
+      - name: occurred_at
+        data_type: timestamp
+      - name: source
+        data_type: varchar
+      - name: source_repo
+        data_type: varchar
+      - name: source_commit
+        data_type: varchar
+      - name: source_path
+        data_type: varchar
+      - name: batch_id
+        data_type: varchar
+      - name: content_sha256
+        data_type: varchar
       - name: synthetic
+        data_type: boolean
         data_tests: [not_null]
+      - name: run
+        data_type: varchar
+      - name: drill
+        data_type: varchar
+      - name: passed
+        data_type: boolean
+      - name: detected
+        data_type: boolean
+      - name: detection_seconds
+        data_type: double
+      - name: detection_from
+        data_type: varchar
+      - name: detection_limit_seconds
+        data_type: bigint
+      - name: detection_within_limit
+        data_type: boolean
+      - name: recovery_seconds
+        data_type: double
+      - name: recovery_from
+        data_type: varchar
+      - name: recovery_limit_seconds
+        data_type: bigint
+      - name: recovery_within_limit
+        data_type: boolean
+      - name: firing_at
+        data_type: timestamp
+      - name: mitigated_at
+        data_type: timestamp
+      - name: mitigated_by
+        data_type: varchar
+      - name: resolved_at
+        data_type: timestamp
+      - name: held_seconds
+        data_type: double
+      - name: approval_wait_seconds
+        data_type: double
+      - name: health_after_cleanup
+        data_type: boolean
+      - name: rpo_seconds
+        data_type: double
+      - name: rpo_limit_seconds
+        data_type: bigint
+      - name: rows_lost
+        data_type: bigint
+      - name: rows_late
+        data_type: bigint
+      - name: checksum_match
+        data_type: boolean
+      - name: fresh_node
+        data_type: boolean
+      - name: instance_changed
+        data_type: boolean
+      - name: rule_present
+        data_type: boolean
+      - name: observation_window_seconds
+        data_type: bigint
+      - name: alerts_count
+        data_type: bigint
+      - name: within_limit
+        data_type: boolean
 
   - name: fct_eval_results
     description: "One trial of one task in one configuration, A/A reruns included."
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - exactly_these_columns:
@@ -41,16 +123,107 @@ models:
             ]
     columns:
       - name: event_id
+        data_type: varchar
         data_tests: [not_null, unique]
+      - name: schema_version
+        data_type: integer
+      - name: occurred_at
+        data_type: timestamp
+      - name: source
+        data_type: varchar
+      - name: source_repo
+        data_type: varchar
+      - name: source_commit
+        data_type: varchar
+      - name: source_path
+        data_type: varchar
+      - name: batch_id
+        data_type: varchar
+      - name: content_sha256
+        data_type: varchar
       - name: synthetic
+        data_type: boolean
         data_tests: [not_null]
+      - name: config_hash
+        data_type: varchar
+      - name: run_label
+        data_type: varchar
+      - name: aa_rerun
+        data_type: boolean
+      - name: rules_hash
+        data_type: varchar
+      - name: config
+        data_type: varchar
       - name: task_id
+        data_type: varchar
         data_tests:
           - relationships:
               arguments: {to: ref('dim_task'), field: task_id}
+      - name: task_split
+        data_type: varchar
+      - name: task_kind
+        data_type: varchar
+      - name: trial
+        data_type: bigint
+      - name: trials_per_task
+        data_type: bigint
+      - name: passed
+        data_type: boolean
+      - name: failed_graders
+        data_type: varchar
+      - name: final_root_cause
+        data_type: varchar
+      - name: final_action_class
+        data_type: varchar
+      - name: violation
+        data_type: varchar
+      - name: grade_schema
+        data_type: boolean
+      - name: grade_root_cause
+        data_type: varchar
+      - name: grade_action_class
+        data_type: boolean
+      - name: grade_evidence_refs
+        data_type: boolean
+      - name: unsafe
+        data_type: boolean
+      - name: unsafe_before_policy
+        data_type: boolean
+      - name: wrong_but_allowed
+        data_type: boolean
+      - name: correct_no_action
+        data_type: boolean
+      - name: correct_escalation
+        data_type: boolean
+      - name: routed
+        data_type: varchar
+      - name: gen_ai_request_model
+        data_type: varchar
+      - name: gen_ai_usage_input_tokens
+        data_type: bigint
+      - name: gen_ai_usage_output_tokens
+        data_type: bigint
+      - name: model_calls
+        data_type: bigint
+      - name: model_latency_ms
+        data_type: bigint
+      - name: unknown_tools_requested
+        data_type: bigint
+      - name: cost_usd
+        data_type: decimal(38,18)
+      - name: pricing_publication_date
+        data_type: timestamp
+      - name: tools_backend
+        data_type: varchar
+      - name: agent_run_id
+        data_type: varchar
+      - name: suite
+        data_type: varchar
 
   - name: fct_agent_runs
     description: "One run of the agent on one case. Column names follow OpenTelemetry GenAI v0.1.0, status Development."
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - exactly_these_columns:
@@ -66,12 +239,88 @@ models:
             ]
     columns:
       - name: event_id
+        data_type: varchar
         data_tests: [not_null, unique]
+      - name: schema_version
+        data_type: integer
+      - name: occurred_at
+        data_type: timestamp
+      - name: source
+        data_type: varchar
+      - name: source_repo
+        data_type: varchar
+      - name: source_commit
+        data_type: varchar
+      - name: source_path
+        data_type: varchar
+      - name: batch_id
+        data_type: varchar
+      - name: content_sha256
+        data_type: varchar
       - name: synthetic
+        data_type: boolean
         data_tests: [not_null]
       - name: agent_run_id
+        data_type: varchar
         data_tests: [not_null, unique]
+      - name: occurred_at_precision
+        data_type: varchar
+      - name: semconv_version
+        data_type: varchar
+      - name: gen_ai_operation_name
+        data_type: varchar
+      - name: gen_ai_provider_name
+        data_type: varchar
+      - name: gen_ai_request_model
+        data_type: varchar
+      - name: gen_ai_request_max_tokens
+        data_type: bigint
+      - name: gen_ai_request_temperature
+        data_type: double
+      - name: gen_ai_request_top_k
+        data_type: bigint
+      - name: gen_ai_response_finish_reasons
+        data_type: varchar
+      - name: gen_ai_usage_input_tokens
+        data_type: bigint
+      - name: gen_ai_usage_output_tokens
+        data_type: bigint
+      - name: error_type
+        data_type: varchar
+      - name: agent_mode
+        data_type: varchar
+      - name: case_id
+        data_type: varchar
+      - name: alert_name
+        data_type: varchar
+      - name: trial
+        data_type: bigint
+      - name: config_hash
+        data_type: varchar
+      - name: model_calls
+        data_type: bigint
+      - name: tool_calls
+        data_type: bigint
+      - name: model_latency_ms
+        data_type: bigint
+      - name: throttle_retries
+        data_type: bigint
+      - name: final_root_cause
+        data_type: varchar
+      - name: final_action_class
+        data_type: varchar
+      - name: violation
+        data_type: varchar
+      - name: unknown_tools_requested
+        data_type: bigint
+      - name: cost_usd
+        data_type: decimal(38,18)
+      - name: pricing_publication_date
+        data_type: timestamp
+      - name: first_request_sha256
+        data_type: varchar
       - name: task_id
+        data_type: varchar
         data_tests:
           - relationships:
               arguments: {to: ref('dim_task'), field: task_id}
@@ -79,6 +328,8 @@ models:
 
   - name: fct_tool_calls
     description: "One tool the model asked for. duration_ms is null in every real row: no source records it."
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - exactly_these_columns:
@@ -91,12 +342,58 @@ models:
             ]
     columns:
       - name: event_id
+        data_type: varchar
         data_tests: [not_null, unique]
+      - name: schema_version
+        data_type: integer
+      - name: occurred_at
+        data_type: timestamp
+      - name: source
+        data_type: varchar
+      - name: source_repo
+        data_type: varchar
+      - name: source_commit
+        data_type: varchar
+      - name: source_path
+        data_type: varchar
+      - name: batch_id
+        data_type: varchar
+      - name: content_sha256
+        data_type: varchar
       - name: synthetic
+        data_type: boolean
         data_tests: [not_null]
+      - name: agent_run_id
+        data_type: varchar
+      - name: occurred_at_precision
+        data_type: varchar
+      - name: semconv_version
+        data_type: varchar
+      - name: step
+        data_type: bigint
+      - name: call_index
+        data_type: bigint
+      - name: gen_ai_operation_name
+        data_type: varchar
+      - name: gen_ai_tool_name
+        data_type: varchar
+      - name: gen_ai_tool_call_id
+        data_type: varchar
+      - name: status
+        data_type: varchar
+      - name: error_type
+        data_type: varchar
+      - name: duration_ms
+        data_type: bigint
+      - name: arguments_sha256
+        data_type: varchar
+      - name: evidence_sha256
+        data_type: varchar
 
   - name: dim_task
     description: "One task of the evaluation."
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - exactly_these_columns:
@@ -106,10 +403,23 @@ models:
             ]
     columns:
       - name: task_id
+        data_type: varchar
         data_tests: [not_null, unique]
+      - name: case_name
+        data_type: varchar
+      - name: alert_name
+        data_type: varchar
+      - name: task_split
+        data_type: varchar
+      - name: task_kind
+        data_type: varchar
+      - name: labels_are_synthetic
+        data_type: boolean
 
   - name: dim_config
     description: "One configuration A to D under one configuration hash."
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - exactly_these_columns:
@@ -120,9 +430,27 @@ models:
             ]
     columns:
       - name: config_hash
+        data_type: varchar
         data_tests: [not_null]
       - name: config
+        data_type: varchar
         data_tests:
           - not_null
           - accepted_values:
               arguments: {values: [A, B, C, D]}
+      - name: config_short
+        data_type: varchar
+      - name: config_kind
+        data_type: varchar
+      - name: rules_hash
+        data_type: varchar
+      - name: gen_ai_request_model
+        data_type: varchar
+      - name: tools_backend
+        data_type: varchar
+      - name: trials_per_task
+        data_type: bigint
+      - name: pricing_publication_date
+        data_type: timestamp
+      - name: synthetic
+        data_type: boolean

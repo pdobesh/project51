@@ -105,6 +105,23 @@ def test_core_tables_have_a_closed_list_of_columns_without_prompt_or_answer():
     assert text_like.search("gen_ai_input_messages") and text_like.search("arguments") and not text_like.search("arguments_sha256")
 
 
+def test_core_and_marts_have_a_contract_with_types_both_engines_know():
+    models = {}
+    for path in [*(DBT / "models" / "core").glob("*.yml"), *(DBT / "models" / "marts").glob("*.yml")]:
+        for model in yaml.safe_load(path.read_text(encoding="utf-8"))["models"]:
+            models[model["name"]] = model
+    assert set(models) == {path.stem for folder in ("core", "marts") for path in (DBT / "models" / folder).glob("*.sql")}
+    # A name here has to be valid in a cast on DuckDB and on Athena.
+    types = {"varchar", "integer", "bigint", "double", "boolean", "timestamp", "decimal(38,18)"}
+    for name, model in models.items():
+        enforced = model.get("config", {}).get("contract", {}).get("enforced", False)
+        assert enforced, name
+        assert {column.get("data_type") for column in model["columns"]} <= types, name
+        closed = [test["exactly_these_columns"] for test in model.get("data_tests", []) if "exactly_these_columns" in test]
+        if closed:
+            assert [column["name"] for column in model["columns"]] == closed[0]["arguments"]["columns"], name
+
+
 def test_the_defaults_of_the_switches():
     assert PROJECT["vars"]["replaced_batches"] == []
     assert PROJECT["vars"]["stg_events_external"] is False

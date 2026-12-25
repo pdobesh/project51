@@ -17,12 +17,10 @@
       "Action": [
         "s3:TagResource",
         "s3:PutBucketTagging",
-        "s3:PutBucketVersioning",
         "s3:PutEncryptionConfiguration",
         "s3:PutBucketPublicAccessBlock",
         "s3:PutBucketOwnershipControls",
         "s3:PutBucketPolicy",
-        "s3:PutLifecycleConfiguration",
         "s3:PutBucketNotification",
         "s3:ListBucket",
         "s3:GetBucketAcl",
@@ -47,6 +45,28 @@
         "arn:${partition}:s3:::${lake_bucket}",
         "arn:${partition}:s3:::${results_bucket}"
       ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "B11RawVersioning",
+      "Effect": "Allow",
+      "Action": "s3:PutBucketVersioning",
+      "Resource": "arn:${partition}:s3:::${raw_bucket}",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "${account_id}"
+        }
+      }
+    },
+    {
+      "Sid": "B11ResultsLifecycle",
+      "Effect": "Allow",
+      "Action": "s3:PutLifecycleConfiguration",
+      "Resource": "arn:${partition}:s3:::${results_bucket}",
       "Condition": {
         "StringEquals": {
           "s3:ResourceAccount": "${account_id}"

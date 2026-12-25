@@ -20,7 +20,7 @@ options and file names are checked by `tests/test_runbook.py`. The commands them
 | 12 | Save the marts | costs | after 11 |
 | 13 | Compare with the scoreboard of Brief 10 | | **waits for Brief 10** |
 | 14 | Parity and the pull request build | costs | after 10 |
-| 15 | Load the synthetic volume | costs | **blocked by O1** |
+| 15 | Load the synthetic volume | costs | after the check of O1 |
 | 16 | Measurement at 100x and the cancelled query | costs | after 15; needs O1 |
 | 17 | Remove the synthetic volume | **deletes data** | after 16; needs O1 |
 | 18 | Table care, on and off again | switch reversible, **deletes old snapshots**, costs | after 10 |
@@ -53,13 +53,14 @@ and `../brief-14/docs/runbook-owner.md`):
 `mart_kb_releases` stays empty until the manifests of the index versions are loaded. No step below needs it. When a version is
 committed in `../brief-13/kb/release/`:
 
-1. **Before the first load:** a pull request moves the default of `events_first_day` in `infra/11-lake/variables.tf` to `2024-10-01`
-   and its test, and `11-lake` is applied: the events carry the commit time of their document. The upload refuses an earlier day.
+1. **Before the first load:** a pull request moves the default of `events_first_day` in `infra/11-lake/variables.tf` to `2024-10-01`,
+   the same value in `infra/11-lake/terraform.tfvars.example` (step 18 copies it) and its test, and `11-lake` is applied: the events carry the commit time of their document. The upload refuses an earlier day.
 2. Load before step 4 of Brief 12. After it, its pipeline takes every new file of `incoming/`, does not know `kb_index` and would
    put events older than 30 days into quarantine.
-3. `python -m tools.split_manifest ../brief-13/kb/release/v1/manifest.ndjson --out build/kb`, then `tools.load_raw` with
+3. `$PY -m tools.split_manifest ../brief-13/kb/release/v1/manifest.ndjson --out build/kb`, then `tools.load_raw` with
    `--folder build/kb`, as in step 8. Then dbt builds it as in step 10. Not tried on Athena: one build may write more than 100
    day partitions; then build `stg_events` in windows as in step 15.
+4. Every later count of events in this runbook (540, 1000667) is then higher by the events of the loaded manifests.
 
 ## How to read it
 
@@ -71,12 +72,20 @@ committed in `../brief-13/kb/release/`:
 - The terminal shows bucket names with the account ID. Do not save or paste that output into the repository.
 - A tool that asks accepts only the exact answer it names. Anything else changes nothing.
 - When a result is not the one described: stop, and give the session the masked message.
+- After every merged pull request, and before steps 15, 17, 18 and 20, bring your `main` up to date:
+
+```bash
+git.exe pull --ff-only origin main
+```
+
+- After step 5 nothing can be committed on your local `main` and pushed. A result or evidence file that a tool writes here goes to
+  `main` through a pull request from the session's worktree: the session copies it there. Once it is merged, delete your copy, then pull.
 
 ## Open points
 
 | # | What | Blocks |
 |---|---|---|
-| O1 | **dbt runs in Linux, and no document says how it gets AWS credentials there.** The profiles are in the Windows configuration; the Linux Python does not read that by itself. Decide this with the session. Do not copy keys. The check in step 15 shows whether it is solved. | steps 15 and 17, parity by hand |
+| O1 | **dbt runs in Linux and gets credentials from the Windows profile through `credential_process`** (set up once in step 15). Not tried yet; the check there shows whether it works. No key is copied. | steps 15 and 17 and parity by hand, until the check passes |
 | O2 | `dbt-deploy.yml` can only do a normal build. It has no input for a window of days or for a full refresh. Adding them is the other way around O1; it needs a change of the workflow. | the same |
 | O4 | `15-triage` reads the IDs of the gateway and the policy engine from two SSM parameters. `14-serve` writes them, so the plan of `15-triage` in `terraform.yml` fails until `14-serve` is deployed (`ci/stacks.sh`). | Brief 15, not Brief 11 |
 | O5 | Briefs 12 and 15 have no clean-up instructions of their own. Step 20 is put together from `ci/stacks.sh` and `tools/teardown.py`. | step 20 |
@@ -401,7 +410,8 @@ Marks: reversible. From here a merge into `main` can start a deployment, always 
   1. `brief-11-terraform`: `plan-11-lake` must say "No changes". The workflow then goes on to the next stack. When `apply-12-ingest`
      waits for `data`: open "Review deployments" and **reject**, unless Brief 12 is ready to be deployed. The stacks of Briefs 14 and 15
      are then skipped and the run ends as failed. `13-kb` should still get its turn: if its plan has changes, `apply-13-kb` waits for its
-     own review after that. GitHub was not tested here: if `13-kb` is skipped too, tell the session. A run that waits holds up all
+     own review after that. **Reject** it, unless you do step 1 of `../brief-13/docs/runbook-owner.md` now; that step says what to
+     compare before you approve and what it costs. GitHub was not tested here: if `13-kb` is skipped too, tell the session. A run that waits holds up all
      later ones. Read the name of the job every time: all stacks use the same environment.
   2. `brief-11-dbt-deploy` waits for `data`. That is step 10.
 - **Good result:** zero changes for `11-lake`. The log shows `<account>` where the account ID was. The log also lists the token claims;
@@ -531,7 +541,7 @@ Marks: costs money; creates a temporary database and deletes only that.
 - **Good result:** the comment names the changed model and the models below it, the queries, the bytes and the cost. The parity table
   shows equal counts and hashes for every table. After closing, `cleanup` is green: `rl_pr_` with the number is gone.
 - **If it fails:** a different hash is a finding, not an accident: the session looks for the function that differs. If `cleanup` is red, run it
-  again under Actions. By hand, once O1 is solved, the parity test and the removal of its rest are:
+  again under Actions. By hand, after the set-up of O1 in step 15, the parity test and the removal of its rest are:
 
 ```bash
 build/athena-venv/bin/python -m tools.parity --number 0 --profile "$PROFILE"
@@ -546,7 +556,7 @@ build/athena-venv/bin/python -m tools.parity --number 0 --profile "$PROFILE" --c
 
 ## Step 15: Load the synthetic volume
 
-Marks: costs money. **Blocked by O1.** Do not upload anything before the check below prints `True`: without dbt you could neither build
+Marks: costs money. **Needs O1.** Do not upload anything before the check below prints `custom-process`: without dbt you could neither build
 nor remove the volume.
 
 - **Why:** the measurements of step 16 need a large set: 1,000,127 generated `tool_call` events, 60 files, one per day from 2026-10-01 to
@@ -554,13 +564,32 @@ nor remove the volume.
 - **Before:** steps 11, 12 and 14, steps 1 to 7 of `../brief-14/docs/runbook-owner.md` (for the build between steps 16 and 17), and enough
   time to do steps 15 to 17 in one go. **From the upload to the end of step 17: no run of
   `brief-11-dbt-deploy`, no merge into `main` that changes `brief-11/dbt/`, no pull request with dbt changes, and by hand only builds
-  with `raw_dt_from` and `raw_dt_to`** (O6), except the one of `srv_tool_calls` after step 16, which reads no raw file. Brief 12's rule is off. The environment `build/athena-venv` of step 8 exists. dbt's Python finds credentials:
+  with `raw_dt_from` and `raw_dt_to`** (O6), except the one of `srv_tool_calls` after step 16, which reads no raw file. Brief 12's rule is off. The environment `build/athena-venv` of step 8 exists.
+  `main` is up to date ("How to read it").
+- **dbt's credentials (O1):** once, write a profile of the same name into the WSL file `~/.aws/config`. It holds no key, only the
+  command that asks `aws.exe` for credentials when dbt needs them. **Never run that command by hand:** it prints the secrets, and
+  sessions can read the Terminal panel.
 
 ```bash
-AWS_PROFILE="$PROFILE" build/athena-venv/bin/python -c 'import boto3; print(boto3.Session().get_credentials() is not None)'
+mkdir -p -m 700 ~/.aws
 ```
 
-  This must print `True`. `False` or `ProfileNotFound` is O1: stop here.
+  This must print `0`, or say that there is no such file. Otherwise do not add the profile again:
+
+```bash
+grep -cF "[profile $PROFILE]" ~/.aws/config
+```
+
+```bash
+printf '\n[profile %s]\nregion = eu-north-1\ncredential_process = "%s" configure export-credentials --profile=%s --format process\n' "$PROFILE" "$(command -v aws.exe)" "$PROFILE" >> ~/.aws/config
+```
+
+```bash
+AWS_PROFILE="$PROFILE" build/athena-venv/bin/python -c 'import boto3; c = boto3.Session().get_credentials(); print(c.method if c else None)'
+```
+
+  The check must print `custom-process`. `ProfileNotFound`, `None`, an error or another word: stop and give the session the masked
+  message. A profile that asks for an MFA code may hang here. To undo, delete the section from `~/.aws/config` in WSL with an editor.
 - **Do:** generate the files. The last line must be "same as tools/make_volume.json":
 
 ```bash
@@ -765,7 +794,7 @@ git.exe rev-parse origin/main
 | 1 | `../brief-15/infra/15-action` | nothing |
 | 2 | `../brief-15/infra/15-triage` | its zip. `14-serve` still has to exist: the plan reads two SSM parameters of it (O4) |
 | 3 | tables of `rl_serve`, then `serve/` in the lake bucket | the two commands below |
-| 4 | `../brief-14/infra/14-serve` | its zips, `../../brief-14/docs/runbook-owner.md`, step 14 |
+| 4 | `../brief-14/infra/14-serve` | its zips, below |
 | 5 | `../brief-13/infra/13-kb` | empty its buckets with its own tool, `../../brief-13/README.md` |
 | 6 | `../brief-12/infra/12-ingest` | its zips |
 
@@ -775,7 +804,7 @@ git.exe rev-parse origin/main
 for STACK in brief-15/infra/15-action brief-15/infra/15-triage brief-14/infra/14-serve brief-13/infra/13-kb brief-12/infra/12-ingest; do sed "s/<ACCOUNT_ID>/$ACCOUNT_ID/" "../$STACK/backend.hcl.example" > "../$STACK/backend.hcl"; done
 ```
 
-  The zips for rows 2 and 6:
+  The zips for rows 2, 4, 5 and 6 (row 4 also needs `sql` in that command if its SQL target is on):
 
 ```bash
 (cd ../brief-15 && py.exe -3.12 -m gateway.package_lambda evidence)
@@ -783,6 +812,14 @@ for STACK in brief-15/infra/15-action brief-15/infra/15-triage brief-14/infra/14
 
 ```bash
 (cd ../brief-12 && py.exe -3.12 tools/package_lambda.py --contracts ../brief-11/contracts)
+```
+
+```bash
+(cd ../brief-13 && py.exe -3.12 tools/package_lambda.py)
+```
+
+```bash
+(cd ../brief-14 && py.exe -3.12 -m tools.package_lambda metric boundary --download)
 ```
 
   For each stack: set the name, `init`, then `destroy`. Change the first line for the next row. Read the plan before you type `yes`: it

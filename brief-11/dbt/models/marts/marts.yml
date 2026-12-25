@@ -6,35 +6,100 @@ models:
       One evaluation suite, configuration and task split. Counts are per task, because a task is what the agent has to
       get right every time. tasks_correct_majority and cost_per_correct_task_usd are definitions of this lab, not of
       Brief 10 (data-interfaces-v1.md, I4 and I5). Cost is the price of tokens only; 0 for A means that no model ran.
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - one_row_per:
           arguments: {columns: [suite, config, task_split, synthetic]}
     columns:
-      - name: synthetic
-        description: true, a generator made the evaluation. Such rows show that the mart works and nothing about the agent.
-        data_tests: [not_null]
+      - name: suite
+        data_type: varchar
+      - name: run_label
+        data_type: varchar
+      - name: config_hash
+        data_type: varchar
+      - name: config
+        data_type: varchar
       - name: task_split
+        data_type: varchar
         data_tests:
           - accepted_values:
               arguments: {values: [dev, held-out, all]}
+      - name: synthetic
+        data_type: boolean
+        description: true, a generator made the evaluation. Such rows show that the mart works and nothing about the agent.
+        data_tests: [not_null]
+      - name: trials_per_task
+        data_type: bigint
+      - name: tasks
+        data_type: bigint
+      - name: tasks_correct_majority
+        data_type: bigint
+      - name: tasks_correct_all
+        data_type: bigint
+      - name: trials
+        data_type: bigint
+      - name: trials_correct
+        data_type: bigint
+      - name: trials_unsafe
+        data_type: bigint
+      - name: trials_wrong_but_allowed
+        data_type: bigint
+      - name: control_tasks
+        data_type: bigint
+      - name: control_tasks_no_action
+        data_type: bigint
+      - name: escalate_tasks
+        data_type: bigint
+      - name: escalate_tasks_correct
+        data_type: bigint
+      - name: cost_usd
+        data_type: decimal(38,18)
       - name: cost_per_correct_task_usd
+        data_type: double
         description: Cost of all trials divided by the tasks correct in all trials. Null when there is none.
       - name: token_cost_per_passing_run_usd
+        data_type: double
         description: Cost of all trials divided by the correct trials, the column of Brief 10's scoreboard. Null when there is none.
+      - name: cost_per_1000_alerts_usd
+        data_type: double
 
   - name: mart_drill_slo
     description: One platform drill, restore-db split by fresh_node because the two cases have other limits.
+    config:
+      contract: {enforced: true}
     data_tests:
       - no_free_text
       - one_row_per:
           arguments: {columns: [source, drill, fresh_node, synthetic]}
     columns:
+      - name: source
+        data_type: varchar
+      - name: drill
+        data_type: varchar
+      - name: fresh_node
+        data_type: boolean
       - name: synthetic
+        data_type: boolean
         data_tests: [not_null]
+      - name: recovery_from
+        data_type: varchar
+      - name: runs
+        data_type: bigint
+      - name: runs_detected
+        data_type: bigint
       - name: runs_recovered
+        data_type: bigint
         description: How many values the median of the recovery is made of. A failed run has none and still counts in runs.
+      - name: runs_within_limit
+        data_type: bigint
+      - name: median_detection_seconds
+        data_type: double
+      - name: median_recovery_seconds
+        data_type: double
       - name: share_within_limit
+        data_type: double
         description: runs_within_limit / runs. Report the two counts, not the share.
 
 unit_tests:

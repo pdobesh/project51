@@ -392,6 +392,7 @@ def volumes(root: Path) -> str:
     generated = json.loads((root / "tools" / "make_volume.json").read_text(encoding="utf-8"))
     notes.append(f"100x is a name: the lake then also holds {whole(generated, 'events', 'make_volume.json')} generated tool calls "
                  f"({whole(generated, 'bytes', 'make_volume.json')} bytes of raw files, seed {cell(generated['seed'])}, all synthetic). "
+                 "The 100x build does not read those raw files: it reads only a window of the real days. "
                  "Source: `tools/make_volume.json`.")
     return "\n\n".join([markdown(["Volume", *BUILD_COLUMNS], rows), *notes])
 

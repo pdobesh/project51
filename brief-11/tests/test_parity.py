@@ -221,7 +221,7 @@ def test_dbt_gets_the_scratch_database_and_the_profile_and_its_output_is_masked(
 
     parity.build("athena", SCRATCH, "some-profile", Masker(ACCOUNT), run=fake_run)
     variables = json.loads(seen["command"][seen["command"].index("--vars") + 1])
-    assert variables == dict.fromkeys(("scratch_schema", "raw_schema", "ops_schema"), "rl_pr_7_parity")
+    assert variables == {"stg_events_external": False, **dict.fromkeys(("scratch_schema", "raw_schema", "ops_schema"), "rl_pr_7_parity")}
     assert seen["env"]["AWS_PROFILE"] == "some-profile" and seen["env"]["RL_LAKE_BUCKET"] == SCRATCH.lake
     assert ACCOUNT not in capsys.readouterr().out
 
