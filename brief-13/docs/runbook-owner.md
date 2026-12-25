@@ -35,6 +35,15 @@ session.
 - The terminal shows bucket names with the account ID. Do not save or paste that output into the repository.
 - When a result is not the one described: stop, and give the session the message with the account ID masked.
 
+**How a change of the session reaches `main`.** The ruleset of step 5 of Brief 11 forbids a direct push. The session then works
+on the branch of this brief and opens a pull request; you read it and merge it with "Rebase and merge". Where a step says "on
+`main`", it means after that merge. The session moves the records that you copied out of your folder into its branch, so that no
+file is in the way. After each merge, in the Terminal panel:
+
+```bash
+git.exe pull --ff-only origin main
+```
+
 ## Prepare
 
 `PROFILE` is your admin profile, the same as in step 0 of `../brief-11/docs/runbook-owner.md`.
