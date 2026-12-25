@@ -13,7 +13,10 @@
             }
           },
           "Effect": "Allow",
-          "Resource": "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/incoming/*",
+          "Resource": [
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/incoming/source=synthetic_drills/*",
+            "arn:aws:s3:::rl-data-raw-111122223333-eu-north-1/incoming/source=data_drill_results/*"
+          ],
           "Sid": "ProduceBatches"
         },
         {

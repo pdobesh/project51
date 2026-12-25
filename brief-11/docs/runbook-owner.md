@@ -31,7 +31,7 @@ options and file names are checked by `tests/test_runbook.py`. The commands them
 | 23 | Clean-up: destroy `11-lake` and the bootstrap | **deletes data** | after 22 |
 | 24 | Final check | | after 23 |
 
-Steps 11 to 18 have to end before Brief 12 switches its EventBridge rule on (`PLAN.md`, 10.2, row 9). The Free plan ends on
+Steps 11 to 18, except step 13, have to end before Brief 12 switches its EventBridge rule on (`PLAN.md`, 10.2, row 9). The Free plan ends on
 2027-05-09: do everything live before it, the clean-up included.
 
 ## The order with Briefs 12 and 14
@@ -43,8 +43,8 @@ and `../brief-14/docs/runbook-owner.md`):
 1. Steps 1 to 14 here, with the real events loaded. Steps 1 to 3 of Brief 12: `12-ingest` deployed, the tables of `rl_ops` made, the rule off.
    Then steps 1 to 7 of Brief 14. They need no batches of Brief 12 (Brief 14, from its code and offline tests, not run on Athena).
 2. Steps 15 and 16 here, step 8 of Brief 14, step 17 here, all in one go. Then step 18.
-3. Brief 12 from its step 4 on: the pipeline, the batches, the drills. **Do step 13 here before that.** It waits for the live evaluation of
-   Brief 10. Loaded later, the result no longer reaches `stg_events`, and `srv_gate_summary` stays empty.
+3. Brief 12 from its step 4 on: the pipeline, the batches, the drills. Step 13 here waits for the live evaluation of Brief 10 and may come
+   after it: the new file then goes through the pipeline ("Later: a new file of a real source" in the runbook of Brief 12).
 4. A new run of `brief-11-dbt-deploy` with the action `build`. Steps 9 to 12 of Brief 14 use this release, and no other release is made
    before they end.
 
@@ -331,7 +331,8 @@ $PY -m tools.apply 11-lake --profile "$PROFILE"
 Marks: costs money. Not meant to be undone: a loaded event is final.
 
 - **Why:** the events of Briefs 3 to 6 and the synthetic evaluations go to `incoming/` in the raw bucket.
-- **Before:** step 7; the commits of step 2 are final. The rule of Brief 12 is not on.
+- **Before:** step 7; the commits of step 2 are final. The rule of Brief 12 is not on. This holds for the first load: a later load of a new commit, after step
+  4 of Brief 12, goes through its pipeline ("Later: a new file of a real source" there).
 - **Do:** the collectors need a Linux Python with the pinned packages. The same environment serves dbt in steps 14, 15 and 17. Install
   it once, in this order:
 
@@ -491,6 +492,7 @@ $PY -m tools.measure mart --profile "$PROFILE" --mart mart_drill_slo
   1. The live evaluation of Brief 10 is committed in `project50` and pushed.
   2. A pull request moves the commit of `evals_b10` in `collectors/sources.yaml` to it and removes the line `synthetic_input` there.
   3. The new files are collected and loaded (step 8), and dbt has built them (step 10, "Run workflow").
+     After step 4 of Brief 12, do this as "Later: a new file of a real source" in `../brief-12/docs/runbooks/owner.md` says.
   4. `mart_gate_summary` is saved again (step 12).
   5. `project50` is checked out at exactly that commit, without changes.
 - **Do:**
