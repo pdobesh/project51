@@ -234,3 +234,63 @@ def test_every_check_has_a_block_or_warn_fixture():
         if meta["expect"] in {"block", "warn"}:
             covered.add(meta["check"])
     assert covered == set(CHECK_NAMES), f"checks without a failing fixture: {set(CHECK_NAMES) - covered}"
+
+
+# --- median_jump_sources: the opt-in of the distribution check (PLAN.md point 16), empty by default --
+
+JUMP_SOURCE = "agent_b05"
+
+
+def distribution_of(values: list, history: list[float], opted_in: bool) -> dict:
+    """The robust_z (or insufficient_history) row of drill_run.detection_seconds for one batch."""
+    h = Harness()
+    if opted_in:
+        h.limits = {**h.limits, "median_jump_sources": [JUMP_SOURCE]}
+    ctx = {"batch_id": "a1b2c3d4e5f60718", "source": JUMP_SOURCE, "dt": "2026-12-23", "landed_at": "2026-12-23T09:30:00Z",
+           "occurred_min": "2026-12-23T09:00:00Z", "occurred_max": "2026-12-23T09:00:00Z"}
+    h.load_batch([{"event_id": f"{i:064x}", "event_type": "drill_run", "payload": {"detection_seconds": value}}
+                  for i, value in enumerate(values)], JUMP_SOURCE, ctx["dt"], ctx["batch_id"])
+    ids = [f"{i:016x}" for i in range(1, len(history) + 1)]
+    h.load_history(
+        [{"batch_id": b, "source": JUMP_SOURCE, "published_at": "2026-12-22T09:00:00Z"} for b in ids],
+        [{"batch_id": b, "source": JUMP_SOURCE, "check_name": "distribution", "event_type": "drill_run",
+          "column_name": "detection_seconds", "metric_name": "median", "metric_value": med, "row_count": len(values)}
+         for b, med in zip(ids, history)])
+    rows = [r for r in h.run_check("distribution", ctx) if r["column_name"] == "detection_seconds"]
+    median = next(r["metric_value"] for r in rows if r["metric_name"] == "median")
+    return {**next(r for r in rows if r["metric_name"] != "median"), "median": median}
+
+
+USUAL = [98.0, 99.0, 100.0, 101.0, 102.0]
+ZEROS = [0.0] * 5
+
+
+def test_median_jump_is_off_by_default():
+    assert load_limits()["median_jump_sources"] == []
+
+
+@pytest.mark.parametrize("values, history, off, on, median_on", [
+    ([0] * 6 + [100] * 4, USUAL, "block", "pass", 100.0),      # mostly zeros: the case of PLAN.md point 16
+    ([200] * 10, USUAL, "block", "pass", 200.0),               # far in z, but under the factor
+    ([999] * 10, USUAL, "block", "pass", 999.0),
+    ([1000] * 10, USUAL, "block", "block", 1000.0),            # exactly tenfold
+    ([11] * 10, USUAL, "block", "pass", 11.0),
+    ([10] * 10, USUAL, "block", "block", 10.0),                # exactly a tenth
+    ([0] * 10, USUAL, "block", "block", 0.0),                  # zero on the batch side
+    ([100] * 10, ZEROS, "block", "block", 100.0),              # zero on the history side
+    ([0] * 10, ZEROS, "pass", "pass", 0.0),
+    ([None] * 10, USUAL, "pass", "pass", None),                # no value at all: no median, as before
+])
+def test_median_jump_in_both_states(values, history, off, on, median_on):
+    assert distribution_of(values, history, opted_in=False)["severity"] == off
+    row = distribution_of(values, history, opted_in=True)
+    assert (row["severity"], row["median"]) == (on, median_on)
+    assert row["failing_rows"] == (len(values) if on == "block" else 0)
+
+
+def test_median_jump_still_needs_the_z_limit_and_the_history():
+    wide = [1.0, 50.0, 100.0, 150.0, 200.0]      # MAD 50: a median of 1000 is far, a median of 10 is not
+    assert distribution_of([10] * 10, wide, opted_in=True)["severity"] == "pass"
+    assert distribution_of([1000] * 10, wide, opted_in=True)["severity"] == "block"
+    short = distribution_of([1000] * 10, USUAL[:4], opted_in=True)
+    assert (short["severity"], short["metric_name"]) == ("warn", "insufficient_history")

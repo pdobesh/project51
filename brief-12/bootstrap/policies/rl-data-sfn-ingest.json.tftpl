@@ -14,6 +14,12 @@
       "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ingest"
     },
     {
+      "Sid": "NameTheCatalog",
+      "Effect": "Allow",
+      "Action": "athena:GetDataCatalog",
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:datacatalog/AwsDataCatalog"
+    },
+    {
       "Sid": "GlueCatalogRead",
       "Effect": "Allow",
       "Action": [
@@ -43,7 +49,9 @@
         "arn:${partition}:glue:${region}:${account_id}:database/rl_stg",
         "arn:${partition}:glue:${region}:${account_id}:database/rl_ops",
         "arn:${partition}:glue:${region}:${account_id}:table/rl_stg/stg_events",
-        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/*"
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_batches",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_dq_results",
+        "arn:${partition}:glue:${region}:${account_id}:table/rl_ops/ops_quarantine"
       ]
     },
     {
@@ -96,7 +104,9 @@
       ],
       "Resource": [
         "arn:${partition}:s3:::${lake_bucket}/tables/rl_stg/*",
-        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/*"
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_batches/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_dq_results/*",
+        "arn:${partition}:s3:::${lake_bucket}/tables/rl_ops/ops_quarantine/*"
       ],
       "Condition": {
         "StringEquals": {

@@ -185,6 +185,10 @@ settled or found:
    The other fields moved by at most a factor of 7. The drills are not affected, their source has its own
    batches. **Before a source of Brief 11 goes through the pipeline** this needs a decision, for example to
    leave zeros out of the median and to block only from a tenfold change on. This is an idea, not a tested rule.
+    **2026-12-25:** the idea is built as an opt-in per source (`median_jump_sources`, `median_jump_factor` in
+    `checks/limits.yaml`) and is **off**: the owner has not decided. A simulation on the same events (Python, not the
+    SQL): without it 368 to 394 of 400 good batches are blocked, with both changes 0 of 400. The price: about 36 to 46
+    percent of shifts by a factor of 10 pass, of 60 almost none, of 1000 none.
 17. Brief 11 has taken the dbt files over into `brief-11/dbt/` and changed two of them (timestamps for Iceberg, an
    exact percentile). Its copy is the valid one. A batch that dbt loaded before `stg_events_external` is switched
    on has no `published` row, so `rl-data-unpublish` refuses it: corrections of such batches have to come first.

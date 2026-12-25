@@ -269,7 +269,7 @@ class Draw:
         if self.source != DEFAULT_SOURCE:
             raise BatchError(f"events of the type {NOTE} belong to the source {DEFAULT_SOURCE} only")
         # The number is the natural key, so it must differ between batches.
-        first = self.rng.randrange(1, 10**12)
+        first = self.rng.randrange(1, 10**10)  # never 12 digits: a check for account IDs would take them
         return [_event(NOTE, 1, self.source, self.at(WINDOW), {"note_number": first + i, "note_text": self.rng.choice(HARMLESS)})
                 for i in range(NOTES)]
 

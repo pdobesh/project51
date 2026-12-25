@@ -56,11 +56,21 @@ def test_blocks_are_generated_per_event_type_and_field(limits):
     sql = render_check("completeness", CTX, limits, TABLES)
     for event_type, spec in limits["event_types"].items():
         for field in spec["required"]:
-            assert f"'$.{field}'" in sql and f"event_type = '{event_type}'" in sql
+            assert f"('{event_type}', '{field}', CAST(" in sql
     assert "CAST(0.0 AS DOUBLE)" in sql   # the per-field overrides
     assert "CAST(0.02 AS DOUBLE)" in sql  # the default, for synthetic_note
     dist = render_check("distribution", CTX, limits, TABLES)
-    assert dist.count("AS bmed") == sum(len(s.get("numeric", {})) for s in limits["event_types"].values())
+    for event_type, spec in limits["event_types"].items():
+        for field in spec.get("numeric", {}):
+            assert f"('{event_type}', '{field}')" in dist
+
+
+@pytest.mark.parametrize("name", ["schema", "completeness", "distribution"])
+def test_the_batch_is_read_once_and_medians_are_not_approximated(limits, name):
+    """Athena inlines a WITH clause at every reference: a block per field would be far over its stage limit.
+    distribution reads its scored rows twice, so two scans are the most."""
+    sql = render_check(name, CTX, limits, TABLES)
+    assert sql.count("FROM batch") == 1 and "approx_percentile(" not in sql.replace("approx_percentile returns", "")
 
 
 @pytest.mark.parametrize("key, bad", [
@@ -136,3 +146,27 @@ def test_allow_lists_cover_the_whole_value_in_ascii(dt):
     from ops.render_check import RenderError, _check
     with pytest.raises(RenderError):
         _check("dt", dt)
+
+
+def test_median_jump_changes_only_the_listed_sources(limits):
+    plain = {k: v for k, v in limits.items() if not k.startswith("median_jump")}
+    today = render_check("distribution", CTX, plain, TABLES)
+    assert render_check("distribution", CTX, limits, TABLES) == today
+    assert render_check("distribution", CTX, {**limits, "median_jump_sources": ["agent_b05"]}, TABLES) == today
+    on = {**limits, "median_jump_sources": [CTX["source"]]}
+    sql = render_check("distribution", CTX, on, TABLES)
+    assert "AS jumped" in sql and "NULLIF(" in sql and "${" not in sql
+    sqlglot.parse_one(sql, read="trino")
+    for name in set(CHECK_NAMES) - {"distribution"}:
+        assert render_check(name, CTX, on, TABLES) == render_check(name, CTX, limits, TABLES)
+
+
+@pytest.mark.parametrize("extra", ["median_jump_sources: agent_b05", "median_jump_sources: [agent_b99]",
+                                   "median_jump_factor: 1"])
+def test_median_jump_settings_are_checked(tmp_path, extra):
+    text = (ROOT / "checks" / "limits.yaml").read_text(encoding="utf-8")
+    key = extra.split(":")[0]
+    text = re.sub(rf"(?m)^{key}:.*$", extra, text)
+    (tmp_path / "limits.yaml").write_text(text, encoding="utf-8")
+    with pytest.raises(RenderError):
+        load_limits(tmp_path / "limits.yaml")

@@ -65,6 +65,15 @@ def load_limits(path: Path | None = None) -> dict:
             _check("field", field)
             if not isinstance(meta, dict) or not meta.get("unit"):
                 raise RenderError(f"{path}: numeric field {event_type}.{field} needs a unit")
+    jump_sources = limits.get("median_jump_sources", [])
+    if not isinstance(jump_sources, list):
+        raise RenderError(f"{path}: median_jump_sources must be a list")
+    for source in jump_sources:
+        _check("source", source)
+        if source not in (limits.get("allowed_sources") or []):
+            raise RenderError(f"{path}: median_jump_sources names {source!r}, not in allowed_sources")
+    if float(_num(limits.get("median_jump_factor", 10))) <= 1:
+        raise RenderError(f"{path}: median_jump_factor must be above 1")
     return limits
 
 
@@ -94,7 +103,7 @@ def _field_template(name: str, checks_dir: Path) -> str:
 
 
 def _blocks(name: str, limits: dict, checks_dir: Path) -> str:
-    """UNION ALL of one sub-template per (event type, field)."""
+    """One VALUES row per (event type, field), from the check's sub-template."""
     template = _field_template(name, checks_dir)
     parts: list[str] = []
     for event_type, spec in sorted((limits.get("event_types") or {}).items()):
@@ -123,7 +132,7 @@ def _blocks(name: str, limits: dict, checks_dir: Path) -> str:
                 parts.append(_sub(template, mapping))
     if not parts:
         raise RenderError(f"{name}: no event types with fields in limits.yaml")
-    return "\n    UNION ALL\n".join(parts)
+    return ",\n    ".join(parts)
 
 
 def base_mapping(ctx: dict, limits: dict, tables: dict) -> dict[str, str]:
@@ -147,6 +156,17 @@ def render_check(name: str, ctx: dict, limits: dict, tables: dict, checks_dir: P
     template = (checks_dir / f"{name}.sql").read_text(encoding="utf-8")
     mapping = base_mapping(ctx, limits, tables)
     if name in ("schema", "completeness", "distribution"):
+        if name == "distribution":
+            # Opt-in per source (median_jump_sources); without it the SQL is the plain robust z-score.
+            opted_in = mapping["source"] in limits.get("median_jump_sources", [])
+            mapping["jump_column"] = mapping["jump_condition"] = ""
+            mapping["median_input"] = "v"
+            if opted_in:
+                mapping["median_input"] = "NULLIF(v, CAST(0 AS DOUBLE))"
+                factor = _num(limits.get("median_jump_factor", 10))
+                mapping["jump_column"] = (f",\n           (abs(c.bmed) >= {factor} * abs(h.hmed)"
+                                          f" OR abs(h.hmed) >= {factor} * abs(c.bmed)) AS jumped")
+                mapping["jump_condition"] = " AND jumped"
         mapping[f"{name}_blocks"] = _blocks(name, limits, checks_dir)
     return _sub(template, mapping).strip() + "\n"
 

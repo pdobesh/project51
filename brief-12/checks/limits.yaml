@@ -56,6 +56,12 @@ history_batches: 30       # at most the last n published batches of the same sou
 min_history: 5            # fewer -> severity warn, metric insufficient_history, never block
 z_limit: 3.5              # |0.6745 * (median - history median) / MAD| above this blocks
 mad_floor: 1.0e-9         # used when the MAD of the history is 0
+# Opt-in per source (PLAN.md point 16), EMPTY until the owner approves it. For a source listed here:
+#   - the batch median leaves zero values out (values that are all zeros have the median 0);
+#   - a batch is blocked only when |z| > z_limit AND the batch median and the history median differ by
+#     median_jump_factor or more, in either direction; a zero on one side counts.
+median_jump_sources: []
+median_jump_factor: 10
 
 # --- event types: required payload fields and numeric fields with a declared unit ------------
 # required: every field that data-interfaces-v1.md never allows to be null, in its order (the drills of

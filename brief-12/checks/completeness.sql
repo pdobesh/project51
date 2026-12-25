@@ -5,8 +5,19 @@ WITH batch AS (
     FROM ${events_table}
     WHERE source = '${source}' AND dt = '${dt}' AND "$path" LIKE '%/batch=${batch_id}/%'
 ),
-fields AS (
+spec(event_type, column_name, limit_value) AS (
+    VALUES
     ${completeness_blocks}
+),
+fields AS (
+    SELECT s.event_type, s.column_name,
+           count_if(json_extract_scalar(b.payload, '$.' || s.column_name) IS NULL
+                    OR json_extract_scalar(b.payload, '$.' || s.column_name) = '') AS failing_rows,
+           count(*) AS row_count,
+           s.limit_value
+    FROM batch b
+    JOIN spec s ON s.event_type = b.event_type
+    GROUP BY s.event_type, s.column_name, s.limit_value
 )
 SELECT
     'completeness' AS check_name,

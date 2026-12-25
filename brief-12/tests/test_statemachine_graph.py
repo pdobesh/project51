@@ -307,3 +307,13 @@ def test_rows_never_enter_the_state(asl):
     for path, task in all_tasks(asl):
         if task["Resource"].endswith(":athena:getQueryResults"):
             assert task["Parameters"].get("MaxResults", 999) <= 2, f"{path}: reads one result row"
+
+
+def test_the_map_item_is_read_only_in_the_item_selector():
+    """Step Functions gives $$.Map.Item to the ItemSelector alone; a state inside the processor fails on it, and
+    no Catch takes that error. The fake of tests/asl_run.py resolves the path, so only this test sees it."""
+    files = sorted((Path(__file__).resolve().parents[1] / "infra" / "12-ingest").glob("*.asl.json"))
+    assert files
+    for path in files:
+        for block in re.split(r'"ItemProcessor"', path.read_text(encoding="utf-8"))[1:]:
+            assert "$$.Map." not in block.split('"ResultPath": "$.audit_runs"')[0], path.name

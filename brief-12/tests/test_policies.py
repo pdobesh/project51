@@ -193,7 +193,8 @@ def test_the_state_machine_role_writes_only_where_the_pipeline_writes(docs):
     for s, actions, resources in statements(doc):
         if "s3:PutObject" in actions:
             for r in resources:
-                assert r.endswith(("/quarantine/*", "/tables/rl_stg/*", "/tables/rl_ops/*", "/ingest/*")), f"sfn writes {r}"
+                assert r.endswith(("/quarantine/*", "/tables/rl_stg/*", "/tables/rl_ops/ops_batches/*", "/tables/rl_ops/ops_dq_results/*",
+                                   "/tables/rl_ops/ops_quarantine/*", "/ingest/*")), f"sfn writes {r}"
         if any(a.startswith("s3:Delete") for a in actions):
             pytest.fail(f"{s['Sid']}: the pipeline never deletes")
     actions = all_actions(doc)
@@ -206,7 +207,8 @@ def test_the_state_machine_role_writes_only_where_the_pipeline_writes(docs):
     for s, acts, resources in statements(doc):
         if "glue:UpdateTable" in acts:
             tables = [r for r in resources if ":table/" in r]
-            assert set(tables) == {f"arn:aws:glue:{REGION}:{ACCOUNT}:table/rl_stg/stg_events", f"arn:aws:glue:{REGION}:{ACCOUNT}:table/rl_ops/*"}
+            written = ("rl_stg/stg_events", "rl_ops/ops_batches", "rl_ops/ops_dq_results", "rl_ops/ops_quarantine")
+            assert set(tables) == {f"arn:aws:glue:{REGION}:{ACCOUNT}:table/{name}" for name in written}
 
 
 def test_lambda_roles_are_minimal(docs):
@@ -320,4 +322,6 @@ def test_the_migration_writes_where_the_policies_allow(docs):
     prefix = re.search(r'"--ops-prefix", default="([^"]+)"', source).group(1)
     for role in ("rl-data-ci-dbt", "rl-data-sfn-ingest", "rl-data-operator"):
         s3 = {r for _, actions, resources in statements(docs[role]) if "s3:GetObject" in actions for r in resources}
-        assert f"arn:aws:s3:::{VARIABLES['lake_bucket']}/{prefix}*" in s3, role
+        # the machine writes three tables and may touch no other one; the other two roles have the whole prefix
+        tails = [f"{t}/*" for t in ("ops_batches", "ops_dq_results", "ops_quarantine")] if role == "rl-data-sfn-ingest" else ["*"]
+        assert {f"arn:aws:s3:::{VARIABLES['lake_bucket']}/{prefix}{tail}" for tail in tails} <= s3, role

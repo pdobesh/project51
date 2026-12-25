@@ -38,7 +38,7 @@ MAIN, FIRST, SECOND = "drill_run", "detection_seconds", "recovery_seconds"
 REQUIRED = LIMITS["event_types"][MAIN]["required"]
 
 # SHA-256 over the SHA-256 of every variant with seed 1.
-PINNED = "67d0c56c933a245d6c8a26fe0498190af87af3fa8e0d2a9074d95e5278125b8b"
+PINNED = "6e1296be4ece4b4e5ce56a738e380be99c3a03d72e8eda86dba4f4cb5fad9f46"
 
 SENT = [(name, variant) for name, entry in CLASSES.items() for variant in entry["variants"]]
 every_variant = pytest.mark.parametrize("name, variant", SENT)

@@ -83,6 +83,9 @@ echo "${#BUCKET} characters"
 ```
 
   This prints `35 characters`. Fewer: the sign-in has expired or the profile is wrong.
+- The command above proves the sign-in of `aws.exe` only, not of the Python tools. If `tf-admin` signs in with `aws login`, their
+  first live call may fail for want of the package `awscrt`, which `requirements-drills.txt` does not pin. Tell the session then; do
+  not install it by hand.
 
 - **Once:** the environment of the tools. It downloads pinned packages from PyPI:
 
@@ -129,8 +132,13 @@ $PY tools/make_batch.py --fault none --seed 1 --now "$NOW" --out build/demo/good
 $PY tools/send_batch.py build/demo/good --bucket "$BUCKET" --operator-profile "$OPERATOR"
 ```
 
-  Wait until it is `published` (the query below, about two minutes). Then the same bytes under a new key, the same events in new
-  bytes, and a renamed field:
+  Wait until it is `published` (the query below, about two minutes). Count the rows of the table and keep the number:
+
+```sql
+SELECT count(*) AS rows_in_table FROM rl_stg.stg_events WHERE source = 'synthetic_drills'
+```
+
+  Then the same bytes under a new key, the same events in new bytes, and a renamed field:
 
 ```bash
 OLD=$(grep -o '"batch_id": "[0-9a-f]*"' build/demo/good/batch.json | cut -d'"' -f4); NEW=$(openssl rand -hex 8)
@@ -166,6 +174,10 @@ FROM rl_ops.v_batch_status ORDER BY recorded_at DESC LIMIT 10
 | same-events | `published` | `rows_inserted` 0 |
 | renamed | `quarantined` | label `schema_drift` |
 
+  Run the count again when all four have ended: the number is the same. Under `quarantine/` of the raw bucket lies one object, the
+  renamed batch. Tell the session: it saves the four execution histories, the two counts and the query result, masked, under
+  `results/data-drills/skeleton/`.
+
 - **If there is no row, or the status does not move:** steps 5 and 6 of [data-quarantine.md](data-quarantine.md).
 
 ## Step 6: History: 30 plain batches
@@ -191,7 +203,8 @@ SELECT status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source = 'sy
 ## Step 7: Drills with a batch
 
 A run takes about two minutes. The tool stops after an aborted run or a pipeline error: tell the session, then go on with
-`--first-run <number>`. Never delete a result file, whatever it says.
+`--first-run <number>` and make `--runs` the number of runs still missing: `--runs` is a count, not the last number. A stop also ends
+the loop over the four classes; start the classes after it by hand. Never delete a result file, whatever it says.
 
 ```bash
 $PY tools/data_drill.py --class control --runs 10 --operator-profile "$OPERATOR"
@@ -243,10 +256,24 @@ $PY tools/data_drill.py --class upstream_outage --runs 5 --operator-profile "$OP
 ## Step 10: Switch off
 
 - **Before:** the 43 tasks of Brief 15 are recorded (its runbook, step 5), if you do that brief.
+- **Before:** the lag of the batches, for the acceptance check of the brief. Run this in the Athena console after the last dbt build,
+  download the result as CSV and save it as `results/data-drills/lag/mart_ingest_lag.csv`:
+
+```sql
+SELECT source, dt, batches, published, lag_p50_seconds, lag_p95_seconds, lag_max_seconds
+FROM rl_mart.mart_ingest_lag ORDER BY dt, source
+```
 - **Do:** merge the pull request in which the session sets `freshness_enabled` back to `false`, and approve `apply-12-ingest`. The rule for
   landed objects may stay on: it costs nothing while nothing lands, and Brief 15 needs it.
 - **Then the session** fills the results table, writes the postmortem and commits the masked evidence. The files in
   `results/data-drills/` have to be committed before B11 step 22, which empties the buckets.
+
+## Later: the drill results as events
+
+Brief 14 reads the results of these drills as events of the source `data_drill_results`. After the result files are committed and on
+GitHub, collect and send them as the [README of the drills](../../drills/data/README.md) says, with `$PY`, `--bucket "$BUCKET"` and
+`--operator-profile "$OPERATOR"`. Send them within a day of the runs where you can: older events only warn, after 30 days they are
+quarantined.
 
 ## Later: a new file of a real source
 

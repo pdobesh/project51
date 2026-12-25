@@ -207,7 +207,7 @@
             "Type": "Task",
             "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
             "Parameters": { "QueryString.$": "$.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
-            "ResultSelector": { "check.$": "$$.Map.Item.Value.check", "query_id.$": "$.QueryExecution.QueryExecutionId" },
+            "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
             "TimeoutSeconds": 900,
             "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
             "End": true
