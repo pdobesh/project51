@@ -278,4 +278,4 @@ Na pokyn vlastníka vznikla offline část všech čtyř položek SHOULD, koncep
 
 Důkazy z živých skriptů mají nově v názvu i čas, takže druhý běh téhož dne nepřepíše první. Zlaté dotazy odložených otázek mají vlastní složku `gold/heldout/`.
 
-Bezpečnostní kontroly z 2026-12-23 skončily bez blokujícího nálezu a varování jsou opravená, až na jedno, které rozhodne vlastník: job `ci/contracts.sh` si instaluje `boto3`, protože ho přináší `datacontract-cli`, a `docs/lab-settings.md` ho v povinných kontrolách zakazuje. Doporučuju schválit výjimku: job má vlastní prostředí, nemá žádné přihlašovací údaje a skončí chybou, když nějaké najde. Druhá možnost je nechat ho mimo povinné kontroly.
+Bezpečnostní kontroly z 2026-12-23 skončily bez blokujícího nálezu a varování jsou opravená, až na jedno, které vlastník rozhodl 2026-12-24: joby `contracts-12` a `contracts-14` si smějí instalovat `boto3`, protože ho přináší `datacontract-cli`. Výjimka je zapsaná v `docs/lab-settings.md`; joby nemají žádné přihlašovací údaje a offline kontroly `boto3` dál odmítají.

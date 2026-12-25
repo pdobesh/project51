@@ -1,10 +1,10 @@
 # Runbook for the owner: from the first deployment to the teardown
 
-**As of 2026-12-23, late evening.** Brief 11 has committed the bootstrap, the dbt project (`brief-11/dbt/`), the CI scripts
-(`brief-11/ci/`) and the clean-up tools (`brief-11/tools/`), and is still changing some of them. Its workflows are
-**drafts** in `brief-11/docs/drafts/root/.github/workflows/`. A draft does nothing: GitHub runs only what lies in
-`.github/workflows/`, and that folder holds only `kb-release.yml` of Brief 13. What this page says about `terraform.yml`,
-`dbt-deploy.yml` and `ci.yml` describes the drafts. Check Brief 11's files again before each step that names them.
+**As of 2026-12-24.** Brief 11 has committed the bootstrap, the dbt project (`brief-11/dbt/`), the CI scripts
+(`brief-11/ci/`) and the clean-up tools (`brief-11/tools/`), and is still changing some of them. `ci.yml` is in
+`.github/workflows/` since commit `d331038`; nothing is pushed, so GitHub has not run it. `terraform.yml` and
+`dbt-deploy.yml` are still **drafts** in `brief-11/docs/drafts/root/.github/workflows/`, and a draft does nothing. What
+this page says about those two describes the drafts. Check Brief 11's files again before each step that names them.
 
 State on 2026-12-23: **nothing below has been done, except a first run of the probe (step 1).** Every command was compared with the code that reads its
 arguments, except where the text says otherwise. No command has run live. Where a time or a cost is given, its source is
@@ -169,9 +169,9 @@ $PY -m tools.policy_matrix --dry-run
 
   | Table | What fills it |
   |---|---|
-  | `srv_ingest_lag` | published batches of real sources that came through the pipeline. The batches of Brief 12's runbook do not count: their source is `synthetic_drills`, which the model leaves out. The pipeline accepts one other source, `data_drill_results`, so today only the batches of the next row fill this table, one row each. Too few rows for the ingest questions is an open point; settle it before you write them |
+  | `srv_ingest_lag` | published batches of real sources that came through the pipeline: the `data_drill_results` batches of the next row, and files of Brief 11's sources that you send after step 4 of Brief 12's runbook, as its section ["Later: a new file of a real source"](../../brief-12/docs/runbooks/owner.md) says. The batches of Brief 12's own steps do not count: their source is `synthetic_drills`, which the model leaves out. What dbt loaded before that step is not in the log either, and events older than 30 days are refused. Look at the number of rows before you write the ingest questions |
   | `srv_data_drills` | the drills of Brief 12, and after them the results themselves: commit, push, collect and send them as events ([README of the drills](../../brief-12/drills/data/README.md)). Brief 12's runbook has no step for this |
-  | `srv_gate_summary` | a live result of Brief 10. Files that Brief 11 loads after step 4 of Brief 12's runbook do not reach the table, so load it before that step. Without it no question about the gate has a gold result |
+  | `srv_gate_summary` | a live result of Brief 10, loaded by dbt before step 4 of Brief 12's runbook or sent through the pipeline after it, as in the section named above. Without it no question about the gate has a gold result |
 - **Before, in the workflow:** `NOT_DEPLOYED` in `dbt-deploy.yml` is empty (`""`). The draft says `"12 14"`. As long as
   `14` is in it, the workflow leaves out the serving models, `begin` and `finish`, and **still ends green**.
 - **How:** the shared `dbt-deploy.yml`, approved by you in the environment `data`. **The workflow is only a draft.** It
@@ -513,9 +513,9 @@ want all 120.
   `data_qa gate: passed.` The table stands in `README.md`, with the held-out questions apart.
 - **Commit together:** both question files, `gold/`, `evals/data_qa/recordings/`, `evals/data_qa/results/` and
   `README.md`, after `public-repo-security`.
-- **Make it a required check:** the shared `ci.yml` of Brief 11 is only a draft. Its summary job `ci` will be the required
-  check (`../docs/lab-settings.md`). **The draft does not run this gate:** it calls `ci/offline.sh` and `ci/contracts.sh` of
-  this brief, not `ci/data_qa_gate.sh`. That has to be added first, or a bad evaluation can be merged.
+- **Make it a required check:** the shared `ci.yml` runs this gate in its job `data_qa`, and its summary job `ci` fails
+  when `data_qa` does not succeed. The required check is `ci` (`../docs/lab-settings.md`). The ruleset that requires it
+  is yours to set on GitHub, after the first push.
 - **Time and cost:** no model and no AWS; the time is unknown.
 - **If not:** the line names the rule and the command that repairs it. `recordings`: an input of the hash changed, back
   to step 11. `replay`: code outside the hash changed what comes out.
