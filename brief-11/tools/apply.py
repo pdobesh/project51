@@ -50,6 +50,10 @@ LOCK_PROVIDER = re.compile(r'^\s*provider\s+"([^"]+)"', re.MULTILINE)
 RUNS_CODE = re.compile(r'\bprovisioner\s+"|\bdata\s+"external"')
 MODULE_SOURCE = re.compile(r'\bmodule\s+"[^"]*"\s*\{[^}]*?\bsource\s*=\s*"([^"]*)"', re.DOTALL)
 STATE_KEY = re.compile(r'^\s*key\s*=\s*"([^"]*)"', re.MULTILINE)
+# Terraform loads these without being asked, and Git ignores them: the check of what is merged does not see them.
+LOADED_UNSEEN = re.compile(r"(^|_)override\.tf(\.json)?$|\.auto\.tfvars(\.json)?$|^terraform\.tfvars\.json$")
+# These two variables choose which files are read, so only the merged code sets them.
+FILE_VARIABLES = re.compile(r'^\s*"?(held_back_file|sources_file)"?\s*=', re.MULTILINE)
 
 
 class Refused(Exception):
@@ -96,6 +100,17 @@ def module_problems(folder: Path) -> list[str]:
     return problems
 
 
+def variable_problems(folder: Path) -> list[str]:
+    """Local files that would change the result of merged code."""
+    problems = [f"{path.name}: Terraform would load it and Git ignores it; remove it" for path in sorted(folder.rglob("*"))
+                if LOADED_UNSEEN.search(path.name) and ".terraform" not in path.relative_to(folder).parts]
+    values = folder / "terraform.tfvars"
+    if values.is_file():
+        problems += [f"terraform.tfvars: {name} is not set here, only in the merged code"
+                     for name in FILE_VARIABLES.findall(values.read_text(encoding="utf-8"))]
+    return problems
+
+
 def backend_problem(folder: Path, module: str) -> str | None:
     path = folder / "backend.hcl"
     if not path.is_file():
@@ -134,15 +149,37 @@ def summarize(plan: dict) -> dict[str, list[str]]:
 
 
 def run(command: list[str], folder: Path, env: dict[str, str], masker: Masker, show: bool = True) -> str:
-    """Runs Terraform. Its output is masked before it is printed; the caller gets it as it is."""
+    """Runs Terraform. Its output is masked before it is printed, line by line as it comes; the caller gets it as it is."""
     print("$ terraform " + " ".join(masker.text(part) for part in command[1:]), flush=True)
-    result = subprocess.run(command, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if show else subprocess.PIPE,
-                            text=True, encoding="utf-8", errors="replace", check=False)
-    if show or result.returncode:
-        print(masker.text(result.stdout + (result.stderr or "")), flush=True)
-    if result.returncode:
-        raise Refused(f"terraform {command[1]} failed with exit code {result.returncode}")
-    return result.stdout
+    if show:
+        code, stdout = stream(command, folder, env, masker)
+    else:
+        result = subprocess.run(command, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", errors="replace", check=False)
+        code, stdout = result.returncode, result.stdout
+        if code:
+            print(masker.text(stdout + result.stderr), flush=True)
+    if code:
+        partly = ". A part may have been applied: run again with --plan-only" if command[1] == "apply" else ""
+        raise Refused(f"terraform {command[1]} failed with exit code {code}{partly}")
+    return stdout
+
+
+def stream(command: list[str], folder: Path, env: dict[str, str], masker: Masker) -> tuple[int, str]:
+    """Ctrl+C reaches Terraform too, and it stops in order. So go on reading: its last lines name a lock it could not
+    release or a state it could not save."""
+    process = subprocess.Popen(command, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               text=True, encoding="utf-8", errors="replace")
+    lines: list[str] = []
+    while True:
+        try:
+            line = process.stdout.readline()
+            if not line:
+                return process.wait(), "".join(lines)
+            lines.append(line)
+            print(masker.text(line), end="", flush=True)
+        except KeyboardInterrupt:
+            print("Interrupted. Waiting for Terraform to stop.", flush=True)
 
 
 def apply(args: argparse.Namespace, ask=input, identity=read_identity, runner=run, tool=find_tool) -> int:
@@ -162,17 +199,23 @@ def apply(args: argparse.Namespace, ask=input, identity=read_identity, runner=ru
     if problem:
         print(f"WARNING: {problem}. Going on because of --skip-git-check.")
 
-    found = module_problems(folder) + [p for p in [backend_problem(folder, args.module)] if p]
+    found = module_problems(folder) + variable_problems(folder) + [p for p in [backend_problem(folder, args.module)] if p]
     if args.module == "bootstrap":
         found += rules.problems(*rules.load()) + rules.template_problems()
     if found:
         raise Refused("\n  ".join(["the module is not acceptable:", *found]))
 
+    if not args.profile.strip():
+        raise Refused("--profile is empty; it would mean the default profile")
     who = identity(args.profile)
     if REFUSED_IDENTITY in who["Arn"] or args.profile == REFUSED_IDENTITY:
         raise Refused(f"this is the identity {REFUSED_IDENTITY}, which is read-only on purpose")
     masker = Masker(who["Account"])
-    print(f"Module {args.module}, identity {who['Arn'].rsplit(':', 1)[-1]}")
+    # Without the session name of an assumed role: it can be an e-mail address.
+    name = "/".join(who["Arn"].rsplit(":", 1)[-1].split("/")[:2])
+    print(masker.text(f"Module {args.module}, identity {name}"))
+    if (folder / "terraform.tfvars").is_file():
+        print(f"Values of the local file {module['folder']}/terraform.tfvars are used.")
 
     env = clean_environment(dict(os.environ), args.profile)
     version = json.loads(runner([terraform, "version", "-json"], folder, env, masker, show=False))["terraform_version"]

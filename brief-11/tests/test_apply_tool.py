@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
@@ -154,8 +155,47 @@ def test_code_that_runs_during_a_plan_is_refused(tmp_path):
 
 def test_output_is_masked(monkeypatch, capsys):
     class Done:
-        returncode, stdout, stderr = 0, f"bucket rl-data-raw-{ACCOUNT}-eu-north-1", None
+        def __init__(self, *args, **kwargs):
+            self.stdout = io.StringIO(f"bucket rl-data-raw-{ACCOUNT}-eu-north-1\n")
 
-    monkeypatch.setattr(tool.subprocess, "run", lambda *a, **k: Done())
-    tool.run(["terraform", "plan"], Path("."), {}, Masker(ACCOUNT))
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(tool.subprocess, "Popen", Done)
+    assert ACCOUNT in tool.run(["terraform", "plan"], Path("."), {}, Masker(ACCOUNT))
     assert ACCOUNT not in capsys.readouterr().out
+
+
+def test_an_interrupted_apply_still_shows_what_terraform_says(monkeypatch, capsys):
+    class Interrupted:
+        def __init__(self, *args, **kwargs):
+            self.events = [KeyboardInterrupt(), "Error releasing the state lock\n", ""]
+            self.stdout = self
+
+        def readline(self):
+            event = self.events.pop(0)
+            if isinstance(event, BaseException):
+                raise event
+            return event
+
+        def wait(self):
+            return 1
+
+    monkeypatch.setattr(tool.subprocess, "Popen", Interrupted)
+    with pytest.raises(tool.Refused, match="A part may have been applied"):
+        tool.run(["terraform", "apply"], Path("."), {}, Masker(ACCOUNT))
+    assert "Error releasing the state lock" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name, text", [
+    ("override.tf", ""), ("roles_override.tf", ""), ("x.auto.tfvars", ""), ("terraform.tfvars.json", "{}"),
+    ("terraform.tfvars", 'held_back_file = "other.yaml"\n'),
+])
+def test_a_local_file_that_changes_merged_code_is_refused(tmp_path, name, text):
+    (tmp_path / name).write_text(text, encoding="utf-8")
+    assert tool.variable_problems(tmp_path)
+
+
+def test_the_values_the_runbook_writes_are_accepted(tmp_path):
+    (tmp_path / "terraform.tfvars").write_text("care_schedule_enabled = true\n", encoding="utf-8")
+    assert tool.variable_problems(tmp_path) == []
