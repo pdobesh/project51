@@ -48,7 +48,7 @@ echo "== dbt on DuckDB, twice: the second build adds nothing to the incremental 
 rm -f build/dbt.duckdb
 export DBT_PROFILES_DIR=. DBT_TARGET_PATH="$PWD/build/dbt-target" DBT_LOG_PATH="$PWD/build/dbt-logs"
 # Offline there is no pipeline of Brief 12, also after its switch of stg_events_external.
-(cd dbt && for run in 1 2; do dbt build --target duckdb --vars '{stg_events_external: false}' || exit 1; done)
+(cd dbt && for _ in 1 2; do dbt build --target duckdb --vars '{stg_events_external: false}' || exit 1; done)
 
 echo "== the dbt docs site, one static page: build/dbt-docs/static_index.html"
 # A target folder of its own keeps the manifest of the build; a relative one keeps its paths relative.

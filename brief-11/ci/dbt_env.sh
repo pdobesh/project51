@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Read with `source` by dbt_pr.sh and dbt_deploy.sh: what dbt/profiles.yml takes from the environment.
 # $1: the Athena workgroup, $2: its prefix in the results bucket.
 account="${MASK_ACCOUNT_ID:?tools/oidc_env.sh sets it}"

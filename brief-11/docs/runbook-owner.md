@@ -160,7 +160,9 @@ $PY -m tools.probe_data --profile "$PROFILE" --clean-up
   data is loaded and are part of every `batch_id`.
 - **Before:** read `docs/adr/0001-table-format-and-engine.md` and `docs/adr/0002-aws-access-from-ci.md`, above all "Remaining risk" in
   0002. Read the commits in `collectors/sources.yaml`.
-- **Do:** both ADRs are accepted since 2026-12-24. Still open: tell the session "the commits in sources.yaml are confirmed", or name
+**Done:** the owner confirmed the five commits on 2026-12-26.
+
+- **Do:** both ADRs are accepted since 2026-12-24. Before a change of a commit, tell the session "the commits in sources.yaml are confirmed", or name
   the ones to change. The session edits and commits the files. To see that the commits are public on GitHub:
 
 ```bash
@@ -175,6 +177,8 @@ for PIN in project43:e38527147aa252bf2e23ff77c53b0c9bd0ff3d39 project44:7166c7a3
 ## Step 3: Block public S3 access for the whole account
 
 Marks: reversible. It affects **every** bucket of the account, not only this project.
+
+**Done on 2026-12-26:** all four settings are `true`, verified by reading.
 
 - **Why:** the apply role of the pipeline can change a bucket policy, and IAM cannot look into it. This block is the guard
   (`docs/adr/0002-aws-access-from-ci.md`, risk 3). It was not set on 2026-12-23.
@@ -211,6 +215,9 @@ aws.exe s3control get-public-access-block --account-id "$ACCOUNT_ID" --region eu
 
 Marks: reversible.
 
+**Done on 2026-12-26:** `data` and `data-ops` have the owner as reviewer, the branch `main` only and no bypass; the only secret is
+`ACCOUNT_ID`. Verified by reading.
+
 - **Why:** `data` is the approval before every apply and every production build. `data-ops` is the same for the approved action of
   Brief 15. If a workflow names a missing environment, GitHub creates it **without** protection. So both exist before the bootstrap
   gives roles to them and before any workflow that names them, or the secret, is on `main`.
@@ -238,6 +245,9 @@ gh.exe secret set ACCOUNT_ID --repo pdobesh/project51 --body "$ACCOUNT_ID"
 ## Step 5: First push, worktrees, ruleset
 
 Marks: **not reversible**. The repository is public; what is pushed stays published. The push takes the commits of **all** sessions.
+
+**First push done on 2026-12-26.** The first run of `ci` was red (ShellCheck in `ci/`). The worktrees and the ruleset wait for a
+green run.
 
 - **Why:** the bootstrap is applied only from code that is on `origin/main`, and the ruleset needs a finished run of `ci`.
 - **Before:**

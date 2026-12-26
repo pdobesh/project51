@@ -77,7 +77,7 @@ cleanup() {
     fi
     only_error EntityNotFoundException "$error"
   done
-  left="$(aws s3api list-objects-v2 --bucket "$RL_LAKE_BUCKET" --prefix "$prefix" --max-items 1 --query 'length(Contents || `[]`)' --output text)"
+  left="$(aws s3api list-objects-v2 --bucket "$RL_LAKE_BUCKET" --prefix "$prefix" --max-items 1 --query "length(Contents || \`[]\`)" --output text)"
   [ "$(head -n 1 <<< "$left")" = 0 ] || { echo "dbt_pr.sh: there are still objects below $prefix" >&2; exit 1; }
   echo "$database and $prefix are gone"
 }
