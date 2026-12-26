@@ -81,7 +81,9 @@ jobs:
         with:
           terraform_version: "1.17.0" # the version in .terraform-version
           terraform_wrapper: false
-      # Before the role, so that no credentials are there yet while packages are downloaded.
+      # Before the role, so that no AWS credentials are there yet while packages are downloaded. The order is not a
+      # wall: the job has id-token: write, so code in this step could ask for the ID token itself. What it installs
+      # has to be pinned with hashes.
       - name: build the function packages
         run: bash brief-11/ci/stacks.sh prepare "$STACK"
       - name: assume rl-data-ci-plan

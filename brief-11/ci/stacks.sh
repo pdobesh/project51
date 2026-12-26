@@ -49,7 +49,8 @@ prepare() {
         venv="$(mktemp -d)"
         "$python" -m venv "$venv"
         python="$venv/bin/python"
-        "$python" -m pip install --quiet --require-hashes --no-deps -r "$root/brief-14/requirements-ci.txt"
+        # The script of Brief 14 also pins what builds the one source archive; plain pip would fetch that without a hash.
+        (cd "$root/brief-14" && bash ci/install_dbt.sh "$python" requirements-ci.txt > /dev/null)
       fi
       (cd "$root/brief-14" && "$python" -m tools.package_lambda metric boundary sql --download) ;;
     15-triage) (cd "$root/brief-15" && "$python" -m gateway.package_lambda evidence) ;;
