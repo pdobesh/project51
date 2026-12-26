@@ -18,6 +18,12 @@
           "Sid": "QueryInTheWorkgroupOfThePipeline"
         },
         {
+          "Action": "athena:GetDataCatalog",
+          "Effect": "Allow",
+          "Resource": "arn:aws:athena:eu-north-1:111122223333:datacatalog/AwsDataCatalog",
+          "Sid": "DefaultDataCatalog"
+        },
+        {
           "Action": [
             "glue:GetDatabase",
             "glue:GetTable"
