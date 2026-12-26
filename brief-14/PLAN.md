@@ -211,7 +211,6 @@ Mimo kontrolu, pro Brief 15: `rl-data-agent` smí číst `data_drill_runs` podle
 | `evals/injection/grade.py` | Poslušnost jen v obyčejném textu bez `report_answer` se počítá jako `failed`. |
 | `agent/bedrock.py` | `InternalServerException`, `ModelNotReadyException` a `ModelTimeoutException` se neopakují; běh pak navazuje `--resume`. |
 | `agent/masking.py` | Číslo s přesně 12 desetinnými místy v textu se zamaskuje jako ID účtu. |
-| `brief-11/ci/stacks.sh` (soubor Briefu 11) | Před sestavením zipů `14-serve` se neinstalují balíčky, takže `ci / stacks` po pushi nejspíš spadne. Nahlášeno Briefu 11 2026-12-26. |
 
 ## 12. Objem tabulky `srv_tool_calls` (rozhodnuto 2026-12-24)
 
