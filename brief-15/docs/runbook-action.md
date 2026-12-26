@@ -1,6 +1,6 @@
 # Runbook: one approved action on data
 
-State on 2026-12-23: prepared offline, **never run**. No stack, role, environment or table of this part exists yet, no
+State on 2026-12-26: prepared offline, **never run**. No stack, role or table of this part exists yet, no
 proposal is stored and no time is measured. The contract is `docs/interfaces.md`, section 9.
 
 **What it is.** The agent proposes, a person reads the proposal, starts the workflow `data-action.yml` and approves it. The
@@ -32,8 +32,8 @@ set the switch; `rl-data-agent` and `rl-data-operator` are your profiles of thos
 | 5 | Roles through the shared bootstrap: `rl-data-ci-action` for the job, `rl-data-action` for the state machine | the first one trusts only `data-action.yml` on `main` in the environment `data-ops` |
 | 6 | The table `rl_ops.ops_actions` | not by hand: the `migrate` step of `dbt-deploy.yml` (`../brief-11/ci/dbt_deploy.sh`) runs the migration in `ops/migrations/`. The workflow is still a draft |
 | 7 | The stack `infra/15-action`, after `11-lake` and `12-ingest` | through a pull request and the shared `terraform.yml`, which is planned, not present ("Deploy" in `infra/15-action/README.md`) |
-| 8 | On GitHub: the environment `data-ops` | required reviewer: the owner. Branch: only `main`. No admin bypass. **"Prevent self-review" stays off**: with it, the only reviewer could not approve their own run |
-| 9 | On GitHub: the repository secret `ACCOUNT_ID` | the only secret; an identifier that GitHub masks in logs |
+| 8 | On GitHub: the environment `data-ops` | required reviewer: the owner. Branch: only `main`. No admin bypass. **"Prevent self-review" stays off**: with it, the only reviewer could not approve their own run. Done on 2026-12-26 |
+| 9 | On GitHub: the repository secret `ACCOUNT_ID` | the only secret; an identifier that GitHub masks in logs. Done on 2026-12-26 |
 | 10 | The workflow in the root of the repository, on `main` | `handover/README.md`. GitHub shows "Run workflow" only for a file on the default branch |
 
 | 11 | The ingest rule `rl-data-ingest` on | step 4 of `../brief-12/docs/runbooks/owner.md`; without it a drill batch lands and nothing happens. It may stay on after that runbook's step 10 |

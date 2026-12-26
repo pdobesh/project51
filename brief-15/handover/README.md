@@ -13,7 +13,7 @@ two are the same: `triage_evals/tests/test_workflow.py` and `triage_ops/tests/te
 
 What only the owner does:
 
-1. Push, after the check by `public-repo-security`: this change touches a workflow.
+1. Merge the pull request (a branch of Brief 15, checked by `public-repo-security`): this change touches a workflow.
 2. Add `evals-data` as a required check to the ruleset `main-protection`, after the first green run on `main`.
    GitHub offers a check by name only when it has run once.
 3. Make the live recordings. Until the first recording is committed the gate only warns that there is none. From then on
@@ -45,7 +45,8 @@ What only the owner does, in this order:
 5. Check that the secret `ACCOUNT_ID` exists. It is the only one.
 6. Check that `tools/oidc_env.sh` is in the root and knows `rl-data-ci-action` (Brief 11), and that
    `brief-15/requirements-action.txt` is committed. The job stops without them.
-7. Push, after the check by `public-repo-security`: this change touches a workflow that can get an AWS role.
+7. Merge the pull request (a branch of Brief 15, checked by `public-repo-security`): this change touches a workflow
+   that can get an AWS role.
 8. Start with the two negative tests of the runbook. They must fail before a run that succeeds means anything.
 
 `data-action` is never a required check: it has access to AWS and is started by hand.

@@ -7,6 +7,11 @@ time is given, the basis is named. All other times are unknown, and the first ru
 
 - "Owner" means the owner alone: every apply, every AWS profile that is not read-only, every GitHub setting, every
   drill, every label. "Anyone" means offline, also a Claude session. Commit and push only when the owner asks for it.
+- **How a change reaches `main`:** a branch and worktree of Brief 15, `public-repo-security`, a pull request, rebase
+  merge on your word. A direct push is refused.
+- **Files that your run writes** (`results/gateway/`, the task folders and `left-out.yaml`, `results/`, the recordings)
+  lie in your checkout of `main`. A session copies them into its worktree and opens the pull request. After the merge,
+  delete your untracked copies, then `git.exe pull --ff-only origin main`.
 - The commands are for WSL bash, in `/mnt/c/pokusy/project51/brief-15`, unless a step says otherwise. Windows programs
   end in `.exe`. A file that the Windows Python reads or writes gets a relative path or a `C:/...` path.
 - `$PY` is the Python of the live steps, `$CI_PY` the one of the offline steps (step 0). Both are plain shell variables:
@@ -96,7 +101,8 @@ $CI_PY -m pip install --require-hashes --no-deps -r requirements-ci.txt
 - **Who:** anyone checks, the owner applies the shared bootstrap of Brief 11 (`../../brief-11/bootstrap/`).
 - **Offline check first:** `$CI_PY -m bootstrap.render --check`
 - **Command for the deployment:** step 6 of `../../brief-11/docs/runbook-owner.md`, which deploys the roles of all
-  briefs. **Follow it there**, its "Before" too: the environment `data-ops` has to exist with its protection.
+  briefs. **Follow it there**, its "Before" too: the environment `data-ops` has to exist with its protection. Use a
+  terminal of its own: it works in `brief-11/` with another `PY`.
 - **What has to be in its plan** ([bootstrap/policies/README.md](../bootstrap/policies/README.md)), on a first apply
   among everything of the other briefs:
   - the roles `rl-data-tool-evidence`, `rl-data-action` and `rl-data-ci-action`
@@ -124,9 +130,9 @@ $CI_PY -m pip install --require-hashes --no-deps -r requirements-ci.txt
   in `LOG_ONLY`: reject it there.
 - **Do:** open the newest run of `brief-11-terraform` on `main`. If `apply-15-triage` was rejected there, choose "Re-run
   all jobs". Read the plan in `plan-15-triage`. **Before you approve, check that the gateway is in `ENFORCE`** (the two
-  commands of step 0). When `apply-15-triage` waits, check the name of the job, then "Review deployments", `data`,
-  "Approve and deploy". "Deploy" in `infra/15-triage/README.md` says where the two IDs come from. Before the push the
-  agent `public-repo-security` checks the change.
+  commands of step 0). Reject `apply-15-action`: that stack belongs to `docs/runbook-action.md`. When `apply-15-triage` waits, check the name of the job, then "Review deployments", `data`,
+  "Approve and deploy". "Deploy" in `infra/15-triage/README.md` says where the two IDs come from. Before a change of
+  the stack is pushed, the agent `public-repo-security` checks it.
 - **The zip:** the workflow builds it in the plan job and again in the apply job
   (`python -m gateway.package_lambda evidence`†, from `../../brief-11/ci/stacks.sh`). It prints the hash of the zip;
   both jobs have to print the same.
