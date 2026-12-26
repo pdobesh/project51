@@ -63,8 +63,8 @@ def vendor(tmp_path_factory) -> Path:
 
 @pytest.fixture
 def small(tmp_path) -> Path:
-    """A small repository with one trap of every kind."""
-    return write_tree(tmp_path / "repo", {
+    """A small repository with one trap of every kind: this brief's folder and the contracts of Brief 11 beside it."""
+    return write_tree(tmp_path / "repo" / "brief-12", {
         "lambdas/requirements-validate.txt": REQUIREMENTS.read_bytes(),
         "lambdas/validate/handler.py": b"import json\nimport yaml\nfrom ops.a import x\nfrom . import helper\n\ndef handler(event, context=None):\n    import boto3\n",
         "lambdas/validate/helper.py": b"import jsonschema\n",
@@ -83,9 +83,9 @@ def small(tmp_path) -> Path:
         "ops/sql/README.md": b"",
         "ops/migrations/0001.sql": b"",
         "checks/one.sql": b"SELECT 2\n", "checks/limits.yaml": b"schema: 1\n", "checks/README.md": b"",
-        "handover/brief-11/contracts/envelope-v1.schema.json": b"{}\n",
-        "handover/brief-11/contracts/note-v1.schema.json": b"{}\n",
-        "handover/brief-11/contracts/CHANGELOG.md": b"",
+        "../brief-11/contracts/envelope-v1.schema.json": b"{}\n",
+        "../brief-11/contracts/note-v1.schema.json": b"{}\n",
+        "../brief-11/contracts/CHANGELOG.md": b"",
     })
 
 
@@ -124,7 +124,7 @@ def test_the_contracts_folder_can_be_given(small, vendor, tmp_path):
 
 
 def test_contracts_the_function_cannot_use_stop_the_build(tmp_path, monkeypatch, capsys):
-    """Also before pip is asked for anything. The two proposals of this brief have no envelope beside them."""
+    """Also before pip is asked for anything. A folder of payloads alone has no envelope."""
     monkeypatch.setattr(pkg, "fetch_vendor", lambda target, requirements: pytest.fail("the download came first"))
     folder = write_tree(tmp_path / "contracts", {"note-v1.schema.json": b"{}"})
     for path in (folder, tmp_path / "nowhere"):
@@ -140,9 +140,9 @@ def test_contracts_the_function_cannot_use_stop_the_build(tmp_path, monkeypatch,
 
 def test_the_bytes_do_not_depend_on_the_checkout(small, vendor, tmp_path):
     """Another folder, other time stamps, CRLF and files written in another order."""
-    other = tmp_path / "other"
-    for path in sorted((p for p in small.rglob("*") if p.is_file()), reverse=True):
-        target = other / path.relative_to(small)
+    other = tmp_path / "other" / small.name
+    for path in sorted((p for p in small.parent.rglob("*") if p.is_file()), reverse=True):
+        target = other.parent / path.relative_to(small.parent)
         target.parent.mkdir(parents=True, exist_ok=True)
         data = path.read_bytes()
         target.write_bytes(data if b"\xff" in data else data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
@@ -178,7 +178,7 @@ def test_a_source_the_zip_cannot_serve_stops_the_build(small, name, source, mess
 
 
 @pytest.mark.parametrize("gone", ["lambdas/validate/handler.py", "ops/sql/one.sql", "checks/limits.yaml",
-                                  "handover/brief-11/contracts/envelope-v1.schema.json"])
+                                  "../brief-11/contracts/envelope-v1.schema.json"])
 def test_a_missing_part_stops_the_build(small, vendor, gone):
     (small / gone).unlink()
     with pytest.raises(pkg.PackageError):
@@ -249,13 +249,9 @@ def test_pip_is_asked_for_the_lambda_wheels_with_hashes(tmp_path, monkeypatch):
 # --- the real tree -------------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
-def contracts(tmp_path_factory) -> Path:
-    """What Brief 11 will publish: the envelope and the payloads in one folder. As in test_validator.py."""
-    folder = tmp_path_factory.mktemp("contracts")
-    for source in (pkg.ROOT / "fixtures" / "validator" / "contracts", pkg.ROOT / pkg.CONTRACTS):
-        for path in source.glob("*.schema.json"):
-            shutil.copy(path, folder)
-    return folder
+def contracts() -> Path:
+    """What Brief 11 has published, the default of the tool."""
+    return pkg.ROOT / pkg.CONTRACTS
 
 
 @pytest.fixture(scope="module")
@@ -272,7 +268,7 @@ def test_the_real_zips_hold_what_the_functions_need(real, contracts):
     packed = set(names(real["validate"]))
     own = {name for name in packed if name.split("/")[0] in ("lambdas", "ops", "checks", "contracts")}
     assert packed - own == PACKED
-    data = on_disk("ops/sql/*.sql") | on_disk("checks/*.sql") | {"checks/limits.yaml"} | {f"contracts/{p.name}" for p in contracts.iterdir()}
+    data = on_disk("ops/sql/*.sql") | on_disk("checks/*.sql") | {"checks/limits.yaml"} | {f"contracts/{p.name}" for p in contracts.glob("*.schema.json")}
     assert data | on_disk("lambdas/validate/*.py") | {"ops/__init__.py", "ops/render_check.py", "ops/render_sql.py"} <= own
     assert own <= data | on_disk("lambdas/validate/**/*") | on_disk("ops/*.py")
     assert not own & {"ops/duckdb_harness.py", "ops/diagnose_rules.py", "ops/drill_event.py"}, "a module nobody imports"
@@ -372,6 +368,13 @@ def test_check_names_what_differs(real, tmp_path, capsys):
     assert "the files are the same, but not their order" in run(capsys, "diagnose", "--check", "--out", tmp_path)[1]
     path.write_bytes(b"no zip")
     assert "not a readable zip" in run(capsys, "diagnose", "--check", "--out", tmp_path)[1]
+
+
+def test_without_contracts_the_published_ones_are_packed(vendor, tmp_path, capsys):
+    assert run(capsys, "validate", "--vendor", vendor, "--out", tmp_path)[0] == 0
+    packed = {name for name in names((tmp_path / "rl-data-fn-validate.zip").read_bytes()) if name.startswith("contracts/")}
+    published = (pkg.ROOT.parent / "brief-11" / "contracts").glob("*.schema.json")
+    assert packed == {f"contracts/{path.name}" for path in published}
 
 
 def test_validate_without_a_vendor_folder_asks_pip_and_diagnose_does_not(vendor, contracts, tmp_path, monkeypatch, capsys):

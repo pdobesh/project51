@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import signal
 import sys
@@ -306,8 +307,53 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _discard_typed() -> bool:
+    """Throws away what was typed and not read yet. False: stdin is nothing that can be emptied."""
+    try:
+        stdin = sys.stdin.fileno()
+        if os.name != "nt":
+            import termios
+            termios.tcflush(stdin, termios.TCIFLUSH)
+            return True
+        import ctypes
+        import msvcrt
+        kernel32, handle = ctypes.windll.kernel32, ctypes.c_void_p(msvcrt.get_osfhandle(stdin))
+        if kernel32.FlushConsoleInputBuffer(handle):
+            return True
+        # No console but a pipe: what python.exe started from WSL or Git Bash can get.
+        waiting = ctypes.c_ulong()
+        while kernel32.PeekNamedPipe(handle, None, 0, None, ctypes.byref(waiting), None):
+            if not waiting.value:
+                return True
+            os.read(stdin, waiting.value)
+        return False
+    except Exception:  # termios.error is not an OSError
+        return False
+
+
+def _ask(prompt: str) -> str:
+    """input(), which an Enter typed before the question does not answer."""
+    if not _discard_typed():
+        print("  note: earlier input cannot be discarded here; an Enter typed before this question counts")
+    if sys.stdin is None or sys.stdin.isatty():
+        return input(prompt)
+    # Byte by byte: a line that sys.stdin held back could not be discarded before the next question.
+    print(prompt, end="", flush=True)
+    line = b""
+    while not line.endswith(b"\n"):
+        got = os.read(sys.stdin.fileno(), 1)
+        if not got:
+            raise EOFError
+        line += got
+    return line.decode(errors="replace").rstrip("\r\n")
+
+
+def _say(line: str) -> None:
+    print(line, flush=True)  # through a pipe (python.exe from WSL) it would otherwise wait in a buffer
+
+
 class Runner:
-    def __init__(self, aws: Aws | None, *, clock=_now, sleep=time.sleep, say=print, ask=input, build=_generate,
+    def __init__(self, aws: Aws | None, *, clock=_now, sleep=time.sleep, say=_say, ask=_ask, build=_generate,
                  results: Path = RESULTS, records: Path = RECORDS, work: Path = WORK):
         self.aws, self.clock, self.sleep, self.say, self.ask, self.build = aws, clock, sleep, say, ask, build
         self.results, self.records, self.work = results, records, work
@@ -519,19 +565,27 @@ class Runner:
             self.sleep(BUILD_POLL)
 
     def _wait_for_removal(self, seen: Seen) -> dict:
+        """The owner is removing a public batch, so a lost connection does not end the wait; only the limit does."""
         decided, batch_id, read = seen.recovery.decided, seen.main.batch.batch_id, set()
         while True:
-            for execution in self.aws.patiently(lambda: self.aws.matching(UNPUBLISH, decided - SKEW, lambda i: i.get("batch_id") == batch_id)):
-                arn = execution["executionArn"]
-                if execution["status"] == "RUNNING" or arn in read:
-                    continue
-                read.add(arn)
-                seen.arns.append(arn)
-                self._read_log(seen.main)
-                if removed := next((r for r in seen.main.log if r["status"] == "unpublished"), None):
-                    return removed
-                self.say(f"  the removal ended as {execution['status']} and removed nothing; see section 7 of docs/runbooks/data-quarantine.md")
+            unseen = False
+            try:
+                for execution in self.aws.patiently(lambda: self.aws.matching(UNPUBLISH, decided - SKEW, lambda i: i.get("batch_id") == batch_id)):
+                    arn = execution["executionArn"]
+                    if execution["status"] == "RUNNING" or arn in read:
+                        continue
+                    self._read_log(seen.main)
+                    read.add(arn)  # only now: an execution whose rows could not be read is looked at again
+                    seen.arns.append(arn)
+                    if removed := next((r for r in seen.main.log if r["status"] == "unpublished"), None):
+                        return removed
+                    self.say(f"  the removal ended as {execution['status']} and removed nothing; see section 7 of docs/runbooks/data-quarantine.md")
+            except ReadError as err:
+                unseen = True
+                self.say(f"  {err}; still waiting for the removal")
             if (self.clock() - decided).total_seconds() >= OWNER_LIMIT:
+                if unseen:
+                    raise Stop(f"AWS could not be read at the end of the {OWNER_LIMIT} s after the decision; whether the batch was removed is not known")
                 raise Stop(f"the batch was not removed within {OWNER_LIMIT} s after the decision")
             self.sleep(POLL)
 
@@ -696,14 +750,17 @@ class Runner:
         self.say(f"Start dbt-deploy.yml now, not before {last + drill_result.MART_MARGIN:%H:%M:%S} UTC. Waiting for the build; Ctrl+C closes the runs without one.")
         try:
             while True:
-                releases = self.aws.patiently(lambda: self._releases(first))
-                if drill_result.mart_correction(last, releases)["t_marts_corrected"]:
-                    break
+                try:
+                    releases = self.aws.patiently(lambda: self._releases(first))
+                    if drill_result.mart_correction(last, releases)["t_marts_corrected"]:
+                        break
+                except ReadError as err:  # the results exist only in memory, so a lost connection must not close them
+                    self.say(f"  {err}; still waiting for the build")
                 if (self.clock() - begun).total_seconds() >= BUILD_LIMIT:
-                    self.say(f"no build within {BUILD_LIMIT} s; the runs are closed without one")
+                    self.say(f"no build seen within {BUILD_LIMIT} s; the runs are closed without one")
                     break
                 self.sleep(BUILD_POLL)
-        except (KeyboardInterrupt, ReadError, DrillError) as err:
+        except (KeyboardInterrupt, DrillError) as err:
             self.say(f"the runs are closed with the builds known so far ({type(err).__name__})")
         for seen, result in waiting:
             try:
