@@ -140,3 +140,8 @@ act every time.
   `gateway/tests/decision_matrix.yaml`; the golden files in `bootstrap/tests/golden/`. `rl-data-agent` keeps the
   policy of Brief 14, and a test fails if this brief adds a template for it.
 - Missing until the live runs: `results/gateway/` (the live decision matrix) and the scoreboard in `README.md`.
+
+## Amendment of 2026-12-26, accepted by the owner
+
+About point 2: the agent's loop offers five tools about one batch and its source, and ends a run that names another.
+Its role may also call Brief 14's read-only metric tools on the same gateway.
