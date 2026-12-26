@@ -1,17 +1,17 @@
 # Runbook for the owner: from the second probe to the clean-up
 
-**State on 2026-12-24.** Step 1, the probe, is done. Every other step below is **not done**. Tool
-options and file names are checked by `tests/test_runbook.py`. The commands themselves have not been run.
+**State on 2026-12-26.** Steps 1 to 6 are done. Every later step is **not done**. Tool options and file names are
+checked by `tests/test_runbook.py`. The commands of the steps that are not done have not been run.
 
 | Step | What | Marks | Can it start? |
 |---|---|---|---|
 | 0 | Prepare the terminal | | yes |
 | 1 | Probe again | costs | **done on 2026-12-24** |
-| 2 | Accept the ADRs, confirm the source commits | | ADRs **done on 2026-12-24**, commits open |
-| 3 | Block public S3 access for the whole account | reversible | yes |
-| 4 | GitHub: environments and the secret | reversible | yes |
-| 5 | First push, worktrees, ruleset | **not reversible** | after 2 and 4 |
-| 6 | Bootstrap: the roles | reversible | after 1, 4 and 5 |
+| 2 | Accept the ADRs, confirm the source commits | | ADRs **done on 2026-12-24**, commits **on 2026-12-26** |
+| 3 | Block public S3 access for the whole account | reversible | **done on 2026-12-26** |
+| 4 | GitHub: environments and the secret | reversible | **done on 2026-12-26** |
+| 5 | First push, worktrees, ruleset | **not reversible** | **done on 2026-12-26** |
+| 6 | Bootstrap: the roles | reversible | **done on 2026-12-26** |
 | 7 | First deployment of `11-lake` | reversible, costs | after 3 and 6 |
 | 8 | First load of raw files | costs | after 7 |
 | 9 | Workflows with AWS access | reversible | after 8 |
@@ -64,7 +64,9 @@ committed in `../brief-13/kb/release/`:
 
 ## How to read it
 
-- Commands are for the Terminal panel: WSL bash, from `brief-11/`. One block is one command. Paste it as it is.
+- Commands are for the Terminal panel: WSL bash, from `brief-11/`. One block is one command. Paste it as it is, one block at a time,
+  and wait for the prompt before the next: a Windows program (`aws.exe`, `gh.exe`) can swallow lines pasted after it. That is why
+  those commands end their input with `</dev/null`.
 - `PROFILE`, `PY`, `ACCOUNT_ID` and similar are plain shell variables. They are gone in a new terminal: do step 0 again. Never
   `export` a profile.
 - "Session" is the Claude Code session of Brief 11. It writes files, reads with `claude-ro` and commits. It runs none of the
@@ -111,7 +113,7 @@ PY=./.venv/Scripts/python.exe
 ```
 
 ```bash
-ACCOUNT_ID=$(aws.exe sts get-caller-identity --query Account --output text --profile "$PROFILE" | tr -d '\r')
+ACCOUNT_ID=$(aws.exe sts get-caller-identity --query Account --output text --profile "$PROFILE" </dev/null | tr -d '\r')
 ```
 
 ```bash
@@ -185,11 +187,11 @@ Marks: reversible. It affects **every** bucket of the account, not only this pro
 - **Before:** no other project needs a public bucket. The first command shows public policies, the second public ACLs.
 
 ```bash
-for BUCKET in $(aws.exe s3api list-buckets --query "Buckets[].Name" --output text --profile "$PROFILE" | tr -d '\r'); do echo "$BUCKET policy: $(aws.exe s3api get-bucket-policy-status --bucket "$BUCKET" --query PolicyStatus.IsPublic --output text --profile "$PROFILE" 2>&1 | tr -d '\r\n')"; done
+for BUCKET in $(aws.exe s3api list-buckets --query "Buckets[].Name" --output text --profile "$PROFILE" </dev/null | tr -d '\r'); do echo "$BUCKET policy: $(aws.exe s3api get-bucket-policy-status --bucket "$BUCKET" --query PolicyStatus.IsPublic --output text --profile "$PROFILE" 2>&1 </dev/null | tr -d '\r\n')"; done
 ```
 
 ```bash
-for BUCKET in $(aws.exe s3api list-buckets --query "Buckets[].Name" --output text --profile "$PROFILE" | tr -d '\r'); do echo "$BUCKET ACL: $(aws.exe s3api get-bucket-acl --bucket "$BUCKET" --query "Grants[].Grantee.URI" --output text --profile "$PROFILE" 2>&1 | tr -d '\r\n')"; done
+for BUCKET in $(aws.exe s3api list-buckets --query "Buckets[].Name" --output text --profile "$PROFILE" </dev/null | tr -d '\r'); do echo "$BUCKET ACL: $(aws.exe s3api get-bucket-acl --bucket "$BUCKET" --query "Grants[].Grantee.URI" --output text --profile "$PROFILE" 2>&1 </dev/null | tr -d '\r\n')"; done
 ```
 
   Fine: `False` or `NoSuchBucketPolicy` in the first list, nothing after `ACL:` in the second. `True`, or an address that ends in
@@ -198,11 +200,11 @@ for BUCKET in $(aws.exe s3api list-buckets --query "Buckets[].Name" --output tex
 - **Do:**
 
 ```bash
-aws.exe s3control put-public-access-block --account-id "$ACCOUNT_ID" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true --region eu-north-1 --profile "$PROFILE"
+aws.exe s3control put-public-access-block --account-id "$ACCOUNT_ID" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true --region eu-north-1 --profile "$PROFILE" </dev/null
 ```
 
 ```bash
-aws.exe s3control get-public-access-block --account-id "$ACCOUNT_ID" --region eu-north-1 --profile "$PROFILE"
+aws.exe s3control get-public-access-block --account-id "$ACCOUNT_ID" --region eu-north-1 --profile "$PROFILE" </dev/null
 ```
 
 - **Good result:** the second command shows four times `true`.
@@ -233,7 +235,7 @@ Marks: reversible.
   Then the only secret of the repository. It is a repository secret, because the plan jobs have no environment:
 
 ```bash
-gh.exe secret set ACCOUNT_ID --repo pdobesh/project51 --body "$ACCOUNT_ID"
+gh.exe secret set ACCOUNT_ID --repo pdobesh/project51 --body "$ACCOUNT_ID" </dev/null
 ```
 
 - **Good result:** both environments show one reviewer, one branch and no bypass. Settings, Secrets and variables, Actions lists
@@ -246,8 +248,8 @@ gh.exe secret set ACCOUNT_ID --repo pdobesh/project51 --body "$ACCOUNT_ID"
 
 Marks: **not reversible**. The repository is public; what is pushed stays published. The push takes the commits of **all** sessions.
 
-**First push done on 2026-12-26.** The first run of `ci` was red (ShellCheck in `ci/`). The worktrees and the ruleset wait for a
-green run.
+**Done on 2026-12-26:** pushed, and the ruleset `main-protection` is active. The sessions work in their own worktrees, so later
+changes reach `main` by pull request. The first run of `ci` was red (ShellCheck in `ci/`).
 
 - **Why:** the bootstrap is applied only from code that is on `origin/main`, and the ruleset needs a finished run of `ci`.
 - **Before:**
@@ -284,6 +286,9 @@ git.exe push origin main
 
 Marks: reversible. This gives GitHub Actions access to the account.
 
+**Done on 2026-12-26:** plan and apply: 92 resources created, none changed or destroyed; 20 roles and 10 managed policies seen by
+reading.
+
 - **Why:** all roles under `/rl/data/` for Briefs 11 to 15, the two of Brief 15's approved action (`rl-data-action`,
   `rl-data-ci-action`) included. Later stacks look the roles up.
 - **Before:** steps 1, 4 and 5. **`data-ops` exists with its protection**, because `rl-data-ci-action` trusts it. The session ran
@@ -295,11 +300,11 @@ sed "s/<ACCOUNT_ID>/$ACCOUNT_ID/" bootstrap/backend.hcl.example > bootstrap/back
 ```
 
 ```bash
-READ_ONLY_ARN=$(aws.exe sts get-caller-identity --query Arn --output text --profile default | tr -d '\r')
+READ_ONLY_ARN=$(aws.exe sts get-caller-identity --query Arn --output text --profile default </dev/null | tr -d '\r')
 ```
 
 ```bash
-OPERATOR_ARN=$(aws.exe sts get-caller-identity --query Arn --output text --profile "$PROFILE" | tr -d '\r')
+OPERATOR_ARN=$(aws.exe sts get-caller-identity --query Arn --output text --profile "$PROFILE" </dev/null | tr -d '\r')
 ```
 
 ```bash
@@ -687,7 +692,7 @@ included, and the rows of that source in the tables, except the copies in `rl_se
   cannot rebuild it. The files can be made again, byte for byte, with `tools/make_volume.py`. Look at the target first; it must be 60:
 
 ```bash
-aws.exe s3api list-objects-v2 --bucket "rl-data-raw-$ACCOUNT_ID-eu-north-1" --prefix "incoming/source=synthetic_volume/" --query "length(Contents)" --region eu-north-1 --profile "$PROFILE"
+aws.exe s3api list-objects-v2 --bucket "rl-data-raw-$ACCOUNT_ID-eu-north-1" --prefix "incoming/source=synthetic_volume/" --query "length(Contents)" --region eu-north-1 --profile "$PROFILE" </dev/null
 ```
 
 - **Do:** first the files, or the next build loads them again. The tool shows the count and asks for the sentence
@@ -739,7 +744,7 @@ $PY -m tools.apply 11-lake --profile "$PROFILE"
 ```
 
 ```bash
-aws.exe scheduler get-schedule --name rl-data-table-care --query State --output text --region eu-north-1 --profile "$PROFILE"
+aws.exe scheduler get-schedule --name rl-data-table-care --query State --output text --region eu-north-1 --profile "$PROFILE" </dev/null
 ```
 
 - **Good result:** the execution is "Succeeded", and the last command prints `DISABLED`.
@@ -763,7 +768,7 @@ Marks: reversible. From here to step 23 the order matters (`PLAN.md`, 10.2, row 
 - **Good result:** this shows no database that starts with `rl_pr_`:
 
 ```bash
-aws.exe glue get-databases --query "DatabaseList[].Name" --output text --region eu-north-1 --profile "$PROFILE"
+aws.exe glue get-databases --query "DatabaseList[].Name" --output text --region eu-north-1 --profile "$PROFILE" </dev/null
 ```
 
 - **If it fails:** if a `rl_pr_` database is left, run the `cleanup` job again before you disable `brief-11-dbt-pr`.
@@ -851,7 +856,7 @@ WSLENV=AWS_PROFILE AWS_PROFILE="$PROFILE" terraform.exe -chdir="$STACK" destroy
   Row 3, between `15-triage` and `14-serve`. The sentence is `empty rl-data-lake serve/`:
 
 ```bash
-for TABLE in rl_serve.srv_data_drills rl_serve.srv_drill_runs rl_serve.srv_gate_summary rl_serve.srv_ingest_lag rl_serve.srv_tool_calls; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE"; done
+for TABLE in rl_serve.srv_data_drills rl_serve.srv_drill_runs rl_serve.srv_gate_summary rl_serve.srv_ingest_lag rl_serve.srv_tool_calls; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
 ```
 
 ```bash
@@ -873,17 +878,17 @@ Marks: **deletes data, for ever.** Targets: exactly the tables and views in the 
   build) needs its own `DROP TABLE` in the Athena console:
 
 ```bash
-for DATABASE in rl_raw rl_stg rl_core rl_mart rl_ops; do aws.exe glue get-tables --database-name "$DATABASE" --query "TableList[].[DatabaseName, Name]" --output text --region eu-north-1 --profile "$PROFILE"; done
+for DATABASE in rl_raw rl_stg rl_core rl_mart rl_ops; do aws.exe glue get-tables --database-name "$DATABASE" --query "TableList[].[DatabaseName, Name]" --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
 ```
 
 - **Do:** first the views, then the tables. Names that do not exist are skipped.
 
 ```bash
-for VIEW in rl_stg.stg_agent_runs rl_stg.stg_data_drill_runs rl_stg.stg_drill_runs rl_stg.stg_eval_results rl_stg.stg_kb_chunks rl_stg.stg_tool_calls rl_ops.v_batch_status; do aws.exe athena start-query-execution --query-string "DROP VIEW IF EXISTS $VIEW" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE"; done
+for VIEW in rl_stg.stg_agent_runs rl_stg.stg_data_drill_runs rl_stg.stg_drill_runs rl_stg.stg_eval_results rl_stg.stg_kb_chunks rl_stg.stg_tool_calls rl_ops.v_batch_status; do aws.exe athena start-query-execution --query-string "DROP VIEW IF EXISTS $VIEW" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
 ```
 
 ```bash
-for TABLE in rl_stg.stg_events rl_core.case_map rl_core.dim_config rl_core.dim_task rl_core.fct_agent_runs rl_core.fct_drill_runs rl_core.fct_eval_results rl_core.fct_tool_calls rl_mart.mart_drill_slo rl_mart.mart_gate_summary rl_mart.mart_ingest_lag rl_mart.mart_kb_releases rl_ops.ops_releases rl_ops.ops_batches rl_ops.ops_dq_results rl_ops.ops_quarantine rl_ops.ops_actions; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE"; done
+for TABLE in rl_stg.stg_events rl_core.case_map rl_core.dim_config rl_core.dim_task rl_core.fct_agent_runs rl_core.fct_drill_runs rl_core.fct_eval_results rl_core.fct_tool_calls rl_mart.mart_drill_slo rl_mart.mart_gate_summary rl_mart.mart_ingest_lag rl_mart.mart_kb_releases rl_ops.ops_releases rl_ops.ops_batches rl_ops.ops_dq_results rl_ops.ops_quarantine rl_ops.ops_actions; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
 ```
 
 - **Good result:** each command prints one query ID per name. After a minute the list of the first command shows only `rl_raw events`, which
