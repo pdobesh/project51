@@ -42,7 +42,16 @@ prepare() {
   case "$1" in
     12-ingest) (cd "$root/brief-12" && "$python" tools/package_lambda.py --contracts ../brief-11/contracts) ;;
     13-kb) (cd "$root/brief-13" && "$python" tools/package_lambda.py) ;;
-    14-serve) (cd "$root/brief-14" && "$python" -m tools.package_lambda metric boundary sql --download) ;;
+    14-serve)
+      # The packaging of Brief 14 checks its semantic layer first, which needs packages that a runner does not have.
+      if ! "$python" -c 'import jsonschema, sqlglot, yaml' 2> /dev/null; then
+        local venv
+        venv="$(mktemp -d)"
+        "$python" -m venv "$venv"
+        python="$venv/bin/python"
+        "$python" -m pip install --quiet --require-hashes --no-deps -r "$root/brief-14/requirements-ci.txt"
+      fi
+      (cd "$root/brief-14" && "$python" -m tools.package_lambda metric boundary sql --download) ;;
     15-triage) (cd "$root/brief-15" && "$python" -m gateway.package_lambda evidence) ;;
   esac
 }

@@ -563,3 +563,28 @@ Role `rl-data-action` a `rl-data-ci-action` Briefu 15 jsou uvolněné a stack `1
 - Založení plánu ve Scheduleru na Free plan. Probe ověřil jen skupinu plánů (C14).
 - Evaluace na skutečných datech: Brief 10 zatím nemá žádný živý výsledek.
 - Ceny Titan, Nova Lite, DynamoDB, Lambda a AgentCore (potřebují je Briefy 13 a 14).
+
+## 13. Otevřené po kontrolách (2026-12-26)
+
+Nic z toho nebrání prvnímu pushi. Nálezy jsou z čtení kódu, nic nebylo vyzkoušeno na AWS ani na GitHubu.
+
+- `teardown` neověřuje zbytky `14-governance` (Lake Formation), dvě resource policy z `bootstrap/deliveries.tf` ani log delivery
+  gatewaye, a pořadí úklidu `14-governance` neuvádí.
+- Mazání bucketů smaže i to, co do nich někdo zapíše po potvrzení. Před krokem 22 vypnout plán table care.
+- Prázdné `--profile ""` u mazání bucketů a u nahrávání znamená výchozí profil (ten je jen pro čtení a nástroje ho odmítají).
+- Odhady ceny nepočítají požadavky LIST na S3 u dotazů nad `rl_raw.events`: asi 0,013 USD na build dnes, asi 0,14 USD
+  s `events_first_day = 2024-10-01`. Limit skenování je nezastaví.
+- Lake bucket nemá pravidlo na nedokončené multipart uploady. Účet nemá budget alarm.
+- Apply role možná při nasazení `14-serve` nebude mít `logs:DescribeResourcePolicies`, `xray:ListResourcePolicies`
+  a `xray:GetTraceSegmentDestination`. Přidat jen to, co apply skutečně odmítne.
+- `dbt-pr`: pull request zavřený s konfliktem nespustí `cleanup`; konflikt nejdřív vyřešit.
+- `data-interfaces-v1.md` v seznamu typů nemá `kb_chunk_indexed` (soubor v kořeni, chce souhlas vlastníka).
+- `collectors/evals.py` nekontroluje `schema_version` výsledků Briefu 10.
+- Zastaralé věty v README, `dbt/README.md`, `what-changes-at-100x.md` a v tomto plánu (stav, contracts, dbt docs, marty).
+- Přepnutí `stg_events_external` (krok 4 Briefu 12) potřebuje upravit `tests/test_dbt_project.py`.
+- Brief 14 nepřevzal `kb_search` od Briefu 13.
+- Neověřeno: modely proti dbt-athena 1.11.3, bajtová shoda fixtures `drills_*` a `evals_b10` s piny po kontrole.
+- Athena: dbt-athena 1.11.3 neumí boolean oddíl při dávkování nad 100 oddílů (`srv_tool_calls`, až data překročí asi 50 měsíců).
+  Unit testy se na Atheně nespouštějí; `dbt build --target athena` vždy s `--exclude-resource-type unit_test`.
+- Než `terraform.yml` začne nasazovat: balíčky `14-serve` se sestavují v jobu s `id-token: write`. Stavět je v jobu bez něj,
+  nebo instalovat jen s `--only-binary=:all:`.
