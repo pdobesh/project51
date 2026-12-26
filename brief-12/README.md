@@ -2,7 +2,7 @@
 
 The assignment is in [BRIEF.md](BRIEF.md), the plan with every decision in [PLAN.md](PLAN.md).
 
-**State, 2026-12-24: the offline part exists and is tested. Nothing is deployed, nothing has run on AWS, and no
+**State, 2026-12-26: the offline part exists and is tested. Nothing is deployed, nothing has run on AWS, and no
 drill has been run.**
 
 ## Results of the data drills
@@ -28,7 +28,7 @@ the drills: [owner's runbook](docs/runbooks/owner.md).
 
 | Part | Where | Tested by |
 |---|---|---|
-| State machines: ingest, removal of one batch, freshness | `infra/12-ingest/*.asl.json` | whole executions on DuckDB; every path and every field a state reads; the syntax check of Step Functions |
+| State machines: ingest, removal of one batch, freshness | `infra/12-ingest/*.asl.json` | whole executions on DuckDB; every path and every field a state reads |
 | The lock that lets one writer publish | the same files, PLAN.md D6 | a dead, a running, an unreadable and a faster holder |
 | Lambda `rl-data-fn-validate`: register, validate, render | `lambdas/validate/` | a failing case per rule; the machine with the real handler |
 | Lambda `rl-data-fn-diagnose`: from failed checks to one label | `lambdas/diagnose/`, `ops/diagnose_rules.py` | hand-made check results in `fixtures/dq/` |

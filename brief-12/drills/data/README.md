@@ -44,8 +44,8 @@ the 43 tasks of Brief 15 are chosen from, and the console shows the old name of 
 ## Who runs them
 
 The owner, with the role `rl-data-operator`. Claude never runs a drill: it prepares the tools,
-reads the result files and writes them up. Every class runs at least five times, the control ten
-times, `bad_publish` three times. Nothing is deleted afterwards, whatever the result was.
+reads the result files and writes them up. Every class runs at least five times, except `bad_publish` (three);
+the control runs ten times. Nothing is deleted afterwards, whatever the result was.
 
 ```
 python tools/data_drill.py --class <class> --runs <n>        # dry run: builds the batches and sends nothing

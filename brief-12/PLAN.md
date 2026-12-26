@@ -505,7 +505,7 @@ deployment, only its contracts and fixtures; it can start as soon as those are o
 - `drills/data/catalogue.yaml` (section 7), `test_catalogue.py` (every class has a generator
   variant, an expected stage, a label and a limit; no class name appears in any generator output:
   the leak test scans the bytes of every variant for the class names and the word `fault`).
-- All generator variants; `data_drill.py` with `--dry-run` that only builds and prints hashes.
+- All generator variants; `data_drill.py` without `--operator-profile` (a dry run) that only builds and prints hashes.
 - `data_results_table.py` with `--check`; README markers.
 - Checkpoint: `python -m pytest`; `make_batch.py` gives identical SHA-256 on Windows and in WSL.
 - Status 2026-12-24: the tools are done and tested against fakes. No run exists.
@@ -772,3 +772,34 @@ own files until approved):
   `project51/brief-11`, `brief-13` to `brief-15` (`BRIEF.md`), the shared note of Brief 15.
 - Account, read-only: IAM roles, S3 buckets, Glue databases, Athena workgroups, Step Functions
   state machines in `eu-north-1`.
+
+## Open and not verified after the reviews of 2026-12-26
+
+Nothing here blocks the push or the first deployment, as far as reading the code shows. Nothing has run on AWS.
+
+Check on the first run:
+- Athena returns an empty string as `VarCharValue` `""`; if it omits the field, the step after the first `MERGE` fails with the lock held.
+- Step Functions accepts `IncludedData` in `aws-sdk:sfn:describeExecution`, and the three definitions as a whole. The syntax check named
+  above was of the ingest machine of 2026-12-23 only; the current definitions have not been validated.
+- The rewritten check SQL on Athena engine 3 (an `EXPLAIN` of the rendered `schema` and `distribution` statements is enough).
+
+Before the drills:
+- `tools/data_drill.py`: `late_data` results are held in memory until the dbt build is seen; a lost connection for about 30 s closes them
+  without the mart correction, and a closed terminal loses them. Keep the terminal open and the computer awake. An Enter typed before the
+  question of the recovery drill counts at once.
+
+Before step 4 (switch of `stg_events`):
+- Brief 11's `tools/readme_tables.py` builds DuckDB without `stg_events_external: false`; its test would fail with the switch on.
+
+The distribution opt-in (point 16) stays off; the owner has not decided. It changes nothing until a source has 5 published batches (each
+real source has 1 or 2 today). Before it is switched on: a history median of 0 can block a source for good, a change of sign passes the
+factor test, small non-zero samples are widened by all rows, and `tests/test_checks_duckdb.py` asserts the list is empty.
+
+Simulated on DuckDB with `checks/limits.yaml` (2026-12-26, the script is not committed): with 30 plain batches of history 52 of 56 drill runs gave the
+catalogue's result, the other 4 were false `distribution` blocks; with 5 batches 15 of 56. So step 6 of the runbook comes before the
+drills. A false block names its own column (`ops/diagnose_rules.py` sorts by column name, not by z), and one on a setup batch
+stops the series.
+
+Smaller: `tools/package_lambda.py` needs `--contracts ../brief-11/contracts` (CI passes it); a numeric field retyped to an object or
+array passes the schema check on Athena, not on DuckDB (the validator stands before it); a `MERGE` or `DELETE` over 900 s releases the
+lock while the query may still run.

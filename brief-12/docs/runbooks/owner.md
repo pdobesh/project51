@@ -132,7 +132,7 @@ $PY tools/make_batch.py --fault none --seed 1 --now "$NOW" --out build/demo/good
 $PY tools/send_batch.py build/demo/good --bucket "$BUCKET" --operator-profile "$OPERATOR"
 ```
 
-  Wait until it is `published` (the query below, about two minutes). Count the rows of the table and keep the number:
+  Wait until it is `published` (the query below, expected about two minutes, not measured). Count the rows of the table and keep the number:
 
 ```sql
 SELECT count(*) AS rows_in_table FROM rl_stg.stg_events WHERE source = 'synthetic_drills'
@@ -202,7 +202,7 @@ SELECT status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source = 'sy
 
 ## Step 7: Drills with a batch
 
-A run takes about two minutes. The tool stops after an aborted run or a pipeline error: tell the session, then go on with
+A run is expected to take about two minutes (not measured). The tool stops after an aborted run or a pipeline error: tell the session, then go on with
 `--first-run <number>` and make `--runs` the number of runs still missing: `--runs` is a count, not the last number. A stop also ends
 the loop over the four classes; start the classes after it by hand. Never delete a result file, whatever it says.
 

@@ -35,7 +35,7 @@ never carry SQL.
 | `${landed_at}` | the S3 event time; timeliness is judged against landing, not against the clock, so a test is deterministic and a replayed batch is judged as it was |
 | `${occurred_min}` `${occurred_max}` | from Register: the partition predicate on the published table |
 | limits | every scalar of `checks/limits.yaml` |
-| `${schema_blocks}` `${completeness_blocks}` `${distribution_blocks}` | generated from `event_types` in `limits.yaml` with the `*.field.sql` sub-templates, one block per (event type, field) |
+| `${schema_blocks}` `${completeness_blocks}` `${distribution_blocks}` | generated from `event_types` in `limits.yaml` with the `*.field.sql` sub-templates, one `VALUES` row per (event type, field) |
 
 ## Fields per event type
 

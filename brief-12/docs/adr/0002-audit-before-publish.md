@@ -24,7 +24,7 @@ the checks of `checks/*.sql` in Athena, and only then runs one `MERGE` into `rl_
 **Checks read the batch in place.** `rl_raw.events` already covers the raw bucket, so a check
 selects one batch by `source`, `dt` and `"$path"`. There is no second copy that could differ from
 the original, no DDL per batch, and nothing to clean up after a failure. The price is that a check
-reads every object of that source and day and then keeps one; at this size that is within
+reads every object of that source and day and then keeps one; at this size that is expected to stay within
 Athena's 10 MB minimum per query.
 
 **The gate fails closed.** Publication continues only on an explicit `0` blocking rows. A missing
