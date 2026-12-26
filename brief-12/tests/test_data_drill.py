@@ -6,6 +6,7 @@ The times are of the year 2000 and the results go to tmp_path: nothing here is a
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import types
@@ -134,7 +135,33 @@ def test_late_data_can_be_closed_without_a_build(bench):
 
 def test_late_data_gives_up_waiting_for_a_build(bench):
     assert bench.series("late_data") == 0
-    assert bench.read()[0]["t_marts_corrected"] is None and "no build within" in bench.text()
+    assert bench.read()[0]["t_marts_corrected"] is None and "no build seen within" in bench.text()
+
+
+def lost(bench, start: float, stop: float, which: str):
+    """Queries on one table get no readable answer between these seconds after START."""
+    bench.world.broken = lambda sql: which in sql and start <= (bench.world.now - START).total_seconds() < stop
+
+
+def test_late_data_keeps_waiting_while_the_releases_cannot_be_read(bench):
+    lost(bench, 200, 900, "ops_releases")
+    bench.world.later(1000, lambda: bench.world.build(0))
+    assert bench.series("late_data", 2) == 0
+    assert all(r["t_marts_corrected"] for r in bench.read()) and "still waiting for the build" in bench.text()
+
+
+def test_late_data_that_never_reads_the_releases_waits_until_the_limit(bench):
+    lost(bench, 100, 10**9, "ops_releases")
+    assert bench.series("late_data") == 0
+    assert bench.read()[0]["t_marts_corrected"] is None and "no build seen within" in bench.text()
+    assert bench.world.now >= START + timedelta(seconds=data_drill.BUILD_LIMIT)
+
+
+def test_ctrl_c_still_closes_late_runs_while_the_releases_cannot_be_read(bench):
+    lost(bench, 100, 10**9, "ops_releases")
+    bench.world.interrupt_at = START + timedelta(seconds=1000)
+    assert bench.series("late_data") == 0
+    assert bench.read()[0]["t_marts_corrected"] is None and bench.world.now < START + timedelta(seconds=1200)
 
 
 # --- upstream_outage ---------------------------------------------------------------------------------------
@@ -243,6 +270,96 @@ def test_nobody_decides(bench):
     bench.answer = gone
     assert bench.series("bad_publish") == 1
     assert bench.read()[0]["t_decision"] is None and "may be public" in bench.text()
+
+
+def no_listing(bench, seconds: float):
+    """Step Functions does not answer for this long from now on."""
+    listed, until = bench.world.list_executions, bench.world.now + timedelta(seconds=seconds)
+
+    def broken(**arguments):
+        if bench.world.now < until:
+            raise RuntimeError("EndpointConnectionError")
+        return listed(**arguments)
+    bench.world.list_executions = broken
+
+
+@pytest.mark.parametrize("what", ["listing", "rows"])
+def test_the_wait_for_the_removal_survives_read_errors(bench, what):
+    def decide():
+        bench.world.unpublish(bad_batch(bench))
+        if what == "listing":
+            no_listing(bench, 600)
+        else:
+            until = bench.world.now + timedelta(seconds=600)
+            bench.world.broken = lambda sql: "ops_batches" in sql and bench.world.now < until
+    bench.answer = decide
+    assert bench.series("bad_publish") == 0
+    assert bench.read()[0]["final_status"] == "unpublished" and "still waiting for the removal" in bench.text()
+
+
+def test_a_removal_that_cannot_be_seen_is_waited_for_until_the_limit(bench):
+    bench.answer = lambda: no_listing(bench, 10**9)
+    assert bench.series("bad_publish") == 1
+    [run] = bench.read()
+    assert run["final_status"] == "aborted" and "not known" in run["abort_reason"]
+    assert bench.world.now >= START + timedelta(seconds=data_drill.OWNER_LIMIT) and "may be public" in bench.text()
+
+
+# --- the question ---
+
+def test_typed_input_is_discarded_before_the_question(monkeypatch, capsys):
+    done = []
+    monkeypatch.setattr(data_drill, "_discard_typed", lambda: done.append("discard") or True)
+    monkeypatch.setattr("builtins.input", lambda prompt: done.append(prompt) or "")
+    monkeypatch.setattr(sys, "stdin", types.SimpleNamespace(isatty=lambda: True))
+    assert data_drill._ask("decide: ") == "" and done == ["discard", "decide: "] and capsys.readouterr().out == ""
+    assert Runner.__init__.__kwdefaults__["ask"] is data_drill._ask
+
+
+def test_the_question_says_when_input_cannot_be_discarded(monkeypatch, capsys):
+    monkeypatch.setattr(data_drill, "_discard_typed", lambda: False)
+    monkeypatch.setattr("builtins.input", lambda prompt: "")
+    monkeypatch.setattr(sys, "stdin", types.SimpleNamespace(isatty=lambda: True))
+    data_drill._ask("decide: ")
+    assert "counts" in capsys.readouterr().out
+
+
+@pytest.fixture
+def pipe(monkeypatch):
+    """stdin is a pipe; yields the writing end."""
+    read, write = os.pipe()
+    monkeypatch.setattr(sys, "stdin", types.SimpleNamespace(isatty=lambda: False, fileno=lambda: read))
+    yield write
+    os.close(read)
+    os.close(write)
+
+
+def test_an_answer_through_a_pipe_leaves_later_lines_to_be_discarded(monkeypatch, pipe):
+    monkeypatch.setattr(data_drill, "_discard_typed", lambda: True)
+    os.write(pipe, b"first\r\nsecond\n")
+    assert [data_drill._ask(""), data_drill._ask("")] == ["first", "second"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="a pipe is emptied on Windows only, for python.exe started from WSL")
+def test_an_enter_waiting_in_a_pipe_is_discarded(pipe):
+    os.write(pipe, b"\n\ntyped early\n")
+    assert data_drill._discard_typed()
+    os.write(pipe, b"decided\n")
+    assert os.read(sys.stdin.fileno(), 100) == b"decided\n"  # nothing of the earlier lines is left before it
+
+
+@pytest.mark.parametrize("system", ["nt", "posix"])
+def test_how_typed_input_is_discarded(monkeypatch, system):
+    flushed = []
+    kernel32 = types.SimpleNamespace(FlushConsoleInputBuffer=lambda handle: flushed.append(handle) or 1)
+    monkeypatch.setitem(sys.modules, "ctypes", types.SimpleNamespace(windll=types.SimpleNamespace(kernel32=kernel32), c_void_p=int))
+    monkeypatch.setitem(sys.modules, "msvcrt", types.SimpleNamespace(get_osfhandle=lambda number: number + 100))
+    monkeypatch.setitem(sys.modules, "termios", types.SimpleNamespace(TCIFLUSH="in", tcflush=lambda number, queue: flushed.append((number, queue))))
+    monkeypatch.setattr(data_drill, "os", types.SimpleNamespace(name=system))
+    monkeypatch.setattr(sys, "stdin", types.SimpleNamespace(fileno=lambda: 0))
+    assert data_drill._discard_typed() and flushed == ([100] if system == "nt" else [(0, "in")])
+    monkeypatch.setattr(sys, "stdin", None)
+    assert not data_drill._discard_typed()
 
 
 # --- not as expected --------------------------------------------------------------------------------------------

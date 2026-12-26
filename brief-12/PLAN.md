@@ -784,12 +784,14 @@ Check on the first run:
 - The rewritten check SQL on Athena engine 3 (an `EXPLAIN` of the rendered `schema` and `distribution` statements is enough).
 
 Before the drills:
-- `tools/data_drill.py`: `late_data` results are held in memory until the dbt build is seen; a lost connection for about 30 s closes them
-  without the mart correction, and a closed terminal loses them. Keep the terminal open and the computer awake. An Enter typed before the
-  question of the recovery drill counts at once.
+- `tools/data_drill.py`: `late_data` results are held in memory until the dbt build is seen; a closed terminal loses them, and whether
+  Ctrl+C from WSL reaches `python.exe` as an interrupt is not tested. Keep the terminal open and the computer awake. The later waits of
+  the recovery drill, after the corrected batch, still give up after about 30 s of read errors. The discarding of an early Enter was
+  not tried in the owner's terminal.
 
 Before step 4 (switch of `stg_events`):
-- Brief 11's `tools/readme_tables.py` builds DuckDB without `stg_events_external: false`; its test would fail with the switch on.
+- Brief 11's `tools/readme_tables.py` and Brief 14's `handover/tests/test_real_project.py` build DuckDB without
+  `stg_events_external: false`; their tests would fail with the switch on (`docs/runbooks/switches.md`).
 
 The distribution opt-in (point 16) stays off; the owner has not decided. It changes nothing until a source has 5 published batches (each
 real source has 1 or 2 today). Before it is switched on: a history median of 0 can block a source for good, a change of sign passes the
@@ -800,6 +802,6 @@ catalogue's result, the other 4 were false `distribution` blocks; with 5 batches
 drills. A false block names its own column (`ops/diagnose_rules.py` sorts by column name, not by z), and one on a setup batch
 stops the series.
 
-Smaller: `tools/package_lambda.py` needs `--contracts ../brief-11/contracts` (CI passes it); a numeric field retyped to an object or
+Smaller: `tools/package_lambda.py` now takes `../brief-11/contracts` by default; a numeric field retyped to an object or
 array passes the schema check on Athena, not on DuckDB (the validator stands before it); a `MERGE` or `DELETE` over 900 s releases the
 lock while the query may still run.

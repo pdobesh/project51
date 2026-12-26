@@ -6,8 +6,8 @@
     python tools/package_lambda.py --vendor <folder> ...   # use packages that pip has already put into a folder
     python tools/package_lambda.py --check ...             # exit 1 if a zip in build/ is not what would be built
 
---contracts is handover/brief-11/contracts when it is not given. That folder holds two proposals and no envelope,
-and rl-data-fn-validate is not built without envelope-v1.schema.json: this works once Brief 11 has published it.
+--contracts is ../brief-11/contracts when it is not given, the published contracts of Brief 11. rl-data-fn-validate
+is not built from a folder without envelope-v1.schema.json.
 
 What is inside, by rule and not by a list of names:
 
@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FUNCTIONS = {"diagnose": "rl-data-fn-diagnose", "validate": "rl-data-fn-validate"}  # folder in lambdas/ -> function
 DATA_FILES = {"diagnose": (), "validate": ("ops/sql/*.sql", "checks/*.sql", "checks/limits.yaml")}
 VENDORED = {"validate": "lambdas/requirements-validate.txt"}
-CONTRACTS = "handover/brief-11/contracts"  # until Brief 11 publishes its contracts/
+CONTRACTS = "../brief-11/contracts"  # relative to brief-12/
 ENVELOPE = "envelope-v1.schema.json"
 CONTRACT_NAME = re.compile(r"[a-z][a-z0-9_]*-v[1-9][0-9]*\.schema\.json")
 
@@ -168,7 +168,7 @@ def contract_files(folder: Path) -> dict[str, bytes]:
     """The contracts of one folder. Without the envelope the function would refuse every batch, so no zip is built."""
     names = [path.name for path in folder.glob("*.schema.json")]
     if ENVELOPE not in names:
-        raise PackageError(f"{ENVELOPE} is missing in the contracts folder. Brief 11 publishes it; name its folder with --contracts")
+        raise PackageError(f"{ENVELOPE} is missing in the contracts folder. The default is {CONTRACTS}; name another folder with --contracts")
     if wrong := sorted(name for name in names if not CONTRACT_NAME.fullmatch(name)):
         raise PackageError(f"{wrong[0]} in the contracts folder is not named <event type>-v<version>.schema.json")
     return {f"contracts/{name}": _read(folder, name) for name in names}
