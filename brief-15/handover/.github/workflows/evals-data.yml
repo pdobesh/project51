@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: evals-data-${{ github.ref }}
-  # A newer push replaces a pull request run; a run on main always finishes, so a failure there stays visible.
+  group: evals-data-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # A newer push replaces a pull request run. On main every commit has a group of its own, so each one is checked.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
