@@ -5,11 +5,14 @@ destination paths. Nothing was run on AWS.
 
 ## brief-11: the release mart
 
-Brief 11 took over `stg_kb_chunks` and `mart_kb_releases` unchanged (commit `db8b02c`), added the source `kb_index` and
+Brief 11 took over `stg_kb_chunks` and `mart_kb_releases` (commit `db8b02c`; it has since enforced the model contract
+of the mart), added the source `kb_index` and
 `tools/split_manifest.py`. The order of the first load is in its runbook, "The index versions of Brief 13". The files here
 are the copy that was handed over.
 
 ## brief-14: `kb_search` on the data gateway
+
+Brief 14 declined it for now. The files stay for when it is wanted.
 
 - `gateway/kb/tools.schema.json`, `gateway/policies/kb_search.cedar.tftpl`, `infra/14-serve/kb_target.tf`.
 - Also needed, in files of Brief 14: the ARN of `rl-data-fn-kb-search` in the `lambda:InvokeFunction` statement of the

@@ -52,7 +52,7 @@ version, with tests), the review of `main`, and the trust policy, which accepts 
 - **Indirectly the apply fragment reaches further.** `s3:PutBucketPolicy` and `s3:PutBucketPublicAccessBlock` could
   open the documents bucket, and `lambda:UpdateFunctionCode` runs code with the search role. Terraform cannot
   manage the stack without the three. The controls are the owner's approval of every plan and, for a public
-  bucket, a Deny or an account-wide public access block, which the shared bootstrap has to provide (below).
+  bucket, a Deny or an account-wide public access block, which was asked of the shared bootstrap (below).
 - `s3:TagResource` stands next to `s3:PutBucketTagging`: provider 6.75.0 creates a bucket with its tags in one
   call, which needs the first; it uses the second for a later change.
 - The bucket reads are the list that Brief 10 uses for its plan role. The provider reads all of these settings
@@ -68,6 +68,8 @@ These rights are derived from the documentation and the provider's source. No ap
 action can still show up in the first one.
 
 ## What the shared bootstrap has to provide
+
+Brief 11 has the two roles and the fragments since commit `500e83d`. The list is what was asked for.
 
 1. **`iam:PassRole`** for `rl-data-ci-apply` on `role/rl/data/rl-data-fn-kb-search` to `lambda.amazonaws.com`.
 2. **The Deny guardrails** must let through what the fragments allow: S3 Vectors on the one bucket, the

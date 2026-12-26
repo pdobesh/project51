@@ -107,3 +107,42 @@ def test_log_rules_still_apply():
     text = "Authorization: Bearer " + "abcdefgh12345678" + "\nmail jane.roe@example.com\n"
     expected, counts = rl_redact.redact(text)
     assert redact_document(text) == (expected, counts)
+
+
+# Invented values, put together here so that no scanner takes the file itself for a leak.
+_WORD = "hunter" + "fake"
+_ID = "1111" + "2222" + "3333"
+_GAPS = [
+    "arn%3Aaws%3Asqs%3Aeu-north-1%3A" + _ID + "%3Aqueue",
+    "account 1111 2222 3333 here",
+    "ARN:AWS:sqs:eu-north-1:" + _ID + ":queue",
+    "write to someone%40example.org today",
+    "write to someone [at] example.org today",
+    "tool --password " + _WORD,
+    "PGPASSWORD " + _WORD,
+    "**Password:** " + _WORD,
+    "passphrase: " + _WORD + "42",
+    "Authorization: Basic " + "ZmFrZTpmYWtl",
+    "curl -u " + "admin:" + _WORD + " http://localhost/",
+    "redis://:" + _WORD + "@cache.internal/0",
+    "-----BEGIN PGP PRIVATE KEY " + "BLOCK-----\n" + _WORD + "\n-----END PGP PRIVATE KEY BLOCK-----",
+    "KEY_" + "AKIA" + "ABCDEFGHIJKLMNOP",
+    "token hf_" + "a1B2" * 9,
+    "?X-Amz-Signature=" + "0a" * 32,
+]
+_SECRETS = [_WORD, _ID, "1111 2222 3333", "someone", "ZmFrZTpmYWtl", "ABCDEFGHIJKLMNOP", "a1B2a1B2", "0a0a0a0a"]
+
+
+@pytest.mark.parametrize("text", _GAPS)
+def test_forms_that_once_passed_are_removed_and_the_result_is_settled(text):
+    cleaned, counts = redact_document(text)
+    assert counts and not [secret for secret in _SECRETS if secret in cleaned], cleaned
+    assert redact_document(cleaned) == (cleaned, {})
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["gh secret set --repo owner/name", "tool --token $TOKEN", "redis://cache.internal:6379/0", "2024 2025 2026 2027 2028"],
+)
+def test_the_new_rules_leave_ordinary_text(text):
+    assert redact_document(text) == (text, {})

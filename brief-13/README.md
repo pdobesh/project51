@@ -320,7 +320,7 @@ the runbook of Brief 11), or a later push builds the stack again.
 
 ## Handed over to other briefs
 
-Brief 11 has taken over the release mart. The gateway tool `kb_search` is prepared for Brief 14 and is not in use:
+Brief 11 has taken over the release mart. The gateway tool `kb_search` is prepared for Brief 14, which declined it for now:
 see [handover/](handover/README.md).
 
 ## Known limits

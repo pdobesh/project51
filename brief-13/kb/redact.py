@@ -39,6 +39,47 @@ _MARKDOWN_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("credential", re.compile(rf"(?i)({_NAME}[`*_]*[ \t]*[:=][`*_ \t]*){_SECRET_WORD}")),
     # | password | x |
     ("credential", re.compile(rf"(?i)(\|[ \t]*[`*]*{_NAME}[`*]*[ \t]*\|[ \t]*[`*]*){_SECRET_WORD}(?=[`*]*[ \t]*\|)")),
+    # **Password:** x, also without a digit: a bold "Password" with a colon is a label, not a description
+    ("credential", re.compile(r"(?i)(\*\*passw(?:or)?d(?::\*\*|\*\*:)[ \t]*)[^\s\"'<>$`|*\[\]]{6,}")),
+]
+
+# Forms that the rules below and the log rules let through (found by a review of this module). Group 1, where
+# there is one, is the name and stays. No value may hold "[", so that a marker is never taken for a value.
+_VALUE_REST = r"[^\s\"'<>$`|*\[\]]{6,}"
+_EXTRA_RULES: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "private-key",
+        re.compile(
+            r"(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY BLOCK-----.*?(?:-----END[^\n]*|\Z)"
+            r"|---- BEGIN SSH2 [A-Z ]*PRIVATE KEY ----.*?(?:---- END[^\n]*|\Z)"
+            r"|PuTTY-User-Key-File.*?(?:Private-MAC:[^\n]*|\Z)"
+        ),
+    ),
+    ("aws-key-id", re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}(?![A-Z0-9])")),
+    ("arn", re.compile(r"(?i)\barn(?::|%3A)(?:aws[a-z-]*|\$\{\w+\})(?::|%3A)[^\s\"'`|,;()\[\]]+(?<![.:])")),
+    ("account-id", re.compile(r"(?i)(%3A)[0-9]{12}(?![0-9])")),
+    (
+        "account-id",
+        re.compile(r"(?<![0-9])(?<![0-9][ \u00a0\u2013])(?:[0-9]{4}[ \u00a0\u2013]){2}[0-9]{4}(?![ \u00a0\u2013]?[0-9])"),
+    ),
+    (
+        "email",
+        re.compile(r"[\w.+'-]{1,64}(?:%40|&#64;| ?\[at\] ?)[\w-]{1,63}(?:\.[\w-]{1,63}){0,8}\.[A-Za-z]{2,}"),
+    ),
+    ("credential", re.compile(rf"(?i)(--(?:password|token|secret|api-key)(?:=|[ \t]+))(?!-){_VALUE_REST}")),
+    ("credential", re.compile(rf"(?i)(\bPGPASSWORD(?:=|[ \t]+)){_VALUE_REST}")),
+    ("credential", re.compile(rf"(?i)((?:heslo|passphrase|client_key)[\"'`*]*[ \t]*[:=][ \t\"'`*]*){_SECRET_WORD}")),
+    ("credential", re.compile(r"(?i)(authorization:[ \t]*(?:basic|token)[ \t]+)[A-Za-z0-9_+/=.-]{8,}")),
+    ("credential", re.compile(rf"(\bcurl\b[^\n]*?[ \t]-u[ \t]+[^\s:\[\]]+:){_VALUE_REST}")),
+    ("url-password", re.compile(r"(://[^\s/@:\[\]]*:)[^\s/\[\]$<{]+(?=@[\w.-])")),
+    (
+        "api-key",
+        re.compile(
+            r"(?<![A-Za-z0-9])(?:hf_[A-Za-z0-9]{30,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"
+            r"|xapp-[A-Za-z0-9-]{20,}|whsec_[A-Za-z0-9]{24,}|dckr_pat_[A-Za-z0-9_-]{20,})"
+        ),
+    ),
+    ("api-key", re.compile(r"(?i)(X-Amz-Signature=)[0-9a-f]{64}")),
 ]
 
 # Order matters: an ARN contains an account ID, so the ARN goes first and whole.
@@ -107,7 +148,7 @@ def _one_round(text: str) -> tuple[str, Counter[str]]:
         text = pattern.sub(marker(kind), text)
     text, log_counts = rl_redact.redact(text)
     counts.update(log_counts)
-    for kind, pattern in _SHAPE_RULES:
+    for kind, pattern in _SHAPE_RULES + _EXTRA_RULES:
         text = pattern.sub(marker(kind), text)
     text = _ACCOUNT_ID.sub(marker("account-id", _inside_hex_word), text)
     text = _ACCOUNT_ID_DASHES.sub(marker("account-id"), text)

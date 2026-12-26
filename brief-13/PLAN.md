@@ -53,7 +53,7 @@ Fáze 1 a 2 nic z toho nepotřebují.
 **Pravidla sdíleného repozitáře** (stejná jako u Briefu 11):
 
 - Všechno, co Brief 13 přidává, leží pod `brief-13/`: `kb/`, `tools/`, `infra/13-kb/`, `docs/adr/`, `README.md`.
-  Výstupy buildu (`build/`) a `.venv` ignoruje `brief-13/.gitignore`.
+  Výstupy buildu (`build/`) a `.venv` ignoruje kořenový `.gitignore`.
 - Stageuji a commituji jen cesty pod `brief-13/`, bez `git add -A`. Větve nepřepínám. Vlastní `git init` nezakládám.
 - `ci.yml`, `terraform.yml`, `dbt-deploy.yml`, bootstrap, probe a tabulku jmen píše jen session Briefu 11. Brief 13
   jí dodává podklady ze své složky (oddíl 12). Jediný soubor v kořeni, který píše Brief 13, je
@@ -215,8 +215,8 @@ Test `tests/test_chain.py` pustí skutečné příkazy za sebou proti falešném
 Fáze 4, offline část: `kb/build_index.py` a `kb/manifest.py`, workflow `kb-release.yml` s režimem `build`, nástroj
 `tools/kb_search.py`, `requirements-aws.txt` (`boto3` 1.45.7 s hashi) a návrh schématu události
 `kb_chunk_indexed`. Testy běží proti falešnému AWS; tvar všech volání jsem navíc jednou ověřil proti modelům služeb
-v `boto3`. Živě neběželo nic. Chybí bootstrap,
-push, environment `data`, první build a demo.
+v `boto3`. Živě neběželo nic. Chybí apply bootstrapu,
+push, první build a demo (environment `data` už existuje).
 
 Session A ze zadání jsou fáze 1, 3 a 4. Session B jsou fáze 2, 5, 6 a 7. Fázi 2 dávám dopředu, protože nepotřebuje
 AWS a tabulka se soupeři má existovat dřív než první embedding.
@@ -428,8 +428,9 @@ README dostane i oddíl **Úklid**. Buckety mají `force_destroy = false`, proto
 Pořadí mezi briefy: 15, 14, 13, 12, 11.
 
 **Body SHOULD připravené navíc (2026-12-25, po tvém „pokracuj az bude hotovy cely brief“):** v `handover/` je
-`mart_kb_releases` pro Brief 11 a nástroj `kb_search` pro gateway Briefu 14. Nic z toho se nepoužívá, dokud to ty
-briefy nepřevezmou. Manifesty do jezera zatím nikdo nenahraje (`handover/README.md`).
+`mart_kb_releases` pro Brief 11 a nástroj `kb_search` pro gateway Briefu 14. Mart Brief 11 převzal (`db8b02c`, k němu
+`tools/split_manifest.py` a postup prvního nahrání ve svém runbooku). `kb_search` se nepoužívá: Brief 14 ho zatím
+odmítl (`handover/README.md`).
 
 **Mimo tento plán, dokud neřekneš:** nový běh sady Briefu 10 s nástrojem a všechny body OPTIONAL.
 
@@ -468,7 +469,8 @@ Já pracuji čtecím profilem: `plan`, čtení bucketu a logů, commity cest pod
 ## 9. Cena a rizika
 
 Celý brief vyjde pod 1 USD. Embedování včetně čtyř chunkerů a měřicího buildu jsou jednotky centů, S3 Vectors
-účtuje jen uložené megabajty a dotazy (2,50 USD za milion), Lambda a SSM se do placeného pásma nedostanou.
+účtuje uložená data, zápisy vektorů (0,20 USD za GB, nejméně 128 KB na zápis), dotazy (2,50 USD za milion) a ostatní
+volání; při tomhle objemu jsou to zlomky centu. Lambda a SSM se do placeného pásma nedostanou.
 Nic neplatí za běh naprázdno.
 
 | Riziko | Co s ním |
@@ -512,7 +514,8 @@ schvaluje on, jen větev `main`. Zbývá vypnout, aby správce směl pravidla ob
 - `tools/oidc_env.sh` a `tools/mask.py` jsou po tvém schválení v kořeni (Brief 11, commit `d331038`). Na GitHubu s nimi
   zatím nic neběželo.
 - Událost nese čas commitu dokumentu a nejstarší je z 2024-10-03. Než se `kb_index` poprvé nahraje, musí Brief 11 posunout
-  začátek dnů tabulky na 2024-10-01. První build to neblokuje, nahrávání zatím nikdo nepíše.
+  začátek dnů tabulky na 2024-10-01. První build to neblokuje. Nástroj na nahrání už Brief 11 má, posun začátku je
+  první krok v jeho runbooku.
 
 ---
 
@@ -522,7 +525,8 @@ Zdroj: `review/kontrola-planu-2026-12-23.md`, oddíly 1, 2 (X1, X8, X9, X10), 3 
 jestli sedí, a jaká úprava z něj vzešla. Úpravy jsou zapracované do oddílů 1 až 8; tabulka zůstává jako záznam.
 Tři z nich závisí na session Briefu 11: matice stacků v `terraform.yml` (N3), formát podkladů pro bootstrap (N7)
 a společný nástroj na maskování (N10). Dvě pozdější rozhodnutí vlastníka tabulku mění: úklid v N4 nahradilo
-vyprázdnění bucketů a pin v N8 je `>= 6.75.0, < 7.0.0` (oddíl 13).
+vyprázdnění bucketů a pin v N8 je `>= 6.75.0, < 7.0.0` (oddíl 13). Věta v N3 o datovém zdroji už také neplatí (viz
+oddíl 6, fáze 3).
 
 | # | Nález kontroly | Sedí? | Potvrzená úprava |
 |---|---|---|---|
@@ -606,7 +610,7 @@ porovnal řádek po řádku a rozdíly zapracoval.
 Beze změny sedí Region, čtecí identita, kroky jen pro vlastníka, klíč stavu, Python 3.12, `concurrency` a číslo účtu mimo
 git. Titan běží přímo v Regionu, takže zákaz cross-region profilů se Briefu 13 netýká.
 
-**Otevřené, rozhoduješ ty:** jakmile bude na `main` ruleset, nepůjde commitovat přímo. Pravidlo „větve nepřepínám“ a postup
+**Rozhodnuto (`CLAUDE.md`, „Shared checkout“):** jakmile bude na `main` ruleset, nepůjde commitovat přímo. Pravidlo „větve nepřepínám“ a postup
 v D16 pak potřebují vlastní větev a worktree pro každý brief. Fáze 1 a 2 to neblokuje.
 
 ---
