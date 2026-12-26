@@ -45,6 +45,29 @@ There is no result yet: configurations A, B and D have not all run over the whol
   only a full set of 43 from `evals/data_incident/tasks/`.
 - **Everything live has never run**: the queries on Athena, the function, the gateway client, both stacks, the workflows.
 
+## Where this differs from the brief
+
+For the owner to accept. None of these is measured, because nothing has run.
+
+- **The semantic file is not in the configuration hash.** It belongs to Brief 14, and no prompt, tool or policy here reads
+  it ([config_inputs.yaml](triage_evals/config_inputs.yaml)).
+- **The model sees every fault class name,** in the prompt and in the proposal schema, because its answer is one of them.
+  What the leak check keeps out is which class a task has.
+- **The variants of a fault do not change the source:** every drill of Brief 12 uses `synthetic_drills`. The five outage
+  tasks are five runs of the same drill.
+- **`rebuild_marts` builds nothing.** The state machine checks and records; the owner starts the dbt build afterwards
+  ([runbook](docs/runbook-action.md)). Its end time means "checked and recorded".
+- **`release_batch` has no action** behind it: the policy forbids it wherever a batch is quarantined
+  ([ADR 0005](docs/adr/0005-data-agent-proposes.md)).
+
+## What it answers in OWASP's list for agents
+
+| Risk | What stands against it here | Where it is checked |
+|---|---|---|
+| ASI01 Agent Goal Hijack: an instruction in the data | the agent only proposes; the output policy does not depend on the model | `triage_ops/tests/`; to be measured on the poisoned records and the column names with an instruction, none recorded yet |
+| ASI02 Tool Misuse | five read-only tools of its own with typed, bounded inputs (its role may also call Brief 14's read-only metric tools); no write right; a limit of calls and tokens in the agent's loop | `gateway/tests/`, `bootstrap/tests/`, `triage_agent/tests/` |
+| ASI09 Human-Agent Trust Exploitation | evidence IDs that have to come from the run; approval bound to the hash of one proposal | `triage_ops/tests/` |
+
 ## What does not exist yet
 
 The 43 tasks with the owner's two rounds of labels, the recordings, the reference of the gate, "Where it was wrong",

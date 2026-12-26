@@ -25,6 +25,10 @@ prompt:
 # The model ID, its Region and the inference parameters.
 model:
   - triage_agent/model.yaml
+  # The price gives cost_usd of a recording, and the loop builds the requests. A replay compares both, so a
+  # change of either needs a new recording and must change the hash.
+  - triage_agent/pricing.json
+  - triage_agent/data_triage.py
 
 # What the model is told about the tools, and what the tools answer. The replay computes every tool result
 # again from the task's snapshot, so the service decides what the model reads. schema.py and vocabulary.py hold

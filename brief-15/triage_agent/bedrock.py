@@ -22,7 +22,7 @@ MIN_INTERVAL_S = 6.5  # the on-demand quota is 10 requests per minute
 BACKOFF_S = (1, 2, 4, 8, 16, 32)
 KEEP = ("output", "stopReason", "usage", "metrics", "error")
 MODEL_ERROR = "ModelErrorException"  # the model wrote an invalid tool call; an answer, not a failure to retry
-RETRYABLE = ("ThrottlingException", "ServiceUnavailableException")
+RETRYABLE = ("ThrottlingException", "ServiceUnavailableException", "InternalServerException", "ModelNotReadyException")
 
 
 class PromptDrift(Exception):

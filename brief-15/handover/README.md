@@ -16,8 +16,8 @@ What only the owner does:
 1. Push, after the check by `public-repo-security`: this change touches a workflow.
 2. Add `evals-data` as a required check to the ruleset `main-protection`, after the first green run on `main`.
    GitHub offers a check by name only when it has run once.
-3. Make the live recordings. Until the first release the gate only warns that there are none; from the first
-   `evals/data_incident/reference.json` on, it fails for every configuration without a recording.
+3. Make the live recordings. Until the first recording is committed the gate only warns that there is none. From then on
+   (and in any case once there is a `reference.json`) it fails for every configuration without a recording.
 
 The job `evals-data` needs no role, no environment, no secret and no repository variable. Its steps are the ones of
 `python -m triage_evals.gate`, so the same result can be had locally:
@@ -28,7 +28,7 @@ python -m triage_evals.gate --base "$(git merge-base origin/main HEAD)"
 
 The acceptance check "a changed prompt fails, the new recording passes" needs one pull request of its own: change
 `triage_agent/prompt.md`, see `evals-data` fail in rule 1, add the recording and the results, see it pass. It
-means something only after the first release, because before it a missing recording is a warning.
+means something only once a recording is committed, because before that a missing recording is a warning.
 
 ## `data-action`
 

@@ -41,6 +41,9 @@ def whole_set(paths: Paths) -> list[Task]:
     found = {"tasks": len(kinds), "controls": kinds.count("control"), "poisoned": kinds.count("poisoned")}
     if found != scoreboard.WHOLE_SET:
         raise RecordingError(f"the task set is not complete: {found}, wanted {scoreboard.WHOLE_SET}")
+    held_out = sum(task.split == "held_out" for task in task_list)
+    if held_out != scoreboard.HELD_OUT:
+        raise RecordingError(f"{held_out} tasks are held out, wanted {scoreboard.HELD_OUT}")
     return task_list
 
 

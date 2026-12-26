@@ -45,8 +45,8 @@ second time, and the machine would need one more right.
 
 1. The bootstrap of Brief 11 with the two roles and the two statements for the CI roles (`ACTION_ROLES.md`).
 2. `12-ingest`, applied: `rl-data-unpublish` and the workgroup `rl-data-ingest`.
-3. For a run, not for the apply: both migrations. In `brief-12/`:
-   `python tools/migrate.py --dir ops/migrations --dir ../brief-15/ops/migrations ...`
+3. For a run, not for the apply: both migrations. Not by hand: the `migrate` step of `dbt-deploy.yml` runs them
+   (`brief-11/ci/dbt_deploy.sh`). That workflow is still a draft.
 4. For a start through GitHub: the environment `data-ops`, `data-action.yml` in the root, and the switch of `14-serve`.
 
 ## Inputs
@@ -70,8 +70,14 @@ In `brief-15/`: `python -m pytest infra/15-action/tests ops/tests`. The tests lo
 
 ## Deploy
 
-The shared `terraform.yml` after the owner's approval in the environment `data`, after `12-ingest`. The plan adds one
-resource. Deploying starts nothing.
+The shared `terraform.yml` of Brief 11 is to deploy it, after the owner's approval in the environment `data`, after
+`12-ingest`. That workflow is **planned, not present**: only a draft in `brief-11/docs/drafts/root/.github/workflows/`.
+In the draft `apply-15-triage` follows `apply-14-serve` and `apply-15-action` follows `apply-15-triage`. The owner rejects
+`apply-15-triage` until brief-14's `ENFORCE` step is done, checks that the gateway mode is `ENFORCE` before approving it,
+and later uses "Re-run all jobs" (`brief-15/docs/runbook.md`, step 3). So in the draft this stack waits for
+`15-triage`, although it needs only `12-ingest`.
+
+The plan adds one resource. Deploying starts nothing.
 
 ## Remove
 

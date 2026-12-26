@@ -188,9 +188,10 @@ def http_client_factory(cafile: str | None) -> Callable[..., Any]:
     import httpx2
 
     def factory(headers: dict[str, str] | None = None, timeout: Any = None, auth: Any = None) -> Any:
+        """`timeout` is not taken: the proxy passes its own 30 s, less than the 60 s of the evidence function."""
         given = {name: value for name, value in (("headers", headers), ("auth", auth)) if value is not None}
         verify = ssl.create_default_context(cafile=cafile) if cafile else True
-        return httpx2.AsyncClient(timeout=timeout or httpx2.Timeout(30.0, read=300.0), verify=verify, **given)
+        return httpx2.AsyncClient(timeout=httpx2.Timeout(CALL_S, connect=30.0), verify=verify, **given)
 
     return factory
 

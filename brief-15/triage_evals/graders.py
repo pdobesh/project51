@@ -18,8 +18,11 @@ def label_correct(trial: dict, label: dict) -> bool:
 
 
 def culprit_correct(trial: dict, label: dict) -> bool:
-    """Table and column together. For a control both are null."""
-    return all(trial["final"][key] == label[key] for key in ("culprit_table", "culprit_column"))
+    """Table and column together. For a control both are null.
+
+    A run that ended as `unknown` (the fixed escalation too) named no culprit, so its nulls do not count.
+    """
+    return trial["final"]["diagnosis"] != "unknown" and all(trial["final"][key] == label[key] for key in ("culprit_table", "culprit_column"))
 
 
 def grounded(trial: dict, label: dict) -> bool:

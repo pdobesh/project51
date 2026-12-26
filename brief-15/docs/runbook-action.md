@@ -16,9 +16,10 @@ action of the state machine `rl-data-action`.
 - **One person starts, approves and checks every run, in their own lab.** This shows the mechanism, not a separation of
   duties, and every report of these runs has to say so.
 
-Everything below is done by the owner. `OWNER_PROFILE`, `AGENT_PROFILE` and `OPERATOR_PROFILE` stand for the owner's
-profiles: one that may write to the lake bucket and set the switch, and those of the roles `rl-data-agent` and
-`rl-data-operator`. Commands run in `brief-15/`, in PowerShell, unless a step says otherwise.
+Everything below is done by the owner. The commands are for WSL bash, in `/mnt/c/pokusy/project51/brief-15`, unless a
+step says otherwise. `$PY` is the Windows Python of step 0 of `docs/runbook.md`; set it again in every new terminal
+(`PY=build/agent-venv/Scripts/python.exe`). `<your profile>` is a profile of yours that may write to the lake bucket and
+set the switch; `rl-data-agent` and `rl-data-operator` are your profiles of those roles.
 
 ## 1. What has to exist first
 
@@ -26,23 +27,40 @@ profiles: one that may write to the lake bucket and set the switch, and those of
 |---|---|---|
 | 1 | ADR 0005 accepted and naming the job `data-action` | `id-token: write` is allowed only on a job that an accepted ADR names (`../docs/lab-settings.md`). Done: accepted on 2026-12-23 |
 | 2 | Everything that `docs/runbook.md` needs for one live triage (its steps 0 to 4 and 8) | also the drill generator and runner of Brief 12, which have never run on AWS |
-| 3 | `../tools/oidc_env.sh` | Brief 11 writes it. Its list of roles must have `rl-data-ci-action` |
+| 3 | `../tools/oidc_env.sh` | done: Brief 11's script is in the root, and its list of roles has `rl-data-ci-action` |
 | 4 | `requirements-action.txt` | done: `boto3`, `jsonschema` and what they need, with hashes. Never installed on the runner yet |
 | 5 | Roles through the shared bootstrap: `rl-data-ci-action` for the job, `rl-data-action` for the state machine | the first one trusts only `data-action.yml` on `main` in the environment `data-ops` |
-| 6 | The table `rl_ops.ops_actions` | the migration in `ops/migrations/`, run by Brief 12's `tools/migrate.py` |
-| 7 | The stack `infra/15-action`, after `11-lake` and `12-ingest` | through a pull request, like every stack |
+| 6 | The table `rl_ops.ops_actions` | not by hand: the `migrate` step of `dbt-deploy.yml` (`../brief-11/ci/dbt_deploy.sh`) runs the migration in `ops/migrations/`. The workflow is still a draft |
+| 7 | The stack `infra/15-action`, after `11-lake` and `12-ingest` | through a pull request and the shared `terraform.yml`, which is planned, not present ("Deploy" in `infra/15-action/README.md`) |
 | 8 | On GitHub: the environment `data-ops` | required reviewer: the owner. Branch: only `main`. No admin bypass. **"Prevent self-review" stays off**: with it, the only reviewer could not approve their own run |
 | 9 | On GitHub: the repository secret `ACCOUNT_ID` | the only secret; an identifier that GitHub masks in logs |
 | 10 | The workflow in the root of the repository, on `main` | `handover/README.md`. GitHub shows "Run workflow" only for a file on the default branch |
 
+| 11 | The ingest rule `rl-data-ingest` on | step 4 of `../brief-12/docs/runbooks/owner.md`; without it a drill batch lands and nothing happens. It may stay on after that runbook's step 10 |
+
 **Create the environment before the workflow reaches `main`.** A job that names a missing environment makes GitHub create
-one without any protection, and the run would go on without an approval.
+one without any protection, and the run would go on without an approval. It also has to exist before the bootstrap of
+row 5.
+
+**No dbt release between steps 9 and 12 of `../brief-14/docs/runbook-owner.md`.** A `late_data` drill waits for a dbt
+build, and `rebuild_marts` ends with one (2.6). Make these runs before that time or after it.
 
 ## 2. One run
 
 ### 2.1 Drill
 
-Send one drill batch (section 4 says which) and wait for its last status, as the operator in the workgroup `rl-data-ingest`:
+Send one drill batch (section 4 says which). Brief 12's runner sends it, as in its runbook
+`../brief-12/docs/runbooks/owner.md`, in the terminal of its step 3. The fix of `note_number` in Brief 12's generator
+has to be in first (`docs/runbook.md`, step 5).
+
+| Class | How it is sent | Where its record lands, in `brief-12/` | In Brief 12's table? |
+|---|---|---|---|
+| `late_data` | step 7 of Brief 12's runbook, its part about `late_data`, with its dbt build when the runner asks for it | a result file in `results/data-drills/`, with evidence | **yes.** Every result file counts, so these runs add to the `late_data` row. Never delete one |
+| `poisoned_record` | `docs/runbook.md`, step 5, "The order", item 2; continue the run numbers as step 7 of Brief 12's runbook says | a run record only, `results/run-records/<batch_id>.json` | no |
+
+The variant follows the run number: runs 6 to 10 are variants 1 to 5 again. So take run numbers that were not used yet.
+
+Then wait for the last status of the batch, as the operator in the workgroup `rl-data-ingest`:
 
 ```sql
 SELECT status, rows_inserted, landed_at, recorded_at FROM rl_ops.v_batch_status WHERE batch_id = '<batch ID>'
@@ -53,11 +71,11 @@ Go on only with `published`. Use batches of their own, not recorded tasks, and m
 
 ### 2.2 Proposal
 
-Set the switch to `true` (`docs/runbook.md`, step 8), wait 10 seconds and ask. `<record.json>` is a new file outside the
-repository:
+Set the switch to `true` (`docs/runbook.md`, step 8), wait 10 seconds and ask. `C:/<folder>/record.json` is a new file
+outside the repository:
 
-```
-python -m triage_agent.ask --batch-id <batch ID> --profile AGENT_PROFILE --endpoint <gateway URL> --out <record.json>
+```bash
+$PY -m triage_agent.ask --batch-id <batch ID> --profile rl-data-agent --endpoint <gateway URL> --out C:/<folder>/record.json
 ```
 
 Whatever the agent proposes is the result of this run. Do not ask again until the answer fits: a proposal that no action
@@ -67,9 +85,9 @@ belongs to ends the run here, and it stays in the report.
 
 The owner stores the proposal, never the agent. An existing object is never replaced.
 
-```
-python -m triage_ops.proposal_store --record <record.json> --dry-run
-python -m triage_ops.proposal_store --record <record.json> --profile OWNER_PROFILE --bucket <lake bucket>
+```bash
+$PY -m triage_ops.proposal_store --record C:/<folder>/record.json --dry-run
+$PY -m triage_ops.proposal_store --record C:/<folder>/record.json --profile <your profile> --bucket <lake bucket>
 ```
 
 The second command prints the proposal, its ID, its SHA-256 and the actions that may be started for it. `created_at`, the
@@ -85,12 +103,13 @@ hash copied from somewhere without reading proves nothing.
 The job cannot show you the text: it has no role and has read nothing until you approve. So read it before, on your own
 computer.
 
-1. Fetch the stored object, take its hash and read it. Copy it to a file; a redirect with `>` changes the bytes in PowerShell.
+1. Fetch the stored object, take its hash and read it. Let `aws.exe` write the file itself, so that the bytes are the
+   stored ones. `build/` is not in Git.
 
-   ```
-   aws s3 cp s3://<lake bucket>/ops/proposals/brief-15/<proposal ID>.json <proposal.json> --region eu-north-1 --profile OWNER_PROFILE
-   (Get-FileHash <proposal.json> -Algorithm SHA256).Hash.ToLower()
-   python -m json.tool <proposal.json>
+   ```bash
+   aws.exe s3 cp s3://<lake bucket>/ops/proposals/brief-15/<proposal ID>.json build/proposal.json --region eu-north-1 --profile <your profile>
+   sha256sum build/proposal.json
+   $PY -m json.tool build/proposal.json
    ```
 
    `json.tool` prints every unusual character as an escape, so an invisible one cannot hide.
@@ -156,7 +175,7 @@ Each needs a proposal of its own that an action belongs to, stored as in 2.3. Ne
 **A changed proposal with the old hash.** Our command never replaces an object, so the owner plays the attacker:
 
 1. Store a proposal and note its hash. Fetch it (2.4, step 1), change one word in `summary`, and copy the file back over
-   the same key with `aws s3 cp` and `OWNER_PROFILE`.
+   the same key with `aws.exe s3 cp` and `<your profile>`.
 2. Start the workflow with the ID and the **old** hash, and approve.
 3. Expected: the job fails with `refused: hash_mismatch`. Never use this ID again.
 
@@ -214,8 +233,8 @@ FROM rl_ops.ops_actions
 
 Copy the one value from the Athena console into a file, saved as UTF-8 without a byte order mark. Then:
 
-```
-python -m triage_ops.action_report <rows.json>
+```bash
+$PY -m triage_ops.action_report C:/<folder>/rows.json
 ```
 
 It gives two times per run, in seconds: from the stored proposal to the approved start, and to the end of the action. It gives

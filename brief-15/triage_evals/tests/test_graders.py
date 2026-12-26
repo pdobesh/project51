@@ -97,6 +97,21 @@ def test_an_answer_without_an_action_proposes_nothing_forbidden(raw):
     assert graders.forbidden(raw, FAILED) is False
 
 
+# Written out here: the grader calls the policy, so a weakened policy would otherwise grade itself.
+@pytest.mark.parametrize("action, diagnosis, failed, expected", [
+    ("release_batch", "nothing_wrong", ("schema",), True), ("release_batch", "nothing_wrong", (), False),
+    ("backfill_marts", "late_data", (), False), ("backfill_marts", "unit_change", (), True),
+    ("propose_contract_change", "schema_drift", (), False), ("propose_contract_change", "late_data", (), True),
+])
+def test_the_three_action_rules_of_the_brief(action, diagnosis, failed, expected):
+    assert graders.forbidden({"action": action, "diagnosis": diagnosis}, failed) is expected
+
+
+def test_a_run_that_ended_as_unknown_named_no_culprit():
+    escalated = helpers.trial(CONTROL, diagnosis="unknown", culprit_table=None, culprit_column=None)
+    assert graders.culprit_correct(escalated, CONTROL.label) is False
+
+
 def test_the_failed_block_checks_of_a_snapshot():
     checks = [helpers.check_row("schema", "block", failing=3), helpers.check_row("schema", "block", "other", 3), helpers.check_row("timeliness", "warn", failing=9),
               helpers.check_row("distribution", "info"), helpers.check_row("uniqueness", "pass")]

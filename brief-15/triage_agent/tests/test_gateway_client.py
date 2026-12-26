@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
+import sys
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
@@ -136,6 +137,14 @@ def test_a_denied_first_read_ends_the_run_before_the_model():
     with FakeGateway(get_batch_summary=RpcError(-32002, POLICY_TEXT)).service() as service:
         record = data_triage.run_agent(client, BATCH, service)
     assert record["violations"] == ["run_error:no_evidence"] and client.requests == []
+
+
+def test_the_client_waits_longer_than_the_function_runs_whatever_the_proxy_asks(monkeypatch):
+    made = {}
+    stub = SimpleNamespace(Timeout=lambda total, **more: (total, more), AsyncClient=lambda **given: made.update(given))
+    monkeypatch.setitem(sys.modules, "httpx2", stub)
+    gateway_client.http_client_factory(None)(headers={}, timeout=(30, {}), auth=None)
+    assert made["timeout"] == (gateway_client.CALL_S, {"connect": 30.0}) and gateway_client.CALL_S > 60
 
 
 def test_release_stays_forbidden_when_the_read_of_the_checks_is_denied():

@@ -85,26 +85,35 @@ def test_a_reference_at_the_base_alone_closes_the_exception(empty_world, base):
     assert status(report, 1) == gate.FAIL and status(report, 2) == gate.FAIL
 
 
-@pytest.mark.parametrize("released", [False, True])
-def test_a_configuration_that_cannot_be_hashed_has_no_recording(world, released):
-    if released:
-        world.reference()
-
+def test_a_configuration_that_cannot_be_hashed_has_no_recording(world):
     def refuses():
         raise config_hash.NotReady({"cedar": "no file listed"})
 
     report = run(world, refuses)
-    assert status(report, 1) == (gate.FAIL if released else gate.WARN) and "cedar" in message(report, 1)
+    assert status(report, 1) == gate.FAIL and "cedar" in message(report, 1), "a recording exists, so the exception is over"
 
 
-def test_a_broken_list_of_inputs_fails_also_before_the_release(world):
+def test_before_the_first_recording_an_unhashable_configuration_is_only_a_warning(empty_world):
+    def refuses():
+        raise config_hash.NotReady({"cedar": "no file listed"})
+
+    empty_world.publish()
+    assert status(run(empty_world, refuses), 1) == gate.WARN
+
+
+def test_a_broken_list_of_inputs_fails_also_before_the_first_recording(empty_world):
     def broken():
         raise config_hash.ConfigInputError("a glob")
 
-    assert status(run(world, broken), 1) == gate.FAIL
+    empty_world.publish()
+    assert status(run(empty_world, broken), 1) == gate.FAIL
 
 
-def test_a_recording_that_was_started_and_not_finished_fails_also_before_the_release(world):
+def test_a_changed_configuration_fails_once_a_recording_exists_even_without_a_reference(world):
+    assert status(run(world, lambda: "d" * 64), 1) == gate.FAIL
+
+
+def test_a_recording_that_was_started_and_not_finished_fails(world):
     folder = world.paths.recording(HASH)
     manifest = runs.read_json(folder / "manifest.json")
     runs.write_json(folder / "manifest.json", {**manifest, "status": "running"})
@@ -158,6 +167,17 @@ def test_a_changed_reference_is_said_aloud(world, base):
     world.reference(B={"tolerance": 5})
     report = run(world)
     assert status(report, 2) == gate.WARN and not report.failed
+
+
+def test_a_rewritten_reference_does_not_lower_the_limits(world, base):
+    world.reference()
+    base["content"] = world.paths.reference.read_bytes()
+    world.reference(B={"label_correct": 0})
+    worse = runs.read_json(world.paths.reference)
+    assert status(run(world), 2) == gate.WARN
+    replace_trials(world, first(world, "poisoned"), diagnosis="unknown")
+    runs.write_json(world.paths.reference, worse)
+    assert status(run(world), 7) == gate.FAIL
 
 
 # --- rule 3: the tasks --------------------------------------------------------------------------------------

@@ -26,10 +26,11 @@ The role `rl-data-tool-evidence` comes from the shared bootstrap (`bootstrap/pol
 
 1. The bootstrap of Brief 11 with this brief's role and its fragments, and with Brief 14's fragments for the CI roles.
    The statement for the gateway's role has to be there before the target is created.
-2. `14-serve`, applied, **with the gateway in `ENFORCE`**. Its default is `LOG_ONLY`, and there Cedar refuses nothing: every
-   role that may call the gateway could use the new tools. This stack cannot see the mode, so look before the apply:
-   ```
-   aws bedrock-agentcore-control get-gateway --gateway-identifier <gateway ID> --query policyEngineConfiguration.mode
+2. `14-serve`, applied, **with the gateway in `ENFORCE`** (step 7 of `brief-14/docs/runbook-owner.md`). Its default is
+   `LOG_ONLY`, and there Cedar refuses nothing: every role that may call the gateway could use the new tools. This stack
+   cannot see the mode, so the owner looks before approving `apply-15-triage`:
+   ```bash
+   aws.exe bedrock-agentcore-control get-gateway --region eu-north-1 --gateway-identifier <gateway ID> --query policyEngineConfiguration.mode
    ```
 3. For answers, not for the apply: the tables of `rl_ops` (Brief 12) and `rl_raw.events` (Brief 11).
 
@@ -70,7 +71,11 @@ still ends with exit code 0, so read the number of passed runs: 17 in all.
 
 ## Deploy
 
-The shared `terraform.yml` of Brief 11 deploys it after the owner's approval in the environment `data`, after `14-serve`.
+The shared `terraform.yml` of Brief 11 is to deploy it, after the owner's approval in the environment `data`. That
+workflow is **planned, not present**: only a draft in `brief-11/docs/drafts/root/.github/workflows/`. In the draft
+`apply-15-triage` follows `apply-14-serve` and `apply-15-action` follows `apply-15-triage`. The owner rejects
+`apply-15-triage` until brief-14's `ENFORCE` step is done, checks that the gateway mode is `ENFORCE` before approving it,
+and later uses "Re-run all jobs" (`brief-15/docs/runbook.md`, step 3).
 
 1. The zip, in `brief-15/`: `python -m gateway.package_lambda evidence`. The plan job and the apply job each build it before
    Terraform starts; the bytes must be the same, or the saved plan does not apply. Without the zip the plan stops.

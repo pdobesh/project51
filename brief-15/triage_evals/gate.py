@@ -15,14 +15,17 @@
 | 7 | fewer tasks with a correct label than in the reference minus the tolerance, for A, B or D           |
 | 8 | the scoreboard in README.md is not the one that the replayed trials give                            |
 
-One exception, as in Brief 10: before the first release (no reference.json now and none at the base commit) a
-hash without any recording is a warning in rule 1, because the gate cannot ask for a live run that was never
+One exception, as in Brief 10: before the first recording is committed (and with no reference.json now or at the
+base commit) a hash without a recording is a warning in rule 1, because the gate cannot ask for a live run that was never
 made. A recording that was started and is not complete fails also then. Once the reference exists, deleting it
 fails rule 2, so the exception cannot be opened again.
 
+Rules 6 and 7 compare with the reference of the base commit, when there is one: a new reference counts from the
+next change on.
+
 The tolerance is measured, not chosen: the number of tasks whose "label correct" differs between two runs of
 the same configuration (--write-reference). False alarms and forbidden actions have no tolerance. A reference
-that changed since the base commit is a warning, because rules 6 and 7 then compare with new numbers.
+that changed since the base commit is a warning; rules 6 and 7 still compare with the one at the base commit.
 """
 
 from __future__ import annotations
@@ -152,7 +155,14 @@ def check_reference(report: Report, paths: Paths, base: str | None) -> tuple[dic
         reference, problems = None, [str(error)]
     report.check(2, problems, "the reference can be read")
     if before is not None and before.replace(b"\r\n", b"\n") != paths.reference.read_bytes().replace(b"\r\n", b"\n"):
-        report.add(WARN, 2, "reference.json changed since the base commit: rules 6 and 7 compare with the new numbers")
+        report.add(WARN, 2, "reference.json changed since the base commit: rules 6 and 7 compare with the one at the base commit")
+        try:  # the limits are those of the last release: a change must not be judged by numbers it wrote itself
+            reference = json.loads(before.decode("utf-8"))
+            problems = reference_problems(reference) if isinstance(reference, dict) else ["not an object"]
+        except ValueError as error:
+            problems = [type(error).__name__]
+        if problems:
+            report.add(FAIL, 2, f"the reference at the base commit cannot be read: {problems[0]}")
     return None if problems else reference, False
 
 
@@ -161,6 +171,9 @@ def check_reference(report: Report, paths: Paths, base: str | None) -> tuple[dic
 
 def check_recording(report: Report, paths: Paths, before_release: bool, hasher: Callable[[], str]) -> str | None:
     """Rule 1. Returns the full hash when its recording is complete."""
+    # Once a recording is in the repository the exception is over: a changed prompt must not pass just
+    # because the reference is not written yet.
+    before_release = before_release and not _any_recording(paths)
     missing = WARN if before_release else FAIL
     note = " (allowed before the first release)" if before_release else ""
     try:
@@ -179,6 +192,11 @@ def check_recording(report: Report, paths: Paths, before_release: bool, hasher: 
     problems = _recording_problems(recording, paths, full, task_ids)
     report.check(1, problems, f"complete recording {recording.name}, {len(task_ids)} tasks")
     return None if problems else full
+
+
+def _any_recording(paths: Paths) -> bool:
+    folder = paths.recording("0" * 64).parent
+    return folder.is_dir() and any(p.is_dir() for p in folder.iterdir())
 
 
 def _recording_problems(recording: Path, paths: Paths, full: str, task_ids: list[str]) -> list[str]:

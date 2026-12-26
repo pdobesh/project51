@@ -50,8 +50,9 @@ calls:
     parameters: {DatabaseName: rl_ops}
     read_only: true
     costs: false
+    # Can pass only after the migrations of rl_ops ran too (the migrate step of dbt-deploy). `when` has no value for that.
     when: after 12-ingest
-    decides: "Whether ops_batches, v_batch_status, ops_dq_results and ops_quarantine exist with the columns the tools read, and under the prefixes the evidence role may read."
+    decides: "After the ops migrations: whether ops_batches, v_batch_status, ops_dq_results and ops_quarantine exist with the columns the tools read, and under the prefixes the evidence role may read."
 
   - id: glue-raw-events
     service: glue
@@ -92,6 +93,7 @@ calls:
   - id: step-functions
     service: stepfunctions
     operation: ListStateMachines
+    # 10 as in Briefs 11 and 12, so that the call runs once. It lists one page: with more machines "free" is not proven.
     parameters: {maxResults: 10}
     read_only: true
     costs: false

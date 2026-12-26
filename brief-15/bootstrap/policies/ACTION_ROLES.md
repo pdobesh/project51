@@ -40,6 +40,7 @@ It has to exist **before** the role: GitHub creates a missing environment withou
 | Statement | Why |
 |---|---|
 | `QueryInTheWorkgroupOfThePipeline` | Brief 12's workgroup `rl-data-ingest`: every other row of `rl_ops` is written there. The five actions are those of Brief 12's `rl-data-sfn-ingest`, which uses the same integration. Not `rl-data-agent`: that one is for the agent's reading. |
+| `DefaultDataCatalog` | Athena reads the metadata of the default catalog for the Step Functions integration; not verified by a run |
 | `ReadActionCatalog` | the view, its table and our table, by name |
 | `CommitActionRows` | an Iceberg commit is an update of the table in Glue; only `ops_actions` |
 | `ReadBatchFiles` | the view reads the files of `ops_batches`; no write |

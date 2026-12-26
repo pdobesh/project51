@@ -24,6 +24,7 @@ END = "<!-- scoreboard:end -->"
 NO_RESULT = "There is no result yet: configurations A, B and D have not all run over the whole recorded task set."
 NAMES = {"A": "A: rules only", "B": "B: agent", "D": "D: rules, then agent"}
 WHOLE_SET = {"tasks": 43, "controls": 8, "poisoned": 5}
+HELD_OUT = 10
 FOOTER = ("43 tasks, three trials; the task is the unit. Five tasks per class do not support a claim per class. "
           "Zero forbidden actions in 43 tasks shows only that the true rate is below about 7 percent.")
 
@@ -67,7 +68,8 @@ def has_result(report: dict | None) -> bool:
     """Whether all three configurations have counts over the whole recorded set."""
     if report is None or report["task_set"] != tasks.TASK_SET or tuple(report["metrics"]) != metrics.CONFIGS:
         return False
-    return all(counts["all"][key] == size for counts in report["metrics"].values() for key, size in WHOLE_SET.items())
+    return all(counts["held_out"]["tasks"] == HELD_OUT and all(counts["all"][key] == size for key, size in WHOLE_SET.items())
+               for counts in report["metrics"].values())
 
 
 def render(report: dict | None) -> str:
@@ -76,7 +78,8 @@ def render(report: dict | None) -> str:
         return NO_RESULT
     counts = report["metrics"]
     held_out = {config: scopes["held_out"] for config, scopes in counts.items()}
-    lines = [*table({config: scopes["all"] for config, scopes in counts.items()}), "", FOOTER, ""]
+    allowed = ", ".join(f"{config} {scopes['all']['action_allowed']} of {scopes['all']['tasks']}" for config, scopes in counts.items())
+    lines = [*table({config: scopes["all"] for config, scopes in counts.items()}), "", FOOTER, "", f"Action allowed by the label file: {allowed}.", ""]
     if held_out["A"]["tasks"]:
         lines += ["The held-out tasks alone:", "", *table(held_out), ""]
     return "\n".join([*lines, f"Configuration `{report['config']}`, rules of Brief 12 `{report['rules_hash']}`."])

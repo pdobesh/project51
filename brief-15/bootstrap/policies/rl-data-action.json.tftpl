@@ -14,6 +14,12 @@
       "Resource": "arn:${partition}:athena:${region}:${account_id}:workgroup/rl-data-ingest"
     },
     {
+      "Sid": "DefaultDataCatalog",
+      "Effect": "Allow",
+      "Action": "athena:GetDataCatalog",
+      "Resource": "arn:${partition}:athena:${region}:${account_id}:datacatalog/AwsDataCatalog"
+    },
+    {
       "Sid": "ReadActionCatalog",
       "Effect": "Allow",
       "Action": [

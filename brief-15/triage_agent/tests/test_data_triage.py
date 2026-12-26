@@ -7,6 +7,7 @@ import json
 import pytest
 
 from triage_agent import bedrock, data_triage
+from triage_agent.gateway_client import GatewayError
 from triage_agent.tests.scripted import BATCH, CHECK_ID, SOURCE, Backend, ScriptedClient, proposal, turn
 from triage_tools import snapshot
 from triage_tools.service import EvidenceService
@@ -132,6 +133,23 @@ def test_a_tool_that_says_disabled_ends_the_run():
     backend = Backend(get_recent_batches={"error": "agent disabled", "retryable": False})
     result, client = run(turn(("get_recent_batches", {"source": SOURCE, "days": 1})), turn(submit()), backend=backend)
     assert "run_error:disabled" in result["violations"] and len(client.requests) == 1
+
+
+def test_a_switch_turned_off_after_the_last_call_of_the_model_still_ends_the_run_as_disabled():
+    backend = Backend(get_check_results={"error": "agent disabled", "retryable": False})
+    result, _ = run(turn(submit()), backend=backend)
+    assert "run_error:disabled" in result["violations"]
+
+
+def test_a_last_read_that_fails_at_the_gateway_keeps_the_proposal_and_fails_closed():
+    class Broken(Backend):
+        def call(self, tool, arguments):
+            if tool == "get_check_results":
+                raise GatewayError("ReadTimeout")
+            return super().call(tool, arguments)
+
+    result, _ = run(turn(submit(action="release_batch")), backend=Broken())
+    assert result["raw"]["action"] == "release_batch" and result["final"]["action"] == "escalate"
 
 
 def test_a_recorded_run_replays_to_the_same_result_and_drift_is_found(tmp_path):

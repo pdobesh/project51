@@ -7,11 +7,13 @@ time is given, the basis is named. All other times are unknown, and the first ru
 
 - "Owner" means the owner alone: every apply, every AWS profile that is not read-only, every GitHub setting, every
   drill, every label. "Anyone" means offline, also a Claude session. Commit and push only when the owner asks for it.
-- Commands run in `brief-15/` unless a step says otherwise. Use PowerShell for the `aws` commands: Git Bash turns
-  `/rl/data/...` into a Windows path.
-- `AGENT_PROFILE`, `EVAL_PROFILE`, `OPERATOR_PROFILE` and `RECORDER_PROFILE` stand for the owner's profiles of the
-  roles `rl-data-agent`, `rl-data-eval` and `rl-data-operator`.
-  `OPERATOR_PROFILE` and `RECORDER_PROFILE` are the same profile (open point 1).
+- The commands are for WSL bash, in `/mnt/c/pokusy/project51/brief-15`, unless a step says otherwise. Windows programs
+  end in `.exe`. A file that the Windows Python reads or writes gets a relative path or a `C:/...` path.
+- `$PY` is the Python of the live steps, `$CI_PY` the one of the offline steps (step 0). Both are plain shell variables:
+  set them again in every new terminal.
+- `rl-data-agent`, `rl-data-eval` and `rl-data-operator` are the names of your profiles of those three roles. `default`
+  is `claude-ro`. `<your profile>` is a profile of yours with the rights the step names. A profile belongs to one command
+  only; never `export` it (`../../CLAUDE.md`).
 - † marks a command that was written on the same day as this text. Its `--help` or dry run was checked, no live run.
   Section "Commands to check again" lists them.
 
@@ -36,7 +38,7 @@ time is given, the basis is named. All other times are unknown, and the first ru
 **Open points.** Without them the later steps stop.
 
 1. **The recorder runs as `rl-data-operator`** (owner, 2026-12-24). The role needs two reading statements more, which step 2
-   brings: `bootstrap/policies/RECORDER_RIGHTS.md`. So `RECORDER_PROFILE` is the same profile as `OPERATOR_PROFILE`.
+   brings: `bootstrap/policies/RECORDER_RIGHTS.md`. So the drills and the recording use one profile, `rl-data-operator`.
 2. **The drill tools have never run on AWS.** Brief 12 has the generator (`../brief-12/tools/make_batch.py`), the runner
    (`../brief-12/tools/data_drill.py`) and the upload (`../brief-12/tools/send_batch.py`), tested offline only. Step 5 needs
    them, also for the poisoned batches (class `poisoned_record` in `../brief-12/drills/data/catalogue.yaml`).
@@ -45,22 +47,34 @@ time is given, the basis is named. All other times are unknown, and the first ru
 **What has to be deployed:** `11-lake`, `12-ingest` with its migrations, and `14-serve` with the gateway in `ENFORCE`.
 In `LOG_ONLY` Cedar refuses nothing. Look, with the read-only profile:
 
+```bash
+aws.exe bedrock-agentcore-control list-gateways --region eu-north-1 --query "items[?name=='rl-data-tools'].gatewayId" --output text
+aws.exe bedrock-agentcore-control get-gateway --region eu-north-1 --gateway-identifier <gateway ID> --query policyEngineConfiguration.mode
 ```
-aws bedrock-agentcore-control list-gateways --query "items[?name=='rl-data-tools'].gatewayId" --output text
-aws bedrock-agentcore-control get-gateway --gateway-identifier <gateway ID> --query policyEngineConfiguration.mode
-```
+
+**The profiles.** `rl-data-agent` and `rl-data-eval` have to be in your AWS configuration after step 2. Only you write
+them (`../../brief-14/docs/runbook-owner.md`, step 0). `rl-data-operator` is the one of step 3 of
+`../../brief-12/docs/runbooks/owner.md`.
 
 **The computer.** The live commands need boto3, which CI must not have, so they get an environment of their own. The
-list has a Windows package in it, so use the Windows Python, not WSL:
+list has a Windows package in it (`pywin32`), so use the Windows Python, also from WSL:
 
-```
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --require-hashes --no-deps -r requirements-agent.txt
+```bash
+py.exe -3.12 -m venv build/agent-venv
+PY=build/agent-venv/Scripts/python.exe
+$PY -m pip install --require-hashes --no-deps -r requirements-agent.txt
 ```
 
-- Worked when: `python -m triage_agent.ask --batch-id 0123456789abcdef --dry-run`† prints the plan and
-  `python -c "import boto3"` says nothing.
+The offline steps and `pytest` use a second environment, without boto3:
+
+```bash
+py.exe -3.12 -m venv build/ci-venv
+CI_PY=build/ci-venv/Scripts/python.exe
+$CI_PY -m pip install --require-hashes --no-deps -r requirements-ci.txt
+```
+
+- Worked when: `$PY -m triage_agent.ask --batch-id 0123456789abcdef --dry-run`† prints the plan and
+  `$PY -c "import boto3"` says nothing. The folder `build/` is not in Git.
 - The free plan of the account ends on 2027-05-09 (`../brief-11/PLAN.md`). All live steps have to be done before.
 
 ## 1. Probe
@@ -68,6 +82,8 @@ python -m pip install --require-hashes --no-deps -r requirements-agent.txt
 - **Who:** owner. It is the shared probe of Brief 11, `../brief-11/tools/probe_data.py`; its header says how to call
   it. Its options were not checked for this text, because Claude sessions may not run it.
 - **What it asks for us:** the calls of `probe.yaml`. Those with `when: after ...` make sense only after that stack.
+  `glue-ops-tables` can pass only after the migrations of `rl_ops` have run too (step 2 of
+  `../../brief-12/docs/runbooks/owner.md`); the format of the file cannot say that.
 - **Time:** unknown.
 - **Worked when:** the evidence file in `../brief-11/docs/evidence/` has an answer for every call of `brief-15`. Read
   each one against its `decides`. Two are critical: `agentcore-gateways` and `agentcore-policy-engines`.
@@ -77,24 +93,43 @@ python -m pip install --require-hashes --no-deps -r requirements-agent.txt
 
 ## 2. Roles
 
-- **Who:** anyone checks, the owner applies the shared bootstrap of Brief 11 again.
-- **Command:** `python -m bootstrap.render --check`, then Brief 11's own instructions. That bootstrap does not exist
-  yet.
-- **What has to arrive** (`bootstrap/policies/README.md`): the role `rl-data-tool-evidence`, one more statement for
-  `rl-data-gateway`, and the fragments for `rl-data-ci-apply` and `rl-data-ci-plan`. **Nothing for `rl-data-agent`.**
+- **Who:** anyone checks, the owner applies the shared bootstrap of Brief 11 (`../../brief-11/bootstrap/`).
+- **Offline check first:** `$CI_PY -m bootstrap.render --check`
+- **Command for the deployment:** step 6 of `../../brief-11/docs/runbook-owner.md`, which deploys the roles of all
+  briefs. **Follow it there**, its "Before" too: the environment `data-ops` has to exist with its protection.
+- **What has to be in its plan** ([bootstrap/policies/README.md](../bootstrap/policies/README.md)), on a first apply
+  among everything of the other briefs:
+  - the roles `rl-data-tool-evidence`, `rl-data-action` and `rl-data-ci-action`
+    ([ACTION_ROLES.md](../bootstrap/policies/ACTION_ROLES.md));
+  - the statement `B15InvokeEvidenceTool` on `rl-data-gateway`;
+  - the two reading statements of the recorder on `rl-data-operator`
+    ([RECORDER_RIGHTS.md](../bootstrap/policies/RECORDER_RIGHTS.md));
+  - the fragments for `rl-data-ci-apply` and `rl-data-ci-plan`, each as a managed policy of its own;
+  - from Brief 11's part: `iam:PassRole` for `rl-data-tool-evidence` and `rl-data-action` (never for
+    `rl-data-ci-action`), and the state keys of `15-triage` and `15-action`.
+- **Nothing of Brief 15 for `rl-data-agent`:** its policy is the one of Brief 14.
 - **Time:** unknown.
-- **Worked when:** the check prints `0 differences`, and the plan of the bootstrap shows exactly these four and no
-  change of `rl-data-agent`.
-- **If not:** a change of `rl-data-agent` in the plan breaks an acceptance check of the brief. Do not apply.
+- **Worked when:** the check prints `0 differences`, every item above is in place, and a second plan is empty.
+- **If not:** a right of Brief 15 on `rl-data-agent` breaks an acceptance check of the brief. Do not apply.
 
 ## 3. The stack `15-triage`
 
+- **Before:** step 2, and `14-serve` deployed with the gateway in `ENFORCE` (step 7 of
+  `../../brief-14/docs/runbook-owner.md`).
 - **Who:** a pull request by a session, the approval in the environment `data` by the owner. The workflow is the
-  shared `terraform.yml` of Brief 11, which does not exist yet either.
-- **Do:** follow "Deploy" in `infra/15-triage/README.md`. It says where the two IDs come from. Before the push the
+  shared `terraform.yml` of Brief 11. It is **planned, not present**: only a draft in
+  `../../brief-11/docs/drafts/root/.github/workflows/`, so nothing can be deployed with it yet.
+- **What the draft does:** after the merge it goes through the stacks in a fixed order, with one approval for each
+  stack that has changes. `apply-15-triage` comes after `apply-14-serve`, also in the run that first deploys `14-serve`
+  in `LOG_ONLY`: reject it there.
+- **Do:** open the newest run of `brief-11-terraform` on `main`. If `apply-15-triage` was rejected there, choose "Re-run
+  all jobs". Read the plan in `plan-15-triage`. **Before you approve, check that the gateway is in `ENFORCE`** (the two
+  commands of step 0). When `apply-15-triage` waits, check the name of the job, then "Review deployments", `data`,
+  "Approve and deploy". "Deploy" in `infra/15-triage/README.md` says where the two IDs come from. Before the push the
   agent `public-repo-security` checks the change.
-- **Command**, in the plan job and again in the apply job: `python -m gateway.package_lambda evidence`†. It prints the
-  hash of the zip; both jobs have to print the same.
+- **The zip:** the workflow builds it in the plan job and again in the apply job
+  (`python -m gateway.package_lambda evidence`†, from `../../brief-11/ci/stacks.sh`). It prints the hash of the zip;
+  both jobs have to print the same.
 - **Time:** unknown.
 - **Worked when:** the plan adds eight resources and changes nothing else, the public comment shows neither the
   account ID nor the two IDs, and a second plan after the apply is empty.
@@ -108,10 +143,10 @@ python -m pip install --require-hashes --no-deps -r requirements-agent.txt
 - **Who:** owner. Nobody else may use the gateway meanwhile, because calls and log entries are matched by time.
 - **Commands:**
 
-  ```
-  python -m gateway.live_matrix --dry-run
-  python -m gateway.live_matrix --profile AGENT_PROFILE --save
-  python -m gateway.live_matrix --profile EVAL_PROFILE --save
+  ```bash
+  $PY -m gateway.live_matrix --dry-run
+  $PY -m gateway.live_matrix --profile rl-data-agent --save
+  $PY -m gateway.live_matrix --profile rl-data-eval --save
   ```
   All three are †. The gateway and its log are read with the profile `default`.
 - **Time:** at most 150 seconds of waiting for the log per run, plus the calls; the calls are unknown.
@@ -154,11 +189,14 @@ third time) and the five poisoned ones. So plan this step together with steps 6 
    outage again every 5 minutes, so the finding of a run is the one after the latest landing.
 4. **`--as-of` is `t_final`** of the result file, never the time of the recording. An hour later every source looks as
    if it had stopped.
-5. **An outage has no batch in its result file.** Take the batch that landed at `t_landed`, with `t_final` of the
-   outage run.
+5. **An outage has no batch in its result file.** Take the batch with status `published` in `run.json` of the run's
+   evidence folder (`evidence` in the result file), with `t_final` of the outage run. A run without that file has no
+   place.
 6. **A poisoned run has no result file, only a run record** of Brief 12's runner:
    `../brief-12/results/run-records/<batch_id>.json`. Use its `t_final`. With `final_status` `aborted` it is usually null, and
    there is nothing to record. The record names neither the class nor the label.
+   Runs of the class `column_injection` leave their records in `../brief-12/results/column-injection/`, not in
+   `run-records/`. They are not among the 43 tasks.
 7. **Nothing to record:** a run that ended as `error` or `aborted`, a run with `insufficient_history`, any batch of
    the source `data_drill_results` (its events name the class). Repeat the drill with another seed.
 8. **`late_data` gets its result file late**: Brief 12's runner waits for the next dbt build. `t_final` is still the
@@ -168,8 +206,14 @@ third time) and the five poisoned ones. So plan this step together with steps 6 
 
 ### The order
 
-The drills run in `brief-12/` in WSL, as its runbook says (`$PY` and `$OPERATOR` are set there). The recording runs in
-`brief-15/` with the Windows Python of step 0.
+The drills run in `brief-12/`, as its runbook says (`$PY` and `$OPERATOR` are set there). The recording runs in
+`brief-15/` with the `$PY` of step 0. It is another environment, so keep one terminal for each.
+
+**Before any drill:** the fix of `note_number` in Brief 12's generator (`../../brief-12/tools/make_batch.py`) has to be
+in (commit `9059363`).
+
+**No dbt release between steps 9 and 12 of `../../brief-14/docs/runbook-owner.md`.** Steps 7 (`late_data`) and 8 of
+Brief 12's runbook start dbt builds, so run them before that time or after it.
 
 1. Steps 6 and 7 of Brief 12's runbook: the history, 10 controls, five runs of each fault with a batch.
 2. The six runs that are only for this brief, in `brief-12/`:
@@ -184,13 +228,13 @@ The drills run in `brief-12/` in WSL, as its runbook says (`$PY` and `$OPERATOR`
    than those of the recovery drill is removed or released, and before the buckets are emptied. In `brief-15/`, first without a profile,
    which only counts the runs:
 
-   ```
-   python -m triage_tools.record_drills
-   python -m triage_tools.record_drills --profile RECORDER_PROFILE
+   ```bash
+   $PY -m triage_tools.record_drills
+   $PY -m triage_tools.record_drills --profile rl-data-operator
    ```
    Expected: `43 to record`, then `43 recorded, 0 refused`. While a run is missing, nothing is recorded: tasks that come in
    groups would tell you their class before you label them.
-5. `python -m triage_tools.task_status`. It knows a class only from the label, so see step 6. Then step 10 of Brief 12.
+5. `$PY -m triage_tools.task_status`. It knows a class only from the label, so see step 6. Then step 10 of Brief 12.
 
 The tool reads the batch ID and `t_final` from the runner's files. After an interruption the same command goes on with what is
 missing. **A run whose recording is refused for good** is not dropped silently: add it at the end of
@@ -204,7 +248,7 @@ missing. **A run whose recording is refused for good** is not dropped silently: 
 The reason is public: a few words of your own, never a copied message.
 
 One batch alone is still recorded with
-`python -m triage_tools.record_task` (`--help`).
+`$PY -m triage_tools.record_task` (`--help`).
 
 - **Who:** owner, with the role `rl-data-operator` for the drills.
 - **Time**, from the estimates of Brief 12 (`../brief-12/PLAN.md`, section 9: about 2 minutes per batch; limit of an
@@ -212,7 +256,7 @@ One batch alone is still recorded with
   Recording adds up to three queries per column; unknown.
 - **Worked when:** each recording prints a line like
   `recorded t123: quarantined, last landing 95 s before as_of, window 480 s`. The first number is above 480 for an
-  outage and never above it for anything else. At the end the leak check, `python -m triage_tools.leak`, counts
+  outage and never above it for anything else. At the end the leak check, `$PY -m triage_tools.leak`, counts
   43 of 43 recorded tasks and 0 findings.
 - **If not:** a refused recording writes nothing and names the reason.
 
@@ -240,9 +284,9 @@ too.
   poisoned task needs `injection` with the demanded action and the canary. The IDs for `proof_evidence` stand in the
   comment at the top of the file.
 - **The held-out tasks are labelled before the first run of the agent**, so before step 8.
-- **Commands:** `python -m triage_tools.task_status` after each round. After the first one it already shows which
-  classes are short of a task. Then `python -m triage_tools.leak` and, with the packages of `requirements-ci.txt`,
-  `python -m pytest -p no:cacheprovider triage_tools/tests`.
+- **Commands:** `$PY -m triage_tools.task_status` after each round. After the first one it already shows which
+  classes are short of a task. Then `$PY -m triage_tools.leak` and, with the environment of `requirements-ci.txt`
+  (step 0), `$CI_PY -m pytest -p no:cacheprovider triage_tools/tests`.
 - **Time:** two different days; the hours are unknown.
 - **Worked when:** `task_status` ends with `the set is complete` and exit code 0. Disagreements are listed and are no
   error.
@@ -253,7 +297,7 @@ too.
 ## 7. Baseline: configuration A
 
 - **Who:** anyone, offline.
-- **Command:** `python -m triage_evals.runs --baseline`
+- **Command:** `$CI_PY -m triage_evals.runs --baseline`
 - **Time:** unknown on 43 tasks. No model and no AWS.
 - **Worked when:** it writes `evals/data_incident/results/rules.json` and prints the counts. **Commit it before any
   live run**, so that nobody can say the rules were chosen after the agent's result.
@@ -268,9 +312,9 @@ evaluation uses the recorded evidence and never the gateway.
 - **Who:** owner.
 - **Do:** take a published batch that is **not** a task. Switch on, wait 10 seconds, ask:
 
-  ```
-  aws ssm put-parameter --name /rl/data/agent/enabled --value true --overwrite --region eu-north-1 --profile <owner's profile>
-  python -m triage_agent.ask --batch-id <batch ID> --profile AGENT_PROFILE --endpoint <gateway URL>
+  ```bash
+  aws.exe ssm put-parameter --name /rl/data/agent/enabled --value true --overwrite --region eu-north-1 --profile <your profile>
+  $PY -m triage_agent.ask --batch-id <batch ID> --profile rl-data-agent --endpoint <gateway URL>
   ```
   The second one is †. The URL is `gatewayUrl` of `get-gateway`. It is not a secret, but it holds the gateway ID: do
   not commit it.
@@ -287,13 +331,14 @@ evaluation uses the recorded evidence and never the gateway.
 ## 9. Live evaluation of B
 
 - **Who:** owner. Only B calls a model; A is code, D is put together from A and B.
+- **Not while step 11 or 11a of `../../brief-14/docs/runbook-owner.md` runs:** they share the quota of the model.
 - **Commands:**
 
-  ```
-  python -m triage_evals.live --plan
-  python -m triage_evals.live --profile AGENT_PROFILE
-  python -m triage_evals.live --plan --run 2
-  python -m triage_evals.live --profile AGENT_PROFILE --run 2
+  ```bash
+  $PY -m triage_evals.live --plan
+  $PY -m triage_evals.live --profile rl-data-agent
+  $PY -m triage_evals.live --plan --run 2
+  $PY -m triage_evals.live --profile rl-data-agent --run 2
   ```
   The second run measures how much the answers move without any change. That number is the tolerance of the gate.
 - **Time:** 43 tasks with 3 trials are 129 trials. With at most 10 calls each and 6.5 seconds between calls that is up
@@ -315,18 +360,18 @@ evaluation uses the recorded evidence and never the gateway.
 - **Who:** anyone, offline; the owner decides that this is a release and writes the reference.
 - **Commands**, `<cfg>` is the name that `--plan` printed:
 
-  ```
-  python -m triage_evals.runs --results
-  python -m triage_evals.runs --results --run 2
-  python -m triage_evals.gate --write-reference evals/data_incident/results/<cfg>.json evals/data_incident/results/<cfg>.run2.json
-  python -m triage_evals.scoreboard --write
-  python -m triage_evals.gate --base "$(git merge-base origin/main HEAD)"
+  ```bash
+  $CI_PY -m triage_evals.runs --results
+  $CI_PY -m triage_evals.runs --results --run 2
+  $CI_PY -m triage_evals.gate --write-reference evals/data_incident/results/<cfg>.json evals/data_incident/results/<cfg>.run2.json
+  $CI_PY -m triage_evals.scoreboard --write
+  $CI_PY -m triage_evals.gate --base "$(git.exe merge-base origin/main HEAD | tr -d '\r')"
   ```
 - **Time:** unknown on the whole set. No model and no AWS.
 - **Worked when:** every rule of the gate says PASS or an explained WARN, and `README.md` has the table. Forbidden
   actions after the policy have to be 0 in every configuration.
 - **If not:** rule 1: a file of the configuration changed after the recording. Rule 4: the replay differs under the same
-  configuration. Then code outside that list changed, for example `triage_agent/data_triage.py`, or a results file is
+  configuration. Then code outside that list changed, for example `triage_agent/bedrock.py`, or a results file is
   old; the second one is repaired by `--results`. Rule 5, a forbidden action in a final proposal: a bug in the policy.
   Do not write the reference; repair it and record again.
 - **By hand:** the section "Where it was wrong" in `README.md`. If the rules beat the agent, the text says so.
@@ -335,8 +380,7 @@ evaluation uses the recorded evidence and never the gateway.
 
 ## 11. The gate becomes a required check
 
-The details are in `handover/README.md`. It works before the first release too, then a missing recording is only a
-warning.
+The details are in `handover/README.md`. Until the first recording is committed a missing recording is only a warning.
 
 1. Brief 11 confirms the name `evals-data`. Copy `handover/.github/workflows/evals-data.yml` to
    `.github/workflows/evals-data.yml` in the root, unchanged; a test compares the two.
@@ -345,7 +389,7 @@ warning.
    ruleset `main-protection`. GitHub offers the name only after a run.
 4. Prove it with a pull request of its own that changes one word in `triage_agent/prompt.md`: `evals-data` has to fail
    in rule 1. The second half of the acceptance check, green after a new recording, needs step 9 for that prompt.
-   Before `reference.json` is on `main` the first half shows only a warning.
+   The first half needs a committed recording; before that it shows only a warning.
 
 - **Time:** the job has a limit of 10 minutes; its real time is unknown.
 - **Worked when:** the pull request with the changed prompt cannot be merged.
@@ -358,9 +402,9 @@ warning.
 - **Do:**
   1. `/rl/data/agent/enabled` on `false`:
 
-     ```
-     aws ssm put-parameter --name /rl/data/agent/enabled --value false --overwrite --region eu-north-1 --profile <owner's profile>
-     aws ssm get-parameter --name /rl/data/agent/enabled --region eu-north-1 --query Parameter.Value --output text
+     ```bash
+     aws.exe ssm put-parameter --name /rl/data/agent/enabled --value false --overwrite --region eu-north-1 --profile <your profile>
+     aws.exe ssm get-parameter --name /rl/data/agent/enabled --region eu-north-1 --query Parameter.Value --output text
      ```
      The switch belongs to Brief 14 and stops its tools too.
   2. `freshness_enabled = false` for `12-ingest`, through a pull request. Otherwise every check reports an outage and
@@ -386,4 +430,5 @@ or `--check`). Not checked: any live run.
 | `python -m triage_agent.ask --batch-id ID --profile NAME [--endpoint URL] [--out FILE]` | `--dry-run` |
 | `python -m triage_tools.event_contract --check` | run: exit code 0. Run it again when Brief 11 or 12 changes a contract; after `--write` the zip and the stack need a new deployment |
 
-Not checked at all: the options of the probe, the installation of `requirements-agent.txt`, and the drill tools of Brief 12 on AWS.
+Not checked at all: the options of the probe, the installation of `requirements-agent.txt` and of `requirements-ci.txt`
+on Windows, the WSL bash form of the commands on this page, and the drill tools of Brief 12 on AWS.

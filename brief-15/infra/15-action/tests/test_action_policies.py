@@ -39,6 +39,7 @@ def test_the_machine_may_do_exactly_this():
     workgroup = f"arn:aws:athena:eu-north-1:{ACCOUNT}:workgroup/rl-data-ingest"
     assert pairs("rl-data-action") == {
         *((f"athena:{name}", workgroup) for name in ("StartQueryExecution", "GetQueryExecution", "GetQueryResults", "StopQueryExecution", "GetWorkGroup")),
+        ("athena:GetDataCatalog", f"arn:aws:athena:eu-north-1:{ACCOUNT}:datacatalog/AwsDataCatalog"),
         *((action, resource) for action in ("glue:GetDatabase", "glue:GetTable")
           for resource in (*CATALOG, *(f"{GLUE}:table/rl_ops/{name}" for name in ("ops_actions", "ops_batches", "v_batch_status")))),
         *(("glue:UpdateTable", resource) for resource in (*CATALOG, f"{GLUE}:table/rl_ops/ops_actions")),

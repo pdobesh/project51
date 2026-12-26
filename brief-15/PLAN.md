@@ -67,6 +67,23 @@ Vyřešeno:
 - B5, druhá injekční cesta: vyřešeno samostatnou sadou pěti úloh mimo povinných 43
   (`evals/column_injection/README.md`). Offline část je hotová, úlohy se nahrají z drillů.
 
+## Otevřené po poslední kontrole (26. 12. 2026)
+
+Nic z toho nebrání pushi. Další kolo kontrol se na pokyn ownera nespouští.
+
+- **Nezkontrolované:** seznamy závislostí proti importům, workflow v `handover/` před přesunem do kořene a bash
+  runbooky (tyto tři kontroly se přerušily).
+- **Ověří až první běh:** `ExecutionParameters` v `athena:startQueryExecution.sync` stavového stroje (všechny tři
+  dotazy akce na tom stojí) a `?` v seznamu SELECT u `INSERT ... SELECT`.
+- **ADR 0005 (mění jen owner):** věta, že agent smí číst jen pět toolů, platí pro jeho smyčku; role smí na stejné
+  gateway volat i čtecí metrické tooly Briefu 14.
+- `get_recent_batches` (`omitted_batches`) a `history.batches` u `note_text` prozrazují pořadí drillů. Zneužít to jde
+  jen se znalostí pořadí; to v promptu není a nemá tam být.
+- Vypršení času a přerušené spojení s Bedrockem se neopakují (opakování by se mohlo platit dvakrát).
+- `write_action.sql` uloží vadný čas jako NULL a report pak odmítne celý soubor; nastane jen u ručně spuštěné akce.
+- `evals/column_injection/README.md`, krok 1: příkaz drillu je ještě pro PowerShell. Úpravu zastavilo pravidlo
+  `*data_drill*--operator-profile*` v `.claude/settings.json`; o zúžení rozhodne owner a Brief 11.
+
 ## Předpoklady a co se znovu použije
 
 | Odkud | Co | K čemu tady |

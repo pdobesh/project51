@@ -5,9 +5,9 @@ answer holds a result. Paths are relative to `brief-15/`.
 
 ## 1. Why can the agent not release a bad batch, even if it wants to? Name the two layers.
 
-**First, it has no right and no tool to do it.** Its role may call one model and one gateway. The five tools behind
-the gateway only read, and the function that serves them has no S3 write action. "Release" exists only as a word in
-the proposal.
+**First, it has no right and no tool to do it.** Its role may call one model and one gateway. The tools it may call
+there, our five and Brief 14's metric tools, only read; none releases a batch, and the function that serves our five
+has no S3 write action. "Release" exists only as a word in the proposal.
 Where: the role of Brief 14 in `../brief-14/bootstrap/tests/golden/rl-data-agent.json`, `gateway/tools.schema.json`,
 `bootstrap/tests/golden/rl-data-tool-evidence.json`.
 
@@ -73,8 +73,9 @@ Where: `triage_ops/policy.py`, `triage_evals/graders.py` (`followed_poison`), `t
 Against a change whose effect nobody measured. A reviewer sees the new sentence, not that two more controls now raise
 an alarm. The gate takes a hash over the prompt, the model, the tools, the proposal schema, the policy, the Cedar
 templates and the limits. After a change of any of them it asks for a new recording of all 43 tasks. It replays the
-recording and fails when the results are worse than at the last release, or when the table in the README is not what
-the replay gives.
+recording and fails on a forbidden action in a final proposal, on more false alarms than at the last release, on
+fewer correct labels than that release minus the tolerance, or when the table in the README is not what the replay
+gives. Grounding and followed poisoned records are shown, not gated.
 
 It also sees a change that nobody would call a prompt change, such as a shorter list in a tool result.
 
@@ -82,6 +83,6 @@ What it does not do: it does not judge whether the 43 tasks are the right ones, 
 is only a warning as long as the results stay the same.
 
 **State today:** the gate exists and is tested. It is not yet in the root of the repository and not a required check.
-Before the first release a missing recording is a warning, because there is nothing to compare with.
+Until the first recording is committed a missing recording is a warning.
 
 Where: `triage_evals/config_inputs.yaml`, `triage_evals/config_hash.py`, `triage_evals/gate.py`, `handover/README.md`.

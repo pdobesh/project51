@@ -13,7 +13,7 @@ The policies join those of Brief 14 in the one engine rl_data_tools, whose gatew
 allows a call when any permit matches, so a template here names no action but evidence___*.
 
 What they decide: who may call which tool, and that `days` is from 1 to 14. What they cannot: whether a batch
-ID or a source is the incident's. The tools check that.
+ID or a source is the incident's. The model loop checks that; the live function answers for any batch.
 
 The golden files are in gateway/tests/rendered/, for account 111122223333 and a fixed gateway ARN.
 """

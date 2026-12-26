@@ -132,6 +132,7 @@ SMALL = ("unit_change", "duplicate_batch", "poisoned_record", "nothing_wrong")
 def small(patch: pytest.MonkeyPatch) -> None:
     """Four tasks stand for the whole set in the tests with files; test_scoreboard.py has the real numbers."""
     patch.setattr(scoreboard, "WHOLE_SET", {"tasks": len(SMALL), "controls": 1, "poisoned": 1})
+    patch.setattr(scoreboard, "HELD_OUT", (len(SMALL) + 1) // 2)
 
 
 def new_world(root) -> World:

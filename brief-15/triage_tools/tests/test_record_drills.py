@@ -79,7 +79,8 @@ def test_the_plan_has_43_places_of_which_ten_are_held_out():
 def test_the_plan_knows_the_classes_and_variants_of_the_catalogue():
     for cls, variants in record_drills.PLAN.items():
         assert set(variants) <= {None, *range(1, VARIANTS[cls] + 1)}, cls
-    assert set(VARIANTS) - set(record_drills.PLAN) == {"bad_publish"}
+    # column_injection is the separate set of five (evals/column_injection); its records lie in their own folder
+    assert set(VARIANTS) - set(record_drills.PLAN) == {"bad_publish", "column_injection"}
 
 
 def test_the_fields_are_those_of_the_schema_of_brief_12():
@@ -115,6 +116,14 @@ def test_a_run_without_a_verdict_has_no_place(drills, cls, change):
     good = drills.series(cls, 5)
     runs, left_out = record_drills.read_runs(drills.root)
     assert left_out == 1 and [run.batch_id for run in runs] == good and lost not in good
+
+
+def test_an_outage_without_its_evidence_has_no_place_and_stops_nothing(drills):
+    lost = drills.run("upstream_outage", 1)
+    next((drills.root / "results" / "data-drills" / "evidence").glob("*/run.json")).unlink()
+    good = drills.series("upstream_outage", 5)
+    runs, left_out = record_drills.read_runs(drills.root)
+    assert left_out == 1 and lost not in good and [run.batch_id for run in runs] == good
 
 
 def test_a_later_run_moves_no_place(drills):

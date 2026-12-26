@@ -148,7 +148,12 @@ class _Run:
         return result
 
     def record(self) -> dict:
-        checks = self.read("get_check_results", {"batch_id": self.batch_id})
+        try:
+            checks = self.read("get_check_results", {"batch_id": self.batch_id})
+        except GatewayError:  # the proposal is paid for by now: keep it, the policy fails closed without the checks
+            checks = {"error": "unavailable", "retryable": True}
+        if checks.get("error") == "agent disabled":  # switched off after the model's last call
+            self.run_error = self.run_error or "disabled"
         facts = policy.RunFacts(
             batch_id=self.batch_id,
             returned_evidence_ids=frozenset(self.returned),

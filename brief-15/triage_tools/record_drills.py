@@ -117,7 +117,11 @@ def read_runs(brief: Path) -> tuple[list[Run], int]:
             if cls not in PLAN or value["final_status"] not in usable or value.get("insufficient_history") or not value["t_final"]:
                 left_out += 1
                 continue
-            batch_id = _outage_batch(brief, value) if cls == OUTAGE else value["batch_id"]
+            try:
+                batch_id = _outage_batch(brief, value) if cls == OUTAGE else value["batch_id"]
+            except FileNotFoundError:  # the runner writes a result also when writing its evidence failed
+                left_out += 1
+                continue
             if not BATCH_ID.fullmatch(batch_id):
                 raise ValueError("not a batch ID")
             variant = value["variant"] if None not in PLAN[cls] else None
@@ -178,7 +182,7 @@ def main(argv: list[str] | None = None, athena: Callable = record_task._athena) 
     chosen = choose(runs, without)
     for cls, mine in chosen.items():
         print(f"{cls}: {len(mine)} of {len(_places(cls))} runs")
-    print(f"{left_out} runs have no place: no verdict, too little history, or a class that is not in the set")
+    print(f"{left_out} runs have no place: no verdict, too little history, an outage without its evidence, or a class that is not in the set")
     ready = [item for mine in chosen.values() for item in mine]
     if any(recorded.get(run.batch_id, split) != split for run, split in ready) or set(recorded) - {run.batch_id for run, _ in ready}:
         print("nothing was recorded: a recorded task has another split or no place in the set. Was an entry of the left-out file moved or deleted?")
