@@ -8,8 +8,8 @@ The files follow Brief 11's conventions: SQL that differs between the engines on
 by `var('xdb_engine', target.type)`, and the macro `stg_events()` instead of `ref('stg_events')`.
 
 **Taken over on 2026-12-23.** The copy in `brief-11/dbt/` is the one that counts; the files here are only the record
-of the handover, and the tests of Brief 14 read Brief 11's copy. Two differences are intended: `srv_gate_summary` also leaves out synthetic evaluations, so it is empty
-until Brief 10 has a live result, and `serve_partitions` lies in `macros/xdb/`.
+of the handover, and the tests of Brief 14 read Brief 11's copy. One difference is intended: `serve_partitions` lies in `macros/xdb/`. `srv_gate_summary` leaves out synthetic
+evaluations in both copies, so it is empty until Brief 10 has a live result.
 
 Short names used below, all in the root of the repository:
 
@@ -24,7 +24,7 @@ Short names used below, all in the root of the repository:
 | File | Destination | Note |
 |---|---|---|
 | `macros/xdb/xdb_json_text.sql` | `brief-11/dbt/macros/xdb/` | one field of a JSON text as text. If Brief 11 has such a macro already, use that one in `stg_data_drill_runs` and drop this file. |
-| `macros/serve_partitions.sql` | `brief-11/dbt/macros/` | returns the partitions on the target `athena` and nothing elsewhere. It is a config value, not SQL, and reads `target.type`, not `xdb_engine`: dbt-duckdb warns about the setting. |
+| `macros/serve_partitions.sql` | `brief-11/dbt/macros/` | **Do not copy again:** Brief 11 has it in `macros/xdb/xdb_partitions.sql`, and a second copy would define the macro twice. It returns the partitions on the target `athena` and nothing elsewhere. It is a config value, not SQL, and reads `target.type`, not `xdb_engine`: dbt-duckdb warns about the setting. |
 | `macros/test_exactly_these_columns.sql` | `brief-11/dbt/macros/` | generic data test: the built table has the listed columns and no other |
 | `models/staging/stg_data_drill_runs.sql`, `.yml` | `brief-11/dbt/models/staging/` | the events `data_drill_run` of Brief 12, typed; tests and a unit test. No materialization is set, so it takes the default of the folder. |
 | `models/serve/srv_drill_runs.sql` | `brief-11/dbt/models/serve/` | one row per real run of a platform drill |

@@ -50,7 +50,7 @@ from pathlib import Path
 from typing import Any
 
 from agent import gateway_client
-from agent.gateway_client import Refused
+from agent.gateway_client import GatewayError, Refused
 from agent.masking import mask, mask_tree
 from agent.records import RUN_SQL
 from agent.tools import answer_of
@@ -125,6 +125,8 @@ async def call(client: Any, item: dict) -> dict:
         answered = answer_of(item["tool"], item["arguments"], gateway_client.read_result(result), 0)
     except Refused as refused:
         return {"response": f"denied:{refused.kind}", "detail": str(refused)}
+    except GatewayError as exc:  # an answer nobody expected: the row fails and the others are still run and saved
+        return {"response": "gateway_error", "detail": mask(str(exc))[:500]}
     evidence = {} if answered.outcome != "ok" else {key: answered.body[key] for key in ("evidence_id", "bytes_scanned", "serve_release_id") if key in answered.body}
     return {"response": answered.outcome, **evidence}
 
@@ -165,18 +167,23 @@ def parse_events(messages: list[str]) -> list[dict]:
     return events
 
 
+LOG_LIMIT = 10_000  # the most rows Logs Insights returns
+
+
 def read_events(logs: Any, since: float, wanted: int, wait: float = LOG_WAIT_S, sleep: Callable[[float], None] = time.sleep) -> list[dict]:
     """The policy events since the time, asked for until there are as many as calls."""
     deadline = time.monotonic() + wait
     while True:
         query = logs.start_query(
             logGroupName=LOG_GROUP, startTime=int(since) - 5, endTime=int(time.time()) + 5,
-            queryString="fields @timestamp, @message | filter @message like /Policy evaluation/ | sort @timestamp asc | limit 200",
+            queryString=f"fields @timestamp, @message | filter @message like /Policy evaluation/ | sort @timestamp asc | limit {LOG_LIMIT}",
         )
         while (result := logs.get_query_results(queryId=query["queryId"]))["status"] in ("Scheduled", "Running"):
             sleep(2)
         if result["status"] != "Complete":
             raise MatrixFailed(f"the log query ended as {result['status']}")
+        if len(result["results"]) >= LOG_LIMIT:
+            raise MatrixFailed(f"the log has {LOG_LIMIT} or more decisions since that time: some are missing from the answer; use a later time")
         events = parse_events([next(cell["value"] for cell in row if cell["field"] == "@message") for row in result["results"]])
         if len(events) >= wanted or time.monotonic() >= deadline:
             return events

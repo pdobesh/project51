@@ -148,8 +148,8 @@ def main(argv: list[str] | None = None) -> int:
             rows = gateway_attempts(tools, stamp)
         rows.append(agent_role_attempt(boto3.Session(profile_name=args.profile, region_name=REGION).client("athena")))
         fifth, boundary = boundary_attempts(boto3.Session(profile_name=args.invoke_profile, region_name=REGION).client("lambda"))
-    except (GatewayError, ValueError) as exc:
-        print(f"FAILED: {mask(str(exc))}", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001 - a traceback of an AWS error would print the account ID unmasked
+        print(f"FAILED: {mask(f'{type(exc).__name__}: {exc}')}", file=sys.stderr)
         return 1
     document = report([*rows, fifth], boundary)
     print(table(document))

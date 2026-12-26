@@ -8,8 +8,8 @@ The record is the SSM parameter /rl/data/serve/release. The metric tool returns 
 and the evaluation compares it with the pinned one. dbt replaces the tables of rl_serve one after the other, so
 during a build an answer could name a release that does not match its rows. Therefore:
 
-    begin    writes {"serve_release_id": null, "snapshots": {}}, then waits 40 seconds: the function caches the record
-             for 10, and a call that is already running, 30 seconds at most, still answers with the old release.
+    begin    writes {"serve_release_id": null, "snapshots": {}}, then waits 70 seconds: the function caches the record
+             for 10, and a call that is already running, 60 seconds at most (run_sql), still answers with the old release.
              After that the tool answers release_unknown and runs no query.
     finish   reads the newest Iceberg snapshot of every table of the semantic file and writes the record. If anything
              fails before that, nothing is written and the tool stays closed.

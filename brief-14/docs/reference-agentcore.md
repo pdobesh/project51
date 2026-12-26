@@ -218,7 +218,8 @@ matrix agreed with the live gateways on every row, 15 of 15 in `ENFORCE`. **LIVE
 - To try new policies without risk, use a separate gateway with its own engine, or the offline matrix.
 - Brief 15 can add its targets and permits from its own Terraform root. Brief 8 did that on Brief 6's gateways, with
   the gateway IDs as input. **LIVE** (2026-12-18, `P48` PLAN phase 4)
-- Agree on one owner of the gateway resource and the mode. This draft proposes Brief 14's stack `14-serve`.
+- Brief 14's stack `14-serve` owns the gateway resource and its mode (brief-14/PLAN.md, U10). After `ENFORCE` the mode
+  does not go back.
 - An agent must accept tools it does not know. In Brief 7 an agent that required an exact list ended every run with
   `gateway_error` after Brief 8 added a tool. **LIVE** (2026-12-22, `P47` PLAN)
 
@@ -311,8 +312,8 @@ permit, and the matrix should have a row for it. In `LOG_ONLY` it can call every
 | Brief 6 | A gateway and an engine were created on the lab's account, noted then as a Free plan account | **LIVE** (2026-12-15) |
 | Brief 11 | The account is on the Free plan and active | **LIVE** (2026-12-23, `brief-11/PLAN.md` 10.1) |
 
-The live facts suggest that it works, but a rule may have changed since the last creation. So Brief 14's stack waits
-for the probe.
+The probe of 2026-12-24 could read gateways and policy engines. Whether they can still be created, only the first
+apply of `14-serve` shows.
 
 ## 12. Prices and quotas
 
@@ -349,7 +350,7 @@ The policy limit is the lowest rate in the path; an evaluation run with parallel
 
 | # | Question | Who can answer, and how |
 |---|---|---|
-| 1 | Can the account, on its plan, still create a gateway and an engine? | Owner: the probe (A0) |
+| 1 | Can the account, on its plan, still create a gateway and an engine? | Owner: the first apply of `14-serve` (the probe's reads succeeded on 2026-12-24) |
 | 2 | Does the service accept `filters` as a nested object, and is the second Terraform plan empty? | Owner: first apply of `14-serve` |
 | 3 | What happens to an undeclared key, top level and nested, and to a wrong type? | Owner: live matrix, in both modes |
 | 4 | What is `principal.id` for a role in Runtime, and for `rl-data-agent`? | Owner: application log after the first live matrix |
@@ -357,8 +358,7 @@ The policy limit is the lowest rate in the path; an evaluation run with parallel
 | 6 | Does the application log still hold decisions? | Owner: live matrix; it reads them there |
 | 7 | Is `ManageResourceScopedPolicy` needed? | Owner: an apply without it. Low value, can stay open. |
 | 8 | Does destroying a gateway need `DeleteWorkloadIdentity`? | Owner: first destroy of `14-serve` |
-| 9 | Who owns the gateway resource, its role and its mode once Brief 15 adds targets? | Owner decides; proposal in section 7 |
-| 10 | Do the prices hold in `eu-north-1`? | Anyone: the pricing page with the Region chosen; owner: the first bill |
+| 9 | Do the prices hold in `eu-north-1`? | Anyone: the pricing page with the Region chosen; owner: the first bill |
 
 ## 14. Corrections
 

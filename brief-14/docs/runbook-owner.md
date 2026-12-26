@@ -307,6 +307,8 @@ $PY -m tools.policy_matrix --dry-run
   ```
 - **Expected:** a table with six times `yes`, `"stopped_by_the_expected_layer": "6 of 6"`,
   `"tool_role_attempts_refused": "5 of 5"`, and exit code 0. The file is in `results/data-agent/layers/`.
+  A known limit: `get_outside_serve` reads a key that does not exist, and S3 then says `AccessDenied` also to a role
+  that may read `core/`. That the tool role has no such right is shown only by its policy and the golden files.
 - **Cost:** attempt 6 runs 20 real queries, about 0.003 USD by the price per call in `infra/14-serve/README.md`. The
   cancelled query is about 0.0005 USD. **Time:** unknown.
 - **If not:**

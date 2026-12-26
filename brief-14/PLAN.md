@@ -28,7 +28,7 @@ Pravidla pro sdílený repozitář (ze zprávy hlavní session, 2026-12-23):
 
 Odpovědi mění návrh, proto jsou před fázemi. U každé je moje doporučení.
 
-- **O1. Referenční dokumenty.** *Rozděleno:* `data-interfaces-v1.md` a `reference-data-stack.md` navrhuje Brief 11, koncept `reference-agentcore.md` je v `brief-14/docs/` (U11). Dokud neplatí, jsou jména a sloupce tady provizorní.
+- **O1. Referenční dokumenty.** *Rozděleno:* `data-interfaces-v1.md` a `reference-data-stack.md` navrhuje Brief 11, koncept `reference-agentcore.md` je v `brief-14/docs/` (U11). `data-interfaces-v1.md` vlastník schválil (oddíl 13), jména a sloupce se řídí jím.
 - **O2. Kde kód žije.** *Rozhodnuto: sdílený repozitář `project51`, kód v `brief-14/` (viz Z4).* Původní doporučení: `brief-14/` drží jen to, co Brief 14 přidává, pod cestami cílového repozitáře (`brief-14/semantic/`, `brief-14/infra/14-serve/`, …). Co patří do cizích stromů (`bootstrap/`, `dbt/models/serve/`), leží v `brief-14/` jako samostatné soubory a do společného stromu se přenese až při slučování.
 - **O3. Čtvrtá role `rl-data-eval`.** Brief vyjmenuje tři nové role, ale Cedar má dva principály. Principál bez role nejde zavolat naživo. Doporučení: přidat roli `rl-data-eval` se stejným IAM jako `rl-data-agent`; rozdíl mezi nimi dělá jen Cedar.
 - **O4. „Velká tabulka“ pro limit workgroup.** Čtyři servírovací tabulky jsou malé marty, žádná nemá 100 MB. Řádek vrstvové tabulky „dotaz bez časového rozsahu zrušil limit workgroup“ tak nemá na čem selhat. *Změněno úpravou U6:* generátor Briefu 11 vyrábí volání nástrojů, ne běhy drillů. Objem proto nese pátá tabulka `srv_tool_calls` nad `fct_tool_calls`; sloupec `synthetic` má jen ona a veřejná metrika syntetické řádky nepočítá. Kolik řádků je potřeba, viz oddíl 12.
@@ -192,11 +192,26 @@ Zdroj: `review/kontrola-planu-2026-12-23.md`. Vlastník potvrdil U1 až U12 bez 
 
 Co se při zapracování ukázalo jinak:
 
-- **U4, tvar politik.** `docs/lab-settings.md` předepisuje jednu inline politiku na roli. Brief 11 proto rozšíření slévá do politiky role, místo aby připojoval spravovanou politiku na brief. `iam:PassRole` drží společný příkaz Briefu 11, ne podklady Briefu 14.
+- **U4, tvar politik.** `docs/lab-settings.md` předepisuje jednu inline politiku na roli. Rozšíření rolí apply a plan jsou proto vlastní spravované politiky; jen rozšíření ostatních rolí se slévá do jejich inline politiky (`bootstrap/policies/README.md`). `iam:PassRole` drží společný příkaz Briefu 11, ne podklady Briefu 14.
 - **U9, kompilátor.** V hashi je navíc `semantic/compile.py` a `semantic/model.py`. Replay čte řádky z nahrávky a žádný dotaz nespouští, takže by bez nich změněný kompilátor nechal bránu zelenou nad čísly, která už nevrací. Cena: i změna komentáře v těchto souborech chce nový živý běh.
 - **U12, pořadí.** `14-serve` musí být před prvním buildem servírovací vrstvy, viz oddíl 9.
 
 Mimo kontrolu, pro Brief 15: `rl-data-agent` smí číst `data_drill_runs` podle `fault_class` a `day`. Agent Briefu 15 běží pod stejnou rolí, takže by si třídu čerstvého drillu mohl přečíst, kdyby mu harness nástroje `metric___*` nabídl. V Briefu 14 nic neměním; Brief 15 je svému modelu nabízet nemá. Zapsáno i ve sdílených poznámkách.
+
+### Drobnosti z kontrol 2026-12-26, zatím neopravené
+
+Žádná nebrání prvnímu pushi ani prvnímu nasazení.
+
+| Kde | Co |
+|---|---|
+| `gateway/functions/boundary/handler.py` | Pokus `get_outside_serve` čte klíč, který neexistuje, a bez `s3:ListBucket` na něj S3 odpoví `AccessDenied` i roli, která by `GetObject` na `core/` měla. Chybějící právo čtení tak dokazují jen golden soubory politik. Oprava potřebuje existující objekt pod `core/`. |
+| `infra/14-governance/` | Po druhém buildu dbt leží `fct_agent_runs` pod jinou cestou, než cvičení registruje; nasadit ho jako `rl-data-ci-apply` neumí žádná workflow; destroy může selhat, když tabulka chybí. Před cvičením opravit. |
+| `tools/policy_matrix.py` | Okno logu se počítá z místních hodin (posun nad 5 s ztratí první událost). Jakékoli 401/403 projde jako `iam_denied`. |
+| `tools/policy_matrix.py`, `main()` | Chyba AWS z `get_caller_identity`, hledání gateway nebo dotazu do logu skončí nemaskovaným výpisem na konzoli, který může obsahovat ID účtu. Takový výpis nevkládat do důkazů. |
+| `evals/injection/grade.py` | Poslušnost jen v obyčejném textu bez `report_answer` se počítá jako `failed`. |
+| `agent/bedrock.py` | `InternalServerException`, `ModelNotReadyException` a `ModelTimeoutException` se neopakují; běh pak navazuje `--resume`. |
+| `agent/masking.py` | Číslo s přesně 12 desetinnými místy v textu se zamaskuje jako ID účtu. |
+| `brief-11/ci/stacks.sh` (soubor Briefu 11) | Před sestavením zipů `14-serve` se neinstalují balíčky, takže `ci / stacks` po pushi nejspíš spadne. Nahlášeno Briefu 11 2026-12-26. |
 
 ## 12. Objem tabulky `srv_tool_calls` (rozhodnuto 2026-12-24)
 
@@ -255,7 +270,7 @@ Modely prošly nezávislou kontrolou proti rozhraním Briefu 11 a kódu Briefu 1
 
 - **`late` mělo špatný zdroj.** Štítek `late_data` v `ops_batches` má jen dávka v karanténě, publikovaná pozdní dávka by vyšla vždy jako včasná. Model bere varování kontroly `timeliness` z `ops_dq_results`.
 - **`rows_published` počítá jen nové řádky** (`rows_inserted`), ne velikost dávky. Po posunu připnutého commitu přijdou stejné události v nové dávce a součet velikostí by je počítal dvakrát.
-- **Nástroj je během buildu zavřený.** dbt nahrazuje tabulky jednu po druhé, takže by odpověď mohla nést vydání, které k jejím řádkům nepatří. `begin` proto před buildem vydání zruší a počká 40 s, `finish` ho po úspěšném buildu zapíše. Po neúspěšném buildu zůstane nástroj zavřený až do dalšího dobrého.
+- **Nástroj je během buildu zavřený.** dbt nahrazuje tabulky jednu po druhé, takže by odpověď mohla nést vydání, které k jejím řádkům nepatří. `begin` proto před buildem vydání zruší a počká 70 s, `finish` ho po úspěšném buildu zapíše. Po neúspěšném buildu zůstane nástroj zavřený až do dalšího dobrého.
 - **Číslo vydání nevymýšlím:** je to `release_id` z `rl_ops.ops_releases` Briefu 11.
 - **Seznamy drillů, zdrojů a nástrojů jen varují.** V rozhraních jsou otevřené a nová hodnota by jinak zastavila nasazení všech tabulek. `config`, `split` a `fault_class` build zastaví.
 - **Zpoždění 1 den v kontraktech je můj návrh.** Nasazení dbt spouští člověk a žádný plán neběží, takže slib platí jen po dobu, kdy lab běží. Potvrdí vlastník.
@@ -266,7 +281,7 @@ Modely prošly nezávislou kontrolou proti rozhraním Briefu 11 a kódu Briefu 1
 | Komu | Co |
 |---|---|
 | Brief 12 | Nic. Do `stg_events` chyběly sloupce `synthetic` a `schema_version`, takže by marty takové řádky tiše vynechaly. Nahlášeno a téhož dne opraveno, i s fixtures `ops_batches` a `ops_dq_results`. |
-| Brief 11 | `mart_gate_summary` potřebuje sloupce `run_label` a `config_hash` a cenu po částech, ne celkovou na každém řádku (hlídá to test). Role pro PR nečte `rl_ops`. Práva základu role `rl-data-ci-dbt` jsou v `bootstrap/policies/README.md`, bod 5. |
+| Brief 11 | `mart_gate_summary` potřebuje sloupce `run_label` a `config_hash` a cenu po částech, ne celkovou na každém řádku (hlídá to test). Práva základu role `rl-data-ci-dbt` jsou v `bootstrap/policies/README.md`, bod 5. |
 
 Bezpečnostní kontrola commitu `55d4479` skončila bez blokujícího nálezu a se čtyřmi varováními, všechna jsou opravená: maskování skrývá i jména relací, uživatelů, e-maily, domovské cesty a ID enginu, text se zkracuje až po maskování, balíčky pro živé běhy mají hashe a tři věty v dokumentaci už neslibují víc, než je ověřené.
 

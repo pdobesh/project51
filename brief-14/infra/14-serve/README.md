@@ -51,14 +51,15 @@ terraform test
 
 ## Deploy
 
-The shared `terraform.yml` of Brief 11 deploys it after the owner's approval in the environment `data`. Order:
+The shared `terraform.yml` of Brief 11, still a draft, will deploy it after the owner's approval in the environment
+`data`. Order:
 
 1. The bootstrap of Brief 11 with the roles and fragments of this brief. It also needs the two resource policies for
    the log deliveries (`bootstrap/policies/README.md`).
 2. `11-lake`. Without the lake bucket the plan stops at the data source.
 3. The zips, in `brief-14/`: `python -m tools.package_lambda metric boundary --download`, with `sql` too while
-   `sql_target_enabled` is true. The plan job and the apply
-   job build them each; the bytes must be the same, or the saved plan does not apply.
+   `sql_target_enabled` is true. CI always builds all three, in the plan job and in the apply job; the bytes must be
+   the same, or the saved plan does not apply.
 4. This stack. It comes before the first build of the serving layer, because it creates `rl_serve` and the release
    parameter.
 5. The dbt deployment builds the tables and writes the release. Until then `query_metric` answers `release_unknown`.
