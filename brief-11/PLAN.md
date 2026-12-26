@@ -588,3 +588,5 @@ Nic z toho nebrání prvnímu pushi. Nálezy jsou z čtení kódu, nic nebylo vy
   Unit testy se na Atheně nespouštějí; `dbt build --target athena` vždy s `--exclude-resource-type unit_test`.
 - Než `terraform.yml` začne nasazovat: balíčky `14-serve` se sestavují v jobu s `id-token: write`. Stavět je v jobu bez něj,
   nebo instalovat jen s `--only-binary=:all:`.
+- Totéž platí pro `tools/readme_tables.py`: staví DuckDB bez `stg_events_external: false`, takže po přepnutí spadne
+  `tests/test_readme_tables.py` (nález Briefu 12 z čtení kódu, neběželo).
