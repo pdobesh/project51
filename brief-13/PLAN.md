@@ -615,6 +615,18 @@ v D16 pak potřebují vlastní větev a worktree pro každý brief. Fáze 1 a 2 
 
 ---
 
+## 14. Otevřené a neověřené po kontrolách z 2026-12-26
+
+Nic z toho nebrání prvnímu pushi ani nasazení.
+
+- Před commitem záznamu vydání s vektory (`kb/release/v<n>/`) k němu přidat zdroj, commit a text licence Apache-2.0
+  sbírky `prometheus-operator/runbooks`. Soubor NOTICE na připnutém commitu není.
+- Hybridní dotaz může v `kb/experiment.py` vrátit prázdný sloupec se vzdáleností, dokumentace to neříká jasně.
+  Srovnání chunkerů to nemění.
+- Redakce: zápis tajného klíče AWS přes příkaz CLI `set` hlídá jen pravidlo pro base64, samostatně netestováno.
+- `trivy` nad `infra/13-kb` neběžel (není nainstalovaný).
+- Kontrola historie použila gitleaks nad výpisem `git log -p`, ne v režimu `git`.
+
 ## Zdroje
 
 - S3 Vectors: [limity](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html), [Regiony](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-regions-quotas.html), [indexy](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-indexes.html), [dotazy](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-query.html), [práva](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-access-management.html), [hybridní hledání](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-hybrid-search.html), [přehled a konzistence](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html), [jména bucketů](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-buckets-naming.html), [ceník S3](https://aws.amazon.com/s3/pricing/)
