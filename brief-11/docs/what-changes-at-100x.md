@@ -11,7 +11,7 @@ load older days only with an explicit window.
 
 Why first: it breaks first, and it is the largest cost. `stg_events` is incremental in what it *writes*, not in what it
 *reads*. Its only filter on old data is `event_id not in (...)`, which is no partition filter
-([`stg_events.sql`](../dbt/models/staging/stg_events.sql), lines 23 to 26). Two tests read the same raw data again. The
+([`stg_events.sql`](../dbt/models/staging/stg_events.sql), lines 23 to 27). Two tests read the same raw data again. The
 variables `raw_dt_from` and `raw_dt_to` exist, but `ci/dbt_deploy.sh` (line 49) does not set them.
 
 ## Which "100 times"
@@ -20,7 +20,7 @@ variables `raw_dt_from` and `raw_dt_to` exist, but `ci/dbt_deploy.sh` (line 49) 
 |---|---|---|---|
 | Committed fixtures | 540 | 629,896 | `fixtures/raw/` (126 of the events are generated evaluations) |
 | Fixtures x 100 | 54,000 | 62,989,600 | calculation |
-| **Volume set** V, loaded in B11 | 1,000,127 | 952,977,208 | [`make_volume.json`](../tools/make_volume.json) |
+| **Volume set** V, to be loaded in B11 | 1,000,127 | 952,977,208 | [`make_volume.json`](../tools/make_volume.json) |
 | **V x 100** | 100,012,700 | 95,297,720,800 | calculation |
 
 The set that the tools call `100x` is about 1,500 times the bytes of the fixtures (952,977,208 / 629,896). A literal 100 times
@@ -62,7 +62,7 @@ will not have exactly the local size. **To be measured in B11** (`build-100x.jso
 - **Change:** the window above, for the two tests as well. `dt` is the day of the *event*, so the window must be longer than the
   usual delay, and a later batch needs its own window. At V x 100 one day of raw data is about 1.59 GB (95.3 / 60): then
   even one day passes 1 GB, and the load must go batch by batch or the limit must rise.
-- **Brief 12** already loads batch by batch. With `stg_events_external: true` the model is off, but **the two raw tests still
+- **Brief 12**'s pipeline is written to load batch by batch (not run on AWS). With `stg_events_external: true` the model is off, but **the two raw tests still
   run**: they have no such switch.
 
 ### Merge on `event_id`
@@ -91,7 +91,8 @@ will not have exactly the local size. **To be measured in B11** (`build-100x.jso
 
 - **Now:** all core tables and marts are `table`. That is simple, and a correction needs no special path.
 - **At 100x:** `fct_tool_calls` ([line 5](../dbt/models/core/fct_tool_calls.sql)) reads and writes its full history each time,
-  about 8.6 GB at V x 100. The marts read only evaluations and drills, so tool calls alone do not make them larger.
+  about 8.6 GB at V x 100. No mart reads tool calls (they read evaluations, drills, the batch records of Brief 12
+  and the index chunks of Brief 13), so tool calls alone do not make them larger.
 - **Change:** make `fct_tool_calls` and `srv_tool_calls` incremental by day; leave the small tables as they are.
 
 ### Compaction and snapshots
@@ -111,7 +112,7 @@ will not have exactly the local size. **To be measured in B11** (`build-100x.jso
 
 ### Tests that scan whole tables
 
-- **Now:** the project has 131 data tests (offline manifest, 2026-12-23). At this size each costs at most the minimum.
+- **Now:** the project had 131 data tests (offline manifest, 2026-12-23; not recounted since). At this size each costs at most the minimum.
 - **At 100x:** the tests of `stg_events` and of the views over it read whole columns of the full history in every build. Two of
   them read a hash column of about 3.5 GB at V x 100. `no_free_text` reads every text column of a table.
 - **Change:** a [`where`](https://docs.getdbt.com/reference/resource-configs/where) on recent days, and a full run now and
@@ -122,7 +123,7 @@ will not have exactly the local size. **To be measured in B11** (`build-100x.jso
 
 - **Now:** 1 GB for builds and 100 MB for pull requests. They stop mistakes.
 - **At V:** a pull request that changes `stg_events` builds it new from the raw events of main, about 954 MB, and is cancelled.
-  `ci/dbt_pr.sh` (line 47) leaves out `tag:volume`, but only `srv_tool_calls` has that tag.
+  `ci/dbt_pr.sh` (line 46) leaves out `tag:volume`, but only `srv_tool_calls` has that tag.
 - **Change:** let a pull request build read a few days. Raise a limit only after the reads have a window: a higher limit
   hides the missing filter. Whether the 100 MB limit really cancels: **to be measured in B11** (`scan-limit.json`).
 
