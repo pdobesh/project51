@@ -305,6 +305,67 @@ def test_a_removal_that_cannot_be_seen_is_waited_for_until_the_limit(bench):
     assert bench.world.now >= START + timedelta(seconds=data_drill.OWNER_LIMIT) and "may be public" in bench.text()
 
 
+def at_the_corrected_batch(bench, action):
+    """Runs ``action`` as soon as the corrected batch, the second upload, has landed."""
+    put = bench.world.put_object
+
+    def wrapped(**arguments):
+        answer = put(**arguments)
+        if len(bench.world.puts) == 2:
+            action()
+        return answer
+    bench.world.put_object = wrapped
+
+
+def unreadable(bench, what: str, seconds: float):
+    """One of the reads after the removal fails for this long from now on."""
+    if what == "listing":
+        return no_listing(bench, seconds)
+    part = {"rows": "ops_batches", "time travel": "VERSION AS OF", "releases": "ops_releases"}[what]
+    until = bench.world.now + timedelta(seconds=seconds)
+    bench.world.broken = lambda sql: part in sql and bench.world.now < until
+
+
+LATER_WAITS = [
+    ("listing", "still waiting for the batch", "final status of the batch is not known", data_drill.BATCH_LIMIT),
+    ("rows", "still waiting for the batch", "final status of the batch is not known", data_drill.BATCH_LIMIT),
+    ("time travel", "still trying to read the earlier state", "earlier state of the table could not be read", data_drill.OWNER_LIMIT),
+    ("releases", "still waiting for the build", "whether one ran after the removal is not known", data_drill.OWNER_LIMIT)]
+
+
+@pytest.mark.parametrize("what, told, reason, limit", LATER_WAITS)
+def test_the_later_waits_of_the_recovery_survive_read_errors(bench, what, told, reason, limit):
+    bench.answer = lambda: bench.world.unpublish(bad_batch(bench))
+    at_the_corrected_batch(bench, lambda: unreadable(bench, what, 600))
+    assert bench.series("bad_publish") == 0
+    [run] = bench.read()
+    assert run["final_status"] == "unpublished" and run["t_marts_rebuilt"] and run["time_travel_count_before"] == 900
+    assert told in bench.text()
+
+
+@pytest.mark.parametrize("what, told, reason, limit", LATER_WAITS)
+def test_a_later_wait_of_the_recovery_ends_at_its_limit(bench, what, told, reason, limit):
+    sent = []
+    bench.answer = lambda: bench.world.unpublish(bad_batch(bench))
+    at_the_corrected_batch(bench, lambda: sent.append(bench.world.now) or unreadable(bench, what, 10**9))
+    assert bench.series("bad_publish", 2) == 1
+    [run] = bench.read()
+    assert run["final_status"] == "aborted" and reason in run["abort_reason"] and told in bench.text()
+    assert limit <= (bench.world.now - sent[0]).total_seconds() < limit + 300 and len(bench.world.puts) == 2
+
+
+@pytest.mark.parametrize("what, told, reason, limit", LATER_WAITS)
+def test_ctrl_c_ends_a_later_wait_of_the_recovery(bench, what, told, reason, limit):
+    def cut():
+        unreadable(bench, what, 10**9)
+        bench.world.interrupt_at = bench.world.now + timedelta(seconds=600)
+    bench.answer = lambda: bench.world.unpublish(bad_batch(bench))
+    at_the_corrected_batch(bench, cut)
+    assert bench.series("bad_publish", 2) == 1
+    [run] = bench.read()
+    assert (run["final_status"], run["abort_reason"]) == ("aborted", "interrupted by the owner") and told in bench.text()
+
+
 # --- the question ---
 
 def test_typed_input_is_discarded_before_the_question(monkeypatch, capsys):

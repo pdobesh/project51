@@ -426,33 +426,41 @@ class Runner:
     def _read_log(self, track: Track) -> None:
         track.log = self.aws.patiently(lambda: self.aws.rows(f"SELECT * FROM rl_ops.ops_batches WHERE batch_id = '{track.batch.batch_id}'"))
 
-    def _follow(self, track: Track) -> dict:
+    def _follow(self, track: Track, patient: bool = False) -> dict:
         """Wait until the batch has a final status; returns that row.
 
-        Step Functions is asked, not Athena: the calls are free, and an execution that ended has written its rows."""
+        Step Functions is asked, not Athena: the calls are free, and an execution that ended has written its rows.
+        ``patient``: read errors do not end the wait, only the limit does."""
         since = moment(track.t_sent, "t_sent")
         begun = self.clock()
         while True:
-            track.executions = self.aws.patiently(lambda: self.aws.matching(INGEST, since - SKEW, lambda i: _object_key(i) == track.batch.key))
-            waited = (self.clock() - begun).total_seconds()
-            if track.executions and all(e["status"] != "RUNNING" for e in track.executions):
-                self._read_log(track)
-                if final := track.final():
-                    self.say(f"  {track.batch.batch_id}: {final['status']}")
-                    return final
-                # A second delivery of the event ends at once and says nothing about the first one.
-                if {r["execution_name"] for r in track.log} <= {e["name"] for e in track.executions}:
-                    raise Stop("the execution ended and left no final status of the batch")
-            if not track.executions and waited >= START_LIMIT:
-                raise Stop(f"no execution started within {START_LIMIT} s after the upload")
-            if waited >= BATCH_LIMIT:
-                self._read_log(track)
-                raise Stop(f"no final status within {BATCH_LIMIT} s")
+            try:
+                track.executions = self.aws.patiently(lambda: self.aws.matching(INGEST, since - SKEW, lambda i: _object_key(i) == track.batch.key))
+                waited = (self.clock() - begun).total_seconds()
+                if track.executions and all(e["status"] != "RUNNING" for e in track.executions):
+                    self._read_log(track)
+                    if final := track.final():
+                        self.say(f"  {track.batch.batch_id}: {final['status']}")
+                        return final
+                    # A second delivery of the event ends at once and says nothing about the first one.
+                    if {r["execution_name"] for r in track.log} <= {e["name"] for e in track.executions}:
+                        raise Stop("the execution ended and left no final status of the batch")
+                if not track.executions and waited >= START_LIMIT:
+                    raise Stop(f"no execution started within {START_LIMIT} s after the upload")
+                if waited >= BATCH_LIMIT:
+                    self._read_log(track)
+                    raise Stop(f"no final status within {BATCH_LIMIT} s")
+            except ReadError as err:
+                if not patient:
+                    raise
+                self.say(f"  {err}; still waiting for the batch")
+                if (self.clock() - begun).total_seconds() >= BATCH_LIMIT:
+                    raise Stop(f"AWS could not be read at the end of the {BATCH_LIMIT} s after the upload; the final status of the batch is not known") from None
             self.sleep(POLL)
 
-    def _publish_first(self, track: Track) -> dict:
+    def _publish_first(self, track: Track, patient: bool = False) -> dict:
         self._put(track)
-        final = self._follow(track)
+        final = self._follow(track, patient)
         if final["status"] != "published" or final["rows_inserted"] in (None, "0"):
             raise Stop("a valid batch that this run builds on was not published")
         return final
@@ -549,18 +557,25 @@ class Runner:
         seen.recovery = replace(seen.recovery, decided=self.clock())
         self.say(f"  Now run the job `unpublish` of dbt-deploy.yml with batch_id {batch_id} and approve it. Waiting for the removal.")
         removed = self._wait_for_removal(seen)
-        self._publish_first(corrected)
+        self._publish_first(corrected, patient=True)
         seen.recovery = replace(seen.recovery, corrected=corrected.final())
         self._time_travel(seen, final, removed)
 
         gone, begun = moment(removed["recorded_at"], "recorded_at"), self.clock()
         self.say("  The corrected batch is published. Waiting for the dbt build of the job.")
         while True:
-            releases = self.aws.patiently(lambda: self._releases(gone))
-            seen.recovery = replace(seen.recovery, releases=releases)
-            if releases:
-                return self._judged(seen)
+            unseen = False
+            try:
+                releases = self.aws.patiently(lambda: self._releases(gone))
+                seen.recovery = replace(seen.recovery, releases=releases)
+                if releases:
+                    return self._judged(seen)
+            except ReadError as err:
+                unseen = True
+                self.say(f"  {err}; still waiting for the build")
             if (self.clock() - begun).total_seconds() >= OWNER_LIMIT:
+                if unseen:
+                    raise Stop(f"AWS could not be read at the end of the {OWNER_LIMIT} s wait for the dbt build; whether one ran after the removal is not known")
                 raise Stop(f"no dbt build after the removal within {OWNER_LIMIT} s")
             self.sleep(BUILD_POLL)
 
@@ -591,14 +606,22 @@ class Runner:
 
     def _time_travel(self, seen: Seen, published: dict, removed: dict) -> None:
         """The proof of D17. By snapshot and not on the current table, which already holds the corrected batch."""
-        proof = {}
+        proof, begun = {}, self.clock()
         for name, snapshot in (("before_the_batch", published["snapshot_before"]), ("with_the_batch", published["snapshot_after"]),
                                ("after_the_removal", removed["snapshot_after"])):
             if snapshot is None:
                 continue
             sql = (f"SELECT count(*) AS all_rows, count_if(batch_id = '{seen.main.batch.batch_id}') AS batch_rows "
                    f"FROM rl_stg.stg_events FOR VERSION AS OF {int(snapshot)}")
-            [row] = self.aws.patiently(lambda: self.aws.rows(sql))
+            while True:
+                try:
+                    [row] = self.aws.patiently(lambda: self.aws.rows(sql))
+                    break
+                except ReadError as err:  # one limit for the three reads together
+                    self.say(f"  {err}; still trying to read the earlier state")
+                    if (self.clock() - begun).total_seconds() >= OWNER_LIMIT:
+                        raise Stop(f"the earlier state of the table could not be read within {OWNER_LIMIT} s") from None
+                    self.sleep(BUILD_POLL)
             proof[name] = {"snapshot": int(snapshot), "all_rows": int(row["all_rows"]), "batch_rows": int(row["batch_rows"])}
         seen.notes["time_travel"] = proof
         before, after = proof["before_the_batch"], proof.get("after_the_removal")
