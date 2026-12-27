@@ -785,8 +785,9 @@ Check on the first run:
 
 Before the drills:
 - `tools/data_drill.py`: `late_data` results are held in memory until the dbt build is seen; a closed terminal loses them, and whether
-  Ctrl+C from WSL reaches `python.exe` as an interrupt is not tested. Keep the terminal open and the computer awake. The later waits of
-  the recovery drill, after the corrected batch, still give up after about 30 s of read errors. The discarding of an early Enter was
+  Ctrl+C from WSL reaches `python.exe` as an interrupt is not tested. Keep the terminal open and the computer awake. After the removal
+  the recovery drill keeps trying through read errors up to its limits (corrected batch 20 min; time-travel reads together 60 min;
+  dbt build 60 min), so an error that will not pass is waited out too; Ctrl+C ends the wait. The discarding of an early Enter was
   not tried in the owner's terminal.
 
 Before step 4 (switch of `stg_events`):
