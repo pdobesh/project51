@@ -619,8 +619,8 @@ v D16 pak potřebují vlastní větev a worktree pro každý brief. Fáze 1 a 2 
 
 Nic z toho nebrání prvnímu pushi ani nasazení.
 
-- Před commitem záznamu vydání s vektory (`kb/release/v<n>/`) k němu přidat zdroj, commit a text licence Apache-2.0
-  sbírky `prometheus-operator/runbooks`. Soubor NOTICE na připnutém commitu není.
+- Vyřešeno 2026-12-27: zdroj, commit a text licence Apache-2.0 sbírky `prometheus-operator/runbooks` jsou v
+  `THIRD_PARTY.md` a `LICENSES/`, ještě před prvním commitem záznamu vydání s vektory (`kb/release/v<n>/`).
 - Hybridní dotaz může v `kb/experiment.py` vrátit prázdný sloupec se vzdáleností, dokumentace to neříká jasně.
   Srovnání chunkerů to nemění.
 - Redakce: zápis tajného klíče AWS přes příkaz CLI `set` hlídá jen pravidlo pro base64, samostatně netestováno.
