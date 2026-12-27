@@ -6,6 +6,8 @@ import copy
 import json
 import os
 import shutil
+import subprocess
+import sys
 from decimal import Decimal
 
 import pytest
@@ -264,6 +266,21 @@ def test_offline_adds_the_head(root, monkeypatch):
     path = tables.offline(root, root / "work")
     assert tables.load(root, tables.OFFLINE)["kind"] == "offline-marts" and path.read_bytes().endswith(b"}\n")
     assert "with uncommitted changes" in tables.gate(root)
+
+
+def test_the_build_keeps_stg_events_in_dbt(tmp_path, monkeypatch):
+    """Also once the default of the project leaves the table to Brief 12: DuckDB has no such table."""
+    commands = []
+
+    def run(command, **kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 1, "", "")
+
+    monkeypatch.setitem(sys.modules, "duckdb", type(sys)("duckdb"))  # build() imports it, and fails before it would use it
+    monkeypatch.setattr(tables.subprocess, "run", run)
+    with pytest.raises(tables.TableError):
+        tables.build(tmp_path)
+    assert json.loads(commands[0][commands[0].index("--vars") + 1]) == {"stg_events_external": False}
 
 
 def test_two_builds_give_the_committed_file(tmp_path, monkeypatch):

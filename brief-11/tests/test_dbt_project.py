@@ -124,5 +124,12 @@ def test_core_and_marts_have_a_contract_with_types_both_engines_know():
 
 def test_the_defaults_of_the_switches():
     assert PROJECT["vars"]["replaced_batches"] == []
-    assert PROJECT["vars"]["stg_events_external"] is False
     assert PROJECT["vars"]["excluded_sources"] == ["synthetic_drills"]
+
+
+def test_dbt_hands_stg_events_over_together_with_the_rule_of_the_pipeline():
+    """The rule on while dbt still builds the table means two writers. The rule off with dbt handed over is the way back."""
+    variables = (ROOT.parent / "brief-12" / "infra" / "12-ingest" / "variables.tf").read_text(encoding="utf-8")
+    rule = re.search(r'^variable "ingest_rule_enabled" \{$[^}]*?^\s*default\s*=\s*(true|false)\s*$', variables, re.MULTILINE)
+    assert rule, "no default of ingest_rule_enabled found"
+    assert rule[1] == "false" or PROJECT["vars"]["stg_events_external"] is True

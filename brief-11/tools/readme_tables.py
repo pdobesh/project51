@@ -94,7 +94,9 @@ def build(work: Path = WORK, root: Path = ROOT) -> dict:
     env.update(DBT_PROFILES_DIR=".", DBT_TARGET_PATH=str(work / "target"), DBT_LOG_PATH=str(work / "logs"),
                DBT_SEND_ANONYMOUS_USAGE_STATS="false", NO_COLOR="1", RL_DUCKDB_PATH=str(database))
     command = [str(Path(sys.executable).with_name("dbt")), "build", "--target", "duckdb", "--indirect-selection", "cautious",
-               "--select", *(f"+{name}" for name in MARTS), "--exclude-resource-type", "unit_test"]
+               "--select", *(f"+{name}" for name in MARTS), "--exclude-resource-type", "unit_test",
+               # DuckDB has no pipeline of Brief 12: dbt builds stg_events itself, whatever the default of the project is.
+               "--vars", json.dumps({"stg_events_external": False})]
     done = subprocess.run(command, cwd=root / "dbt", env=env, capture_output=True, text=True, encoding="utf-8")
     if done.returncode:
         print((done.stdout + done.stderr)[-3000:], file=sys.stderr)
