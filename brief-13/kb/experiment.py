@@ -357,6 +357,7 @@ def try_hybrid(aws: Aws) -> dict:
             "queryVector": {"float32": vector},
             "queryTexts": [{"text": text, "metadataKey": "text"}],
             "filter": measure.TRUSTED_ONLY,
+            "returnDistance": True,  # without it the answer need not hold a vector distance
             "returnScores": True,
         }
         answer = build_index.patiently(aws, lambda: aws.vectors.query_vectors(**query))
@@ -375,7 +376,8 @@ def hybrid_result(found: Mapping) -> dict:
         "key": found["key"],
         "fused": scores.get("fused"),
         "bm25": next((one["score"] for one in scores.get("bm25Scores", [])), None),
-        "vector_distance": scores.get("vectorDistance"),
+        # The API reference puts it among the scores, the user guide asks for it with returnDistance.
+        "vector_distance": scores.get("vectorDistance", found.get("distance")),
     }
 
 

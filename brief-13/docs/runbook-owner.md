@@ -32,6 +32,8 @@ session.
   and runs none of the commands below that change AWS.
 - "Run the workflow" means: GitHub, Actions, `brief-13-kb-release`, "Run workflow", branch `main`, then the inputs named in the
   step. Wait for the job `check`. Then "Review deployments", `data`, "Approve and deploy".
+- Whenever a record or a result is copied into the folder (steps 4 to 8), the session runs `python -m tools.results` and
+  commits `README.md` together with the file. Without that the offline checks fail.
 - The terminal shows bucket names with the account ID. Do not save or paste that output into the repository.
 - When a result is not the one described: stop, and give the session the message with the account ID masked.
 
@@ -81,6 +83,8 @@ READ=default; PY=build/aws-venv/Scripts/python.exe; DOCS="rl-data-kb-docs-$ACCOU
 - **Do:** on `main`, after `apply-12-ingest` is over, `brief-11-terraform` stops at `apply-13-kb` if the plan has changes. Open
   the output of `plan-13-kb` and compare it with this list, then approve. Read the name of the job first: all stacks use the
   same environment.
+- **If you rejected `apply-13-kb` before:** `brief-11-terraform` has no manual start. The next merge into `main` starts a new
+  run; reject `apply-12-ingest` there again if `12-ingest` is still not wanted.
 - **Good result:** `Plan: 11 to add, 0 to change, 0 to destroy`: the vector bucket, the documents bucket with its five settings
   (public access block, ownership, encryption, versioning, policy), two SSM parameters, the log group and the function. No role:
   those come from the bootstrap. The search is off (`enabled` is `false`) and the pointer says `none`.
@@ -154,6 +158,9 @@ aws.exe s3 cp "s3://$DOCS/kb/manifests/v2-release/" kb/release/v2/ --recursive -
 
 - **Before:** the session puts `runbooks/target-down.md` on the `removed` list of `project44` in `kb/sources.yaml`, and the commit is
   on `main`. The document stays in its public repository; only the index loses it.
+- **Also before:** the proof that a changed document embeds only its chunks needs a release with one changed document. In the
+  same commit the session moves the pin of one source to a newer commit that changes one document, if such a commit exists. The
+  summary of v3 then shows tokens embedded and tokens reused. Without such a commit that check stays without live evidence.
 - **Do:** run the workflow with mode `release`, version `3`, with both approvals as in step 5. Then run it with mode `deleted`,
   version `3`, document `project44/runbooks/target-down.md`. Do this before any other release: the proof also searches v2.
 - **What is deleted:** after the switch the job `switch` deletes the index of v1, because only the live version and the one before
