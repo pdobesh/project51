@@ -109,22 +109,15 @@ They belong in `brief-14/bootstrap/`, with golden files, and the shared bootstra
 documentation asks for read and write [12]. Read-only is a deliberate deviation, because nobody writes through Lake
 Formation here. **Not verified** until the first live run.
 
-## Rights of the CI roles
+## Rights to apply
 
-| Role | Needs |
-|---|---|
-| `rl-data-ci-apply` | `lakeformation:` `RegisterResource`, `DeregisterResource`, `DescribeResource`, `GrantPermissions`, `RevokePermissions`, `ListPermissions`, `CreateDataCellsFilter`, `UpdateDataCellsFilter`, `DeleteDataCellsFilter`, `GetDataCellsFilter`, `ListDataCellsFilter`, `CreateLakeFormationOptIn`, `DeleteLakeFormationOptIn`, `ListLakeFormationOptIns`, `GetDataLakeSettings`, all on `*` (the service has no resource ARNs [13]) with the Region as a condition. `glue:GetTable` on the one table. The Athena actions for the workgroup `rl-data-governance`, as in the fragment for `14-serve`. `iam:PassRole` for `rl-data-lf-access` to `lakeformation.amazonaws.com`. The state key `project51/brief-14/14-governance/terraform.tfstate` and its lock. `s3:ListBucket` on the lake bucket. |
-| `rl-data-ci-plan` | The `Get`, `List` and `Describe` actions of the same list, and the state key |
-
-Never for either: `lakeformation:PutDataLakeSettings` (it could replace the administrators and the defaults) and
-`lakeformation:GetDataAccess` (it could read data).
+The owner applies and destroys the stack with their own apply identity. No CI role gets a Lake Formation right, a
+`PassRole` for `rl-data-lf-access` or access to the state key `project51/brief-14/14-governance/terraform.tfstate`.
 
 IAM is not enough: only a data lake administrator can opt a principal in, and only an administrator or a read-only
-administrator can see the opt-ins [8]. As an administrator `rl-data-ci-apply` can grant any access in the catalog to
-anyone, itself included [14]. That is the largest new right in this design, and the reason to take it away again
-after the exercise. `rl-data-ci-plan` also runs for pull requests of this repository, so while it is a read-only
-administrator a branch can read every Lake Formation grant of the account. The owner accepts both before step 2, or
-does not run the exercise.
+administrator can see the opt-ins [8]. An administrator can grant any access in the catalog to anyone, itself included
+[14]. That is the largest new right in this design, and the reason to take it away again after the exercise. The plan
+stops when the identity that applies is not in the list of administrators.
 
 ## Check
 
@@ -136,27 +129,33 @@ prints the matrix.
 ## The exercise, step by step
 
 The owner does all of it. Before it: `fct_agent_runs` is built (Brief 11, Session B), `14-serve` is deployed, and the
-bootstrap has the two roles and the rights above. Hold the dbt deployment until step 9.
+bootstrap has the two roles. Hold the dbt deployment until step 9.
 
 1. **Save the settings.** `aws lakeformation get-data-lake-settings --region eu-north-1` into a file outside the
    repository. This is the reference for step 9. If an administrator or changed defaults are there already, somebody
    uses Lake Formation in this account: stop.
 2. **Add the administrators in the console**: Lake Formation, "Administrative roles and tasks", "Add" [18].
-   `rl-data-ci-apply` as data lake administrator; `rl-data-ci-plan` and the control identity of the matrix as read-only administrators.
+   The identity that applies the stack (the owner's apply profile) as data lake administrator; the control identity of
+   the matrix, if it is another one, as read-only administrator.
    The API call `PutDataLakeSettings` replaces everything, so do not use it.
 3. **State before.** The control is an identity that reads `rl_core` through IAM and S3. Its workgroup is one the
    reader may not use, such as `rl-data-etl`.
    `python -m tools.governance_matrix before --control-profile <profile> --control-workgroup <workgroup>`
-4. **Deploy the stack.** The plan must show 6 resources to add and nothing to change.
+4. **Deploy the stack** by hand: neither a workflow nor `brief-11/tools/apply.py` does it (`brief-11/ci/stacks.sh`
+   lists it as `owner`). In this folder, with `backend.hcl` filled in, in the WSL terminal:
+   `WSLENV=AWS_PROFILE AWS_PROFILE=<profile> terraform.exe init -backend-config=backend.hcl -lockfile=readonly`, then
+   `plan -out=<file outside the repository>` and `apply <that file>` the same way. The plan must show 6 resources to
+   add and nothing to change. The output holds the account ID.
 5. **Matrix.** The same command with `during` and `--save`. The profile `rl-data-core-reader` signs the reader's calls.
    Every row and every check must be as expected. If not, go on with step 6 at once.
 6. **Destroy the stack** from a saved destroy plan that lists the same 6 resources and nothing else. The order is
    opt-in, grants, filter, location; the workgroup goes with its query history. In every state in between the reader
-   has too little access, never too much.
+   has too little access, never too much. If `fct_agent_runs` no longer exists, add `-var table_gone=true`
+   to the destroy plan; without it the plan stops at reading the table.
 7. **State after.** The same command with `after` and `--save`. It compares with step 3 and names every leftover:
    location, grant, opt-in, filter, workgroup, setting. The grant for dbt matters most: deregistering a location does
    not remove its data location permissions [15], so a destroy that stops half-way can leave it unseen.
-8. **Remove the three administrators** in the console.
+8. **Remove the administrators** of step 2 in the console.
 9. **Compare the settings** with the file of step 1; they must be equal. Then run a dbt deployment. A build of
    `fct_agent_runs` without an error is the last proof. Delete `build/governance/before.json`.
 
@@ -186,7 +185,9 @@ What it does not show: it asks as one IAM identity for all "others". It does not
 
 ## Risks
 
-- **A dbt rebuild during the exercise.** Athena does not support DDL on Iceberg tables in a registered location [9],
+- **A dbt rebuild during the exercise.** The new data stays under the registered prefix: dbt-athena builds
+  `fct_agent_runs__ha` with the path of the target (`<schema>/fct_agent_runs/<uuid>`, read in the adapter's source at
+  1.10.2 and 1.11.0rc1, not at the pinned 1.11.3). Athena does not support DDL on Iceberg tables in a registered location [9],
   and dbt creates, renames and drops tables. AWS does not say whether that also holds in hybrid mode for a role that is
   not opted in, nor whether filter, grant and opt-in survive a table that is dropped and created under the same name.
   Hence step 9 and no permanent use. For the reader either case ends without access, not with too much.

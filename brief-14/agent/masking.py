@@ -26,7 +26,10 @@ _RULES = (
     (re.compile(rf"\b{_UUID}\b"), "<request-id>"),
     (re.compile(r"\b(rl-[a-z-]*tools[a-z-]*)-[a-z0-9]{10}\b"), r"\1-<suffix>"),
     (re.compile(r"\b((?:rl_[a-z_]*tools|metric_[a-z_]+))-[a-z0-9_]{10}\b"), r"\1-<suffix>"),
-    (re.compile(r"(?<![0-9A-Za-z])\d{12}(?![0-9A-Za-z])"), "<account>"),
+    # The first branch keeps a number with exactly 12 decimal places as it is. It must stand alone: digits and a
+    # dot inside a name (eu-central-1.<id>) or before a further label (1.<id>.dkr) hide no account ID.
+    (re.compile(r"(?<![\w.-])(-?\d{1,11}\.\d{12})(?!\w|\.\w)|(?<![0-9A-Za-z])\d{12}(?![0-9A-Za-z])"),
+     lambda match: match[1] or "<account>"),
 )
 
 

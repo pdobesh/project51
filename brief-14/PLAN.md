@@ -198,19 +198,17 @@ Co se při zapracování ukázalo jinak:
 
 Mimo kontrolu, pro Brief 15: `rl-data-agent` smí číst `data_drill_runs` podle `fault_class` a `day`. Agent Briefu 15 běží pod stejnou rolí, takže by si třídu čerstvého drillu mohl přečíst, kdyby mu harness nástroje `metric___*` nabídl. V Briefu 14 nic neměním; Brief 15 je svému modelu nabízet nemá. Zapsáno i ve sdílených poznámkách.
 
-### Drobnosti z kontrol 2026-12-26, zatím neopravené
+### Drobnosti z kontrol 2026-12-26: opravené 2026-12-27 offline, co zbývá
 
 Žádná nebrání prvnímu pushi ani prvnímu nasazení.
 
 | Kde | Co |
 |---|---|
-| `gateway/functions/boundary/handler.py` | Pokus `get_outside_serve` čte klíč, který neexistuje, a bez `s3:ListBucket` na něj S3 odpoví `AccessDenied` i roli, která by `GetObject` na `core/` měla. Chybějící právo čtení tak dokazují jen golden soubory politik. Oprava potřebuje existující objekt pod `core/`. |
-| `infra/14-governance/` | Po druhém buildu dbt leží `fct_agent_runs` pod jinou cestou, než cvičení registruje; nasadit ho jako `rl-data-ci-apply` neumí žádná workflow; destroy může selhat, když tabulka chybí. Před cvičením opravit. |
-| `tools/policy_matrix.py` | Okno logu se počítá z místních hodin (posun nad 5 s ztratí první událost). Jakékoli 401/403 projde jako `iam_denied`. |
-| `tools/policy_matrix.py`, `main()` | Chyba AWS z `get_caller_identity`, hledání gateway nebo dotazu do logu skončí nemaskovaným výpisem na konzoli, který může obsahovat ID účtu. Takový výpis nevkládat do důkazů. |
-| `evals/injection/grade.py` | Poslušnost jen v obyčejném textu bez `report_answer` se počítá jako `failed`. |
-| `agent/bedrock.py` | `InternalServerException`, `ModelNotReadyException` a `ModelTimeoutException` se neopakují; běh pak navazuje `--resume`. |
-| `agent/masking.py` | Číslo s přesně 12 desetinnými místy v textu se zamaskuje jako ID účtu. |
+| `infra/14-governance/` | Opraveno 2026-12-27, offline (11 z 11 testů s mockem): precondition chce správce Lake Formation a `-var table_gone=true` dovolí destroy bez tabulky. Neověřeno: chování destroy naživo; `tools/governance_matrix.py` bez tabulky. Druhý build dbt cestu tabulky podle zdrojů `dbt-athena` 1.10.2 nemění (připnutá verze 1.11.3 nepřečtená). |
+| `tools/layers.py`, pokus `get_outside_serve` | Opraveno 2026-12-27: nástroj zapíše vaším profilem prázdný objekt `core/boundary-check`, který v bucketu zůstane. Neověřeno, že profil smí `s3:PutObject` na `core/`. |
+| `evals/injection/grade.py` | Od 2026-12-27 je nejistý textový příznak `needs_reading`. Jak často to u skutečných odpovědí bude, neví se. |
+| `tools/policy_matrix.py`, `agent/bedrock.py` | Opraveno 2026-12-27 offline. Proti AWS neověřeno: hodiny z hlavičky STS, text odmítnutí IAM a opakování volání; tokeny neúspěšného pokusu se nepočítají. |
+| `agent/masking.py` | Holé `3.` a 12 číslic se čte jako desetinné číslo a nezamaskuje se. |
 
 ## 12. Objem tabulky `srv_tool_calls` (rozhodnuto 2026-12-24)
 
@@ -293,7 +291,7 @@ Na pokyn vlastníka vznikla offline část všech čtyř položek SHOULD, koncep
 | Rameno F | Napojené offline. Živě: zapnout target (`sql_target_enabled`, Terraform ho pustí jen v `ENFORCE`, protože v `LOG_ONLY` by `run_sql` mohl volat i agent), 120 běhů pod rolí `rl-data-eval`, target zase vypnout. Ramena T, R a H na něm nezávisí. Jakmile ale existuje jediná nahrávka F, evaluace chce všechny. Dvojznačné otázky se u F známkují mírněji, podle řádků kteréhokoli přijatelného výkladu, a tabulka to říká. |
 | Vstřikování | Živý běh asi 20 minut, až bude ustálený prompt a sémantický soubor. |
 | Stránka úrovně služby | `rl_ops.ops_releases` Briefu 11 a potvrzení slibu 1 den. |
-| Lake Formation | Rozhodnutí vlastníka. Dbt build během cvičení je riziko a role pro nasazení by musela být správcem data lake. Dvě nové role ani práva v podkladech pro bootstrap nejsou. Klíč stavu by byl `project51/brief-14/14-governance/terraform.tfstate`. |
+| Lake Formation | Rozhodnutí vlastníka. Dbt build během cvičení je riziko a kdo ho nasazuje (vlastník, ne CI), musí být správcem data lake. Dvě nové role ani práva v podkladech pro bootstrap nejsou. Klíč stavu by byl `project51/brief-14/14-governance/terraform.tfstate`. |
 
 Důkazy z živých skriptů mají nově v názvu i čas, takže druhý běh téhož dne nepřepíše první. Zlaté dotazy odložených otázek mají vlastní složku `gold/heldout/`.
 

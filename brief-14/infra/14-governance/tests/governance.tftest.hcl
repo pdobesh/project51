@@ -10,6 +10,12 @@ mock_provider "aws" {
     }
   }
 
+  mock_data "aws_iam_session_context" {
+    defaults = {
+      issuer_arn = "arn:aws:iam::111122223333:role/applier"
+    }
+  }
+
   mock_data "aws_glue_catalog_table" {
     defaults = {
       storage_descriptor = [{
@@ -21,7 +27,7 @@ mock_provider "aws" {
 
   mock_data "aws_lakeformation_data_lake_settings" {
     defaults = {
-      admins                              = ["arn:aws:iam::111122223333:role/rl/data/rl-data-ci-apply"]
+      admins                              = ["arn:aws:iam::111122223333:role/applier"]
       create_database_default_permissions = [{ permissions = ["ALL"], principal = "IAM_ALLOWED_PRINCIPALS" }]
       create_table_default_permissions    = [{ permissions = ["ALL"], principal = "IAM_ALLOWED_PRINCIPALS" }]
     }
@@ -161,7 +167,7 @@ run "changed_defaults_for_new_tables_stop_the_plan" {
   override_data {
     target = data.aws_lakeformation_data_lake_settings.current
     values = {
-      admins                              = ["arn:aws:iam::111122223333:role/rl/data/rl-data-ci-apply"]
+      admins                              = ["arn:aws:iam::111122223333:role/applier"]
       create_database_default_permissions = [{ permissions = ["ALL"], principal = "IAM_ALLOWED_PRINCIPALS" }]
       create_table_default_permissions    = []
     }
@@ -189,7 +195,7 @@ run "a_renamed_column_stops_the_plan" {
   command = plan
 
   override_data {
-    target = data.aws_glue_catalog_table.core
+    target = data.aws_glue_catalog_table.core[0]
     values = {
       storage_descriptor = [{
         location = "s3://rl-data-lake-111122223333-eu-north-1/tables/rl_core/fct_agent_runs/0a1b2c3d"
@@ -205,13 +211,24 @@ run "a_table_elsewhere_stops_the_plan" {
   command = plan
 
   override_data {
-    target = data.aws_glue_catalog_table.core
+    target = data.aws_glue_catalog_table.core[0]
     values = {
       storage_descriptor = [{
         location = "s3://rl-data-lake-111122223333-eu-north-1/pr/7/fct_agent_runs/0a1b2c3d"
         columns  = [{ name = "agent_run_id" }, { name = "first_request_sha256" }]
       }]
     }
+  }
+
+  expect_failures = [aws_lakeformation_resource.table]
+}
+
+# The destroy itself is not run here: a mock cannot show what AWS does without the table.
+run "table_gone_cannot_create_anything" {
+  command = plan
+
+  variables {
+    table_gone = true
   }
 
   expect_failures = [aws_lakeformation_resource.table]

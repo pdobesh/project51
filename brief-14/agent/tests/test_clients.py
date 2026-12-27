@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent import gateway_client, settings
-from agent.bedrock import BACKOFF_S, MIN_INTERVAL_S, LiveClient, PromptDrift, RecordingClient, ReplayClient, ReplayExhausted, Throttled
+from agent.bedrock import BACKOFF_S, MIN_INTERVAL_S, RETRYABLE, LiveClient, PromptDrift, RecordingClient, ReplayClient, ReplayExhausted, Throttled
 from agent.gateway_client import GatewayError, Refused
 from agent.masking import mask, mask_tree
 from agent.records import DENIED, OK, Answer, ToolCall, Transcript
@@ -48,6 +48,28 @@ def test_masking_hides_people_and_the_policy_engine(text, masked):
 def test_a_sha256_and_a_plain_number_stay():
     digest = "e8ddff0ed2fd9c1701d6564bac73dac7dbeecf477fec1b8dc954d81f2ea3e154"
     assert mask(digest) == digest and mask_tree({"rows": [[111122223333]]}) == {"rows": [[111122223333]]}
+
+
+@pytest.mark.parametrize("text", [
+    "0.123456789012", "-12.123456789012", "share 0.123456789012.", '{"value":0.123456789012}', "[1.5,2.123456789012]",
+])
+def test_a_number_with_twelve_decimal_places_stays(text):
+    assert mask(text) == text
+
+
+@pytest.mark.parametrize(("text", "masked"), [
+    ("arn:aws:iam::111122223333:role/x", "arn:aws:iam::<account>:role/x"),
+    ("account.111122223333", "account.<account>"),
+    ("the account is 111122223333.", "the account is <account>."),
+    ("see step 2. 111122223333", "see step 2. <account>"),
+    ("s3.eu-central-1.111122223333", "s3.eu-central-1.<account>"),
+    ("1.111122223333.dkr.ecr", "1.<account>.dkr.ecr"),
+    ("v1.2.111122223333", "v1.2.<account>"),
+    (".111122223333", ".<account>"),
+    ("111122223333.444455556666", "<account>.<account>"),
+])
+def test_an_account_id_after_a_dot_is_masked(text, masked):
+    assert mask(text) == masked and mask(masked) == masked
 
 
 # --- the Converse client --------------------------------------------------------------------------
@@ -108,6 +130,18 @@ def test_throttling_is_retried_and_counted_and_then_given_up():
     client, _ = live(*[AwsError("ThrottlingException")] * (len(BACKOFF_S) + 1))
     with pytest.raises(Throttled):
         client.converse({})
+
+
+@pytest.mark.parametrize("code", RETRYABLE)
+def test_every_retryable_error_is_tried_again(code):
+    client, clock = live(AwsError(code), response("ok"))
+    call = client.converse({})
+    assert call.throttle_retries == 1 and clock.slept == [1] and call.response["usage"]["inputTokens"] == 10
+
+
+def test_the_retried_errors_are_these():
+    assert set(RETRYABLE) == {"ThrottlingException", "ServiceUnavailableException", "InternalServerException",
+                              "ModelNotReadyException", "ModelTimeoutException"}
 
 
 def test_a_model_error_is_an_answer_and_another_aws_error_is_raised():

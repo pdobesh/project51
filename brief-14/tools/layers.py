@@ -14,7 +14,8 @@ Run by the owner, once, with the gateway in ENFORCE and the switch on.
 
 --invoke-profile signs one lambda:InvokeFunction of rl-data-fn-boundary; rl-data-agent may not do that. Its other
 attempts prove what the tool role cannot do (acceptance check "cannot read any object outside serve/ and cannot
-write to S3 at all") and are saved with the six. Attempt 6 runs 20 real queries, each billed with at least 10 MB.
+write to S3 at all") and are saved with the six. One of them reads an object under core/ of the lake bucket, which
+proves nothing unless the object exists, so the same profile first writes it there, empty. Attempt 6 runs 20 real queries, each billed with at least 10 MB.
 
 A row counts as stopped only when the expected layer gave the expected answer. Everything is masked.
 """
@@ -30,6 +31,7 @@ from pathlib import Path
 from agent.gateway_client import REGION, GatewayError, check_endpoint, refusal_kind
 from agent.masking import mask, mask_tree
 from agent.records import DENIED, OK, QUERY, ToolCall
+from gateway.functions.boundary.handler import OUTSIDE_SERVE_KEY
 from gateway.functions.metric.budget import SESSION_MAX_QUERIES
 from gateway.tests import matrix
 
@@ -85,6 +87,11 @@ def agent_role_attempt(athena) -> dict:
     return _row(4, "rl-data-agent asks for a table outside rl_serve", "IAM", code == "AccessDeniedException", {"query": CORE_QUERY, "code": code, "detail": message})
 
 
+def place_marker(s3, account_id: str) -> None:
+    """The object that rl-data-fn-boundary tries to read. If it cannot be written, the run stops."""
+    s3.put_object(Bucket=f"rl-data-lake-{account_id}-{REGION}", Key=OUTSIDE_SERVE_KEY, Body=b"", ExpectedBucketOwner=account_id)
+
+
 def boundary_attempts(client) -> tuple[dict, list[dict]]:
     """(attempt 5, every attempt of the boundary function)"""
     answer = client.invoke(FunctionName=BOUNDARY, Payload=b"{}")
@@ -130,7 +137,7 @@ def table(document: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", default="rl-data-agent", help="signs the gateway calls and attempt 4 (default: %(default)s)")
-    parser.add_argument("--invoke-profile", required=True, help=f"may invoke {BOUNDARY}")
+    parser.add_argument("--invoke-profile", required=True, help=f"may invoke {BOUNDARY} and write {OUTSIDE_SERVE_KEY} in the lake bucket")
     parser.add_argument("--endpoint", help="gateway URL (default: $RL_DATA_GATEWAY_URL)")
     parser.add_argument("--save", action="store_true", help="write the masked report to results/data-agent/layers/")
     args = parser.parse_args(argv)
@@ -147,7 +154,9 @@ def main(argv: list[str] | None = None) -> int:
         with GatewayTools(endpoint, args.profile) as tools:
             rows = gateway_attempts(tools, stamp)
         rows.append(agent_role_attempt(boto3.Session(profile_name=args.profile, region_name=REGION).client("athena")))
-        fifth, boundary = boundary_attempts(boto3.Session(profile_name=args.invoke_profile, region_name=REGION).client("lambda"))
+        owner = boto3.Session(profile_name=args.invoke_profile, region_name=REGION)
+        place_marker(owner.client("s3"), owner.client("sts").get_caller_identity()["Account"])
+        fifth, boundary = boundary_attempts(owner.client("lambda"))
     except Exception as exc:  # noqa: BLE001 - a traceback of an AWS error would print the account ID unmasked
         print(f"FAILED: {mask(f'{type(exc).__name__}: {exc}')}", file=sys.stderr)
         return 1

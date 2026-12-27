@@ -163,6 +163,25 @@ def test_a_long_refusal_is_masked_before_it_is_cut():
         assert "11112222" not in saved["detail"] and len(saved["detail"]) == layers.DETAIL_MAX
 
 
+def test_the_object_read_outside_serve_is_written_before():
+    """Without s3:ListBucket, S3 says AccessDenied for a missing key, so only an existing object proves anything."""
+    written, read = [], []
+
+    class S3(Aws):
+        def put_object(self, **kwargs):
+            written.append(kwargs)
+
+        def get_object(self, **kwargs):
+            read.append(kwargs)
+            return {}
+
+    layers.place_marker(S3(), "111122223333")
+    result = {item["attempt"]: item for item in boundary.attempts(lambda service: S3(states=GOOD), "rl-data-lake-111122223333-eu-north-1", sleep=lambda _: None)["attempts"]}
+    assert (written[0]["Bucket"], written[0]["Key"]) == (read[0]["Bucket"], read[0]["Key"])
+    assert read[0]["Key"].startswith("core/") and written[0]["ExpectedBucketOwner"] == "111122223333"
+    assert not result["get_outside_serve"]["stopped"], "a role that can read the object is not stopped"
+
+
 def test_a_failed_function_stops_the_run():
     with pytest.raises(GatewayError, match="<account>"):
         layers.boundary_attempts(Lambda({"errorMessage": "in account 111122223333"}, "Unhandled"))

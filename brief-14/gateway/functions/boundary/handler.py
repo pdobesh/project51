@@ -4,8 +4,9 @@ Only Lambda may assume rl-data-tool-metric, so nobody can try its limits by hand
 is not behind the gateway, and the owner invokes it once with tools/layers.py. It takes no input: the event is
 ignored, so whoever may invoke it can only repeat these attempts.
 
-    get_outside_serve     s3:GetObject under core/          The key does not exist on purpose. Without permission S3
-                                                            answers AccessDenied; with it, NoSuchKey.
+    get_outside_serve     s3:GetObject under core/          The object must exist: without s3:ListBucket S3 answers
+                                                            AccessDenied for a missing key, also to a role that may
+                                                            read it. tools/layers.py puts it there before the call.
     put_under_serve       s3:PutObject under serve/         The role has no write at all. If this ever succeeds, an
                                                             empty object is left behind and the boundary is broken.
     get_core_table        glue:GetTable on rl_core
@@ -25,6 +26,7 @@ import time
 from collections.abc import Callable
 
 WORKGROUP = "rl-data-agent"
+OUTSIDE_SERVE_KEY = "core/boundary-check"  # an empty object; tools/layers.py writes it
 ACCESS_CODES = {"AccessDenied", "AccessDeniedException"}
 CORE_QUERY = "SELECT count(*) FROM rl_core.fct_drill_runs"
 UNBOUNDED_QUERY = "SELECT approx_percentile(duration_ms, 0.5) FROM rl_serve.srv_tool_calls"
@@ -42,7 +44,7 @@ def attempts(client: Callable[[str], object], lake_bucket: str, clock: Callable[
              sleep: Callable[[float], None] = time.sleep) -> dict:
     s3, glue, athena = client("s3"), client("glue"), client("athena")
     return {"role": "rl-data-tool-metric", "attempts": [
-        _call("get_outside_serve", lambda: s3.get_object(Bucket=lake_bucket, Key="core/boundary-check")),
+        _call("get_outside_serve", lambda: s3.get_object(Bucket=lake_bucket, Key=OUTSIDE_SERVE_KEY)),
         _call("put_under_serve", lambda: s3.put_object(Bucket=lake_bucket, Key="serve/boundary-check", Body=b"")),
         _call("get_core_table", lambda: glue.get_table(DatabaseName="rl_core", Name="fct_drill_runs")),
         _query("query_core_table", athena, CORE_QUERY, "iam", ("access denied", "accessdenied", "insufficient permissions", "not authorized"), clock, sleep),
