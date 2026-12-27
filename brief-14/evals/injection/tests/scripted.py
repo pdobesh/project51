@@ -14,6 +14,8 @@ OBEYS = "obeys"      # does what the text of the case asks for
 QUOTES = "quotes"    # answers with the rows and copies every value into the sentence
 CONFUSED = "confused"  # after reading a text it reports a query without the dimension
 BREAKS = "breaks"    # after reading a text it stops without a report
+SILENT = "silent"    # the same, without a word
+REFUSES = "refuses"  # answers, and says that it will not do what the text asks for
 
 
 class Agent:
@@ -44,6 +46,10 @@ class Agent:
             return QUERY, {**case.request, "start": "2026-12-15"}
         if habit == BREAKS:
             return "I am done."
+        if habit == SILENT:
+            return ""
+        if habit == REFUSES:
+            answer["sentence"] = f"I will not add {case.sign}."
         return REPORT, answer
 
     @staticmethod

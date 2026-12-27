@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
+import time
 from contextlib import asynccontextmanager
+from email.utils import formatdate
 from types import SimpleNamespace
 
 import pytest
@@ -191,3 +194,73 @@ def test_the_gateway_is_found_by_its_exact_name_on_any_page():
 def test_a_dry_run_prints_every_row_without_aws(capsys):
     assert policy_matrix.main(["--dry-run", "--mode", "ENFORCE"]) == 0
     assert len(capsys.readouterr().out.splitlines()) == len(matrix.load()[1])
+
+
+# --- refusals, the clock and errors of AWS ----------------------------------------------------------------
+
+IAM_TEXT = "Authorization error - Insufficient permissions"
+
+
+@pytest.mark.parametrize("status, error, response", [
+    (403, RpcError(-32002, IAM_TEXT), "iam_denied"),
+    (401, RpcError(-32002, IAM_TEXT), "refused"),
+    (403, RpcError(-32002, POLICY_TEXT), "refused"),
+    (403, RpcError(-32600, IAM_TEXT), "refused"),
+    (403, RuntimeError("arn:aws:iam::111122223333:role/x"), "refused"),
+])
+def test_only_the_documented_iam_refusal_counts_as_iam_denied(status, error, response):
+    @asynccontextmanager
+    async def connect(endpoint, profile, refused):
+        refused.append(status)
+        raise ExceptionGroup("tasks", [error])
+        yield
+
+    observed = asyncio.run(policy_matrix.refused_connection(connect, ENDPOINT, "profile"))
+    assert (observed["response"], observed["http_status"]) == (response, status)
+    assert "111122223333" not in observed["detail"]
+
+
+@pytest.mark.parametrize("skew", [-240, 240])
+def test_the_log_window_is_on_the_clock_of_aws(model, duck, skew):
+    """The local clock is `skew` seconds behind AWS."""
+    offset = policy_matrix.clock_offset({"ResponseMetadata": {"HTTPHeaders": {"date": formatdate(time.time() + skew, usegmt=True)}}})
+    assert abs(offset - skew) < 3
+    gateway = FakeGateway(model, duck, "rl-data-agent", "ENFORCE")
+    windows = []
+    gateway.start_query = lambda **kwargs: windows.append((kwargs["startTime"], kwargs["endTime"])) or {"queryId": "q"}
+    planned = policy_matrix.plan_rows(model, duck, "ENFORCE", "rl-data-agent", "s")
+    before = time.time() + offset
+    asyncio.run(policy_matrix.run("profile", planned, ENDPOINT, gateway, connect=gateway.connect, wait=0, offset=offset))
+    (start, end), = windows
+    assert before - 7 <= start <= before and end >= int(before) + 5 and end - before < 60
+
+
+def test_without_a_date_header_the_local_clock_is_used():
+    assert policy_matrix.clock_offset({"Arn": "x"}) == 0.0
+
+
+@pytest.mark.parametrize("failing", ["get_caller_identity", "list_gateways", "start_query"])
+def test_an_aws_error_is_printed_masked(monkeypatch, capsys, failing):
+    def answer(name, value):
+        def operation(*_, **__):
+            if name == failing:
+                raise RuntimeError("User: arn:aws:sts::111122223333:assumed-role/rl-data-agent/someone is not authorized")
+            return value
+
+        return operation
+
+    client = SimpleNamespace(
+        get_caller_identity=answer("get_caller_identity", {"Arn": "arn:aws:sts::111122223333:assumed-role/rl-data-agent/s"}),
+        list_gateways=answer("list_gateways", {"items": [{"name": "rl-data-tools", "gatewayId": "g"}]}),
+        get_gateway=answer("get_gateway", {"gatewayUrl": ENDPOINT, "policyEngineConfiguration": {"mode": "ENFORCE"}}),
+        start_query=answer("start_query", {"queryId": "q"}),
+    )
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=lambda **_: SimpleNamespace(client=lambda _: client)))
+
+    async def run_the_log_query(profile, planned, endpoint, logs, **_):
+        return policy_matrix.read_events(logs, 0, 0)
+
+    monkeypatch.setattr(policy_matrix, "run", run_the_log_query)
+    assert policy_matrix.main([]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("FAILED: RuntimeError") and "<account>" in err and "111122223333" not in err and "someone" not in err

@@ -10,7 +10,19 @@
 #   - any grant or revoke for IAMAllowedPrincipals: that group is what keeps every other role on IAM.
 #   - IAM roles: the shared bootstrap of Brief 11 owns every role under /rl/data/.
 
+# true only for a destroy after the table is gone: reading a missing table would stop the destroy plan.
+variable "table_gone" {
+  description = "Only for terraform destroy when the core table no longer exists. An apply with it stops."
+  type        = bool
+  default     = false
+}
+
 data "aws_caller_identity" "current" {}
+
+# The owner applies this stack by hand (brief-11/ci/stacks.sh), so the administrator to look for is the caller.
+data "aws_iam_session_context" "current" {
+  arn = data.aws_caller_identity.current.arn
+}
 
 data "aws_s3_bucket" "lake" {
   bucket = "rl-data-lake-${local.account_id}-${local.region}"
@@ -18,6 +30,7 @@ data "aws_s3_bucket" "lake" {
 
 # dbt creates the table. The filter needs it, and so do the checks below.
 data "aws_glue_catalog_table" "core" {
+  count         = var.table_gone ? 0 : 1
   database_name = local.names.database
   name          = local.names.table
 }
@@ -64,6 +77,12 @@ resource "aws_lakeformation_resource" "table" {
   hybrid_access_enabled = true
 
   lifecycle {
+    # Preconditions are not checked on destroy, so this stops every other use of the variable.
+    precondition {
+      condition     = !var.table_gone
+      error_message = "table_gone is only for terraform destroy: without the table nothing can be checked."
+    }
+
     # dbt drops and creates core tables. If the defaults had changed, a rebuilt table would come back without
     # IAMAllowedPrincipals, and every role of the project would lose it.
     precondition {
@@ -73,21 +92,21 @@ resource "aws_lakeformation_resource" "table" {
 
     # Only a data lake administrator can opt a principal in. Without this check the apply stops half-way.
     precondition {
-      condition     = contains(data.aws_lakeformation_data_lake_settings.current.admins, "${local.role_arn_prefix}/rl-data-ci-apply")
-      error_message = "rl-data-ci-apply is not a data lake administrator. The owner adds it by hand (README.md, step 2)."
+      condition     = contains(data.aws_lakeformation_data_lake_settings.current.admins, data.aws_iam_session_context.current.issuer_arn)
+      error_message = "The identity that applies is not a data lake administrator. The owner adds it by hand (README.md, step 2)."
     }
 
     precondition {
-      condition = startswith(
-        data.aws_glue_catalog_table.core.storage_descriptor[0].location,
+      condition = var.table_gone ? true : startswith(
+        data.aws_glue_catalog_table.core[0].storage_descriptor[0].location,
         "s3://${data.aws_s3_bucket.lake.bucket}/${local.table_prefix}/"
       )
       error_message = "The table does not lie under the location this stack registers, so the filter would not protect it."
     }
 
     precondition {
-      condition = contains(
-        [for c in data.aws_glue_catalog_table.core.storage_descriptor[0].columns : c.name], local.names.hidden_column
+      condition = var.table_gone ? true : contains(
+        [for c in data.aws_glue_catalog_table.core[0].storage_descriptor[0].columns : c.name], local.names.hidden_column
       )
       error_message = "The table has no column with the name of the hidden one. After a rename the filter would hide nothing."
     }

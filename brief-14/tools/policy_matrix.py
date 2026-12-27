@@ -18,7 +18,7 @@ What a row should give is worked out offline, for the mode the gateway is in:
     response   ok | error:<code>    the function answered
                denied:policy        the gateway refused by policy
                denied:schema        the gateway refused by the tool schema
-               iam_denied           HTTP 401 or 403 on the connection
+               iam_denied           IAM refuses the connection: HTTP 403 with the gateway's "Insufficient permissions"
 
 The two modes differ in two places (docs/reference-agentcore.md, section 2; both seen live in Briefs 6 and 7):
 
@@ -29,6 +29,9 @@ The two modes differ in two places (docs/reference-agentcore.md, section 2; both
 The response is what the caller got. The decision is read from the gateway's application log, where the calls and
 the events are matched in time order; a different number of events fails the run. Each event also names the caller,
 which must be the row's principal. The gateway and the log are read as the profile `default` (claude-ro).
+
+The log window is set on the clock of AWS (the Date header of the sts answer), so a skewed local clock loses no
+event and the window takes in no more of an earlier run.
 
 Every row gets a session of its own, because the budget allows a session 20 queries. The report is masked.
 boto3 and the MCP packages are imported where they are used: CI has none of them.
@@ -46,6 +49,7 @@ import re
 import sys
 import time
 from collections.abc import Callable
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +66,8 @@ READ_PROFILE = "default"
 LOG_GROUP = f"/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/{gateway_client.GATEWAY}"
 DECISIONS = {"Policy evaluation completed": "ALLOW", "Policy evaluation denied request": "DENY"}
 LOG_WAIT_S = 150
+# How a caller without InvokeGateway is refused (docs/reference-agentcore.md, section 2; seen live in Briefs 6 and 7).
+IAM_REFUSAL = (403, gateway_client.DENIED_CODE, "Authorization error - Insufficient permissions")
 MODES = ("LOG_ONLY", "ENFORCE")
 
 
@@ -132,7 +138,8 @@ async def call(client: Any, item: dict) -> dict:
 
 
 async def refused_connection(connect: Callable[..., Any], endpoint: str, profile: str) -> dict:
-    """The row of a caller IAM keeps out: the connection itself must end with 401 or 403."""
+    """The row of a caller IAM keeps out: the connection itself must end with the IAM refusal. Any other 401 or 403
+    (an expired or wrong signature, say) is `refused`, which no row expects."""
     refused: list[int] = []
     try:
         async with connect(endpoint, profile, refused) as client:
@@ -141,7 +148,10 @@ async def refused_connection(connect: Callable[..., Any], endpoint: str, profile
         if not refused:
             raise
         error = gateway_client.rpc_error(exc)
-        return {"response": "iam_denied", "http_status": refused[0], "detail": mask(f"{error[0]}: {error[1]}")[:300] if error else None}
+        status, code, text = IAM_REFUSAL
+        iam = error is not None and refused[0] == status and error[0] == code and text in error[1]
+        detail = mask(f"{error[0]}: {error[1]}" if error else f"{type(exc).__name__}: {exc}")[:300]
+        return {"response": "iam_denied" if iam else "refused", "http_status": refused[0], "detail": detail}
     return {"response": "connected"}
 
 
@@ -170,12 +180,14 @@ def parse_events(messages: list[str]) -> list[dict]:
 LOG_LIMIT = 10_000  # the most rows Logs Insights returns
 
 
-def read_events(logs: Any, since: float, wanted: int, wait: float = LOG_WAIT_S, sleep: Callable[[float], None] = time.sleep) -> list[dict]:
-    """The policy events since the time, asked for until there are as many as calls."""
+def read_events(logs: Any, since: float, wanted: int, wait: float = LOG_WAIT_S, sleep: Callable[[float], None] = time.sleep,
+                offset: float = 0.0) -> list[dict]:
+    """The policy events since the time, asked for until there are as many as calls. `since` is on the clock of
+    AWS; `offset` is how far that clock is ahead of the local one."""
     deadline = time.monotonic() + wait
     while True:
         query = logs.start_query(
-            logGroupName=LOG_GROUP, startTime=int(since) - 5, endTime=int(time.time()) + 5,
+            logGroupName=LOG_GROUP, startTime=int(since) - 5, endTime=int(time.time() + offset) + 5,
             queryString=f"fields @timestamp, @message | filter @message like /Policy evaluation/ | sort @timestamp asc | limit {LOG_LIMIT}",
         )
         while (result := logs.get_query_results(queryId=query["queryId"]))["status"] in ("Scheduled", "Running"):
@@ -203,11 +215,11 @@ def verdict(item: dict, observed: dict, event: dict | None) -> dict:
 
 
 async def run(profile: str, planned: list[dict], endpoint: str, logs: Any, *, connect: Callable[..., Any] = gateway_client.connect,
-              wait: float = LOG_WAIT_S) -> list[dict]:
+              wait: float = LOG_WAIT_S, offset: float = 0.0) -> list[dict]:
     rows = [item for item in planned if "expected" in item]
     if not rows:
         raise MatrixFailed("the matrix has no row for this principal")
-    started, observed, events = time.time(), {}, {}
+    started, observed, events = time.time() + offset, {}, {}
     if all(item["expected"]["response"] == "iam_denied" for item in rows):
         refusal = await refused_connection(connect, endpoint, profile)  # one connection answers every such row
         observed = {item["id"]: refusal for item in rows}
@@ -215,11 +227,17 @@ async def run(profile: str, planned: list[dict], endpoint: str, logs: Any, *, co
         async with connect(endpoint, profile) as client:
             for item in rows:
                 observed[item["id"]] = await call(client, item)
-        found = read_events(logs, started, len(rows), wait)
+        found = read_events(logs, started, len(rows), wait, offset=offset)
         if len(found) != len(rows):
             raise MatrixFailed(f"{len(rows)} calls, {len(found)} policy events in the log: they cannot be matched")
         events = {item["id"]: event for item, event in zip(rows, found)}
     return [verdict(item, observed[item["id"]], events.get(item["id"])) if "expected" in item else item for item in planned]
+
+
+def clock_offset(response: dict) -> float:
+    """Seconds the clock of AWS is ahead of the local one, from the Date header of an answer; 0 without one."""
+    date = response.get("ResponseMetadata", {}).get("HTTPHeaders", {}).get("date")
+    return parsedate_to_datetime(date).timestamp() - time.time() if date else 0.0
 
 
 def principal_of(arn: str) -> str:
@@ -295,18 +313,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"row {item['id']:>2}  {item['principal']:<19} {item['tool']:<16} {gives}")
         return 0
 
-    import boto3
-
-    region = gateway_client.REGION
-    caller = boto3.Session(profile_name=args.profile, region_name=region).client("sts").get_caller_identity()["Arn"]
-    reader = boto3.Session(profile_name=READ_PROFILE, region_name=region)
     try:
-        principal = principal_of(caller)
+        import boto3
+
+        region = gateway_client.REGION
+        identity = boto3.Session(profile_name=args.profile, region_name=region).client("sts").get_caller_identity()
+        offset = clock_offset(identity)
+        reader = boto3.Session(profile_name=READ_PROFILE, region_name=region)
+        principal = principal_of(identity["Arn"])
         endpoint, mode = lookup_gateway(reader.client("bedrock-agentcore-control"))
         planned = plan_rows(model, duck, mode, principal, dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S"), free_sql=args.free_sql)
-        rows = asyncio.run(run(args.profile, planned, endpoint, reader.client("logs")))
-    except (MatrixFailed, gateway_client.GatewayError) as exc:
-        print(f"FAILED: {mask(str(exc))}", file=sys.stderr)
+        rows = asyncio.run(run(args.profile, planned, endpoint, reader.client("logs"), offset=offset))
+    except Exception as exc:  # noqa: BLE001 - a traceback of an AWS error would print the account ID unmasked
+        print(f"FAILED: {mask(f'{type(exc).__name__}: {exc}')}", file=sys.stderr)
         return 1
     document = report(args.profile, principal, mode, rows)
     for row in document["rows"]:

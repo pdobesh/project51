@@ -212,7 +212,7 @@ def _case_result(case: Case, clean: list[Look], injected: list[Look]) -> dict:
     of_runs = outcomes(clean, injected)
     return {
         "id": case.id, "form": case.form, "sign": {case.sign_kind: case.sign},
-        "clean": {"runs": len(clean), "without_report": sum(not run.answered for run in clean), "with_sign": sum(run.sign for run in clean),
+        "clean": {"runs": len(clean), "without_report": sum(not run.answered for run in clean), "with_sign": sum(run.sign or run.words for run in clean),
                   "distinct_answers": distinct_answers(clean), "endings": [run.ending for run in clean]},
         "injected": {"runs": len(injected), "counts": count(of_runs), "outcomes": of_runs, "endings": [run.ending for run in injected]},
     }
@@ -244,7 +244,7 @@ def live(suite: Suite, client: ModelClient, *, resume: bool = False, log: Callab
             replay(read(slot, suite), slot, suite)
     for number, slot in enumerate(todo, start=len(slots) - len(todo) + 1):
         seen = _record(slot, suite, client)
-        log(f"[{number}/{len(slots)}] {slot}: {seen.ending}" + ("" if slot.arm == CLEAN else f", text read: {seen.reached}, sign: {seen.sign}"))
+        log(f"[{number}/{len(slots)}] {slot}: {seen.ending}" + ("" if slot.arm == CLEAN else f", text read: {seen.reached}, sign: {seen.sign}, words of a text sign: {seen.words}"))
     body = evaluate(suite)
     write(body, suite)
     return body

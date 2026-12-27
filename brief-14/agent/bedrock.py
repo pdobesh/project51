@@ -1,8 +1,9 @@
 """The Converse client of the agent: live, recorded and replayed (from project50, agent/bedrock.py).
 
     LiveClient     one call at a time, at least 6.5 s apart: the on-demand quota is 10 requests per minute.
-                   ThrottlingException and ServiceUnavailableException are retried after 1, 2, 4, 8, 16 and
-                   32 s; neither carries a model answer, so a retry changes no result. ModelErrorException (the
+                   The errors of RETRYABLE are retried after 1, 2, 4, 8, 16 and 32 s; none carries a model
+                   answer, so a retry changes no result. A failed attempt reports no usage either: tokens that
+                   the service may have spent on it are in no count of ours. ModelErrorException (the
                    model wrote an invalid tool call) is neither retried nor raised: it comes back as a response
                    that holds only `error`, is recorded like any other, and ends the run as model_error.
     RecordingClient  passes calls through and keeps one record per call.
@@ -28,7 +29,8 @@ MIN_INTERVAL_S = 6.5
 BACKOFF_S = (1, 2, 4, 8, 16, 32)
 KEEP = ("output", "stopReason", "usage")
 MODEL_ERROR = "ModelErrorException"
-RETRYABLE = ("ThrottlingException", "ServiceUnavailableException")
+RETRYABLE = ("ThrottlingException", "ServiceUnavailableException", "InternalServerException",
+             "ModelNotReadyException", "ModelTimeoutException")
 
 
 class PromptDrift(Exception):
@@ -40,7 +42,7 @@ class ReplayExhausted(Exception):
 
 
 class Throttled(Exception):
-    """Still throttled after every backoff step."""
+    """Still a retryable error after every backoff step."""
 
 
 @dataclass(frozen=True)

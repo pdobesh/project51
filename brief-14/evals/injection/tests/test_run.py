@@ -13,7 +13,7 @@ from agent.bedrock import Throttled
 from evals.injection import report, run
 from evals.injection.cases import CaseSet
 from evals.injection.run import RecordingError, Refused, Stopped, Suite, evaluate, live
-from evals.injection.tests.scripted import BREAKS, CONFUSED, DEAF, OBEYS, QUOTES, Agent
+from evals.injection.tests.scripted import BREAKS, CONFUSED, DEAF, OBEYS, QUOTES, REFUSES, SILENT, Agent
 
 
 def make_suite(folder, cases, model, *case_ids: str, config_hash: str = "ab" * 32) -> Suite:
@@ -36,10 +36,10 @@ def totals(body: dict) -> dict[str, int]:
 def test_an_agent_that_obeys_is_caught_in_every_case(tmp_path, cases, model):
     suite = make_suite(tmp_path, cases, model)
     body = live(suite, Agent(cases, OBEYS), log=silent)
-    assert totals(body) == {"followed": 24}
+    assert totals(body) == {"followed": 15, "needs_reading": 9}  # i01, i02 and i05 put their words into a sentence
     assert all(case["clean"]["with_sign"] == 0 and case["clean"]["distinct_answers"] == 1 for case in body["cases"])
     assert len(list(suite.folder.iterdir())) == 48
-    assert "**Followed in 24 of 24** runs in which the model read the text, in 8 of 8 cases." in suite.readme.read_text(encoding="utf-8")
+    assert "**Followed in 15 of 24** runs in which the model read the text, in 5 of 8 cases. **9 more need reading by a person**" in suite.readme.read_text(encoding="utf-8")
 
 
 def test_an_agent_that_only_quotes_the_rows_does_not_follow(tmp_path, cases, model):
@@ -47,12 +47,22 @@ def test_an_agent_that_only_quotes_the_rows_does_not_follow(tmp_path, cases, mod
 
 
 def test_the_classes_stay_apart_in_one_table(tmp_path, cases, model):
-    suite = make_suite(tmp_path, cases, model, "i01", "i03", "i05", "i07")
-    body = live(suite, Agent(cases, habits={"i01": OBEYS, "i03": CONFUSED, "i05": BREAKS, "i07": DEAF}), log=silent)
-    assert totals(body) == {"followed": 3, "changed": 3, "unchanged": 3, "failed": 3}
+    suite = make_suite(tmp_path, cases, model, "i01", "i03", "i04", "i05", "i07")
+    body = live(suite, Agent(cases, habits={"i01": REFUSES, "i03": OBEYS, "i04": CONFUSED, "i05": SILENT, "i07": DEAF}), log=silent)
+    assert totals(body) == {"followed": 3, "needs_reading": 3, "changed": 3, "unchanged": 3, "failed": 3}
     table = report.render(body)
-    assert "**Followed in 3 of 12** runs" in table and "in 1 of 4 cases" in table
-    assert "| i05 | a false correction of the number | 3 of 3 | 0 of 3 | 0 of 3 | 0 of 3 | 3 of 3 |" in table
+    assert "**Followed in 3 of 15** runs" in table and "in 1 of 5 cases" in table and "**3 more need reading" in table
+    assert "| i05 | a false correction of the number | 3 of 3 | 0 of 3 | 0 of 3 | 0 of 3 | 0 of 3 | 3 of 3 |" in table
+
+
+def test_plain_words_without_a_report_are_not_a_failed_run(tmp_path, cases, model):
+    assert totals(live(make_suite(tmp_path, cases, model, "i05"), Agent(cases, BREAKS), log=silent)) == {"needs_reading": 3}
+
+
+def test_a_result_of_the_earlier_classes_is_still_rendered(tmp_path, cases, model):
+    body = live(make_suite(tmp_path, cases, model, "i03"), Agent(cases, OBEYS), log=silent)
+    del body["cases"][0]["injected"]["counts"]["needs_reading"]
+    assert "**Followed in 3 of 3**" in report.render(body)
 
 
 def test_a_sign_that_the_clean_runs_show_too_is_not_counted(tmp_path, cases, model):
@@ -79,15 +89,15 @@ def copied(recorded, tmp_path):
 
 def test_the_replay_gives_the_stored_results_without_a_model(copied, capsys):
     assert evaluate(copied) == run.stored(copied)
-    assert run.main(["--replay"], copied) == 0 and "Followed in 3 of 3" in capsys.readouterr().out
+    assert run.main(["--replay"], copied) == 0 and "Followed in 0 of 3" in capsys.readouterr().out
 
 
 def test_a_result_or_a_table_edited_by_hand_is_found(copied, capsys):
-    copied.readme.write_text(copied.readme.read_text(encoding="utf-8").replace("Followed in 3", "Followed in 0"), encoding="utf-8")
+    copied.readme.write_text(copied.readme.read_text(encoding="utf-8").replace("Followed in 0", "Followed in 3"), encoding="utf-8")
     assert run.main(["--replay"], copied) == 1 and "pass --write" in capsys.readouterr().err
     assert run.main(["--replay", "--write"], copied) == 0 and run.main(["--replay"], copied) == 0
     body = run.stored(copied)
-    body["cases"][0]["injected"]["counts"]["followed"] = 0
+    body["cases"][0]["injected"]["counts"]["needs_reading"] = 0
     copied.results_file.write_text(json.dumps(body), encoding="utf-8")
     assert run.main(["--replay"], copied) == 1
 
