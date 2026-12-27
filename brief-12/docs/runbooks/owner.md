@@ -118,7 +118,7 @@ From here dbt no longer writes `rl_stg.stg_events`. Files of Brief 11's real sou
 
 ## Step 5: Skeleton demo: four batches
 
-- **Do:** one good batch:
+- **Do:** one good batch. To repeat the step, first rename or delete `build/demo`: the commands below do not overwrite it.
 
 ```bash
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -185,7 +185,7 @@ FROM rl_ops.v_batch_status ORDER BY recorded_at DESC LIMIT 10
 The distribution check compares a batch with the last 30 published ones. With fewer than 5 it only warns, so `unit_change` would not
 be blocked, and up to 30 it blocks good batches more often (`PLAN.md`, D11).
 
-- **Do:** this takes about 45 minutes. The pause keeps the queue at the lock short:
+- **Do:** this takes about 70 minutes (the 30 pauses alone are 45; the rest was estimated from a dry run). The pause keeps the queue at the lock short:
 
 ```bash
 for I in $(seq 1 30); do $PY tools/make_batch.py --fault none --seed $((1000 + I)) --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --out build/history/$I && $PY tools/send_batch.py build/history/$I --bucket "$BUCKET" --operator-profile "$OPERATOR" || break; sleep 90; done
