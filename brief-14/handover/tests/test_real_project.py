@@ -29,7 +29,9 @@ from semantic.model import load
 BRIEF_11 = Path(__file__).resolve().parents[3] / "brief-11"
 DRIVER = "import sys; from dbt.cli.main import dbtRunner; sys.exit(0 if dbtRunner().invoke(sys.argv[1:]).success else 1)"
 # cautious: only the tests whose models are all selected. The unit tests run in test_dbt_serve.py and in Brief 11's job.
-BUILD = ["build", "--target", "duckdb", "--select", "+path:models/serve", "--indirect-selection", "cautious", "--exclude-resource-type", "unit_test"]
+# stg_events_external is set here: after step 4 of brief-12's runbook the project has it true, and there is no pipeline offline.
+BUILD = ["build", "--target", "duckdb", "--select", "+path:models/serve", "--indirect-selection", "cautious", "--exclude-resource-type", "unit_test",
+         "--vars", "{stg_events_external: false}"]
 
 
 @pytest.fixture(scope="module")
