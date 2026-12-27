@@ -80,6 +80,14 @@ _EXTRA_RULES: list[tuple[str, re.Pattern[str]]] = [
         ),
     ),
     ("api-key", re.compile(r"(?i)(X-Amz-Signature=)[0-9a-f]{64}")),
+    # The command of the AWS CLI that stores a key has no "=" or ":" between the name and the value. The base64
+    # rule takes most such values, but not one without a digit.
+    (
+        "aws-secret",
+        re.compile(
+            r"(?i)(\bconfigure[ \t]+set[ \t]+[\w.-]*aws_(?:secret_access_key|session_token)[ \t]+[\"']?)" + _VALUE_REST
+        ),
+    ),
 ]
 
 # Order matters: an ARN contains an account ID, so the ARN goes first and whole.

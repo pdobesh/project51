@@ -140,6 +140,45 @@ def test_forms_that_once_passed_are_removed_and_the_result_is_settled(text):
     assert redact_document(cleaned) == (cleaned, {})
 
 
+# A secret access key has 40 characters of base64. Few keys hold no digit, and the base64 rule wants one, so the
+# command that stores a key has to be known by its form.
+_KEY_WITH_DIGITS = "Invented0/" + "NotARealKey1+" + "OnlyForTheTest2xy"
+_KEY_NO_DIGITS = "Invented/" + "NotARealKeyAtAll+" + "OnlyForTheTest"
+_SET = "aws configure " + "set "
+
+
+@pytest.mark.parametrize("key", [_KEY_WITH_DIGITS, _KEY_NO_DIGITS])
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("aws_secret_access_key ", ""),
+        ("aws_secret_access_key ", " --profile lab"),
+        ('aws_secret_access_key "', '"'),
+        ("profile.lab.aws_secret_access_key '", "'"),
+        ("default.aws_session_token ", ""),
+    ],
+)
+def test_a_key_stored_with_the_cli_is_removed(before, after, key):
+    assert len(key) == 40
+    cleaned, counts = redact_document(f"run `{_SET}{before}{key}{after}` once")
+    assert sum(counts.values()) == 1
+    assert key not in cleaned and cleaned.startswith(f"run `{_SET}{before}[REDACTED:")
+    assert cleaned.endswith(f"]{after}` once")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        _SET + 'aws_secret_access_key "$SECRET_KEY"',
+        _SET + "aws_secret_access_key <your key>",
+        "The aws_secret_access_key belongs to one user.",
+        _SET + "region eu-north-1",
+    ],
+)
+def test_the_cli_form_without_a_value_stays(text):
+    assert redact_document(text) == (text, {})
+
+
 @pytest.mark.parametrize(
     "text",
     ["gh secret set --repo owner/name", "tool --token $TOKEN", "redis://cache.internal:6379/0", "2024 2025 2026 2027 2028"],

@@ -1,4 +1,5 @@
-"""The canary test of the brief: 50 seeded secrets, none of them reaches a document, a title or a chunk.
+"""The canary test of the brief: 50 seeded secrets, none of them reaches a document, a title, a chunk, the
+model, a vector or any other write of the index build (against the fake AWS of the build tests).
 
 10 kinds of secret times 5 places in a document. Each canary goes into its own copy of a real document
 of the corpus, because real tables, code blocks and headings are where a rule meets text that nobody
@@ -11,6 +12,7 @@ push protection of GitHub never see a whole one in this file.
 from __future__ import annotations
 
 import functools
+import json
 import random
 import re
 import string
@@ -20,7 +22,8 @@ from dataclasses import dataclass, replace
 
 import pytest
 
-from kb import collect, contract
+from kb import build_index, collect, contract
+from tests.fake_aws import FakeAws
 from tests.test_collect import raw_corpus
 
 FRAGMENT = 8  # a run of this many characters of a secret counts as a leak
@@ -242,3 +245,43 @@ def test_canary_does_not_reach_a_chunk(name: str):
     # The same check on a document that skipped the redaction does find the canary.
     unsafe = {**record, "title": collect.document_title(canary.document.text, canary.document.path)}
     assert leaks(canary, chunk.chunk_document(unsafe, canary.document.text, "c1"))
+
+
+def requests_of_a_build(raws: list[collect.RawDocument], chunker: str, folder) -> tuple[list[dict], FakeAws]:
+    """Collect, chunk and build these documents as version 1. Returns the chunks and the fake with its calls."""
+    chunk = pytest.importorskip("kb.chunk")
+    records, texts = collect.build_corpus(raws)
+    collect.write_corpus(records, texts, folder)
+    chunks = [item for record in records for item in chunk.chunk_document(record, texts[record["doc_id"]], chunker)]
+    fake = FakeAws()
+    build_index.build(fake.aws(), 1, chunks, records, folder / contract.DOCS.name)
+    return chunks, fake
+
+
+def sent(fake: FakeAws, operation: str | None = None) -> str:
+    """Everything the build sent to AWS, or what it sent with one operation, as one text."""
+    requests = [request for name, request in fake.calls if operation in (None, name)]
+    return json.dumps(requests, default=lambda body: body.decode("utf-8"))
+
+
+@pytest.mark.parametrize("chunker", ["c1", "fixed1", "para1", "doc1"])
+@pytest.mark.parametrize("place", list(PLACES))
+def test_canary_does_not_reach_aws(place: str, chunker: str, tmp_path):
+    assert chunker in pytest.importorskip("kb.chunk").CHUNKERS
+    batch = [canary for canary in canaries().values() if canary.place == place]
+    chunks, fake = requests_of_a_build([canary.document for canary in batch], chunker, tmp_path)
+    # Every document went the whole way: to the model, to the vectors and to the documents bucket.
+    assert {item["doc_id"] for item in chunks} == {canary.document.doc_id for canary in batch}
+    assert fake.count("invoke_model") == len(fake.indexes[contract.index_name(1)]) == len(chunks)
+    assert fake.count("put_vectors") and fake.count("put_object")
+    everything = sent(fake)
+    assert {f"{canary.kind}-in-{place}": found for canary in batch if (found := leaks(canary, everything))} == {}
+
+
+def test_the_check_of_the_writes_finds_a_canary_that_was_not_redacted(tmp_path, monkeypatch):
+    canary = canaries()["password-in-paragraph"]
+    for module in (collect, build_index):
+        monkeypatch.setattr(module, "redact_document", lambda text: (text, {}))
+    _, fake = requests_of_a_build([canary.document], "c1", tmp_path)
+    for operation in ("invoke_model", "put_vectors", "put_object"):
+        assert leaks(canary, sent(fake, operation)), operation

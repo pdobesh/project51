@@ -133,7 +133,7 @@ All modes except `build` need the reviewed golden set: every query reviewed, exa
 
 This needs the shared bootstrap with the roles of this brief, `tools/oidc_env.sh` in the repository root, the stack
 `infra/13-kb`, which only `brief-11-terraform` deploys, and the environment `data` with the owner as required reviewer.
-The bootstrap has not been applied.
+The shared bootstrap is applied; the stack is not deployed yet.
 
 1. Run the mode `build` with version 1. It holds the whole corpus of `kb/sources.yaml`, distractors included, so that
    the gate compares version 2 with an index of the same documents.
@@ -171,11 +171,13 @@ under `kb/manifests/v<n>-deleted/`.
 aws.exe s3 cp s3://<docs-bucket>/kb/manifests/v<n>-release/ kb/release/v<n>/ --recursive --region eu-north-1 --profile <read-profile>
 python -m kb.collect
 python -m kb.replay
+python -m tools.results
 ```
 
-The two Python commands run in the environment of the offline checks. Commit the whole folder unchanged, after the
-security gate. From then on the offline checks compute its ranking again. The other evidence goes to `kb/results/`; the
-head of `tools/results.py` lists the file names.
+The Python commands run in the environment of the offline checks. `tools.results` rewrites the result tables of this
+README; without it the offline checks fail. Commit the whole folder unchanged and `README.md` with it, after the
+security gate. The same holds for every new file under `kb/results/`. From then on the offline checks compute its
+ranking again. The other evidence goes to `kb/results/`; the head of `tools/results.py` lists the file names.
 
 ## Rollback and drills
 
@@ -326,8 +328,8 @@ see [handover/](handover/README.md).
 ## Known limits
 
 - **Not verified:** everything live. That includes the AWS rights, the stack, the workflow, the AWS SDK in the Lambda
-  runtime, hybrid search, and the AWS and Terraform commands in this file. The offline checks passed on Windows and in
-  WSL, not yet on a GitHub runner.
+  runtime, hybrid search, and the AWS and Terraform commands in this file. The offline checks passed on Windows, in WSL and
+  on a GitHub runner.
 - **The second approval is a rule of the workflow, not of IAM.** Both jobs use the role `rl-data-ci-index`. Whoever
   approves `index` has technically allowed the switch too; code and review hold the line.
 - **The trust filter is code, not IAM.** No IAM condition covers the filter of a query.

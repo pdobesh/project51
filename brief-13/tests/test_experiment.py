@@ -380,7 +380,10 @@ class HybridAws(FakeAws):
         for place, found in enumerate(answer["vectors"], 1):
             text = self.indexes[request["indexName"]][found["key"]]["metadata"][field].lower()
             shared = [word for word in words.lower().split() if word in text]
-            found["scores"] = {"fused": 1 / (60 + place), "vectorDistance": found.pop("distance")}
+            found["scores"] = {"fused": 1 / (60 + place)}
+            distance = found.pop("distance")
+            if request.get("returnDistance"):  # as the user guide says: no distance unless it is asked for
+                found["scores"]["vectorDistance"] = distance
             if shared:
                 found["scores"]["bm25Scores"] = [{"metadataKey": field, "score": float(len(shared))}]
         return answer
@@ -403,6 +406,7 @@ def test_the_hybrid_query_sends_a_vector_a_text_and_the_filter(capsys, place):
     text = capsys.readouterr().out
     assert "with a fused score: 3 of 3" in text and "with a BM25 score: 1 of 3" in text
     assert "Unreviewed texts returned: 0" in text and "`ENHANCED`" in text
+    assert request["returnDistance"] is True and "| none |\n" not in text  # the last column is the vector distance
     assert list(fake.indexes) == ["rl-kb-v1"]
     assert not [name for name, _ in fake.calls if name in ("invoke_model", "get_object", "put_object")]
 

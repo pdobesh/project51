@@ -621,11 +621,21 @@ Nic z toho nebrání prvnímu pushi ani nasazení.
 
 - Vyřešeno 2026-12-27: zdroj, commit a text licence Apache-2.0 sbírky `prometheus-operator/runbooks` jsou v
   `THIRD_PARTY.md` a `LICENSES/`, ještě před prvním commitem záznamu vydání s vektory (`kb/release/v<n>/`).
-- Hybridní dotaz může v `kb/experiment.py` vrátit prázdný sloupec se vzdáleností, dokumentace to neříká jasně.
-  Srovnání chunkerů to nemění.
-- Redakce: zápis tajného klíče AWS přes příkaz CLI `set` hlídá jen pravidlo pro base64, samostatně netestováno.
-- `trivy` nad `infra/13-kb` neběžel (není nainstalovaný).
-- Kontrola historie použila gitleaks nad výpisem `git log -p`, ne v režimu `git`.
+- Opraveno 2026-12-27, v AWS neověřeno: hybridní dotaz v `kb/experiment.py` neposílal `returnDistance`. Podle
+  [návodu k dotazům](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-querying-full-text-and-vector-search.md)
+  se vzdálenost vrací právě s ním (`returnScores` u hybridního dotazu dá fúzní a BM25 skóre).
+  [API reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_QueryVectors.html) naopak říká,
+  že skóre mohou obsahovat i `vectorDistance`. Dotaz teď posílá oba přepínače a kód čte vzdálenost z obou míst.
+  Který popis platí, ukáže až běh `--hybrid`. Srovnání chunkerů to nemění.
+- Vyřešeno 2026-12-27: test redakce pro zápis klíče přes příkaz CLI `set` ukázal, že hodnotu bez číslice pravidlo pro
+  base64 propustí. `kb/redact.py` má na tento tvar vlastní pravidlo. SHA-256 `chunks.ndjson` se nezměnil
+  (`c84aebd9…`).
+- `trivy` 0.76.1 (`trivy config`, kontroly z místní cache) nad `infra/13-kb` běžel 2026-12-27: 4 nálezy. HIGH
+  AWS-0132 (bucket šifruje SSE-S3, ne vlastním klíčem KMS; SSE-S3 je v tomto plánu), LOW AWS-0017 (log group bez
+  klíče KMS), AWS-0066 (funkce bez tracingu), AWS-0089 (bucket bez access logu). Neopraveno, o přijetí nebo opravě
+  nerozhodnuto.
+- Vyřešeno 2026-12-27: gitleaks 8.30.1 v režimu `git` (`--log-opts="--all -- brief-13"`, `.gitleaks.toml` repozitáře)
+  prošel 15 commitů s `brief-13/`: 0 nálezů. Necommitované změny v tom nejsou.
 
 ## Zdroje
 
