@@ -5,11 +5,11 @@ targets: `duckdb` (fixtures, no AWS) and `athena` (the lake; only the owner and 
 
 | Folder | Database | What |
 |---|---|---|
-| `models/staging` | `rl_stg` | `stg_events` (Iceberg table, every event once) and one view per event type |
+| `models/staging` | `rl_stg` | `stg_events` (Iceberg table, every event once) and one view per event type, except `synthetic_note` |
 | `models/core` | `rl_core` | `fct_*`, `dim_task`, `dim_config`; the seed `case_map` |
-| `models/marts` | `rl_mart` | `mart_gate_summary`, `mart_drill_slo`, `mart_ingest_lag` (Brief 12) |
+| `models/marts` | `rl_mart` | `mart_gate_summary`, `mart_drill_slo`, `mart_ingest_lag` (Brief 12), `mart_kb_releases` (Brief 13) |
 | `models/serve` | `rl_serve` | the tables of the metric tool (Brief 14) |
-| `models/ops` | `rl_ops` | `ops_releases`; the other tables there belong to Brief 12 |
+| `models/ops` | `rl_ops` | `ops_releases`; the other tables there belong to Briefs 12 and 15 |
 
 ## Rules
 
@@ -18,6 +18,7 @@ targets: `duckdb` (fixtures, no AWS) and `athena` (the lake; only the owner and 
 - A loaded event is final. A second load of the same file, or the same event in a new batch, changes nothing.
 - A raw row without `event_id` (a broken line) is left out. The test `raw_row_without_event_id` warns with the number.
 - Core tables have a closed list of columns in `core.yml` and hold no text of a prompt or an answer.
+- Every core and mart model has an enforced contract (`data_type` only).
 - `synthetic` is a column of both marts of Brief 11. Generated and real rows are never in one row; filter on it.
   Only `srv_tool_calls` passes synthetic rows on to the metric tool, marked.
 
@@ -34,6 +35,8 @@ python ../tools/check_athena_sql.py       # the same models parse as Athena SQL
 The database is `build/dbt.duckdb`; another path goes into `RL_DUCKDB_PATH`. The DuckDB paths are relative, so run
 dbt from this folder.
 
+`../ci/offline.sh` also writes the dbt docs as one static page, `build/dbt-docs/static_index.html`.
+
 ## Run it on Athena
 
 Environment: `RL_LAKE_BUCKET`, `RL_RESULTS_BUCKET`, and for a pull request `RL_RESULTS_PREFIX=ci` and
@@ -44,11 +47,12 @@ ID: never publish `target/` or `logs/`.
 |---|---|
 | Production | `--exclude-resource-type unit_test` |
 | Production before Briefs 12 and 14 are there | the same and `--exclude source:rl_ops+ path:models/serve tag:release` |
-| Pull request with a manifest | `--select state:modified+ --exclude tag:volume tag:release --defer --state <folder>` and the variables below |
-| First pull request, no manifest | `--exclude source:rl_ops+ path:models/serve tag:release` and the variables below |
+| Pull request with a manifest | `--exclude-resource-type unit_test --select state:modified+ --exclude tag:volume tag:release --defer --favor-state --state <folder>` and `scratch_schema` only; also `source:rl_ops+` while `rl_ops.ops_batches` does not exist |
+| First pull request, no manifest | `--exclude-resource-type unit_test --exclude source:rl_ops+ path:models/serve tag:release` and the variables below |
 
-Variables of a pull request build: `{scratch_schema: rl_pr_<n>, raw_schema: rl_pr_<n>, raw_table: events}`. Every model
-then goes to `rl_pr_<n>` and below `pr/<n>/` of the lake bucket.
+Variables of a first pull request build: `{scratch_schema: rl_pr_<n>, raw_schema: rl_pr_<n>, raw_table: events,
+stg_events_external: false}`; the raw events are then the committed fixtures. With `scratch_schema`, every model that is built
+goes to `rl_pr_<n>` and below `pr/<n>/` of the lake bucket. The commands are in `../ci/dbt_pr.sh`.
 
 **Any `--select` or `--exclude` switches off the default selector, so add `tag:release` to the exclusions.** A build that
 forgets it stops at `ops_releases` with a message; it never writes a wrong row.

@@ -17,6 +17,7 @@ from collectors.common import ROOT, CollectError, GitRepo, make_event, money, pa
 
 LIVE_FILE = re.compile(r"evals/results/(?P<cfg>cfg-[0-9a-f]{12})/(?P<label>[^/]+)-live\.json")
 FORMAT = "evals/result.schema.json"
+SCHEMA_VERSION = 1  # of the result files of Brief 10, not of the events
 TOOLS = {"cases gateway (MCP, SigV4)": "gateway", "local": "local"}
 MODE = {"B": "tool", "C": "single-shot"}
 
@@ -30,6 +31,8 @@ def _run_config(config: str, routed: str | None) -> str | None:
 
 def file_events(source: dict, d: dict, source_path: str, synthetic: bool) -> list[dict]:
     where = source_path
+    if d["schema_version"] != SCHEMA_VERSION:
+        raise CollectError(f"{where}: unknown value of schema_version")
     if d["source"] != "live":
         raise CollectError(f"{where}: is not a live result")
     if d["tools"] not in TOOLS:

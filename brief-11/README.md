@@ -4,8 +4,10 @@ The lab's own drills, agent runs, tool calls and evaluations become tables: even
 catalog, models in dbt, queries in Athena. One mart answers from data what a correct outcome costs for each agent
 configuration.
 
-**State on 2026-12-24: the offline part works. Nothing is deployed on AWS, and the workflows have not run on GitHub.** Only the
-probe has called AWS: on 2026-12-24 all 22 calls and 16 tests were as expected, Iceberg included, and it left nothing behind
+**State on 2026-12-26: the offline part works, and the lake itself is not recorded as deployed.** The
+[runbook](docs/runbook-owner.md) records steps 1 to 6 as done: among them the first push, the ruleset of `main` and the roles
+in AWS (bootstrap). The first deployment of the stack `11-lake` (step 7) and every later step are not recorded as done. The
+probe of 2026-12-24 found all 22 calls and 16 tests as expected, Iceberg included, and left nothing behind
 ([record](docs/evidence/probe-2026-12-24.json)). There is no result from the lake yet, and the question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
 
 `tools/readme_tables.py` writes the tables between the `table` comments from result files. Do not edit them by hand.
@@ -167,7 +169,7 @@ source repositories at pinned commits
   -> S3 raw, incoming/      external table rl_raw.events, partitions by source and day
   -> rl_stg.stg_events      Iceberg, one row per event_id
   -> rl_core                facts and dimensions
-  -> rl_mart                mart_gate_summary, mart_drill_slo
+  -> rl_mart                mart_gate_summary, mart_drill_slo; mart_ingest_lag (Brief 12), mart_kb_releases (Brief 13)
 ```
 
 - **Loading twice is harmless.** The same source record always gives the same `event_id`, and `stg_events` merges on it.
@@ -176,6 +178,10 @@ source repositories at pinned commits
 - **Terraform** owns the buckets, databases, workgroups and roles. **dbt** owns the Iceberg tables.
 - **Column names** of agent facts follow the OpenTelemetry GenAI conventions where a name exists. These conventions have the status
   **Development**: names can still change, so every row carries its `semconv_version`.
+- **Model contracts:** every core and mart model has an enforced dbt contract (column names and `data_type`). Checked by the
+  offline build on DuckDB, not on Athena.
+- **dbt docs:** `ci/offline.sh` writes them as one static page, `build/dbt-docs/static_index.html`. The workflow does not keep it
+  as an artifact yet ([proposal](docs/drafts/ci-docs-artifact.md)).
 - **Scan limits per query:** 1 GB in the workgroup `rl-data-etl`, 100 MB in `rl-data-ci`.
 
 | Folder | What is in it |
@@ -196,13 +202,13 @@ source repositories at pinned commits
 
 | Check | State |
 |---|---|
-| CI is green without AWS credentials and fails when a fixture breaks its schema | **Not met yet.** Offline: the tests pass locally. No run on GitHub |
+| CI is green without AWS credentials and fails when a fixture breaks its schema | **Not shown here.** `ci.yml` has no AWS access; its first run on GitHub was red (ShellCheck), the runs of commits `1ae988c` and `9743b29` on `main` were green. A run that fails on a broken fixture is still to be made |
 | Every collector run twice gives identical files; loading twice adds no rows | **Partly.** Collectors: offline. The second load needs the lake |
 | Parity: equal counts and hashes for every core and mart table | **Not met yet.** Needs Athena |
 | `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Waits for a live result of Brief 10 |
 | A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Not met yet.** The workflow is a proposal |
 | A query without a partition filter is cancelled by the workgroup limit | **Not met yet.** Needs the large set in the lake |
-| Nothing is left in the account after the clean-up | **Not met yet.** Nothing is deployed |
+| Nothing is left in the account after the clean-up | **Not met yet.** The clean-up has not run; the bootstrap roles exist |
 
 ## What is not covered
 
@@ -211,8 +217,9 @@ source repositories at pinned commits
 - **Agent runs of Brief 10:** there is no recording at the pinned commit, so `agent_b10` is empty.
 - **A default window of days for raw events.** Without one, a normal build with the large set comes close to the 1 GB limit. The
   calculation is in [`docs/what-changes-at-100x.md`](docs/what-changes-at-100x.md).
-- **The SHOULD and OPTIONAL items** of [`BRIEF.md`](BRIEF.md): more sources, model contracts, a docs site, S3 Tables, Glue with PySpark.
-  Lineage is in [`docs/lineage.md`](docs/lineage.md).
+- **SHOULD and OPTIONAL items** of [`BRIEF.md`](BRIEF.md): the additional sources, the docs page as a build artifact, S3 Tables,
+  Glue with PySpark, the export of AgentCore spans. Model contracts are in place, and lineage is in
+  [`docs/lineage.md`](docs/lineage.md).
 - **The size is small.** Small files and one-day partitions are normal here and say nothing about a large platform.
 
 ## Run it

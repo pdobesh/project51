@@ -579,14 +579,13 @@ Nic z toho nebrání prvnímu pushi. Nálezy jsou z čtení kódu, nic nebylo vy
   a `xray:GetTraceSegmentDestination`. Přidat jen to, co apply skutečně odmítne.
 - `dbt-pr`: pull request zavřený s konfliktem nespustí `cleanup`; konflikt nejdřív vyřešit.
 - `data-interfaces-v1.md` v seznamu typů nemá `kb_chunk_indexed` (soubor v kořeni, chce souhlas vlastníka).
-- `collectors/evals.py` nekontroluje `schema_version` výsledků Briefu 10.
-- Zastaralé věty v README, `dbt/README.md`, `what-changes-at-100x.md` a v tomto plánu (stav, contracts, dbt docs, marty).
+- Zastaralé věty v tomto plánu (stav, contracts, dbt docs, marty).
 - Přepnutí `stg_events_external` (krok 4 Briefu 12): `tests/test_dbt_project.py` nedovolí zapnuté
   pravidlo (`ingest_rule_enabled` v `brief-12`), dokud tabulku staví i dbt. Vypnuté pravidlo s dbt mimo (návrat) projde.
 - Brief 14 nepřevzal `kb_search` od Briefu 13.
 - Neověřeno: modely proti dbt-athena 1.11.3, bajtová shoda fixtures `drills_*` a `evals_b10` s piny po kontrole.
 - Athena: dbt-athena 1.11.3 neumí boolean oddíl při dávkování nad 100 oddílů (`srv_tool_calls`, až data překročí asi 50 měsíců).
   Unit testy se na Atheně nespouštějí; `dbt build --target athena` vždy s `--exclude-resource-type unit_test`.
-- Než `terraform.yml` začne nasazovat: balíčky `14-serve` se sestavují v jobu s `id-token: write`. Stavět je v jobu bez něj,
-  nebo instalovat jen s `--only-binary=:all:`.
+- Balíčky `14-serve` se sestavují v jobu s `id-token: write`, teď jen z wheelů s hashi (`ci/stacks.sh`). Připnutý wheel
+  by tam při importu pořád mohl spustit kód; samostatný job bez tokenu by to vyloučil.
 - `tools/readme_tables.py` staví DuckDB se `stg_events_external: false`, takže přepnutí jeho sestavení nemění.

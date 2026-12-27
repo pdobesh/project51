@@ -216,9 +216,12 @@ def _change(d, what):
         d["trials"]["B"]["c901"][0]["violation"] = "new"
     elif what == "unknown tools":
         d["tools"] = "something else"
+    elif what == "unknown schema version":
+        d["schema_version"] = 2
 
 
-@pytest.mark.parametrize("what", ["replay", "missing trial", "missing task", "missing run", "unknown violation", "unknown tools"])
+@pytest.mark.parametrize("what", ["replay", "missing trial", "missing task", "missing run", "unknown violation", "unknown tools",
+                                  "unknown schema version"])
 def test_evaluation_that_does_not_fit_stops(what):
     d = evaluation()
     _change(d, what)

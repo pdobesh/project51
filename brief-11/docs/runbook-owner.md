@@ -557,10 +557,11 @@ Marks: costs money; creates a temporary database and deletes only that.
 - **Good result:** the comment names the changed model and the models below it, the queries, the bytes and the cost. The parity table
   shows equal counts and hashes for every table. After closing, `cleanup` is green: `rl_pr_` with the number is gone.
 - **If it fails:** a different hash is a finding, not an accident: the session looks for the function that differs. If `cleanup` is red, run it
-  again under Actions. By hand, after the set-up of O1 in step 15, the parity test and the removal of its rest are:
+  again under Actions. By hand, after the set-up of O1 in step 15, the parity test and the removal of its rest are below. Run the
+  first one also when the pull request passed: it writes `results/lake/parity.md`, which the README needs.
 
 ```bash
-build/athena-venv/bin/python -m tools.parity --number 0 --profile "$PROFILE"
+build/athena-venv/bin/python -m tools.parity --number 0 --profile "$PROFILE" --output results/lake/parity.md
 ```
 
 ```bash
@@ -569,6 +570,12 @@ build/athena-venv/bin/python -m tools.parity --number 0 --profile "$PROFILE" --c
 
 - **Cost:** each query at least 0.00005 USD; about a cent.
 - **Undo:** closing the pull request removes everything it made.
+
+- **Evidence to keep:** the session writes into the README the links of the pull request comment and of the green `cleanup` run,
+  and the result of the count query after the second load (step 11).
+- **The red run of CI:** the acceptance check also wants CI to fail on a broken fixture. The session prepares a branch that
+  breaks one fixture; say yes to its push, open the pull request, wait for the red `ci`, close it **without merging**. The
+  session writes the links of the red and a green run into the README.
 
 ## Step 15: Load the synthetic volume
 

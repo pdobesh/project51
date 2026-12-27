@@ -49,8 +49,12 @@ prepare() {
         venv="$(mktemp -d)"
         "$python" -m venv "$venv"
         python="$venv/bin/python"
-        # The script of Brief 14 also pins what builds the one source archive; plain pip would fetch that without a hash.
-        (cd "$root/brief-14" && bash ci/install_dbt.sh "$python" requirements-ci.txt > /dev/null)
+        # Wheels only: the job that runs this may ask for an ID token, so no build code of a package may run here. The
+        # one pin that exists only as a source archive belongs to dbt, which the packaging does not run: it is left out.
+        awk '/^dbt-core-experimental-parser==/ { skip = 1 } !skip { print } skip && !/\\\r?$/ { skip = 0 }' \
+          "$root/brief-14/requirements-ci.txt" > "$venv/wheels-only.txt"
+        "$python" -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: \
+          -r "$venv/wheels-only.txt"
       fi
       (cd "$root/brief-14" && "$python" -m tools.package_lambda metric boundary sql --download) ;;
     15-triage) (cd "$root/brief-15" && "$python" -m gateway.package_lambda evidence) ;;
