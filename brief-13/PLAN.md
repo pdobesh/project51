@@ -324,6 +324,8 @@ Podle `docs/lab-settings.md`: `ubuntu-24.04`, `timeout-minutes` u každého jobu
 4. **Demo.** Ukazatel na `1` a `enabled` na `true` nastavíš ty. Potom `tools/kb_search.py "backup timer stopped"`. Zadání čeká na prvním místě runbook `backup-too-old.md`.
    Drill `silent-stop` a katalog drillů ale obsahují skoro doslova „the backup timer is stopped“ *(ověřeno)*,
    takže mohou runbook předběhnout. Když vyhraje drill, zapíše se to tak a dotaz se neohýbá.
+   **Výsledek 2026-12-28 (`docs/demo-v1.txt`, index v1): runbook `backup-too-old.md` není první, ale druhý.** První je
+   `project44/drills/silent-stop/README.md` (vzdálenost 0,4162 proti 0,4482). Očekávání zadání tedy v1 nesplňuje.
 
 *Hotovo, když:* druhý build stejného commitu embeduje 0 tokenů; změna jednoho dokumentu embeduje jen jeho chunky;
 výstup dema je uložený.

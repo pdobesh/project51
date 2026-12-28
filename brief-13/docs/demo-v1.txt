@@ -1,0 +1,21 @@
+index v1, 5 results
+1. project44/drills/silent-stop/README.md  (drill, distance 0.4162)
+   Drill: silent-stop
+   ev:chunk:e62619e93a85deb59ca259c4e7f0e92a586cf02653859e48be6b48bb51bfaa97@v1
+   Drill: silent-stop **Fault:** the backup job stops and nothing says so. The timer is stopped (no failed unit, no error, no log line): the job is simply not run any more, and the last backup gets older. **Alert:** [`BackupTooOld`](../../runbooks/backup-too-old.md): the age of the last successful back
+2. project44/runbooks/backup-too-old.md  (runbook, distance 0.4482)
+   BackupTooOld > Drill
+   ev:chunk:15c61f431059d4310c6ce44e639c71e025c1b0a8f64392c42d9cd5c4db53e80b@v1
+   BackupTooOld > Drill - **`silent-stop`**: the backup timer is stopped on the node and nothing else changes: no pod, no target and no alert reports it. After about 16 to 17 minutes this alert fires; the drill's cleanup starts the timer again, and the first new backup resolves the alert.
+3. project44/drills/silent-stop/README.md  (drill, distance 0.4626)
+   Drill: silent-stop > Safety
+   ev:chunk:84cddb67c4c5122a1a0853bff8a8dae65737aef42dc94b273901e89cc2c4db8c@v1
+   Drill: silent-stop > Safety Only the timer is stopped; the unit is not disabled and nothing is deleted. If `cleanup` is forgotten, backups stay off until the session ends (every start is a fresh node) or `rl-backup.timer` is started by hand.
+4. project44/drills/silent-stop/README.md  (drill, distance 0.5134)
+   Drill: silent-stop > Hypothesis (written before the first run) > Without the rule (not measured)
+   ev:chunk:070b2797f685e2a24f30598af6224e78a2a827fff340912531edcac3ba35f6ca@v1
+   Drill: silent-stop > Hypothesis (written before the first run) > Without the rule (not measured) Nothing else in the cluster reacts to a stopped timer: no unit fails, no pod restarts, no target goes down, and no log line is written, so none of the other alerts can fire. Without `BackupTooOld` the ow
+5. project44/runbooks/backup-too-old.md  (runbook, distance 0.5210)
+   BackupTooOld > Known causes
+   ev:chunk:860d3c3e9d7bfe2e339dced392254b8d7640f46f55ef109349b1d4c89a39e7a2@v1
+   BackupTooOld > Known causes | `run-log` / `timer` shows | Cause | What to do | |---|---|---| | `timer`: not `active`, no recent `backup_start` | The timer is stopped or disabled: a restore stopped it and did not start it again, the owner stopped it, or `user_data` did not reach its last step (check 
