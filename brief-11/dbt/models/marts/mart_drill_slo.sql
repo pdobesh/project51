@@ -4,6 +4,7 @@
 
   The median is exact: the middle value, or the mean of the two middle ones. Of n values sorted from 1, those are the
   places with |2 * place - n - 1| <= 1. Athena has no exact median, and this form is the same SQL on both engines.
+  The medians and shares are counted per group of this table, not over all drills.
 #}
 with runs as (
     select
