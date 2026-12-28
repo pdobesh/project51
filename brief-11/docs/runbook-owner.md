@@ -420,8 +420,8 @@ $PY -m tools.load_raw --profile "$PROFILE" --folder build/raw
 Marks: reversible. From here a merge into `main` can start a deployment, always with your approval.
 
 - **Why:** the pipeline takes over what you did by hand.
-- **Before:** steps 2, 4, 6, 7 and 8. The pull request of the session adds `terraform.yml`, `dbt-pr.yml` and `dbt-deploy.yml` from
-  `docs/drafts/root/`. The security check says PASS.
+- **Before:** steps 2, 4, 6, 7 and 8. The pull request of the session adds `terraform.yml`, `dbt-pr.yml` and `dbt-deploy.yml` to
+  `.github/workflows/`. The security check says PASS.
 - **Do:** read and merge the pull request with "Rebase and merge". Two runs start on `main`:
   1. `brief-11-terraform`: `plan-11-lake` must say "No changes". The workflow then goes on to the next stack. When `apply-12-ingest`
      waits for `data`: open "Review deployments" and **reject**, unless Brief 12 is ready to be deployed. The stacks of Briefs 14 and 15
