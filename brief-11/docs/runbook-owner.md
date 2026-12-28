@@ -1,6 +1,6 @@
 # Runbook for the owner: from the second probe to the clean-up
 
-**State on 2026-12-26.** Steps 1 to 6 are done. Every later step is **not done**. Tool options and file names are
+**State on 2026-12-28.** Steps 1 to 10 and 12 are done, step 11 except the count after the second load. Step 13 waits for Brief 10. Every later step is **not done**. Tool options and file names are
 checked by `tests/test_runbook.py`. The commands of the steps that are not done have not been run.
 
 | Step | What | Marks | Can it start? |

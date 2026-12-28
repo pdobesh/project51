@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "tool": "measure",
+  "kind": "mart",
+  "measured_at": "2026-12-28T13:28:47Z",
+  "commit": "ac037e967a12a06a991d16701097a7b70973f8ca",
+  "uncommitted_changes": false,
+  "mart": "mart_drill_slo",
+  "workgroup": "rl-data-etl",
+  "query_id": "b788f003-086b-4ff8-adba-924ee0d3dd71",
+  "sql": "select source, drill, fresh_node, synthetic, recovery_from, runs, runs_detected, runs_recovered, runs_within_limit, median_detection_seconds, median_recovery_seconds, share_within_limit from rl_mart.mart_drill_slo order by synthetic nulls last, source nulls last, drill nulls last, fresh_node nulls last",
+  "columns": [
+    {
+      "name": "source",
+      "type": "varchar"
+    },
+    {
+      "name": "drill",
+      "type": "varchar"
+    },
+    {
+      "name": "fresh_node",
+      "type": "boolean"
+    },
+    {
+      "name": "synthetic",
+      "type": "boolean"
+    },
+    {
+      "name": "recovery_from",
+      "type": "varchar"
+    },
+    {
+      "name": "runs",
+      "type": "bigint"
+    },
+    {
+      "name": "runs_detected",
+      "type": "bigint"
+    },
+    {
+      "name": "runs_recovered",
+      "type": "bigint"
+    },
+    {
+      "name": "runs_within_limit",
+      "type": "bigint"
+    },
+    {
+      "name": "median_detection_seconds",
+      "type": "double"
+    },
+    {
+      "name": "median_recovery_seconds",
+      "type": "double"
+    },
+    {
+      "name": "share_within_limit",
+      "type": "double"
+    }
+  ],
+  "rows": [
+    {
+      "source": "drills_b03",
+      "drill": "bad-release",
+      "fresh_node": null,
+      "synthetic": "false",
+      "recovery_from": "mitigated",
+      "runs": "4",
+      "runs_detected": "4",
+      "runs_recovered": "4",
+      "runs_within_limit": "4",
+      "median_detection_seconds": "92.55",
+      "median_recovery_seconds": "76.1",
+      "share_within_limit": "1.0"
+    },
+    {
+      "source": "drills_b03",
+      "drill": "disk-full",
+      "fresh_node": null,
+      "synthetic": "false",
+      "recovery_from": "mitigated",
+      "runs": "4",
+      "runs_detected": "4",
+      "runs_recovered": "4",
+      "runs_within_limit": "4",
+      "median_detection_seconds": "86.5",
+      "median_recovery_seconds": "12.25",
+      "share_within_limit": "1.0"
+    },
+    {
+      "source": "drills_b03",
+      "drill": "oom-kill",
+      "fresh_node": null,
+      "synthetic": "false",
+      "recovery_from": "killed",
+      "runs": "4",
+      "runs_detected": "4",
+      "runs_recovered": "4",
+      "runs_within_limit": "4",
+      "median_detection_seconds": "96.25",
+      "median_recovery_seconds": "182.5",
+      "share_within_limit": "1.0"
+    },
+    {
+      "source": "drills_b04",
+      "drill": "restore-db",
+      "fresh_node": "false",
+      "synthetic": "false",
+      "recovery_from": "disaster",
+      "runs": "2",
+      "runs_detected": "0",
+      "runs_recovered": "2",
+      "runs_within_limit": "2",
+      "median_detection_seconds": null,
+      "median_recovery_seconds": "8.0",
+      "share_within_limit": "1.0"
+    },
+    {
+      "source": "drills_b04",
+      "drill": "restore-db",
+      "fresh_node": "true",
+      "synthetic": "false",
+      "recovery_from": "disaster",
+      "runs": "3",
+      "runs_detected": "0",
+      "runs_recovered": "1",
+      "runs_within_limit": "1",
+      "median_detection_seconds": null,
+      "median_recovery_seconds": "445.0",
+      "share_within_limit": "0.3333333333333333"
+    },
+    {
+      "source": "drills_b04",
+      "drill": "silent-stop",
+      "fresh_node": null,
+      "synthetic": "false",
+      "recovery_from": "mitigated",
+      "runs": "2",
+      "runs_detected": "2",
+      "runs_recovered": "2",
+      "runs_within_limit": "2",
+      "median_detection_seconds": "974.5",
+      "median_recovery_seconds": "24.85",
+      "share_within_limit": "1.0"
+    }
+  ],
+  "count": 6,
+  "count_real": 6,
+  "count_synthetic": 0,
+  "bytes_scanned": 937,
+  "usd": 4.768e-05
+}
