@@ -67,7 +67,9 @@
             "glue:GetTables",
             "glue:GetPartition",
             "glue:GetPartitions",
-            "glue:BatchGetPartition"
+            "glue:BatchGetPartition",
+            "glue:GetTableVersions",
+            "glue:DeleteTableVersion"
           ],
           "Effect": "Allow",
           "Resource": [
@@ -155,7 +157,8 @@
             "glue:DeleteDatabase",
             "glue:CreateTable",
             "glue:UpdateTable",
-            "glue:DeleteTable"
+            "glue:DeleteTable",
+            "glue:DeleteTableVersion"
           ],
           "Effect": "Deny",
           "NotResource": [

@@ -65,7 +65,9 @@
         "glue:GetTables",
         "glue:GetPartition",
         "glue:GetPartitions",
-        "glue:BatchGetPartition"
+        "glue:BatchGetPartition",
+        "glue:GetTableVersions",
+        "glue:DeleteTableVersion"
       ],
       "Resource": [
         "arn:${partition}:glue:${region}:${account_id}:catalog",
@@ -153,7 +155,8 @@
         "glue:DeleteDatabase",
         "glue:CreateTable",
         "glue:UpdateTable",
-        "glue:DeleteTable"
+        "glue:DeleteTable",
+        "glue:DeleteTableVersion"
       ],
       "NotResource": [
         "arn:${partition}:glue:${region}:${account_id}:catalog",
