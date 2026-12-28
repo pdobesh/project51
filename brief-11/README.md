@@ -213,13 +213,13 @@ source repositories at pinned commits
 
 | Check | State |
 |---|---|
-| CI is green without AWS credentials and fails when a fixture breaks its schema | **Not shown here.** `ci.yml` has no AWS access; its first run on GitHub was red (ShellCheck), the runs of commits `1ae988c` and `9743b29` on `main` were green. A run that fails on a broken fixture is still to be made |
+| CI is green without AWS credentials and fails when a fixture breaks its schema | **Met.** `ci.yml` has no AWS access and is green on `main`. On a broken fixture it failed: [pull request 10](https://github.com/pdobesh/project51/pull/10), closed without merge, four tests of `brief-11` red |
 | Every collector run twice gives identical files; loading twice adds no rows | **Partly.** Collectors: offline. In the lake the second load uploaded nothing and the build after it passed; the count of events after it is not recorded |
 | Parity: equal counts and hashes for every core and mart table | **Met in the build of [pull request 7](https://github.com/pdobesh/project51/pull/7):** 11 of 11 tables equal, built from the committed fixtures. `results/lake/parity.md` is not written yet |
 | `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Waits for a live result of Brief 10 |
-| A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Not met yet.** The workflow runs: it built every model while `main` had no manifest, commented bytes and cost, and its database is gone. A build of only a changed model is still to be made |
-| A query without a partition filter is cancelled by the workgroup limit | **Not met yet.** Needs the large set in the lake |
-| Nothing is left in the account after the clean-up | **Not met yet.** The clean-up has not run; the bootstrap roles exist |
+| A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Met, but for the database after closing.** [Pull request 9](https://github.com/pdobesh/project51/pull/9) built only the changed `mart_drill_slo` (4 of 4 steps) and commented 8 queries, 1,288 bytes, 0.00029 USD. Its database is dropped when it is closed; not checked yet |
+| A query without a partition filter is cancelled by the workgroup limit | **Not met.** Not run: it needs the synthetic volume of about 950 MB in the lake (runbook steps 15 to 17) |
+| Nothing is left in the account after the clean-up | **Not met.** The clean-up was not run on purpose: Briefs 12 to 15 use the lake |
 
 ## What is not covered
 
