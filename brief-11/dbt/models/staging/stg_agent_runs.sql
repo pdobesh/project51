@@ -1,4 +1,5 @@
 {# One row per run of the agent on one case (Briefs 5, 6 and 10). The event type `agent_run`, typed. #}
+{{ config(materialized=xdb_typed_view()) }}
 select
     {{ envelope_columns() }},
     {{ payload_columns({

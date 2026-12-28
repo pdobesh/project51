@@ -1,4 +1,5 @@
 {# One row per run of a platform failure drill (Briefs 3 and 4). The event type `drill_run`, typed. #}
+{{ config(materialized=xdb_typed_view()) }}
 select
     {{ envelope_columns() }},
     {{ payload_columns({

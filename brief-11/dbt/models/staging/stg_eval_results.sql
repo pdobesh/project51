@@ -1,4 +1,5 @@
 {# One row per trial of one task in one configuration (Brief 10). The event type `eval_result`, typed. #}
+{{ config(materialized=xdb_typed_view()) }}
 select
     {{ envelope_columns() }},
     {{ payload_columns({
