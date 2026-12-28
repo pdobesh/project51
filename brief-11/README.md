@@ -192,7 +192,7 @@ source repositories at pinned commits
 | [`dbt/`](dbt/README.md) | models, tests, macros |
 | [`infra/11-lake/`](infra/11-lake/) | the Terraform stack |
 | [`bootstrap/`](bootstrap/) | roles for GitHub Actions and for all five briefs |
-| [`docs/drafts/root/`](docs/drafts/root/) | proposals for the shared workflows; they are not active |
+| [`../.github/workflows/`](../.github/workflows/) | the shared workflows; those with AWS access need an approval |
 | [`tools/`](tools/) | probe, loading, measuring, comparing |
 | [`results/`](results/lake/README.md) | results, written only by the tools |
 
