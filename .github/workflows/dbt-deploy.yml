@@ -55,7 +55,7 @@ env:
   RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
   # The briefs whose stack is not deployed yet; what needs them is left out. After 12-ingest is applied make it "14",
   # after 14-serve make it "". An unpublish needs Brief 12.
-  NOT_DEPLOYED: "12 14"
+  NOT_DEPLOYED: "14"
 
 jobs:
   build:
