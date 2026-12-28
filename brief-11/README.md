@@ -4,11 +4,12 @@ The lab's own drills, agent runs, tool calls and evaluations become tables: even
 catalog, models in dbt, queries in Athena. One mart answers from data what a correct outcome costs for each agent
 configuration.
 
-**State on 2026-12-26: the offline part works, and the lake itself is not recorded as deployed.** The
-[runbook](docs/runbook-owner.md) records steps 1 to 6 as done: among them the first push, the ruleset of `main` and the roles
-in AWS (bootstrap). The first deployment of the stack `11-lake` (step 7) and every later step are not recorded as done. The
+**State on 2026-12-28: the lake is deployed, loaded and built.** The stack `11-lake` is applied, the 540 events of the
+collectors are in the raw bucket, and `brief-11-dbt-deploy` built the models on Athena twice with 124 of 124 steps
+passing. The [runbook](docs/runbook-owner.md) has the later steps: among them the synthetic volume, the scan limit and the
+clean-up. The
 probe of 2026-12-24 found all 22 calls and 16 tests as expected, Iceberg included, and left nothing behind
-([record](docs/evidence/probe-2026-12-24.json)). There is no result from the lake yet, and the question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
+([record](docs/evidence/probe-2026-12-24.json)). The question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
 
 `tools/readme_tables.py` writes the tables between the `table` comments from result files. Do not edit them by hand.
 
@@ -76,8 +77,12 @@ Source: `results/offline/marts.json`, 2026-12-23T20:48:14Z, commit 5a37707c3811.
 
 | Mart in the lake | Real rows | Synthetic rows | Bytes scanned | Cost, USD, calculated |
 |---|---|---|---|---|
-| mart_gate_summary | not measured yet | not measured yet | not measured yet | not measured yet |
-| mart_drill_slo | not measured yet | not measured yet | not measured yet | not measured yet |
+| mart_gate_summary | 0 | 12 | 2,083 | 0.00005 |
+| mart_drill_slo | 6 | 0 | 937 | 0.00005 |
+
+Source: `results/lake/mart_gate_summary.json`, 2026-12-28T13:28:35Z, commit ac037e967a12.
+
+Source: `results/lake/mart_drill_slo.json`, 2026-12-28T13:28:47Z, commit ac037e967a12.
 
 <!-- /table -->
 
@@ -93,7 +98,11 @@ Source: `results/offline/marts.json`, 2026-12-23T20:48:14Z, commit 5a37707c3811.
 
 <!-- table:last_build -->
 
-**Not measured yet.** `results/lake/build-1x.json` does not exist; `python -m tools.measure build --profile <profile> --since <time> --until <time> --volume 1x` writes it.
+| Volume | Queries that succeeded | Bytes scanned | Engine seconds, sum | Wall seconds | Cost, USD, calculated |
+|---|---|---|---|---|---|
+| 1x | 181 of 181 | 2,238,236 | 145.3 | 125.5 | 0.00663 |
+
+Source: `results/lake/build-1x.json`, 2026-12-28T13:28:25Z, commit ac037e967a12.
 
 <!-- /table -->
 
@@ -103,8 +112,10 @@ Source: `results/offline/marts.json`, 2026-12-23T20:48:14Z, commit 5a37707c3811.
 
 | Volume | Queries that succeeded | Bytes scanned | Engine seconds, sum | Wall seconds | Cost, USD, calculated |
 |---|---|---|---|---|---|
-| 1x | not measured yet | not measured yet | not measured yet | not measured yet | not measured yet |
+| 1x | 181 of 181 | 2,238,236 | 145.3 | 125.5 | 0.00663 |
 | 100x | not measured yet | not measured yet | not measured yet | not measured yet | not measured yet |
+
+Source: `results/lake/build-1x.json`, 2026-12-28T13:28:25Z, commit ac037e967a12.
 
 100x is a name: the lake then also holds 1,000,127 generated tool calls (952,977,208 bytes of raw files, seed 20261223, all synthetic). The 100x build does not read those raw files: it reads only a window of the real days. Source: `tools/make_volume.json`.
 
@@ -203,10 +214,10 @@ source repositories at pinned commits
 | Check | State |
 |---|---|
 | CI is green without AWS credentials and fails when a fixture breaks its schema | **Not shown here.** `ci.yml` has no AWS access; its first run on GitHub was red (ShellCheck), the runs of commits `1ae988c` and `9743b29` on `main` were green. A run that fails on a broken fixture is still to be made |
-| Every collector run twice gives identical files; loading twice adds no rows | **Partly.** Collectors: offline. The second load needs the lake |
-| Parity: equal counts and hashes for every core and mart table | **Not met yet.** Needs Athena |
+| Every collector run twice gives identical files; loading twice adds no rows | **Partly.** Collectors: offline. In the lake the second load uploaded nothing and the build after it passed; the count of events after it is not recorded |
+| Parity: equal counts and hashes for every core and mart table | **Met in the build of [pull request 7](https://github.com/pdobesh/project51/pull/7):** 11 of 11 tables equal, built from the committed fixtures. `results/lake/parity.md` is not written yet |
 | `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Waits for a live result of Brief 10 |
-| A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Not met yet.** The workflow is a proposal |
+| A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Not met yet.** The workflow runs: it built every model while `main` had no manifest, commented bytes and cost, and its database is gone. A build of only a changed model is still to be made |
 | A query without a partition filter is cancelled by the workgroup limit | **Not met yet.** Needs the large set in the lake |
 | Nothing is left in the account after the clean-up | **Not met yet.** The clean-up has not run; the bootstrap roles exist |
 
