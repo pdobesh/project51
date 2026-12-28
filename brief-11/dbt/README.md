@@ -5,7 +5,7 @@ targets: `duckdb` (fixtures, no AWS) and `athena` (the lake; only the owner and 
 
 | Folder | Database | What |
 |---|---|---|
-| `models/staging` | `rl_stg` | `stg_events` (Iceberg table, every event once) and one view per event type, except `synthetic_note` |
+| `models/staging` | `rl_stg` | `stg_events` (Iceberg table, every event once) and one view per event type, except `synthetic_note`; on Athena `stg_agent_runs`, `stg_drill_runs` and `stg_eval_results` are tables, because a view there cannot have a computed time |
 | `models/core` | `rl_core` | `fct_*`, `dim_task`, `dim_config`; the seed `case_map` |
 | `models/marts` | `rl_mart` | `mart_gate_summary`, `mart_drill_slo`, `mart_ingest_lag` (Brief 12), `mart_kb_releases` (Brief 13) |
 | `models/serve` | `rl_serve` | the tables of the metric tool (Brief 14) |

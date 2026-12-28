@@ -339,11 +339,13 @@ def test_the_clean_up_drops_every_table_and_view_once():
     migrations = "".join(path.read_text(encoding="utf-8") for brief in ("brief-12", "brief-15")
                          for path in sorted((ROOT / brief / "ops" / "migrations").glob("*.sql")))
     seeds = {path.stem for path in (BRIEF / "dbt" / "seeds").glob("*.csv")}
-    tables = {"rl_stg.stg_events"} | {f"rl_core.{name}" for name in models("core") | seeds}
+    staging = BRIEF / "dbt" / "models" / "staging"
+    typed = {name for name in models("staging") if "xdb_typed_view()" in (staging / f"{name}.sql").read_text(encoding="utf-8")}
+    tables = {f"rl_stg.{name}" for name in typed | {"stg_events"}} | {f"rl_core.{name}" for name in models("core") | seeds}
     tables |= {f"rl_mart.{name}" for name in models("marts")} | {f"rl_ops.{name}" for name in models("ops")}
     tables |= {f"rl_serve.{name}" for name in models("serve")}
     tables |= set(re.findall(r"^CREATE TABLE IF NOT EXISTS (\S+)", migrations, re.M))
-    views = {f"rl_stg.{name}" for name in models("staging") - {"stg_events"}}
+    views = {f"rl_stg.{name}" for name in models("staging") - typed - {"stg_events"}}
     views |= set(re.findall(r"^CREATE OR REPLACE VIEW (\S+)", migrations, re.M))
     assert dropped("TABLE") == sorted(tables)
     assert dropped("VIEW") == sorted(views)

@@ -891,11 +891,11 @@ for DATABASE in rl_raw rl_stg rl_core rl_mart rl_ops; do aws.exe glue get-tables
 - **Do:** first the views, then the tables. Names that do not exist are skipped.
 
 ```bash
-for VIEW in rl_stg.stg_agent_runs rl_stg.stg_data_drill_runs rl_stg.stg_drill_runs rl_stg.stg_eval_results rl_stg.stg_kb_chunks rl_stg.stg_tool_calls rl_ops.v_batch_status; do aws.exe athena start-query-execution --query-string "DROP VIEW IF EXISTS $VIEW" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
+for VIEW in rl_stg.stg_data_drill_runs rl_stg.stg_kb_chunks rl_stg.stg_tool_calls rl_ops.v_batch_status; do aws.exe athena start-query-execution --query-string "DROP VIEW IF EXISTS $VIEW" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
 ```
 
 ```bash
-for TABLE in rl_stg.stg_events rl_core.case_map rl_core.dim_config rl_core.dim_task rl_core.fct_agent_runs rl_core.fct_drill_runs rl_core.fct_eval_results rl_core.fct_tool_calls rl_mart.mart_drill_slo rl_mart.mart_gate_summary rl_mart.mart_ingest_lag rl_mart.mart_kb_releases rl_ops.ops_releases rl_ops.ops_batches rl_ops.ops_dq_results rl_ops.ops_quarantine rl_ops.ops_actions; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
+for TABLE in rl_stg.stg_events rl_stg.stg_agent_runs rl_stg.stg_drill_runs rl_stg.stg_eval_results rl_core.case_map rl_core.dim_config rl_core.dim_task rl_core.fct_agent_runs rl_core.fct_drill_runs rl_core.fct_eval_results rl_core.fct_tool_calls rl_mart.mart_drill_slo rl_mart.mart_gate_summary rl_mart.mart_ingest_lag rl_mart.mart_kb_releases rl_ops.ops_releases rl_ops.ops_batches rl_ops.ops_dq_results rl_ops.ops_quarantine rl_ops.ops_actions; do aws.exe athena start-query-execution --query-string "DROP TABLE IF EXISTS $TABLE" --work-group rl-data-etl --output text --region eu-north-1 --profile "$PROFILE" </dev/null; done
 ```
 
 - **Good result:** each command prints one query ID per name. After a minute the list of the first command shows only `rl_raw events`, which
