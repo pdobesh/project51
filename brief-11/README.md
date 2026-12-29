@@ -224,7 +224,7 @@ source repositories at pinned commits
 | Check | State |
 |---|---|
 | CI is green without AWS credentials and fails when a fixture breaks its schema | **Met.** `ci.yml` has no AWS access and is green on `main`. On a broken fixture it failed: [pull request 10](https://github.com/pdobesh/project51/pull/10), closed without merge, four tests of `brief-11` red |
-| Every collector run twice gives identical files; loading twice adds no rows | **Met.** Collectors: offline. In the lake the second load uploaded nothing. With the volume loaded, `stg_events` was built in six windows that added 1,000,127 rows, and the first window run again added none |
+| Every collector run twice gives identical files; loading twice adds no rows | **Partly: seen, no evidence file.** Collectors: offline. In the lake the second load uploaded nothing, and the dbt log of the volume showed six windows adding 1,000,127 rows and the first window run again adding none. No tool stored this |
 | Parity: equal counts and hashes for every core and mart table | **Met in the build of [pull request 7](https://github.com/pdobesh/project51/pull/7):** 11 of 11 tables equal, built from the committed fixtures. `results/lake/parity.md` is not written yet |
 | `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Waits for a live result of Brief 10 |
 | A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Met, but for the database after closing.** [Pull request 9](https://github.com/pdobesh/project51/pull/9) built only the changed `mart_drill_slo` (4 of 4 steps) and commented 8 queries, 1,288 bytes, 0.00029 USD. Its database is dropped when it is closed; not checked yet |
