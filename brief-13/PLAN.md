@@ -331,6 +331,11 @@ Podle `docs/lab-settings.md`: `ubuntu-24.04`, `timeout-minutes` u každého jobu
 výstup dema je uložený.
 
 ### Fáze 5: experiment, záznam vydání, brána
+**Výsledek 2026-12-29** (`kb/results/experiment-db32e6a52c10.json`): podle předem daného pravidla vyhrál `doc1` (25 z 30,
+115 125 tokenů; nejlepší `para1` 26 z 30). BM25 má u všech čtyř chunkerů víc zásahů než vektory. `doc1` neindexuje konec
+dvou dokumentů delších než 24 000 znaků. Výchozí chunker v `kb/chunk.py` je od té doby `doc1`. Hybridní dotaz prošel
+a vrátil i vzdálenost vektoru (odstavec v oddíle 14 o prázdném sloupci je tím ověřený naživo).
+
 1. **Čtyři chunkery** (`c1`, pevná délka s překryvem, skupiny odstavců, celý dokument). Embeddingy udělá režim
    `experiment` téhož workflow, pořadí se spočítá v NumPy nad vektory z cache. Čtyři indexy stavět netřeba; vítěz se navíc
    změří v S3 Vectors. Pravidlo výběru platí předem: nejvíc tref na 30 ladicích dotazech, při rozdílu do jednoho

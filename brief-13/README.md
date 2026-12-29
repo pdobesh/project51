@@ -28,7 +28,43 @@ The 10 held-out queries were not scored in this run.
 
 ### Chunkers
 
-Not measured yet.
+#### Chunking experiment, commit `db32e6a52c10`
+
+30 tuning queries, 163 reviewed documents, exact ranking with NumPy.
+
+| Chunker | Arm | Chunks | Tokens embedded (new in this run) | Cost of the whole set, USD | Recall at 5 (hit@5) | Section hit@5 | MRR@10 | nDCG@5 |
+|---|---|---|---|---|---|---|---|---|
+| `c1` | vectors | 980 | 127097 (0) | 0.002669037 | 25 of 30 (65 to 94 %) | 12 of 18 (41 to 87 %) | 0.74 (0.60 to 0.87) | 0.68 (0.55 to 0.81) |
+| `c1` | bm25 | 980 | none | 0 | 26 of 30 (69 to 96 %) | 11 of 18 (36 to 83 %) | 0.79 (0.66 to 0.91) | 0.71 (0.58 to 0.82) |
+| `c1` | random | 980 | none | 0 | expected 3.0 of 30 (0 to 6) | expected 0.3 of 18 (0 to 2) | 0.06 (0.01 to 0.13) | 0.04 (0.00 to 0.10) |
+| `fixed1` | vectors | 554 | 140365 (140365) | 0.002947665 | 25 of 30 (65 to 94 %) | 13 of 18 (47 to 90 %) | 0.72 (0.58 to 0.86) | 0.65 (0.52 to 0.77) |
+| `fixed1` | bm25 | 554 | none | 0 | 28 of 30 (78 to 99 %) | 12 of 18 (41 to 87 %) | 0.73 (0.61 to 0.84) | 0.69 (0.57 to 0.79) |
+| `fixed1` | random | 554 | none | 0 | expected 3.8 of 30 (1 to 7) | expected 0.5 of 18 (0 to 2) | 0.07 (0.02 to 0.14) | 0.05 (0.01 to 0.11) |
+| `para1` | vectors | 579 | 123006 (123006) | 0.002583126 | 26 of 30 (69 to 96 %) | 12 of 18 (41 to 87 %) | 0.79 (0.66 to 0.91) | 0.71 (0.58 to 0.83) |
+| `para1` | bm25 | 579 | none | 0 | 29 of 30 (83 to 100 %) | 15 of 18 (59 to 96 %) | 0.76 (0.65 to 0.87) | 0.71 (0.62 to 0.80) |
+| `para1` | random | 579 | none | 0 | expected 3.8 of 30 (1 to 7) | expected 0.5 of 18 (0 to 2) | 0.07 (0.02 to 0.15) | 0.05 (0.01 to 0.11) |
+| `doc1` | vectors | 163 | 115125 (115125) | 0.002417625 | 25 of 30 (65 to 94 %) | n/a | 0.73 (0.59 to 0.86) | 0.69 (0.56 to 0.82) |
+| `doc1` | bm25 | 163 | none | 0 | 26 of 30 (69 to 96 %) | n/a | 0.76 (0.63 to 0.88) | 0.73 (0.61 to 0.85) |
+| `doc1` | random | 163 | none | 0 | expected 1.6 of 30 (0 to 4) | n/a | 0.03 (0.00 to 0.09) | 0.02 (0.00 to 0.06) |
+
+By the rule fixed before the first measurement (most hits at 5 of the arm `vectors` on the tuning queries; among the chunkers within one query of the best, the one with the fewest embedded tokens) the choice is `doc1`, with 25 of 30 hits and 115125 tokens; the best has 26 of 30.
+
+Hits: exact 95 percent interval (Clopper-Pearson). MRR and nDCG: 95 percent bootstrap interval over the queries. Arm `random`: the expected number of hits, and the range that holds 95 percent of random orders.
+
+New tokens in this run, queries included: 379034, 0.007959714 USD.
+`doc1` leaves out the end of 2 documents: it stops at 24000 characters.
+
+##### Held-out queries
+
+10 queries, scored once, after the choice and for `doc1` only.
+
+| Arm | Recall at 5 (hit@5) | Section hit@5 | MRR@10 | nDCG@5 |
+|---|---|---|---|---|
+| vectors | 8 of 10 (44 to 97 %) | n/a | 0.69 (0.44 to 0.91) | 0.63 (0.38 to 0.86) |
+| bm25 | 9 of 10 (55 to 100 %) | n/a | 0.72 (0.49 to 0.93) | 0.64 (0.42 to 0.82) |
+| random | expected 0.6 of 10 (0 to 2) | n/a | 0.03 (0.00 to 0.13) | 0.02 (0.00 to 0.10) |
+
+BM25 has more hits than the vectors with: `c1` (26 against 25 of 30), `fixed1` (28 against 25 of 30), `para1` (29 against 26 of 30), `doc1` (26 against 25 of 30), the held-out queries (9 against 8 of 10).
 
 ### Release history
 
@@ -147,7 +183,8 @@ build/aws-venv/Scripts/python.exe tools/kb_search.py --profile <owner-profile> "
 
 ### Later versions
 
-1. Run `experiment`. To use another chunker than `c1`, commit it as the default of `--chunker` in `kb/chunk.py`.
+1. Run `experiment`. To use another chunker, commit it as the default of `--chunker` in `kb/chunk.py`. Since the
+   experiment of 2026-12-29 the default is `doc1`; v1 was built with `c1`.
 2. Run `release`. The gate fails when the new version has fewer hits than the live one, beyond the tolerance. The
    tolerance is the difference between two builds of the same input. A query whose document is missing from one of the
    two versions is listed, not counted.

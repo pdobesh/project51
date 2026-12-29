@@ -557,7 +557,8 @@ def chunk_document(document: dict, text: str, chunker: str = "c1") -> list[dict]
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m kb.chunk", description="Split the collected documents.")
-    parser.add_argument("--chunker", choices=list(CHUNKERS), default="c1")
+    # The choice of the experiment of 2026-12-29 (kb/results/experiment-db32e6a52c10.json).
+    parser.add_argument("--chunker", choices=list(CHUNKERS), default="doc1")
     parser.add_argument("--out", type=Path, default=contract.CHUNKS)
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
