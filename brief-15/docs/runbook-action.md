@@ -66,8 +66,10 @@ Then wait for the last status of the batch, as the operator in the workgroup `rl
 SELECT status, rows_inserted, landed_at, recorded_at FROM rl_ops.v_batch_status WHERE batch_id = '<batch ID>'
 ```
 
-Go on only with `published`. Use batches of their own, not recorded tasks, and make these runs after the live evaluation
-(`docs/runbook.md`, step 9).
+Go on only with `published`. Use batches of their own, not recorded tasks. Make these runs after the recording and the
+second labelling (`docs/runbook.md`, steps 5 and 6) and after the baseline is committed (step 7). They may come before the
+live evaluation (step 9), which reads only the recorded snapshots. Do not change the prompt or another file of
+`triage_evals/config_inputs.yaml` because of what these runs show.
 
 ### 2.2 Proposal
 
