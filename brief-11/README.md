@@ -7,7 +7,7 @@ configuration.
 **State on 2026-12-29: the lake is deployed, loaded, built and measured.** The stack `11-lake` is applied, the 540 events
 of the collectors are in the lake, and the models were built on Athena with and without the synthetic volume, which is
 removed again. The acceptance table below says which checks are met. The [runbook](docs/runbook-owner.md) has what is
-left: the comparison with Brief 10, the run of the table care and the clean-up. The
+left: the comparison with Brief 10 and the clean-up. One run of the table care succeeded on 2026-12-29 and its schedule is off again. The
 probe of 2026-12-24 found all 22 calls and 16 tests as expected, Iceberg included, and left nothing behind
 ([record](docs/evidence/probe-2026-12-24.json)). The question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
 
