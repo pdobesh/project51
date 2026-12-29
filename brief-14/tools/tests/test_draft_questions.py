@@ -80,3 +80,12 @@ def test_every_answerable_query_runs(draft, duck):
     for path, query in draft[1].items():
         assert duck.execute(query).fetchall() is not None, path
         assert "{" not in query, path
+
+
+def test_no_question_needs_the_gate_table_and_the_drill_and_tool_queries_give_values(draft, duck):
+    """srv_gate_summary stays empty, and tools.gold refuses an empty or all-null result."""
+    for path, query in draft[1].items():
+        assert "srv_gate_summary" not in query, path
+        if "srv_drill_runs" in query or "srv_tool_calls" in query:
+            rows = duck.execute(query).fetchall()
+            assert any(row[-1] is not None for row in rows), path

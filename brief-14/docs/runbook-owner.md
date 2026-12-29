@@ -165,14 +165,14 @@ $PY -m tools.policy_matrix --dry-run
   are in the dbt project already (`brief-11/dbt/models/serve/`).
 - **Two releases with two purposes.** Steps 4 to 8 come before step 4 of Brief 12's runbook, because after that step dbt
   cannot load the volume for step 8 any more. In this release `srv_ingest_lag`, `srv_data_drills` and
-  `srv_gate_summary` are empty; no row of the matrix and no layer attempt needs them. The questions do.
-- **Before step 9 fill these three tables,** then start the workflow once more with the action `build`:
+  `srv_gate_summary` are empty; no row of the matrix and no layer attempt needs them. The questions need the first two.
+- **Before step 9 fill the first two of these tables,** then start the workflow once more with the action `build`:
 
   | Table | What fills it |
   |---|---|
   | `srv_ingest_lag` | published batches of real sources that came through the pipeline: the `data_drill_results` batches of the next row, and files of Brief 11's sources that you send after step 4 of Brief 12's runbook, as its section ["Later: a new file of a real source"](../../brief-12/docs/runbooks/owner.md) says. The batches of Brief 12's own steps do not count: their source is `synthetic_drills`, which the model leaves out. What dbt loaded before that step is not in the log either, and events older than 30 days are refused. Look at the number of rows before you write the ingest questions |
   | `srv_data_drills` | the drills of Brief 12, and after them the results themselves: commit, push, collect and send them as events ([README of the drills](../../brief-12/drills/data/README.md)). Brief 12's runbook has no step for this |
-  | `srv_gate_summary` | a live result of Brief 10, loaded by dbt before step 4 of Brief 12's runbook or sent through the pipeline after it, as in the section named above. Without it no question about the gate has a gold result |
+  | `srv_gate_summary` | nothing: it stays empty, because the owner decided on 2026-12-29 not to wait for a live result of Brief 10. No question is about the gate |
 - **Before, in the workflow:** `NOT_DEPLOYED` in `dbt-deploy.yml` is empty (`""`). The draft says `"12 14"`. As long as
   `14` is in it, the workflow leaves out the serving models, `begin` and `finish`, and **still ends green**.
 - **How:** the shared `dbt-deploy.yml`, approved by you in the environment `data`. **The workflow is only a draft.** It
@@ -326,7 +326,7 @@ $PY -m tools.policy_matrix --dry-run
 
 ## 9. The questions and the gold results
 
-- **Before:** the last build of step 4, with the three tables filled, for the gold results. **Do this before the first agent run, so before step 10.** The draft of the 30 comes from
+- **Before:** the last build of step 4, with `srv_ingest_lag` and `srv_data_drills` filled, for the gold results. **Do this before the first agent run, so before step 10.** The draft of the 30 comes from
   `$PY -m tools.draft_questions` ([questions-guide.md](questions-guide.md)); you review it and fill the rows. Only you
   write the held-out file, and no Claude session opens it.
 - **Files**, in the format of [questions.example.yaml](../evals/data_qa/questions.example.yaml):
