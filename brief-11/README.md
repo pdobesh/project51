@@ -4,10 +4,10 @@ The lab's own drills, agent runs, tool calls and evaluations become tables: even
 catalog, models in dbt, queries in Athena. One mart answers from data what a correct outcome costs for each agent
 configuration.
 
-**State on 2026-12-28: the lake is deployed, loaded and built.** The stack `11-lake` is applied, the 540 events of the
-collectors are in the raw bucket, and `brief-11-dbt-deploy` built the models on Athena twice with 124 of 124 steps
-passing. The [runbook](docs/runbook-owner.md) has the later steps: among them the synthetic volume, the scan limit and the
-clean-up. The
+**State on 2026-12-29: the lake is deployed, loaded, built and measured.** The stack `11-lake` is applied, the 540 events
+of the collectors are in the lake, and the models were built on Athena with and without the synthetic volume, which is
+removed again. The acceptance table below says which checks are met. The [runbook](docs/runbook-owner.md) has what is
+left: the comparison with Brief 10, the run of the table care and the clean-up. The
 probe of 2026-12-24 found all 22 calls and 16 tests as expected, Iceberg included, and left nothing behind
 ([record](docs/evidence/probe-2026-12-24.json)). The question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
 
@@ -90,7 +90,23 @@ Source: `results/lake/mart_drill_slo.json`, 2026-12-28T13:28:47Z, commit ac037e9
 
 <!-- table:parity -->
 
-**Not measured yet.** `results/lake/parity.md` does not exist; `python tools/parity.py --number 0 --profile <name> --output results/lake/parity.md` writes it.
+| Table | Rows DuckDB | Rows Athena | SHA-256 DuckDB | SHA-256 Athena | Equal |
+|---|---|---|---|---|---|
+| `case_map` | 20 | 20 | `feeb2ae2addaa10f` | `feeb2ae2addaa10f` | yes |
+| `dim_config` | 4 | 4 | `2eb9e4bc33e1da90` | `2eb9e4bc33e1da90` | yes |
+| `dim_task` | 26 | 26 | `b1bf05d37bfa03bc` | `b1bf05d37bfa03bc` | yes |
+| `fct_agent_runs` | 91 | 91 | `0344dd199cb11c65` | `0344dd199cb11c65` | yes |
+| `fct_drill_runs` | 19 | 19 | `c3c0f0325214e91c` | `c3c0f0325214e91c` | yes |
+| `fct_eval_results` | 126 | 126 | `fd5001abe41237bc` | `fd5001abe41237bc` | yes |
+| `fct_tool_calls` | 304 | 304 | `d5dc7798ffde3832` | `d5dc7798ffde3832` | yes |
+| `mart_drill_slo` | 6 | 6 | `97b0bc2f89577114` | `97b0bc2f89577114` | yes |
+| `mart_gate_summary` | 12 | 12 | `8016cb8cc9b4b3d6` | `8016cb8cc9b4b3d6` | yes |
+| `mart_ingest_lag` | 3 | 3 | `b54788de660ade1b` | `b54788de660ade1b` | yes |
+| `mart_kb_releases` | 0 | 0 | `33e64146c544e324` | `33e64146c544e324` | yes |
+
+11 of 11 tables are equal. The hashes are cut to 16 characters; the comparison uses all 64.
+
+Source: `results/lake/parity.md`. The file does not say when and from which commit it was made.
 
 <!-- /table -->
 
@@ -225,9 +241,9 @@ source repositories at pinned commits
 |---|---|
 | CI is green without AWS credentials and fails when a fixture breaks its schema | **Met.** `ci.yml` has no AWS access and is green on `main`. On a broken fixture it failed: [pull request 10](https://github.com/pdobesh/project51/pull/10), closed without merge, four tests of `brief-11` red |
 | Every collector run twice gives identical files; loading twice adds no rows | **Partly: seen, no evidence file.** Collectors: offline. In the lake the second load uploaded nothing, and the dbt log of the volume showed six windows adding 1,000,127 rows and the first window run again adding none. No tool stored this |
-| Parity: equal counts and hashes for every core and mart table | **Met in the build of [pull request 7](https://github.com/pdobesh/project51/pull/7):** 11 of 11 tables equal, built from the committed fixtures. `results/lake/parity.md` is not written yet |
+| Parity: equal counts and hashes for every core and mart table | **Met.** 11 of 11 tables equal, built from the committed fixtures: [result](results/lake/parity.md) |
 | `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Waits for a live result of Brief 10 |
-| A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Met, but for the database after closing.** [Pull request 9](https://github.com/pdobesh/project51/pull/9) built only the changed `mart_drill_slo` (4 of 4 steps) and commented 8 queries, 1,288 bytes, 0.00029 USD. Its database is dropped when it is closed; not checked yet |
+| A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Met.** [Pull request 9](https://github.com/pdobesh/project51/pull/9) built only the changed `mart_drill_slo` (4 of 4 steps) and commented 8 queries, 1,288 bytes, 0.00029 USD; after it was merged the job [`cleanup`](https://github.com/pdobesh/project51/actions/runs/52311044784) passed and its database was gone |
 | A query without a partition filter is cancelled by the workgroup limit | **Met.** With 1,000,127 synthetic tool calls in the lake, the limit of `rl-data-ci` cancelled a query at 100,000,000 bytes: [result](results/lake/scan-limit.json) |
 | Nothing is left in the account after the clean-up | **Not met.** The clean-up was not run on purpose: Briefs 12 to 15 use the lake |
 
