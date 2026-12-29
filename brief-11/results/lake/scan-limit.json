@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "tool": "measure",
+  "kind": "limit",
+  "measured_at": "2026-12-28T16:27:57Z",
+  "commit": "db32e6a52c101045edda2f88996332421ef0d3ff",
+  "uncommitted_changes": false,
+  "workgroup": "rl-data-ci",
+  "scan_limit_bytes": 100000000,
+  "query_id": "5ec2526e-0fe1-404f-b86a-3c49b14a9fbc",
+  "sql": "select max(length(payload)) as longest_payload from rl_raw.events",
+  "state": "CANCELLED",
+  "reason": "Bytes scanned limit was exceeded",
+  "cancelled_by_limit": true,
+  "outcome": "cancelled by the scan limit",
+  "bytes_scanned": 100000000,
+  "usd": 0.00045776
+}

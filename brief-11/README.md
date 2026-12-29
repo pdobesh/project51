@@ -100,9 +100,9 @@ Source: `results/lake/mart_drill_slo.json`, 2026-12-28T13:28:47Z, commit ac037e9
 
 | Volume | Queries that succeeded | Bytes scanned | Engine seconds, sum | Wall seconds | Cost, USD, calculated |
 |---|---|---|---|---|---|
-| 1x | 181 of 181 | 2,238,236 | 145.3 | 125.5 | 0.00663 |
+| 100x | 181 of 181 | 353,859,760 | 151.9 | 2,083.2 | 0.00742 |
 
-Source: `results/lake/build-1x.json`, 2026-12-28T13:28:25Z, commit ac037e967a12.
+Source: `results/lake/build-100x.json`, 2026-12-28T16:27:43Z, commit db32e6a52c10.
 
 <!-- /table -->
 
@@ -113,19 +113,29 @@ Source: `results/lake/build-1x.json`, 2026-12-28T13:28:25Z, commit ac037e967a12.
 | Volume | Queries that succeeded | Bytes scanned | Engine seconds, sum | Wall seconds | Cost, USD, calculated |
 |---|---|---|---|---|---|
 | 1x | 181 of 181 | 2,238,236 | 145.3 | 125.5 | 0.00663 |
-| 100x | not measured yet | not measured yet | not measured yet | not measured yet | not measured yet |
+| 100x | 181 of 181 | 353,859,760 | 151.9 | 2,083.2 | 0.00742 |
 
 Source: `results/lake/build-1x.json`, 2026-12-28T13:28:25Z, commit ac037e967a12.
+
+Source: `results/lake/build-100x.json`, 2026-12-28T16:27:43Z, commit db32e6a52c10.
 
 100x is a name: the lake then also holds 1,000,127 generated tool calls (952,977,208 bytes of raw files, seed 20261223, all synthetic). The 100x build does not read those raw files: it reads only a window of the real days. Source: `tools/make_volume.json`.
 
 <!-- /table -->
 
+The two builds did not run on the same machine: 1x ran in GitHub Actions, 100x from the owner's computer, so their wall seconds do not compare.
+
 ### A query without a partition filter
 
 <!-- table:scan_limit -->
 
-**Not measured yet.** `results/lake/scan-limit.json` does not exist; `python -m tools.measure limit --profile <profile>` writes it.
+The limit cancelled the query.
+
+| Query | State | Outcome | Reason | Limit, bytes | Bytes scanned |
+|---|---|---|---|---|---|
+| 5ec2526e-0fe1-404f-b86a-3c49b14a9fbc | CANCELLED | cancelled by the scan limit | Bytes scanned limit was exceeded | 100,000,000 | 100,000,000 |
+
+Source: `results/lake/scan-limit.json`, 2026-12-28T16:27:57Z, commit db32e6a52c10.
 
 <!-- /table -->
 
@@ -214,11 +224,11 @@ source repositories at pinned commits
 | Check | State |
 |---|---|
 | CI is green without AWS credentials and fails when a fixture breaks its schema | **Met.** `ci.yml` has no AWS access and is green on `main`. On a broken fixture it failed: [pull request 10](https://github.com/pdobesh/project51/pull/10), closed without merge, four tests of `brief-11` red |
-| Every collector run twice gives identical files; loading twice adds no rows | **Partly.** Collectors: offline. In the lake the second load uploaded nothing and the build after it passed; the count of events after it is not recorded |
+| Every collector run twice gives identical files; loading twice adds no rows | **Met.** Collectors: offline. In the lake the second load uploaded nothing. With the volume loaded, `stg_events` was built in six windows that added 1,000,127 rows, and the first window run again added none |
 | Parity: equal counts and hashes for every core and mart table | **Met in the build of [pull request 7](https://github.com/pdobesh/project51/pull/7):** 11 of 11 tables equal, built from the committed fixtures. `results/lake/parity.md` is not written yet |
 | `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Waits for a live result of Brief 10 |
 | A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Met, but for the database after closing.** [Pull request 9](https://github.com/pdobesh/project51/pull/9) built only the changed `mart_drill_slo` (4 of 4 steps) and commented 8 queries, 1,288 bytes, 0.00029 USD. Its database is dropped when it is closed; not checked yet |
-| A query without a partition filter is cancelled by the workgroup limit | **Not met.** Not run: it needs the synthetic volume of about 950 MB in the lake (runbook steps 15 to 17) |
+| A query without a partition filter is cancelled by the workgroup limit | **Met.** With 1,000,127 synthetic tool calls in the lake, the limit of `rl-data-ci` cancelled a query at 100,000,000 bytes: [result](results/lake/scan-limit.json) |
 | Nothing is left in the account after the clean-up | **Not met.** The clean-up was not run on purpose: Briefs 12 to 15 use the lake |
 
 ## What is not covered
