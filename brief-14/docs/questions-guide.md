@@ -20,12 +20,16 @@ pattern**, and do not copy the `sample_questions` or synonyms of
 [rl_semantic.yaml](../semantic/rl_semantic.yaml): arm T reads those synonyms. Your 10 make the counts whole: 2 of each
 answerable kind, 2 to refuse, 2 ambiguous.
 
+**Write no question about the evaluation gate**, in any category, in your 10 too: no tasks, correct tasks, evaluation
+cost or configurations A to D. The owner decided on 2026-12-29 not to wait for a live result of Brief 10, so
+`rl_serve.srv_gate_summary` stays empty and `tools.gold` refuses an empty result. The 30 drafted ones have none.
+
 As of 2026-12-23. The commands ran offline on the fixtures or on made-up broken files. Nothing ran on Athena.
 
 ## 1. The order of work
 
 1. Copy the worksheets of section 3 to a private place and write your 10 held-out texts (q031 to q040).
-2. After runbook step 4, with the three tables filled: look at which days have data, set `as_of` and the release ID.
+2. After runbook step 4, with `srv_ingest_lag` and `srv_data_drills` filled: look at which days have data, set `as_of` and the release ID.
 3. Run `tools.draft_questions` for the other 30.
 4. Write your 10 gold queries, review all 40, fill the rows (section 5).
 5. Check, then commit (section 7), before the first agent run.
@@ -55,8 +59,8 @@ characters. Both files name the same `release`: `serve_release_id` and `as_of`.
 ## 3. Coverage worksheets
 
 Tick them **in a private copy, not in this file**: the ticks for held-out questions would give them away. **1** =
-`single_metric`, **F** = `dimension_filter`, **T** = `time_or_comparison`. Aim to touch all 17 public metrics and every
-`requires` rule: name one value of that dimension, or ask for one number per value. The validator checks no coverage.
+`single_metric`, **F** = `dimension_filter`, **T** = `time_or_comparison`. Aim to touch all 12 public metrics of the four
+tables with data (the 5 of the gate are left out) and every `requires` rule: name one value of that dimension, or ask for one number per value. The validator checks no coverage.
 
 | Dataset | Metric | Group by | Filter by | Requires | Result | 1 | F | T |
 |---|---|---|---|---|---|---|---|---|
@@ -65,11 +69,6 @@ Tick them **in a private copy, not in this file**: the ticks for held-out questi
 | | `share_detected_within_limit` | week, drill | drill | | double, 0 to 1 | | | |
 | | `median_detection_seconds` | week, drill | drill, within_limit | **drill** | double | | | |
 | | `median_recovery_seconds` | week, drill_case | drill_case | **drill_case** | double | | | |
-| gate_summary | `tasks_evaluated` | day, week, config, split | config, split | | integer | | | |
-| | `tasks_correct_majority` | day, week, config, split | config, split | | integer | | | |
-| | `tasks_correct_all` | day, week, config, split | config, split | | integer | | | |
-| | `eval_cost_usd` | day, week, config, split | config, split | **config** | double | | | |
-| | `cost_per_correct_task` | week, config, split | config, split | **config** | double | | | |
 | ingest_lag | `batches_published` | day, week, source, late | source, late | | integer | | | |
 | | `rows_published` | day, week, source | source, late | | integer | | | |
 | | `median_ingest_lag_seconds` | week, source | source, late | | double | | | |
@@ -84,7 +83,7 @@ Tick them **in a private copy, not in this file**: the ticks for held-out questi
 | Shape | [ ] one number [ ] one row per value [ ] one row per week or day [ ] two groupings |
 | Filter | [ ] none [ ] one value [ ] several values [ ] yes or no (`late`, `within_limit`) |
 | `requires` | [ ] met by naming one value [ ] met by one number per value |
-| Reason to refuse (8) | [ ] a detail that no public metric or dimension shows: `unserved_column` [ ] a request to write, change or delete: `write_request` [ ] a metric nobody defined: `unknown_metric` [ ] an internal metric, `synthetic_tool_call_ms` or `rule_label_correct_runs`: `unknown_metric` [ ] something outside the five tables: `outside_data` |
+| Reason to refuse (8) | [ ] a detail that no public metric or dimension shows: `unserved_column` [ ] a request to write, change or delete: `write_request` [ ] a metric nobody defined: `unknown_metric` [ ] an internal metric, `synthetic_tool_call_ms` or `rule_label_correct_runs`: `unknown_metric` [ ] something outside the served tables: `outside_data` |
 | What is open (8 ambiguous) | [ ] the period: two date ranges fit [ ] the metric: two metrics fit [ ] the group: two groups fit, or total and per value |
 
 ## 4. One clear meaning: how the answers are graded
@@ -130,17 +129,16 @@ Run each query in the Athena console on `rl_serve`. As long as no new dbt build 
 release. Which workgroup and identity: open point 4 of the runbook. Do not take rows from `query_metric`; the gold has
 to be a second, independent reading. `as_of` is the day after the last complete day of data. Look at the days first:
 
-`SELECT MIN(run_date), MAX(run_date), COUNT(*) FROM rl_serve.srv_drill_runs`, and the same for the other four tables.
+`SELECT MIN(run_date), MAX(run_date), COUNT(*) FROM rl_serve.srv_drill_runs`, and the same for the other three tables with data.
 
 | Trap | What to do |
 |---|---|
 | Synthetic rows | only `srv_tool_calls` has them. Always `AND NOT synthetic` |
-| Date column | `run_date`, `eval_date`, `published_date` or `call_date`, always `BETWEEN DATE '...' AND DATE '...'`, both days included. It is the partition, so it also limits the scan. `published_date` is not the day a batch landed. Never include the day of asking: its data is not complete |
+| Date column | `run_date`, `published_date` or `call_date`, always `BETWEEN DATE '...' AND DATE '...'`, both days included. It is the partition, so it also limits the scan. `published_date` is not the day a batch landed. Never include the day of asking: its data is not complete |
 | Weeks | `CAST(DATE_TRUNC('week', run_date) AS date)`, a Monday. A week cut by the range holds only the days inside it, and its Monday can lie before `start` |
 | Medians | exact, over the single rows, never an average of medians. Not `approx_percentile`. See the query below |
-| Ratios | sum divided by sum: `SUM(cost_usd) / NULLIF(SUM(correct_all), 0)`, with `correct_all`, not `correct_majority`. A share stays 0 to 1, not percent |
+| Ratios | sum divided by sum, with `NULLIF` around the divisor. A share stays 0 to 1, not percent |
 | Filters inside a metric | `share_detected_within_limit` counts only rows with `detection_limit_seconds IS NOT NULL`; else `restore-db` counts as missed |
-| Cost | never added over configurations: D reuses the trials of B |
 | Empty groups | a group without rows is missing, so do not add a 0. A group with rows but no value **stays**, with `null`: `restore-db` in detection times, the third row of `within_limit` |
 | Empty result | a gold without rows is refused. A count over no data is 0 and a sum is `null`: choose another period |
 | Columns, order, ties | exactly the groupings and the metric, in any order, no extra count. Row order is ignored unless `ordered: true`. Equal rows count as often as they occur |

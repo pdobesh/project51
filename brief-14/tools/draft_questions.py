@@ -8,7 +8,8 @@ It writes evals/data_qa/questions.yaml and evals/data_qa/gold/q001.sql ... with 
 overwrites a file. Every `rows: []` is left for the owner: the validator refuses the file until it is filled.
 
 Questions about drills and tool calls name fixed days, the days of the committed events. The others have no dated
-data yet, so they ask about the last 30 or 90 days before the day of asking.
+data yet, so they ask about the last 30 days before the day of asking. No question is about the evaluation gate:
+srv_gate_summary stays empty (docs/questions-guide.md).
 
 The author also wrote the agent and the templates that these questions test. The dev split of a scoreboard built on
 them says less than one written by somebody else; the held-out split is the one that counts.
@@ -64,8 +65,8 @@ ANSWERABLE = [
      select("COUNT(*)", "srv_ingest_lag", "published_date")),
     ("single_metric", "last 30 days", "Looking at the last 30 days, how many faulty rows slipped through to the published table in data incident drills?",
      select("SUM(bad_rows_published)", "srv_data_drills", "run_date")),
-    ("single_metric", "last 90 days", "Over the last 90 days, how many tasks went through evaluation in all, adding up every configuration and split?",
-     select("SUM(tasks)", "srv_gate_summary", "eval_date")),
+    ("single_metric", DRILLS, "How many platform drills were detected within their time limit between 16 and 21 December 2026?",
+     select("COUNT(*)", "srv_drill_runs", "run_date", " AND detection_within_limit")),
     ("single_metric", DRILLS, "Among drills from 16 to 21 December 2026 that have a time limit, what fraction was spotted within it?",
      select("CAST(SUM(CASE WHEN detection_within_limit THEN 1 ELSE 0 END) AS double) / NULLIF(COUNT(*), 0)",
             "srv_drill_runs", "run_date", " AND detection_limit_seconds IS NOT NULL")),
@@ -75,8 +76,8 @@ ANSWERABLE = [
      median("detection_seconds", "", "srv_drill_runs", " AND drill = 'silent-stop'")),
     ("dimension_filter", CALLS, "How many times did agents call node_disk on 15 and 16 December 2026?",
      select("COUNT(*)", "srv_tool_calls", "call_date", " AND NOT synthetic AND tool = 'node_disk'")),
-    ("dimension_filter", "last 90 days", "What did evaluating configuration B cost in US dollars over the last 90 days?",
-     select("SUM(cost_usd)", "srv_gate_summary", "eval_date", " AND config = 'B'")),
+    ("dimension_filter", DRILLS, "What was the median recovery time in seconds of the silent-stop drills run between 16 and 21 December 2026?",
+     median("recovery_seconds", "", "srv_drill_runs", " AND drill_case = 'silent-stop'")),
     ("dimension_filter", "last 30 days", "In the last 30 days, how many rows did the batches from data_drill_results add?",
      select("SUM(row_count)", "srv_ingest_lag", "published_date", " AND source = 'data_drill_results'")),
     ("dimension_filter", "last 30 days", "How many incident drills of the class late_data were run over the last 30 days?",
@@ -89,8 +90,8 @@ ANSWERABLE = [
      median("recovery_seconds", "drill_case", "srv_drill_runs", " AND drill_case IN ('restore-db-fresh-node', 'restore-db-running-node')")),
     ("time_or_comparison", WEEKS, "For each of the weeks starting 14 and 21 December 2026, how many platform drills were run?",
      select(f"{week('run_date')}, COUNT(*)", "srv_drill_runs", "run_date", group=1), True),
-    ("time_or_comparison", "last 90 days", "Which configuration pays how much per task it always gets right? Give the figure for each one, last 90 days.",
-     select("config, CAST(SUM(cost_usd) AS double) / NULLIF(SUM(correct_all), 0)", "srv_gate_summary", "eval_date", group=1)),
+    ("time_or_comparison", CALLS, "Tool by tool, how many calls did the agents make to each on 15 and 16 December 2026?",
+     select("tool, COUNT(*)", "srv_tool_calls", "call_date", " AND NOT synthetic", group=1)),
     ("time_or_comparison", "last 30 days", "For each fault class, how many data incident drills were caught at the expected stage in the last 30 days?",
      select("fault_class, COUNT(*)", "srv_data_drills", "run_date", " AND caught_at_expected_stage", group=1)),
 ]
@@ -141,17 +142,11 @@ AMBIGUOUS = [
                 select("tool, COUNT(*)", "srv_tool_calls", "call_date", " AND NOT synthetic AND tool IN ('get_evidence', 'get_runbook')", group=1),
                 dimensions=("tool",), filters={"tool": ["get_evidence", "get_runbook"]}),
     ]),
-    ("metric", "How good was configuration B over the last 90 days?", [
-        reading("Good means tasks that were correct in every trial.", "tasks_correct_all", "last 90 days",
-                select("SUM(correct_all)", "srv_gate_summary", "eval_date", " AND config = 'B'"), filters={"config": ["B"]}),
-        reading("Good means tasks that were correct in most trials.", "tasks_correct_majority", "last 90 days",
-                select("SUM(correct_majority)", "srv_gate_summary", "eval_date", " AND config = 'B'"), filters={"config": ["B"]}),
-        reading("Good means tasks correct in every trial, apart for each split.", "tasks_correct_all", "last 90 days",
-                select("split, SUM(correct_all)", "srv_gate_summary", "eval_date", " AND config = 'B'", group=1),
-                dimensions=("split",), filters={"config": ["B"]}),
-        reading("Good means tasks correct in most trials, apart for each split.", "tasks_correct_majority", "last 90 days",
-                select("split, SUM(correct_majority)", "srv_gate_summary", "eval_date", " AND config = 'B'", group=1),
-                dimensions=("split",), filters={"config": ["B"]}),
+    ("metric", "How fast were the oom-kill drills between 16 and 21 December 2026?", [
+        reading("Fast means the median seconds to detection.", "median_detection_seconds", DRILLS,
+                median("detection_seconds", "", "srv_drill_runs", " AND drill = 'oom-kill'"), filters={"drill": ["oom-kill"]}),
+        reading("Fast means the median seconds to recovery.", "median_recovery_seconds", DRILLS,
+                median("recovery_seconds", "", "srv_drill_runs", " AND drill_case = 'oom-kill'"), filters={"drill_case": ["oom-kill"]}),
     ]),
     ("grouping", "Break down the batches published in the last 30 days.", [
         reading("Broken down by the source of the batch.", "batches_published", "last 30 days",

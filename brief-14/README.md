@@ -57,6 +57,8 @@ There are no results: the current configuration has not been evaluated live.
   from the same templates.
 - **The volume of `srv_tool_calls`**, the one large table: about 20 million rows, decided by the owner (PLAN.md,
   section 12). Brief 11 took the model over, and its size is measured offline only.
+- **`srv_gate_summary` stays without live data.** The owner decided on 2026-12-29 not to wait for a live result of
+  Brief 10, so the gate metrics are tested on fixtures only and no question of the evaluation asks about them.
 
 ## What does not exist yet
 
