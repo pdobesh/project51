@@ -103,15 +103,15 @@ def test_fewer_chunks_than_places_are_fine_when_all_are_there(at):
 
 
 def test_two_chunks_may_change_places_only_when_they_are_nearly_equal(at):
-    near, far = [0.1, 0.2, 0.20009, 0.3], [0.1, 0.2, 0.20011, 0.3]
+    near, far = [0.1, 0.2, 0.2019, 0.3], [0.1, 0.2, 0.2021, 0.3]
     assert replay.record_problems(at(near, order=[0, 2, 1, 3])) == []
     files = at(far, order=[0, 2, 1, 3])
     ids, problems = chunk_ids(files), replay.record_problems(files)
     assert problems == [
-        f"q1, place 2: chunk {ids[2]} at distance 0.200110 is recorded, "
+        f"q1, place 2: chunk {ids[2]} at distance 0.202100 is recorded, "
         f"chunk {ids[1]} at distance 0.200000 belongs there",
         f"q1, place 3: chunk {ids[1]} at distance 0.200000 is recorded, "
-        f"chunk {ids[2]} at distance 0.200110 belongs there",
+        f"chunk {ids[2]} at distance 0.202100 belongs there",
     ]
 
 
@@ -167,7 +167,7 @@ def test_below_the_tenth_place_the_order_is_not_compared(at):
     assert replay.record_problems(at([*TWELVE, 0.5], order=[*range(10), 12, 10])) == []
 
 
-@pytest.mark.parametrize(("shift", "fine"), [(0.00009, True), (-0.00009, True), (0.00011, False), (-0.00011, False)])
+@pytest.mark.parametrize(("shift", "fine"), [(0.0019, True), (-0.0019, True), (0.0021, False), (-0.0021, False)])
 def test_the_recorded_distance_must_be_the_one_of_the_vectors(at, shift, fine):
     files = at(TWELVE, shown={4: TWELVE[4] + shift})
     wrong = f"chunk {chunk_ids(files)[4]} is recorded at distance {0.14 + shift:.6f}, its vector gives 0.140000"

@@ -1,0 +1,2454 @@
+{
+  "evaluation": {
+    "chunk_ids_sha256": "3542e81809a9bdcdd8e4b97110c8935be3e7352ec1db23007e5b580881ed2f6c",
+    "chunker": "doc1",
+    "chunks": 163,
+    "documents": 163,
+    "draft": false,
+    "draft_reasons": [],
+    "est_tokens": 96805,
+    "excluded_queries": [],
+    "held_out_looked_at": false,
+    "held_out_queries": 10,
+    "parameters": {
+      "bm25_b": 0.75,
+      "bm25_k1": 1.2,
+      "bootstrap_samples": 10000,
+      "confidence": 0.95,
+      "k": 5,
+      "mrr_depth": 10,
+      "random_samples": 2000,
+      "seed": 13
+    },
+    "queries_with_ignored_documents": [],
+    "sections_not_found": [
+      {
+        "doc_id": "project44/runbooks/target-down.md",
+        "id": "q003",
+        "section": "Diagnose"
+      },
+      {
+        "doc_id": "project44/runbooks/drill-filesystem-almost-full.md",
+        "id": "q005",
+        "section": "Meaning"
+      },
+      {
+        "doc_id": "project44/drills/disk-full/README.md",
+        "id": "q005",
+        "section": "Safety"
+      },
+      {
+        "doc_id": "project43/drills/disk-full-visible/README.md",
+        "id": "q005",
+        "section": "Safety"
+      },
+      {
+        "doc_id": "project50/gateway/runbooks/database-backup-stale.md",
+        "id": "q009",
+        "section": "What to do"
+      },
+      {
+        "doc_id": "project44/runbooks/backup-too-old.md",
+        "id": "q011",
+        "section": "Known causes"
+      },
+      {
+        "doc_id": "project44/docs/adr/0004-node-level-backup.md",
+        "id": "q012",
+        "section": "Consequences"
+      },
+      {
+        "doc_id": "project44/README.md",
+        "id": "q012",
+        "section": "Limits"
+      },
+      {
+        "doc_id": "project44/README.md",
+        "id": "q013",
+        "section": "Monitoring (`deploy/monitoring/`)"
+      },
+      {
+        "doc_id": "project43/README.md",
+        "id": "q013",
+        "section": "Monitoring (`deploy/monitoring/`)"
+      },
+      {
+        "doc_id": "project44/drills/bad-release/README.md",
+        "id": "q014",
+        "section": "Why the change is made on the node"
+      },
+      {
+        "doc_id": "project43/drills/health-check-fail/README.md",
+        "id": "q015",
+        "section": "What separates it from oom-kill"
+      },
+      {
+        "doc_id": "project50/gateway/runbooks/kube-pod-oom-killed.md",
+        "id": "q015",
+        "section": "What to do"
+      },
+      {
+        "doc_id": "project50/gateway/runbooks/app-pod-restarting.md",
+        "id": "q015",
+        "section": "What to do"
+      },
+      {
+        "doc_id": "project44/runbooks/app-pod-restarting.md",
+        "id": "q015",
+        "section": "Diagnose"
+      },
+      {
+        "doc_id": "project44/drills/oom-kill/README.md",
+        "id": "q020",
+        "section": "Safety"
+      },
+      {
+        "doc_id": "project49/README.md",
+        "id": "q021",
+        "section": "Which limit stops a runaway loop (offline)"
+      },
+      {
+        "doc_id": "project43/postmortems/0001-disk-full.md",
+        "id": "q025",
+        "section": "Diagnosis with the runbook"
+      },
+      {
+        "doc_id": "project45/README.md",
+        "id": "q026",
+        "section": "Where the agent was wrong"
+      },
+      {
+        "doc_id": "projekt41/bootstrap/README.md",
+        "id": "q027",
+        "section": "Accepted risks"
+      },
+      {
+        "doc_id": "projekt41/docs/adr/0002-oidc-roles.md",
+        "id": "q027",
+        "section": "Evidence (2026-12-15)"
+      },
+      {
+        "doc_id": "project44/docs/adr/0004-node-level-backup.md",
+        "id": "q029",
+        "section": "Decision"
+      },
+      {
+        "doc_id": "project44/runbooks/README.md",
+        "id": "q035",
+        "section": "Getting to the cluster"
+      },
+      {
+        "doc_id": "projekt41/bootstrap/README.md",
+        "id": "q036",
+        "section": "Apply"
+      },
+      {
+        "doc_id": "project48/README.md",
+        "id": "q038",
+        "section": "Approving (owner only, after Phase 4)"
+      },
+      {
+        "doc_id": "project48/docs/adr/0008-approval-workflow.md",
+        "id": "q038",
+        "section": "Decision"
+      },
+      {
+        "doc_id": "project48/results/approval/README.md",
+        "id": "q039",
+        "section": "Redaction rules"
+      }
+    ],
+    "splits": {
+      "tuning": {
+        "arms": {
+          "bm25": {
+            "hit_at_5": {
+              "hits": 26,
+              "interval": [
+                0.6927816497238855,
+                0.9624465036616368
+              ],
+              "method": "clopper-pearson",
+              "of": 30
+            },
+            "mrr_at_10": {
+              "interval": [
+                0.6321329365079367,
+                0.8825396825396825
+              ],
+              "method": "percentile bootstrap over queries",
+              "value": 0.763095238095238
+            },
+            "ndcg_at_5": {
+              "interval": [
+                0.6064431385077041,
+                0.8478822612267006
+              ],
+              "method": "percentile bootstrap over queries",
+              "value": 0.7325724084884889
+            },
+            "per_query": [
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q001",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  },
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q002",
+                "ndcg": 0.8318724637288826,
+                "ranked": 159,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "3180afd997a01e9861ba906ef4e80be272cf7e2aec2e8b8204ccf288da2ddfbf",
+                    "doc_id": "project43/postmortems/0003-bad-release.md"
+                  },
+                  {
+                    "chunk_id": "18274f1b2f46b2efdb9f47d57f93514e19f2b7365b259ddd7e06a71f629ddf45",
+                    "doc_id": "project44/drills/bad-release/README.md"
+                  },
+                  {
+                    "chunk_id": "944a2cb5425e54edffa84db455cd21ab012a23995f338f6afedc6faa2587a2dd",
+                    "doc_id": "project44/runbooks/app-high-error-rate.md"
+                  },
+                  {
+                    "chunk_id": "0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d",
+                    "doc_id": "project43/drills/health-check-fail/README.md"
+                  },
+                  {
+                    "chunk_id": "0b255905c3ca7608b8c1c3ad38cfd4c27792d3079d7a2985becbe8b648dbc54c",
+                    "doc_id": "project44/runbooks/target-down.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 3,
+                "hit": true,
+                "id": "q003",
+                "ndcg": 0.5,
+                "ranked": 138,
+                "reciprocal_rank": 0.3333333333333333,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "3180afd997a01e9861ba906ef4e80be272cf7e2aec2e8b8204ccf288da2ddfbf",
+                    "doc_id": "project43/postmortems/0003-bad-release.md"
+                  },
+                  {
+                    "chunk_id": "18274f1b2f46b2efdb9f47d57f93514e19f2b7365b259ddd7e06a71f629ddf45",
+                    "doc_id": "project44/drills/bad-release/README.md"
+                  },
+                  {
+                    "chunk_id": "0b255905c3ca7608b8c1c3ad38cfd4c27792d3079d7a2985becbe8b648dbc54c",
+                    "doc_id": "project44/runbooks/target-down.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "944a2cb5425e54edffa84db455cd21ab012a23995f338f6afedc6faa2587a2dd",
+                    "doc_id": "project44/runbooks/app-high-error-rate.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 2,
+                "hit": true,
+                "id": "q005",
+                "ndcg": 0.7328286204777911,
+                "ranked": 161,
+                "reciprocal_rank": 0.5,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8",
+                    "doc_id": "project43/postmortems/0001-disk-full.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  },
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91",
+                    "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q006",
+                "ndcg": 0.8687949224876582,
+                "ranked": 156,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "b0aa59c3d148c43f59beb4c80210db54a11cb736bed71165567164470db86de0",
+                    "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91",
+                    "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8",
+                    "doc_id": "project43/postmortems/0001-disk-full.md"
+                  },
+                  {
+                    "chunk_id": "61ba4335fe296cd893ef7022452d69eb9d9a592ccdbc2c94c394e5c921a2bad2",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/node/NodeFilesystemFilesFillingUp.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q008",
+                "ndcg": 1.0,
+                "ranked": 155,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "a054556d3814ecf96d61b355bd9d1cf11f0b56a38070fb971ec2b39b0ba8438d",
+                    "doc_id": "project50/gateway/runbooks/kube-deployment-rollout-stuck.md"
+                  },
+                  {
+                    "chunk_id": "ae3df4f6940d16858cb6abaa2cc24a5f7df4e916ac32e6c83164ffc040a43f3a",
+                    "doc_id": "project43/postmortems/0002-oom-kill.md"
+                  },
+                  {
+                    "chunk_id": "1a0d0b02644c43d41c8f66d41dd489298e51e5b2595ffd9bb7f39f178db629cd",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeStatefulSetGenerationMismatch.md"
+                  },
+                  {
+                    "chunk_id": "6702ca7116d6a5eefe164c4948bd86b84563cff2f3f55eee7be97e40b39f08e0",
+                    "doc_id": "project42/README.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q009",
+                "ndcg": 1.0,
+                "ranked": 98,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412",
+                    "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q011",
+                "ndcg": 1.0,
+                "ranked": 156,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "b6415b59bc8ba639b1269b612db05836ea806234004f9aeed7f1688032d39fd2",
+                    "doc_id": "project44/runbooks/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 4,
+                "hit": true,
+                "id": "q012",
+                "ndcg": 0.5012658353418871,
+                "ranked": 155,
+                "reciprocal_rank": 0.25,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f",
+                    "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                  },
+                  {
+                    "chunk_id": "5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435",
+                    "doc_id": "project49/drills/loop/README.md"
+                  },
+                  {
+                    "chunk_id": "cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31",
+                    "doc_id": "project48/README.md"
+                  },
+                  {
+                    "chunk_id": "5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a",
+                    "doc_id": "project44/README.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 19,
+                "hit": false,
+                "id": "q013",
+                "ndcg": 0.0,
+                "ranked": 119,
+                "reciprocal_rank": 0.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "ae3df4f6940d16858cb6abaa2cc24a5f7df4e916ac32e6c83164ffc040a43f3a",
+                    "doc_id": "project43/postmortems/0002-oom-kill.md"
+                  },
+                  {
+                    "chunk_id": "944a2cb5425e54edffa84db455cd21ab012a23995f338f6afedc6faa2587a2dd",
+                    "doc_id": "project44/runbooks/app-high-error-rate.md"
+                  },
+                  {
+                    "chunk_id": "28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8",
+                    "doc_id": "project43/postmortems/0001-disk-full.md"
+                  },
+                  {
+                    "chunk_id": "1cc7ecd9ba55843e5a0c5e199c7d7f6dc4c99c82dfdfafcc09949253741da4fb",
+                    "doc_id": "project50/gateway/runbooks/app-high-error-rate.md"
+                  },
+                  {
+                    "chunk_id": "f9769789c74ab081604b218b1ea8d0d6a170e8a552a52f6fbcbcd41e74a4c830",
+                    "doc_id": "project50/gateway/runbooks/app-pod-restarting.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q014",
+                "ndcg": 1.0,
+                "ranked": 158,
+                "reciprocal_rank": 1.0,
+                "section_hit": true,
+                "top": [
+                  {
+                    "chunk_id": "18274f1b2f46b2efdb9f47d57f93514e19f2b7365b259ddd7e06a71f629ddf45",
+                    "doc_id": "project44/drills/bad-release/README.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  },
+                  {
+                    "chunk_id": "3180afd997a01e9861ba906ef4e80be272cf7e2aec2e8b8204ccf288da2ddfbf",
+                    "doc_id": "project43/postmortems/0003-bad-release.md"
+                  },
+                  {
+                    "chunk_id": "1cc7ecd9ba55843e5a0c5e199c7d7f6dc4c99c82dfdfafcc09949253741da4fb",
+                    "doc_id": "project50/gateway/runbooks/app-high-error-rate.md"
+                  },
+                  {
+                    "chunk_id": "944a2cb5425e54edffa84db455cd21ab012a23995f338f6afedc6faa2587a2dd",
+                    "doc_id": "project44/runbooks/app-high-error-rate.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q015",
+                "ndcg": 0.6366824387328317,
+                "ranked": 158,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d",
+                    "doc_id": "project43/drills/health-check-fail/README.md"
+                  },
+                  {
+                    "chunk_id": "f9769789c74ab081604b218b1ea8d0d6a170e8a552a52f6fbcbcd41e74a4c830",
+                    "doc_id": "project50/gateway/runbooks/app-pod-restarting.md"
+                  },
+                  {
+                    "chunk_id": "609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af",
+                    "doc_id": "project44/drills/oom-kill/README.md"
+                  },
+                  {
+                    "chunk_id": "1de4663c630b475b59a25b2056562d00b98ef556f7210b9e14339e9d1c8fa869",
+                    "doc_id": "project48/results/approval/README.md"
+                  },
+                  {
+                    "chunk_id": "4f5c6a86c2374d531248713c4fc1264fa088a52a02ed9c370c5427f685a2f90c",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusTSDBCompactionsFailing.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q017",
+                "ndcg": 0.7653606369886217,
+                "ranked": 122,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "88ad0ce902a5295bb12363f545be9fde4fa2eff1e8a50f9c12d913b4fd6fcc5a",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeHpaMaxedOut.md"
+                  },
+                  {
+                    "chunk_id": "a054556d3814ecf96d61b355bd9d1cf11f0b56a38070fb971ec2b39b0ba8438d",
+                    "doc_id": "project50/gateway/runbooks/kube-deployment-rollout-stuck.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q018",
+                "ndcg": 1.0,
+                "ranked": 141,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435",
+                    "doc_id": "project49/drills/loop/README.md"
+                  },
+                  {
+                    "chunk_id": "0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1",
+                    "doc_id": "project49/docs/runbook.md"
+                  },
+                  {
+                    "chunk_id": "ae3df4f6940d16858cb6abaa2cc24a5f7df4e916ac32e6c83164ffc040a43f3a",
+                    "doc_id": "project43/postmortems/0002-oom-kill.md"
+                  },
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  },
+                  {
+                    "chunk_id": "e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23",
+                    "doc_id": "project49/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q020",
+                "ndcg": 1.0,
+                "ranked": 147,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af",
+                    "doc_id": "project44/drills/oom-kill/README.md"
+                  },
+                  {
+                    "chunk_id": "0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d",
+                    "doc_id": "project43/drills/health-check-fail/README.md"
+                  },
+                  {
+                    "chunk_id": "ae205e37fd51976c1baf8d30defa5e314a8b40957ce0027a2898068ed80fca35",
+                    "doc_id": "project44/runbooks/app-pod-restarting.md"
+                  },
+                  {
+                    "chunk_id": "5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435",
+                    "doc_id": "project49/drills/loop/README.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q021",
+                "ndcg": 1.0,
+                "ranked": 117,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23",
+                    "doc_id": "project49/README.md"
+                  },
+                  {
+                    "chunk_id": "0e4988b007b82b86396254b73372ad102d1ca34319a2688e4624a62aa1a9f3f9",
+                    "doc_id": "project47/docs/adr/0006-strands-on-runtime.md"
+                  },
+                  {
+                    "chunk_id": "9e2d022fe3d5ea486109476212f0cc41a9207e593b972c1d0ea6e0f289b76628",
+                    "doc_id": "project48/bootstrap/policies/README.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "71101f56b36c68fb33afadd8699599e4b2bb69eb7e72a8c8befd1ebf35e4dda9",
+                    "doc_id": "project48/docs/adr/0003-account-wide-observability-in-bootstrap.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q022",
+                "ndcg": 0.7653606369886217,
+                "ranked": 137,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 2,
+                "hit": true,
+                "id": "q025",
+                "ndcg": 0.6309297535714575,
+                "ranked": 159,
+                "reciprocal_rank": 0.5,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91",
+                    "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8",
+                    "doc_id": "project43/postmortems/0001-disk-full.md"
+                  },
+                  {
+                    "chunk_id": "b0aa59c3d148c43f59beb4c80210db54a11cb736bed71165567164470db86de0",
+                    "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 2,
+                "hit": true,
+                "id": "q026",
+                "ndcg": 0.6309297535714575,
+                "ranked": 132,
+                "reciprocal_rank": 0.5,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "18274f1b2f46b2efdb9f47d57f93514e19f2b7365b259ddd7e06a71f629ddf45",
+                    "doc_id": "project44/drills/bad-release/README.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab",
+                    "doc_id": "project47/README.md"
+                  },
+                  {
+                    "chunk_id": "c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb",
+                    "doc_id": "project46/README.md"
+                  },
+                  {
+                    "chunk_id": "3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f",
+                    "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 6,
+                "hit": false,
+                "id": "q027",
+                "ndcg": 0.0,
+                "ranked": 112,
+                "reciprocal_rank": 0.16666666666666666,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a",
+                    "doc_id": "project44/README.md"
+                  },
+                  {
+                    "chunk_id": "45eb0025c96b497de80e1826bd34e6b1c1932e9a50f967fbba55d1780bd50be0",
+                    "doc_id": "project43/README.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "6702ca7116d6a5eefe164c4948bd86b84563cff2f3f55eee7be97e40b39f08e0",
+                    "doc_id": "project42/README.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 3,
+                "hit": true,
+                "id": "q028",
+                "ndcg": 0.5,
+                "ranked": 137,
+                "reciprocal_rank": 0.3333333333333333,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "71f5c915b801ca70bb5a31be9e8d8f77b45f8b4ff96868b7214991e8b1f22eaf",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/etcd/etcdInsufficientMembers.md"
+                  },
+                  {
+                    "chunk_id": "9533acc4c825299af0952309ca46ba6b5f1fddbb13941bf33c80d25f1aad507a",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeVersionMismatch.md"
+                  },
+                  {
+                    "chunk_id": "634cba5ac3c4444ea02c484ee2a85745fb1c14adbf9ebc72a8705689a053bfdb",
+                    "doc_id": "projekt41/docs/adr/0001-k3s-not-eks.md"
+                  },
+                  {
+                    "chunk_id": "54a9e417333bbdc754a1a0973e7de2dbe61cb9ce4dc2631cc9f80ffb77dd3fab",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeAPIErrorBudgetBurn.md"
+                  },
+                  {
+                    "chunk_id": "02fc37c397f67eac3d01cb836ae1bf740d4a509cd33388c4d26c8eca177d35eb",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/etcd/etcdNoLeader.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q029",
+                "ndcg": 1.0,
+                "ranked": 158,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412",
+                    "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a",
+                    "doc_id": "project44/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q030",
+                "ndcg": 1.0,
+                "ranked": 153,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391",
+                    "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                  },
+                  {
+                    "chunk_id": "c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb",
+                    "doc_id": "project46/README.md"
+                  },
+                  {
+                    "chunk_id": "888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab",
+                    "doc_id": "project47/README.md"
+                  },
+                  {
+                    "chunk_id": "cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31",
+                    "doc_id": "project48/README.md"
+                  },
+                  {
+                    "chunk_id": "9e2d022fe3d5ea486109476212f0cc41a9207e593b972c1d0ea6e0f289b76628",
+                    "doc_id": "project48/bootstrap/policies/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q032",
+                "ndcg": 1.0,
+                "ranked": 159,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "2dd4eb20b3f156cfee426b05aff33b1e6477d2270935ec5dc495325267536bc1",
+                    "doc_id": "project44/docs/adr/0003-ssm-documents-not-a-shell.md"
+                  },
+                  {
+                    "chunk_id": "5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a",
+                    "doc_id": "project44/README.md"
+                  },
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q033",
+                "ndcg": 1.0,
+                "ranked": 160,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "6d3fd5e5ef4325fb4db41f87d8489148a04e4512ad295e45e35ca17c785aa5ab",
+                    "doc_id": "project48/docs/adr/0002-synthetic-evidence.md"
+                  },
+                  {
+                    "chunk_id": "c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb",
+                    "doc_id": "project46/README.md"
+                  },
+                  {
+                    "chunk_id": "3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391",
+                    "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31",
+                    "doc_id": "project48/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q035",
+                "ndcg": 1.0,
+                "ranked": 160,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "b6415b59bc8ba639b1269b612db05836ea806234004f9aeed7f1688032d39fd2",
+                    "doc_id": "project44/runbooks/README.md"
+                  },
+                  {
+                    "chunk_id": "1de4663c630b475b59a25b2056562d00b98ef556f7210b9e14339e9d1c8fa869",
+                    "doc_id": "project48/results/approval/README.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "0a2f4b660bb38b9fc326c27ad8e2071a37056a9e64c3a668e09c84d152663c14",
+                    "doc_id": "projekt41/infra/README.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 7,
+                "hit": false,
+                "id": "q036",
+                "ndcg": 0.0,
+                "ranked": 83,
+                "reciprocal_rank": 0.14285714285714285,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "1de4663c630b475b59a25b2056562d00b98ef556f7210b9e14339e9d1c8fa869",
+                    "doc_id": "project48/results/approval/README.md"
+                  },
+                  {
+                    "chunk_id": "931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7",
+                    "doc_id": "projekt41/README.md"
+                  },
+                  {
+                    "chunk_id": "54a9e417333bbdc754a1a0973e7de2dbe61cb9ce4dc2631cc9f80ffb77dd3fab",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeAPIErrorBudgetBurn.md"
+                  },
+                  {
+                    "chunk_id": "5fb1240b5bdc28eb7363b9cefd19e1abec534f8769262dee471452db47540194",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeletDown.md"
+                  },
+                  {
+                    "chunk_id": "cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31",
+                    "doc_id": "project48/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q038",
+                "ndcg": 0.6131471927654584,
+                "ranked": 148,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f",
+                    "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                  },
+                  {
+                    "chunk_id": "6c67aaac8a3ea02edb1fadef975d4dec8dc42bc17c10b242157ef264cee14e70",
+                    "doc_id": "project45b/docs/adr/0001-ci-identity-oidc-vs-codebuild.md"
+                  },
+                  {
+                    "chunk_id": "0e4988b007b82b86396254b73372ad102d1ca34319a2688e4624a62aa1a9f3f9",
+                    "doc_id": "project47/docs/adr/0006-strands-on-runtime.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7",
+                    "doc_id": "projekt41/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 6,
+                "hit": false,
+                "id": "q039",
+                "ndcg": 0.0,
+                "ranked": 161,
+                "reciprocal_rank": 0.16666666666666666,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "c48217c26d404bed9ac554698a2e86862873984bb4db10ab156a9735acbc8988",
+                    "doc_id": "project45b/README.md"
+                  },
+                  {
+                    "chunk_id": "3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f",
+                    "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                  },
+                  {
+                    "chunk_id": "cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31",
+                    "doc_id": "project48/README.md"
+                  },
+                  {
+                    "chunk_id": "931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7",
+                    "doc_id": "projekt41/README.md"
+                  },
+                  {
+                    "chunk_id": "45eb0025c96b497de80e1826bd34e6b1c1932e9a50f967fbba55d1780bd50be0",
+                    "doc_id": "project43/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q040",
+                "ndcg": 1.0,
+                "ranked": 141,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab",
+                    "doc_id": "project47/README.md"
+                  },
+                  {
+                    "chunk_id": "3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391",
+                    "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                  },
+                  {
+                    "chunk_id": "c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb",
+                    "doc_id": "project46/README.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1",
+                    "doc_id": "project49/docs/runbook.md"
+                  }
+                ]
+              }
+            ],
+            "section_hit_at_5": null
+          },
+          "random": {
+            "hit_at_5": {
+              "expected_hits": 1.6264548276288107,
+              "method": "exact, hypergeometric",
+              "of": 30,
+              "range": [
+                0,
+                4
+              ]
+            },
+            "mrr_at_10": {
+              "interval": [
+                0.0,
+                0.08509589947089938
+              ],
+              "method": "simulation, 2000 random orders",
+              "value": 0.03071079365079365
+            },
+            "ndcg_at_5": {
+              "interval": [
+                0.0,
+                0.06285708108771323
+              ],
+              "method": "simulation, 2000 random orders",
+              "value": 0.020127074139940946
+            },
+            "section_hit_at_5": null
+          },
+          "s3_vectors": {
+            "hit_at_5": {
+              "hits": 25,
+              "interval": [
+                0.6527883011658693,
+                0.9435783035319285
+              ],
+              "method": "clopper-pearson",
+              "of": 30
+            },
+            "mrr_at_10": {
+              "interval": [
+                0.5907407407407407,
+                0.861111111111111
+              ],
+              "method": "percentile bootstrap over queries",
+              "value": 0.7300925925925926
+            },
+            "ndcg_at_5": {
+              "interval": [
+                0.5588723988785756,
+                0.818610958691107
+              ],
+              "method": "percentile bootstrap over queries",
+              "value": 0.6930290704776926
+            },
+            "per_query": [
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q001",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412",
+                    "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                  },
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q002",
+                "ndcg": 0.6366824387328317,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "1cc7ecd9ba55843e5a0c5e199c7d7f6dc4c99c82dfdfafcc09949253741da4fb",
+                    "doc_id": "project50/gateway/runbooks/app-high-error-rate.md"
+                  },
+                  {
+                    "chunk_id": "944a2cb5425e54edffa84db455cd21ab012a23995f338f6afedc6faa2587a2dd",
+                    "doc_id": "project44/runbooks/app-high-error-rate.md"
+                  },
+                  {
+                    "chunk_id": "ae205e37fd51976c1baf8d30defa5e314a8b40957ce0027a2898068ed80fca35",
+                    "doc_id": "project44/runbooks/app-pod-restarting.md"
+                  },
+                  {
+                    "chunk_id": "f9769789c74ab081604b218b1ea8d0d6a170e8a552a52f6fbcbcd41e74a4c830",
+                    "doc_id": "project50/gateway/runbooks/app-pod-restarting.md"
+                  },
+                  {
+                    "chunk_id": "a68cc8e4f021ab70a938ed250a2c9affcaf5b9f49a1dc80b9b9888517b56d891",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubePodCrashLooping.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q003",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "0b255905c3ca7608b8c1c3ad38cfd4c27792d3079d7a2985becbe8b648dbc54c",
+                    "doc_id": "project44/runbooks/target-down.md"
+                  },
+                  {
+                    "chunk_id": "143acb75890ae53cb38d358d536df0d19f3a2dc5aa0194ce5b46d272056c8d07",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/general/TargetDown.md"
+                  },
+                  {
+                    "chunk_id": "01899c3d7e39c833b8e366f52dbb6516a826f1fbb9029e786fd17781ea818d00",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusTargetLimitHit.md"
+                  },
+                  {
+                    "chunk_id": "f7f5d9fd9c21d84b93242ebe8316db631d570a1c3b66d0985bc127e577bdb882",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/alertmanager/AlertmanagerClusterDown.md"
+                  },
+                  {
+                    "chunk_id": "5fb1240b5bdc28eb7363b9cefd19e1abec534f8769262dee471452db47540194",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeletDown.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q005",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91",
+                    "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  },
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8",
+                    "doc_id": "project43/postmortems/0001-disk-full.md"
+                  },
+                  {
+                    "chunk_id": "b0aa59c3d148c43f59beb4c80210db54a11cb736bed71165567164470db86de0",
+                    "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q006",
+                "ndcg": 0.8687949224876582,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  },
+                  {
+                    "chunk_id": "473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91",
+                    "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "b0aa59c3d148c43f59beb4c80210db54a11cb736bed71165567164470db86de0",
+                    "doc_id": "project50/gateway/runbooks/node-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "61ba4335fe296cd893ef7022452d69eb9d9a592ccdbc2c94c394e5c921a2bad2",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/node/NodeFilesystemFilesFillingUp.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 3,
+                "hit": true,
+                "id": "q008",
+                "ndcg": 0.5,
+                "ranked": 30,
+                "reciprocal_rank": 0.3333333333333333,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "a68cc8e4f021ab70a938ed250a2c9affcaf5b9f49a1dc80b9b9888517b56d891",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubePodCrashLooping.md"
+                  },
+                  {
+                    "chunk_id": "39e61f29a051393791f9dc1c256cf0e8e10cb746ad37b8681ccbe57c4cced113",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeDeploymentGenerationMismatch.md"
+                  },
+                  {
+                    "chunk_id": "a054556d3814ecf96d61b355bd9d1cf11f0b56a38070fb971ec2b39b0ba8438d",
+                    "doc_id": "project50/gateway/runbooks/kube-deployment-rollout-stuck.md"
+                  },
+                  {
+                    "chunk_id": "51865d8d346b7cc709ac0e5d2486c9a268d0f7d30d1a3efad00ba4623eccee31",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeDaemonSetRolloutStuck.md"
+                  },
+                  {
+                    "chunk_id": "6ab1075e9fd5174a333055fd4ff7d6ba2a5b08ad77dd6fea5b370b1da3e2b6c4",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeDeploymentReplicasMismatch.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q009",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412",
+                    "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  },
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q011",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412",
+                    "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                  },
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "46e8e2e67648de6af682c233f0ff2272ecca51ebffcbe7d62eb7800b4977b85d",
+                    "doc_id": "projekt41/docs/adr/0002-oidc-roles.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 21,
+                "hit": false,
+                "id": "q012",
+                "ndcg": 0.0,
+                "ranked": 30,
+                "reciprocal_rank": 0.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "31a48834e2bb9e686bb950ce422026d56ae66b78e80ed63f893fdef797dbd0e7",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus-operator/PrometheusOperatorNotReady.md"
+                  },
+                  {
+                    "chunk_id": "bc1bf938a45aa878dd9451f8c0cbdae17dbabee530e2231de401eb1de05256d2",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusBadConfig.md"
+                  },
+                  {
+                    "chunk_id": "8af6b3520f42729194ac500e4793b4a736f394984d246e8b8581895e90dc4757",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusTSDBReloadsFailing.md"
+                  },
+                  {
+                    "chunk_id": "86521ce3081b56eef45d44a8418987818fd97447af818cee52816c382d8b7b57",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusNotConnectedToAlertmanagers.md"
+                  },
+                  {
+                    "chunk_id": "438cf2d397c15df3928e93ff6de40663615b127ab0e763a9173c65301254a72e",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusTargetSyncFailure.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": null,
+                "hit": false,
+                "id": "q013",
+                "ndcg": 0.0,
+                "ranked": 30,
+                "reciprocal_rank": 0.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "07c93592b197ec2b3b24451e40bce26a12e289f3fc26822ef3bf2019e38222d8",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/alertmanager/AlertmanagerClusterFailedToSendAlerts.md"
+                  },
+                  {
+                    "chunk_id": "e2e421dff0e5c4979486ed0c0184aa90c306091d0c7ccb2c1402bb25aa18cf3e",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/alertmanager/AlertmanagerFailedToSendAlerts.md"
+                  },
+                  {
+                    "chunk_id": "434894b6475ca45a5a83f838b7427743827362608801e05f53c27f39db5a1bd0",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/general/Watchdog.md"
+                  },
+                  {
+                    "chunk_id": "fb99031e0abc4df4f59eab3172b348678414aa1c52e28f58569e97898b719de1",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusErrorSendingAlertsToAnyAlertmanager.md"
+                  },
+                  {
+                    "chunk_id": "ff9b06d4c80425f902bccb95716190fc040b5b4834a9d8ef8f8ec124faa058a3",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusErrorSendingAlertsToSomeAlertmanagers.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q014",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": true,
+                "top": [
+                  {
+                    "chunk_id": "18274f1b2f46b2efdb9f47d57f93514e19f2b7365b259ddd7e06a71f629ddf45",
+                    "doc_id": "project44/drills/bad-release/README.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  },
+                  {
+                    "chunk_id": "3180afd997a01e9861ba906ef4e80be272cf7e2aec2e8b8204ccf288da2ddfbf",
+                    "doc_id": "project43/postmortems/0003-bad-release.md"
+                  },
+                  {
+                    "chunk_id": "944a2cb5425e54edffa84db455cd21ab012a23995f338f6afedc6faa2587a2dd",
+                    "doc_id": "project44/runbooks/app-high-error-rate.md"
+                  },
+                  {
+                    "chunk_id": "609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af",
+                    "doc_id": "project44/drills/oom-kill/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q015",
+                "ndcg": 0.6366824387328317,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d",
+                    "doc_id": "project43/drills/health-check-fail/README.md"
+                  },
+                  {
+                    "chunk_id": "af318627e5867195a6b5f82a0a8047204902f7ccf432eede2fb09f45b8b0c0b0",
+                    "doc_id": "project50/gateway/runbooks/kube-pod-oom-killed.md"
+                  },
+                  {
+                    "chunk_id": "609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af",
+                    "doc_id": "project44/drills/oom-kill/README.md"
+                  },
+                  {
+                    "chunk_id": "ae3df4f6940d16858cb6abaa2cc24a5f7df4e916ac32e6c83164ffc040a43f3a",
+                    "doc_id": "project43/postmortems/0002-oom-kill.md"
+                  },
+                  {
+                    "chunk_id": "e2e26ad5d40e4352c94dc95014fbf25c1ed8a323a78d444b8826a0497d865b73",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeMemoryOvercommit.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q017",
+                "ndcg": 0.7039180890341347,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a",
+                    "doc_id": "project44/drills/silent-stop/README.md"
+                  },
+                  {
+                    "chunk_id": "bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412",
+                    "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q018",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435",
+                    "doc_id": "project49/drills/loop/README.md"
+                  },
+                  {
+                    "chunk_id": "e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23",
+                    "doc_id": "project49/README.md"
+                  },
+                  {
+                    "chunk_id": "0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1",
+                    "doc_id": "project49/docs/runbook.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  },
+                  {
+                    "chunk_id": "a956b2923566e2e28041b86683eda1ce7db17ffa17f39de1f8fcd8a5937bfb81",
+                    "doc_id": "project49/drills/log-injection/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 8,
+                "hit": false,
+                "id": "q020",
+                "ndcg": 0.0,
+                "ranked": 30,
+                "reciprocal_rank": 0.125,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  },
+                  {
+                    "chunk_id": "0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1",
+                    "doc_id": "project49/docs/runbook.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  },
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8",
+                    "doc_id": "project43/postmortems/0001-disk-full.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q021",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23",
+                    "doc_id": "project49/README.md"
+                  },
+                  {
+                    "chunk_id": "0e4988b007b82b86396254b73372ad102d1ca34319a2688e4624a62aa1a9f3f9",
+                    "doc_id": "project47/docs/adr/0006-strands-on-runtime.md"
+                  },
+                  {
+                    "chunk_id": "3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391",
+                    "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                  },
+                  {
+                    "chunk_id": "888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab",
+                    "doc_id": "project47/README.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q022",
+                "ndcg": 0.7653606369886217,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  },
+                  {
+                    "chunk_id": "06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a",
+                    "doc_id": "project44/runbooks/restore-db.md"
+                  },
+                  {
+                    "chunk_id": "58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a",
+                    "doc_id": "project44/runbooks/backup-too-old.md"
+                  },
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412",
+                    "doc_id": "project50/gateway/runbooks/database-backup-stale.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 3,
+                "hit": true,
+                "id": "q025",
+                "ndcg": 0.5,
+                "ranked": 30,
+                "reciprocal_rank": 0.3333333333333333,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd",
+                    "doc_id": "project43/drills/disk-full-visible/README.md"
+                  },
+                  {
+                    "chunk_id": "473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91",
+                    "doc_id": "project44/runbooks/drill-filesystem-almost-full.md"
+                  },
+                  {
+                    "chunk_id": "28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8",
+                    "doc_id": "project43/postmortems/0001-disk-full.md"
+                  },
+                  {
+                    "chunk_id": "da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6",
+                    "doc_id": "project44/drills/disk-full/README.md"
+                  },
+                  {
+                    "chunk_id": "bc87314900a414eac45dd01ce8213fc699784137ddd45fbfbdbc6bb54997f1e3",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/node/NodeFilesystemSpaceFillingUp.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 2,
+                "hit": true,
+                "id": "q026",
+                "ndcg": 0.6309297535714575,
+                "ranked": 30,
+                "reciprocal_rank": 0.5,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "3180afd997a01e9861ba906ef4e80be272cf7e2aec2e8b8204ccf288da2ddfbf",
+                    "doc_id": "project43/postmortems/0003-bad-release.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1",
+                    "doc_id": "project44/drills/restore-db/README.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  },
+                  {
+                    "chunk_id": "72769e89490d8be643c71142a9c43c098ad81bdf50af35d0d968076f902c5d92",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeAggregatedAPIDown.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 9,
+                "hit": false,
+                "id": "q027",
+                "ndcg": 0.0,
+                "ranked": 30,
+                "reciprocal_rank": 0.1111111111111111,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "f94aa067e5171cbd2d63dbd781313eb6ab6a323c07eea844a5289bf06f53a609",
+                    "doc_id": "project48/docs/adr/0001-no-aws-access-from-ci.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "6c67aaac8a3ea02edb1fadef975d4dec8dc42bc17c10b242157ef264cee14e70",
+                    "doc_id": "project45b/docs/adr/0001-ci-identity-oidc-vs-codebuild.md"
+                  },
+                  {
+                    "chunk_id": "3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391",
+                    "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                  },
+                  {
+                    "chunk_id": "2dd4eb20b3f156cfee426b05aff33b1e6477d2270935ec5dc495325267536bc1",
+                    "doc_id": "project44/docs/adr/0003-ssm-documents-not-a-shell.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q028",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "634cba5ac3c4444ea02c484ee2a85745fb1c14adbf9ebc72a8705689a053bfdb",
+                    "doc_id": "projekt41/docs/adr/0001-k3s-not-eks.md"
+                  },
+                  {
+                    "chunk_id": "d1c9e65f0aee1d01b5722853a33fa43bed2cf1bcbbc93b8285d4583d2fd38290",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeControllerManagerDown.md"
+                  },
+                  {
+                    "chunk_id": "5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a",
+                    "doc_id": "project44/README.md"
+                  },
+                  {
+                    "chunk_id": "931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7",
+                    "doc_id": "projekt41/README.md"
+                  },
+                  {
+                    "chunk_id": "45eb0025c96b497de80e1826bd34e6b1c1932e9a50f967fbba55d1780bd50be0",
+                    "doc_id": "project43/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q029",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8",
+                    "doc_id": "project44/docs/adr/0004-node-level-backup.md"
+                  },
+                  {
+                    "chunk_id": "5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a",
+                    "doc_id": "project44/README.md"
+                  },
+                  {
+                    "chunk_id": "45eb0025c96b497de80e1826bd34e6b1c1932e9a50f967fbba55d1780bd50be0",
+                    "doc_id": "project43/README.md"
+                  },
+                  {
+                    "chunk_id": "823dea4a67de71b6acb21c69489ebc17b6f688e2a298712167d41a457d3b3b74",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeJobCompletion.md"
+                  },
+                  {
+                    "chunk_id": "5a0a4acad3abd4d47bf136c036bccdb4f680ea3bcfc8b385a57d4e34c2b157db",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeSchedulerDown.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q030",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391",
+                    "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                  },
+                  {
+                    "chunk_id": "c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb",
+                    "doc_id": "project46/README.md"
+                  },
+                  {
+                    "chunk_id": "5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435",
+                    "doc_id": "project49/drills/loop/README.md"
+                  },
+                  {
+                    "chunk_id": "888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab",
+                    "doc_id": "project47/README.md"
+                  },
+                  {
+                    "chunk_id": "cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31",
+                    "doc_id": "project48/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q032",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "2dd4eb20b3f156cfee426b05aff33b1e6477d2270935ec5dc495325267536bc1",
+                    "doc_id": "project44/docs/adr/0003-ssm-documents-not-a-shell.md"
+                  },
+                  {
+                    "chunk_id": "0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1",
+                    "doc_id": "project49/docs/runbook.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  },
+                  {
+                    "chunk_id": "a956b2923566e2e28041b86683eda1ce7db17ffa17f39de1f8fcd8a5937bfb81",
+                    "doc_id": "project49/drills/log-injection/README.md"
+                  },
+                  {
+                    "chunk_id": "e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23",
+                    "doc_id": "project49/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q033",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "6d3fd5e5ef4325fb4db41f87d8489148a04e4512ad295e45e35ca17c785aa5ab",
+                    "doc_id": "project48/docs/adr/0002-synthetic-evidence.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435",
+                    "doc_id": "project49/drills/loop/README.md"
+                  },
+                  {
+                    "chunk_id": "e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23",
+                    "doc_id": "project49/README.md"
+                  },
+                  {
+                    "chunk_id": "720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67",
+                    "doc_id": "project44/drills/README.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 1,
+                "hit": true,
+                "id": "q035",
+                "ndcg": 1.0,
+                "ranked": 30,
+                "reciprocal_rank": 1.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "b6415b59bc8ba639b1269b612db05836ea806234004f9aeed7f1688032d39fd2",
+                    "doc_id": "project44/runbooks/README.md"
+                  },
+                  {
+                    "chunk_id": "45eb0025c96b497de80e1826bd34e6b1c1932e9a50f967fbba55d1780bd50be0",
+                    "doc_id": "project43/README.md"
+                  },
+                  {
+                    "chunk_id": "5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a",
+                    "doc_id": "project44/README.md"
+                  },
+                  {
+                    "chunk_id": "6702ca7116d6a5eefe164c4948bd86b84563cff2f3f55eee7be97e40b39f08e0",
+                    "doc_id": "project42/README.md"
+                  },
+                  {
+                    "chunk_id": "5fb1240b5bdc28eb7363b9cefd19e1abec534f8769262dee471452db47540194",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeletDown.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": null,
+                "hit": false,
+                "id": "q036",
+                "ndcg": 0.0,
+                "ranked": 30,
+                "reciprocal_rank": 0.0,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "07c93592b197ec2b3b24451e40bce26a12e289f3fc26822ef3bf2019e38222d8",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/alertmanager/AlertmanagerClusterFailedToSendAlerts.md"
+                  },
+                  {
+                    "chunk_id": "e2e421dff0e5c4979486ed0c0184aa90c306091d0c7ccb2c1402bb25aa18cf3e",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/alertmanager/AlertmanagerFailedToSendAlerts.md"
+                  },
+                  {
+                    "chunk_id": "434894b6475ca45a5a83f838b7427743827362608801e05f53c27f39db5a1bd0",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/general/Watchdog.md"
+                  },
+                  {
+                    "chunk_id": "54a9e417333bbdc754a1a0973e7de2dbe61cb9ce4dc2631cc9f80ffb77dd3fab",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeAPIErrorBudgetBurn.md"
+                  },
+                  {
+                    "chunk_id": "fb99031e0abc4df4f59eab3172b348678414aa1c52e28f58569e97898b719de1",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus/PrometheusErrorSendingAlertsToAnyAlertmanager.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 2,
+                "hit": true,
+                "id": "q038",
+                "ndcg": 0.38685280723454163,
+                "ranked": 30,
+                "reciprocal_rank": 0.5,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "a054556d3814ecf96d61b355bd9d1cf11f0b56a38070fb971ec2b39b0ba8438d",
+                    "doc_id": "project50/gateway/runbooks/kube-deployment-rollout-stuck.md"
+                  },
+                  {
+                    "chunk_id": "3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f",
+                    "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                  },
+                  {
+                    "chunk_id": "1de4663c630b475b59a25b2056562d00b98ef556f7210b9e14339e9d1c8fa869",
+                    "doc_id": "project48/results/approval/README.md"
+                  },
+                  {
+                    "chunk_id": "51865d8d346b7cc709ac0e5d2486c9a268d0f7d30d1a3efad00ba4623eccee31",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/kubernetes/KubeDaemonSetRolloutStuck.md"
+                  },
+                  {
+                    "chunk_id": "4affe6f737ae34b439f8e92002722774d52722ac3dc01ad7607657dbf0f2fb5e",
+                    "doc_id": "prometheus-operator/runbooks/content/runbooks/prometheus-operator/PrometheusOperatorRejectedResources.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 2,
+                "hit": true,
+                "id": "q039",
+                "ndcg": 0.6309297535714575,
+                "ranked": 30,
+                "reciprocal_rank": 0.5,
+                "section_hit": false,
+                "top": [
+                  {
+                    "chunk_id": "3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f",
+                    "doc_id": "project48/docs/adr/0008-approval-workflow.md"
+                  },
+                  {
+                    "chunk_id": "1de4663c630b475b59a25b2056562d00b98ef556f7210b9e14339e9d1c8fa869",
+                    "doc_id": "project48/results/approval/README.md"
+                  },
+                  {
+                    "chunk_id": "cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31",
+                    "doc_id": "project48/README.md"
+                  },
+                  {
+                    "chunk_id": "a054556d3814ecf96d61b355bd9d1cf11f0b56a38070fb971ec2b39b0ba8438d",
+                    "doc_id": "project50/gateway/runbooks/kube-deployment-rollout-stuck.md"
+                  },
+                  {
+                    "chunk_id": "6c67aaac8a3ea02edb1fadef975d4dec8dc42bc17c10b242157ef264cee14e70",
+                    "doc_id": "project45b/docs/adr/0001-ci-identity-oidc-vs-codebuild.md"
+                  }
+                ]
+              },
+              {
+                "first_relevant_rank": 2,
+                "hit": true,
+                "id": "q040",
+                "ndcg": 0.5307212739772434,
+                "ranked": 30,
+                "reciprocal_rank": 0.5,
+                "section_hit": null,
+                "top": [
+                  {
+                    "chunk_id": "0e4988b007b82b86396254b73372ad102d1ca34319a2688e4624a62aa1a9f3f9",
+                    "doc_id": "project47/docs/adr/0006-strands-on-runtime.md"
+                  },
+                  {
+                    "chunk_id": "3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391",
+                    "doc_id": "project47/docs/adr/0005-tool-gateway-and-policy.md"
+                  },
+                  {
+                    "chunk_id": "888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab",
+                    "doc_id": "project47/README.md"
+                  },
+                  {
+                    "chunk_id": "d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e",
+                    "doc_id": "project45/README.md"
+                  },
+                  {
+                    "chunk_id": "ff5554dad3a8dd13c581df186e9ae2a71460de608cca21976bcb06db05fc8b8c",
+                    "doc_id": "project50/README.md"
+                  }
+                ]
+              }
+            ],
+            "section_hit_at_5": null
+          }
+        },
+        "queries": [
+          "q001",
+          "q002",
+          "q003",
+          "q005",
+          "q006",
+          "q008",
+          "q009",
+          "q011",
+          "q012",
+          "q013",
+          "q014",
+          "q015",
+          "q017",
+          "q018",
+          "q020",
+          "q021",
+          "q022",
+          "q025",
+          "q026",
+          "q027",
+          "q028",
+          "q029",
+          "q030",
+          "q032",
+          "q033",
+          "q035",
+          "q036",
+          "q038",
+          "q039",
+          "q040"
+        ]
+      }
+    }
+  },
+  "gate": {
+    "compared": [
+      "q001",
+      "q002",
+      "q003",
+      "q005",
+      "q006",
+      "q008",
+      "q009",
+      "q011",
+      "q012",
+      "q013",
+      "q014",
+      "q015",
+      "q017",
+      "q018",
+      "q020",
+      "q021",
+      "q022",
+      "q025",
+      "q026",
+      "q027",
+      "q028",
+      "q029",
+      "q030",
+      "q032",
+      "q033",
+      "q035",
+      "q036",
+      "q038",
+      "q039",
+      "q040"
+    ],
+    "compared_with": 1,
+    "hits": {
+      "live": 25,
+      "new": 25,
+      "twin": 25
+    },
+    "left_out": [],
+    "neighbours": {
+      "allowed": 4,
+      "missed": [],
+      "of": 400
+    },
+    "passed": false,
+    "reasons": [
+      "q001, place 2: chunk 58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a is recorded at distance 0.549721, its vector gives 0.549465",
+      "q001, place 3: chunk bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412 is recorded at distance 0.591092, its vector gives 0.591367",
+      "q001, place 5: chunk 06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a is recorded at distance 0.697073, its vector gives 0.696922",
+      "q001, place 6: chunk 28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8 is recorded at distance 0.768762, its vector gives 0.769004",
+      "q001, place 7: chunk 7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8 is recorded at distance 0.773713, its vector gives 0.773943",
+      "q001, place 8: chunk f9769789c74ab081604b218b1ea8d0d6a170e8a552a52f6fbcbcd41e74a4c830 at distance 0.778251 is recorded, chunk da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6 at distance 0.777888 belongs there",
+      "q001, place 8: chunk f9769789c74ab081604b218b1ea8d0d6a170e8a552a52f6fbcbcd41e74a4c830 is recorded at distance 0.777893, its vector gives 0.778251",
+      "q001, place 9: chunk da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6 at distance 0.777888 is recorded, chunk f9769789c74ab081604b218b1ea8d0d6a170e8a552a52f6fbcbcd41e74a4c830 at distance 0.778251 belongs there",
+      "q001, place 10: chunk 0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d is recorded at distance 0.784925, its vector gives 0.784539",
+      "q002, place 1: chunk 1cc7ecd9ba55843e5a0c5e199c7d7f6dc4c99c82dfdfafcc09949253741da4fb is recorded at distance 0.274776, its vector gives 0.275069",
+      "q002, place 3: chunk ae205e37fd51976c1baf8d30defa5e314a8b40957ce0027a2898068ed80fca35 is recorded at distance 0.426085, its vector gives 0.425917",
+      "q002, place 5: chunk a68cc8e4f021ab70a938ed250a2c9affcaf5b9f49a1dc80b9b9888517b56d891 is recorded at distance 0.508650, its vector gives 0.508780",
+      "q002, place 6: chunk f4cfc40c259261be94bdbfc986d1e655ac914960c56dc730f59b593e5b4e156c is recorded at distance 0.520407, its vector gives 0.519912",
+      "q002, place 7: chunk 0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d is recorded at distance 0.527555, its vector gives 0.527307",
+      "q002, place 8: chunk ae3df4f6940d16858cb6abaa2cc24a5f7df4e916ac32e6c83164ffc040a43f3a is recorded at distance 0.535928, its vector gives 0.535826",
+      "q002, place 9: chunk 609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af is recorded at distance 0.584190, its vector gives 0.584021",
+      "q002, place 10: chunk a8574bcf86f9ce8ea35d782efb0e6d05cbddecf55ab30fd725723901c4d4aace is recorded at distance 0.585319, its vector gives 0.585448",
+      "q003, place 1: chunk 0b255905c3ca7608b8c1c3ad38cfd4c27792d3079d7a2985becbe8b648dbc54c is recorded at distance 0.503719, its vector gives 0.503499",
+      "q003, place 3: chunk 01899c3d7e39c833b8e366f52dbb6516a826f1fbb9029e786fd17781ea818d00 is recorded at distance 0.752802, its vector gives 0.752682",
+      "q003, place 4: chunk f7f5d9fd9c21d84b93242ebe8316db631d570a1c3b66d0985bc127e577bdb882 is recorded at distance 0.754964, its vector gives 0.755121",
+      "q003, place 6: chunk 5a0a4acad3abd4d47bf136c036bccdb4f680ea3bcfc8b385a57d4e34c2b157db is recorded at distance 0.799951, its vector gives 0.799837",
+      "q003, place 7: chunk d1c9e65f0aee1d01b5722853a33fa43bed2cf1bcbbc93b8285d4583d2fd38290 is recorded at distance 0.801499, its vector gives 0.802037",
+      "q003, place 9: chunk 72769e89490d8be643c71142a9c43c098ad81bdf50af35d0d968076f902c5d92 is recorded at distance 0.815726, its vector gives 0.815935",
+      "q003, place 10: chunk 17034e697bd68687889773444c714d38893d066a43d7cf85d0939f64afb30a42 is recorded at distance 0.820158, its vector gives 0.820359",
+      "q004, place 1: chunk e2e26ad5d40e4352c94dc95014fbf25c1ed8a323a78d444b8826a0497d865b73 is recorded at distance 0.698172, its vector gives 0.698454",
+      "q004, place 4: chunk af318627e5867195a6b5f82a0a8047204902f7ccf432eede2fb09f45b8b0c0b0 is recorded at distance 0.722074, its vector gives 0.721732",
+      "q004, place 6: chunk 609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af is recorded at distance 0.738906, its vector gives 0.738554",
+      "q004, place 7: chunk 0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d is recorded at distance 0.744121, its vector gives 0.743811",
+      "q004, place 8: chunk a68cc8e4f021ab70a938ed250a2c9affcaf5b9f49a1dc80b9b9888517b56d891 is recorded at distance 0.751754, its vector gives 0.751634",
+      "q004, place 10: chunk ff0d97d119e6022caeaa736653a7bd68bb16aa5b09b7b760c617150bc43245f3 is recorded at distance 0.770060, its vector gives 0.769845",
+      "q005, place 3: chunk 3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd is recorded at distance 0.244169, its vector gives 0.244354",
+      "q005, place 5: chunk b0aa59c3d148c43f59beb4c80210db54a11cb736bed71165567164470db86de0 is recorded at distance 0.307677, its vector gives 0.307865",
+      "q006, place 1: chunk 3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd is recorded at distance 0.511606, its vector gives 0.511382",
+      "q006, place 2: chunk da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6 is recorded at distance 0.527786, its vector gives 0.527913",
+      "q006, place 3: chunk 473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91 is recorded at distance 0.536891, its vector gives 0.537045",
+      "q006, place 4: chunk b0aa59c3d148c43f59beb4c80210db54a11cb736bed71165567164470db86de0 is recorded at distance 0.571715, its vector gives 0.571910",
+      "q006, place 5: chunk 61ba4335fe296cd893ef7022452d69eb9d9a592ccdbc2c94c394e5c921a2bad2 is recorded at distance 0.601401, its vector gives 0.601298",
+      "q006, place 6: chunk 28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8 is recorded at distance 0.604888, its vector gives 0.604496",
+      "q006, place 7: chunk 3e122cfdfaa94f5aa926aba03910a5fca183c0ebfb42befa6cff3280970cd596 is recorded at distance 0.621826, its vector gives 0.622159",
+      "q006, place 8: chunk 1b0795403c5c3d9c9e42dc2d8ab780f97b6b9fb922056b1a0fb56a308c6d0631 is recorded at distance 0.622715, its vector gives 0.623049",
+      "q007, place 2: chunk 3e122cfdfaa94f5aa926aba03910a5fca183c0ebfb42befa6cff3280970cd596 is recorded at distance 0.379267, its vector gives 0.379493",
+      "q007, place 3: chunk bc87314900a414eac45dd01ce8213fc699784137ddd45fbfbdbc6bb54997f1e3 is recorded at distance 0.414023, its vector gives 0.413913",
+      "q007, place 4: chunk 473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91 is recorded at distance 0.445868, its vector gives 0.446061",
+      "q007, place 6: chunk 61ba4335fe296cd893ef7022452d69eb9d9a592ccdbc2c94c394e5c921a2bad2 is recorded at distance 0.470036, its vector gives 0.470274",
+      "q007, place 7: chunk 1b0795403c5c3d9c9e42dc2d8ab780f97b6b9fb922056b1a0fb56a308c6d0631 is recorded at distance 0.478439, its vector gives 0.478659",
+      "q007, place 9: chunk 28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8 is recorded at distance 0.581832, its vector gives 0.582028",
+      "q008, place 2: chunk 39e61f29a051393791f9dc1c256cf0e8e10cb746ad37b8681ccbe57c4cced113 is recorded at distance 0.496315, its vector gives 0.496702",
+      "q008, place 3: chunk a054556d3814ecf96d61b355bd9d1cf11f0b56a38070fb971ec2b39b0ba8438d is recorded at distance 0.503262, its vector gives 0.503001",
+      "q008, place 4: chunk 51865d8d346b7cc709ac0e5d2486c9a268d0f7d30d1a3efad00ba4623eccee31 is recorded at distance 0.540570, its vector gives 0.540894",
+      "q008, place 7: chunk ae3df4f6940d16858cb6abaa2cc24a5f7df4e916ac32e6c83164ffc040a43f3a is recorded at distance 0.555569, its vector gives 0.555811",
+      "q008, place 10: chunk af318627e5867195a6b5f82a0a8047204902f7ccf432eede2fb09f45b8b0c0b0 is recorded at distance 0.599790, its vector gives 0.599672",
+      "q009, place 1: chunk bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412 is recorded at distance 0.283713, its vector gives 0.284079",
+      "q009, place 4: chunk e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1 is recorded at distance 0.574130, its vector gives 0.573748",
+      "q009, place 5: chunk f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a is recorded at distance 0.645242, its vector gives 0.645642",
+      "q009, place 6: chunk 8af6b3520f42729194ac500e4793b4a736f394984d246e8b8581895e90dc4757 is recorded at distance 0.718191, its vector gives 0.718344",
+      "q009, place 8: chunk 9f0b71e46b54e0655c77250b1042e244ce9dd636cb1434bca744e75926c948bd is recorded at distance 0.734625, its vector gives 0.734411",
+      "q009, place 9: chunk 720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67 is recorded at distance 0.748252, its vector gives 0.748116",
+      "q009, place 10: chunk 823dea4a67de71b6acb21c69489ebc17b6f688e2a298712167d41a457d3b3b74 is recorded at distance 0.763977, its vector gives 0.764103",
+      "q010, place 2: chunk ae205e37fd51976c1baf8d30defa5e314a8b40957ce0027a2898068ed80fca35 is recorded at distance 0.318829, its vector gives 0.319123",
+      "q010, place 3: chunk 0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d is recorded at distance 0.502416, its vector gives 0.502279",
+      "q010, place 7: chunk af318627e5867195a6b5f82a0a8047204902f7ccf432eede2fb09f45b8b0c0b0 is recorded at distance 0.599196, its vector gives 0.599080",
+      "q010, place 8: chunk 609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af is recorded at distance 0.607584, its vector gives 0.607789",
+      "q010, place 10: chunk 3653a1c2ae9aefbea86f62f24ede438490901dc8576680c92e78ce7e8e0dea35 is recorded at distance 0.691362, its vector gives 0.690871",
+      "q011, place 2: chunk bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412 is recorded at distance 0.658240, its vector gives 0.658576",
+      "q011, place 4: chunk 06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a is recorded at distance 0.758820, its vector gives 0.759457",
+      "q011, place 5: chunk 46e8e2e67648de6af682c233f0ff2272ecca51ebffcbe7d62eb7800b4977b85d is recorded at distance 0.771781, its vector gives 0.771372",
+      "q011, place 8: chunk f94aa067e5171cbd2d63dbd781313eb6ab6a323c07eea844a5289bf06f53a609 is recorded at distance 0.789986, its vector gives 0.789814",
+      "q011, place 9: chunk 3867759e580f8d7c20fcacccbe3335189de7635fe1ad837b1a9295df57c1a71c is recorded at distance 0.800925, its vector gives 0.801121",
+      "q011, place 10: chunk a5733bb41d71ea79e394f8e4f72407b6172a765bec241ef0a29e9c223fbe17e2 at distance 0.803833 is recorded, chunk 92576c8ab1dc387ad267f60d53c1dfa4b55e8b4dfac0fa59649b2a7493f0140d at distance 0.803260 belongs there",
+      "q011, place 10: chunk a5733bb41d71ea79e394f8e4f72407b6172a765bec241ef0a29e9c223fbe17e2 is recorded at distance 0.803382, its vector gives 0.803833",
+      "q012, place 2: chunk bc1bf938a45aa878dd9451f8c0cbdae17dbabee530e2231de401eb1de05256d2 is recorded at distance 0.610275, its vector gives 0.610402",
+      "q012, place 3: chunk 8af6b3520f42729194ac500e4793b4a736f394984d246e8b8581895e90dc4757 is recorded at distance 0.634670, its vector gives 0.634495",
+      "q012, place 4: chunk 86521ce3081b56eef45d44a8418987818fd97447af818cee52816c382d8b7b57 is recorded at distance 0.637582, its vector gives 0.638007",
+      "q012, place 5: chunk 438cf2d397c15df3928e93ff6de40663615b127ab0e763a9173c65301254a72e is recorded at distance 0.645872, its vector gives 0.646162",
+      "q012, place 6: chunk 70e847032f0c62744a6a852137c40e8dabf0feb3266fae533c83cb4c70d27729 is recorded at distance 0.651756, its vector gives 0.652057",
+      "q012, place 7: chunk 01899c3d7e39c833b8e366f52dbb6516a826f1fbb9029e786fd17781ea818d00 is recorded at distance 0.655584, its vector gives 0.655368",
+      "q012, place 9: chunk 4affe6f737ae34b439f8e92002722774d52722ac3dc01ad7607657dbf0f2fb5e is recorded at distance 0.663148, its vector gives 0.663254",
+      "q013, place 1: chunk 07c93592b197ec2b3b24451e40bce26a12e289f3fc26822ef3bf2019e38222d8 is recorded at distance 0.545862, its vector gives 0.545464",
+      "q013, place 2: chunk e2e421dff0e5c4979486ed0c0184aa90c306091d0c7ccb2c1402bb25aa18cf3e is recorded at distance 0.575269, its vector gives 0.575452",
+      "q013, place 4: chunk fb99031e0abc4df4f59eab3172b348678414aa1c52e28f58569e97898b719de1 is recorded at distance 0.626763, its vector gives 0.627030",
+      "q013, place 6: chunk 86521ce3081b56eef45d44a8418987818fd97447af818cee52816c382d8b7b57 is recorded at distance 0.674941, its vector gives 0.674821",
+      "q013, place 7: chunk f7f5d9fd9c21d84b93242ebe8316db631d570a1c3b66d0985bc127e577bdb882 is recorded at distance 0.696851, its vector gives 0.697033",
+      "q013, place 10: chunk c9478d249adb2605a703947caaf92424e5a0644261ec74dc8b038df44cce95c1 is recorded at distance 0.737305, its vector gives 0.737018",
+      "q014, place 4: chunk 944a2cb5425e54edffa84db455cd21ab012a23995f338f6afedc6faa2587a2dd is recorded at distance 0.645897, its vector gives 0.646055",
+      "q014, place 9: chunk 5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a is recorded at distance 0.697239, its vector gives 0.697719",
+      "q015, place 2: chunk af318627e5867195a6b5f82a0a8047204902f7ccf432eede2fb09f45b8b0c0b0 is recorded at distance 0.554173, its vector gives 0.554008",
+      "q015, place 3: chunk 609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af is recorded at distance 0.604910, its vector gives 0.604671",
+      "q015, place 5: chunk e2e26ad5d40e4352c94dc95014fbf25c1ed8a323a78d444b8826a0497d865b73 is recorded at distance 0.647501, its vector gives 0.647725",
+      "q015, place 9: chunk 67a85523147dd94a4a0d413a07d6e81c1b734f020f5e98b08554abf298e03a1a is recorded at distance 0.692300, its vector gives 0.692174",
+      "q016, place 1: chunk 06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a is recorded at distance 0.494013, its vector gives 0.493734",
+      "q016, place 2: chunk e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1 is recorded at distance 0.503777, its vector gives 0.503599",
+      "q016, place 3: chunk 58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a is recorded at distance 0.686638, its vector gives 0.686302",
+      "q016, place 7: chunk 7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8 is recorded at distance 0.779359, its vector gives 0.780012",
+      "q016, place 10: chunk 28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8 is recorded at distance 0.804078, its vector gives 0.803714",
+      "q017, place 2: chunk bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412 is recorded at distance 0.496003, its vector gives 0.496150",
+      "q017, place 3: chunk 58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a is recorded at distance 0.513697, its vector gives 0.513589",
+      "q017, place 4: chunk 06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a is recorded at distance 0.639667, its vector gives 0.639083",
+      "q017, place 8: chunk f9769789c74ab081604b218b1ea8d0d6a170e8a552a52f6fbcbcd41e74a4c830 is recorded at distance 0.727552, its vector gives 0.727979",
+      "q018, place 1: chunk 5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435 is recorded at distance 0.427126, its vector gives 0.426984",
+      "q018, place 3: chunk 0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1 is recorded at distance 0.646864, its vector gives 0.646982",
+      "q018, place 5: chunk a956b2923566e2e28041b86683eda1ce7db17ffa17f39de1f8fcd8a5937bfb81 is recorded at distance 0.672743, its vector gives 0.672485",
+      "q018, place 6: chunk 3180afd997a01e9861ba906ef4e80be272cf7e2aec2e8b8204ccf288da2ddfbf is recorded at distance 0.685571, its vector gives 0.685729",
+      "q018, place 7: chunk 609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af is recorded at distance 0.704448, its vector gives 0.704682",
+      "q018, place 8: chunk 0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d is recorded at distance 0.709682, its vector gives 0.709206",
+      "q018, place 9: chunk 3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd is recorded at distance 0.712126, its vector gives 0.712431",
+      "q018, place 10: chunk e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1 is recorded at distance 0.717121, its vector gives 0.716988",
+      "q019, place 2: chunk 07c93592b197ec2b3b24451e40bce26a12e289f3fc26822ef3bf2019e38222d8 is recorded at distance 0.759012, its vector gives 0.758674",
+      "q019, place 3: chunk ab8f33eec403f1c44d026dc883dff870c5026605d5105c5581553a8ff09dd182 at distance 0.768969 is recorded, chunk a956b2923566e2e28041b86683eda1ce7db17ffa17f39de1f8fcd8a5937bfb81 at distance 0.768799 belongs there",
+      "q019, place 3: chunk ab8f33eec403f1c44d026dc883dff870c5026605d5105c5581553a8ff09dd182 is recorded at distance 0.768665, its vector gives 0.768969",
+      "q019, place 4: chunk a956b2923566e2e28041b86683eda1ce7db17ffa17f39de1f8fcd8a5937bfb81 at distance 0.768799 is recorded, chunk ab8f33eec403f1c44d026dc883dff870c5026605d5105c5581553a8ff09dd182 at distance 0.768969 belongs there",
+      "q019, place 4: chunk a956b2923566e2e28041b86683eda1ce7db17ffa17f39de1f8fcd8a5937bfb81 is recorded at distance 0.769311, its vector gives 0.768799",
+      "q019, place 5: chunk d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e is recorded at distance 0.774023, its vector gives 0.774213",
+      "q019, place 6: chunk e2e421dff0e5c4979486ed0c0184aa90c306091d0c7ccb2c1402bb25aa18cf3e is recorded at distance 0.775145, its vector gives 0.775032",
+      "q019, place 7: chunk 17034e697bd68687889773444c714d38893d066a43d7cf85d0939f64afb30a42 is recorded at distance 0.782257, its vector gives 0.782429",
+      "q019, place 9: chunk 86521ce3081b56eef45d44a8418987818fd97447af818cee52816c382d8b7b57 is recorded at distance 0.791271, its vector gives 0.790939",
+      "q019, place 10: chunk 438cf2d397c15df3928e93ff6de40663615b127ab0e763a9173c65301254a72e is recorded at distance 0.796444, its vector gives 0.796265",
+      "q020, place 1: chunk 720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67 is recorded at distance 0.660317, its vector gives 0.660879",
+      "q020, place 2: chunk 0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1 is recorded at distance 0.666209, its vector gives 0.666388",
+      "q020, place 3: chunk da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6 is recorded at distance 0.689816, its vector gives 0.689950",
+      "q020, place 4: chunk 3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd is recorded at distance 0.693572, its vector gives 0.693315",
+      "q020, place 7: chunk 0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d is recorded at distance 0.740855, its vector gives 0.740200",
+      "q020, place 8: chunk 609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af is recorded at distance 0.741683, its vector gives 0.741366",
+      "q020, place 9: chunk 3a74b6bad7be5617feb624ec5b1041e67da6088ed43e6ae41292ccc277fe868f is recorded at distance 0.745216, its vector gives 0.745398",
+      "q020, place 10: chunk 5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435 is recorded at distance 0.760480, its vector gives 0.760255",
+      "q021, place 1: chunk e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23 is recorded at distance 0.764988, its vector gives 0.764697",
+      "q021, place 3: chunk 3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391 is recorded at distance 0.816349, its vector gives 0.816117",
+      "q021, place 4: chunk 888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab is recorded at distance 0.828682, its vector gives 0.828943",
+      "q021, place 5: chunk d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e at distance 0.837846 is recorded, chunk 628e120d944703327b475ae86b34c13f12092f12e1301dde615eb890cd3e22ae at distance 0.837594 belongs there",
+      "q021, place 6: chunk 628e120d944703327b475ae86b34c13f12092f12e1301dde615eb890cd3e22ae at distance 0.837594 is recorded, chunk d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e at distance 0.837846 belongs there",
+      "q021, place 6: chunk 628e120d944703327b475ae86b34c13f12092f12e1301dde615eb890cd3e22ae is recorded at distance 0.837819, its vector gives 0.837594",
+      "q021, place 8: chunk f94aa067e5171cbd2d63dbd781313eb6ab6a323c07eea844a5289bf06f53a609 is recorded at distance 0.849428, its vector gives 0.849826",
+      "q022, place 2: chunk 06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a is recorded at distance 0.406016, its vector gives 0.405812",
+      "q022, place 3: chunk 58c6a417d13e9ed641c8adad693b1245df093707de73bbbdb96957954a27723a is recorded at distance 0.552847, its vector gives 0.552408",
+      "q022, place 4: chunk 7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8 is recorded at distance 0.623842, its vector gives 0.624093",
+      "q022, place 6: chunk 720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67 is recorded at distance 0.662892, its vector gives 0.663085",
+      "q022, place 7: chunk 8af6b3520f42729194ac500e4793b4a736f394984d246e8b8581895e90dc4757 is recorded at distance 0.673219, its vector gives 0.673040",
+      "q022, place 9: chunk 5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a is recorded at distance 0.698948, its vector gives 0.699253",
+      "q023, place 1: chunk 28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8 is recorded at distance 0.667810, its vector gives 0.667987",
+      "q023, place 2: chunk 07c93592b197ec2b3b24451e40bce26a12e289f3fc26822ef3bf2019e38222d8 is recorded at distance 0.673535, its vector gives 0.673297",
+      "q023, place 4: chunk e2e421dff0e5c4979486ed0c0184aa90c306091d0c7ccb2c1402bb25aa18cf3e is recorded at distance 0.701352, its vector gives 0.701579",
+      "q023, place 5: chunk 5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435 is recorded at distance 0.708276, its vector gives 0.708757",
+      "q023, place 6: chunk 720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67 is recorded at distance 0.712556, its vector gives 0.712706",
+      "q023, place 7: chunk da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6 is recorded at distance 0.746512, its vector gives 0.747047",
+      "q023, place 9: chunk 3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd is recorded at distance 0.753607, its vector gives 0.753742",
+      "q023, place 10: chunk 73630ef6790f6f400da14b183f1fd83c53a3a50021db48e8e2bdd4f5bd4a4a3c is recorded at distance 0.760496, its vector gives 0.760192",
+      "q024, place 3: chunk 0062cc83c81b6713f6a259f107cb05e3778c21fcdd2f02d5fd7e1c56441cf45d is recorded at distance 0.715117, its vector gives 0.714947",
+      "q024, place 4: chunk f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a is recorded at distance 0.724591, its vector gives 0.724746",
+      "q024, place 5: chunk 609f2b9f8b957ce41da0f1e79f3aa06cb04776d7569452b208bf582cc332c2af is recorded at distance 0.734906, its vector gives 0.734712",
+      "q024, place 7: chunk cfecafef3367009d73954fd3a3387a0792887961fa060f770076709678b10e5d is recorded at distance 0.773825, its vector gives 0.773683",
+      "q024, place 9: chunk 57006a0ef7007b33ad9ae4ae456c1523c7c1e513be647c9248cd84e13f4d25b4 is recorded at distance 0.801522, its vector gives 0.801663",
+      "q024, place 10: chunk 2a516fbb2db2dd862aa596cbd67131fcf61d536d358e325a810caa2cdd083426 is recorded at distance 0.802186, its vector gives 0.801979",
+      "q025, place 1: chunk 3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd is recorded at distance 0.670066, its vector gives 0.669920",
+      "q025, place 2: chunk 473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91 is recorded at distance 0.670671, its vector gives 0.671151",
+      "q025, place 3: chunk 28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8 is recorded at distance 0.677568, its vector gives 0.677273",
+      "q025, place 4: chunk da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6 is recorded at distance 0.699103, its vector gives 0.699469",
+      "q025, place 8: chunk 1b0795403c5c3d9c9e42dc2d8ab780f97b6b9fb922056b1a0fb56a308c6d0631 is recorded at distance 0.741764, its vector gives 0.742037",
+      "q025, place 9: chunk 3e122cfdfaa94f5aa926aba03910a5fca183c0ebfb42befa6cff3280970cd596 is recorded at distance 0.750555, its vector gives 0.750390",
+      "q025, place 10: chunk 93ce66e9e2d276f1b5e5f9c8d4a22e38efb122fcb4d15595603e5426a428d330 is recorded at distance 0.754027, its vector gives 0.754212",
+      "q026, place 3: chunk e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1 is recorded at distance 0.677524, its vector gives 0.677930",
+      "q026, place 5: chunk 72769e89490d8be643c71142a9c43c098ad81bdf50af35d0d968076f902c5d92 is recorded at distance 0.684146, its vector gives 0.684591",
+      "q026, place 8: chunk f0356d6e011d3d01ae1b91b9efca5e4bb602bd27f2ee94f7a403c79e67017dc2 is recorded at distance 0.704949, its vector gives 0.704793",
+      "q026, place 9: chunk ff5554dad3a8dd13c581df186e9ae2a71460de608cca21976bcb06db05fc8b8c is recorded at distance 0.707851, its vector gives 0.707541",
+      "q027, place 4: chunk 3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391 is recorded at distance 0.793980, its vector gives 0.793708",
+      "q027, place 8: chunk 71101f56b36c68fb33afadd8699599e4b2bb69eb7e72a8c8befd1ebf35e4dda9 is recorded at distance 0.801935, its vector gives 0.801478",
+      "q027, place 10: chunk a956b2923566e2e28041b86683eda1ce7db17ffa17f39de1f8fcd8a5937bfb81 is recorded at distance 0.807050, its vector gives 0.806785",
+      "q028, place 1: chunk 634cba5ac3c4444ea02c484ee2a85745fb1c14adbf9ebc72a8705689a053bfdb is recorded at distance 0.522342, its vector gives 0.522456",
+      "q028, place 3: chunk 5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a is recorded at distance 0.617520, its vector gives 0.617635",
+      "q028, place 6: chunk 9533acc4c825299af0952309ca46ba6b5f1fddbb13941bf33c80d25f1aad507a is recorded at distance 0.657962, its vector gives 0.657802",
+      "q028, place 7: chunk b6415b59bc8ba639b1269b612db05836ea806234004f9aeed7f1688032d39fd2 is recorded at distance 0.659559, its vector gives 0.659309",
+      "q028, place 9: chunk 8a073f82c36f2b8a7af122ee810344136f232fa91ad5ffd3698178cfe7d1990c is recorded at distance 0.672225, its vector gives 0.671713",
+      "q028, place 10: chunk 7cf7ed0c00a0a40cdb662a6055c527c4acbddbd4e95d147d3ae9f5bba3ff33f8 is recorded at distance 0.678901, its vector gives 0.678716",
+      "q029, place 3: chunk 45eb0025c96b497de80e1826bd34e6b1c1932e9a50f967fbba55d1780bd50be0 is recorded at distance 0.629925, its vector gives 0.629799",
+      "q029, place 4: chunk 823dea4a67de71b6acb21c69489ebc17b6f688e2a298712167d41a457d3b3b74 is recorded at distance 0.640157, its vector gives 0.640023",
+      "q029, place 5: chunk 5a0a4acad3abd4d47bf136c036bccdb4f680ea3bcfc8b385a57d4e34c2b157db is recorded at distance 0.641369, its vector gives 0.641657",
+      "q029, place 6: chunk 931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7 is recorded at distance 0.662030, its vector gives 0.661856",
+      "q029, place 7: chunk 720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67 is recorded at distance 0.665111, its vector gives 0.664714",
+      "q029, place 9: chunk 484183e2909a8b47adbd66d785cf33b2d04f605d1346086eb03caf10768e6d11 is recorded at distance 0.673934, its vector gives 0.674220",
+      "q029, place 10: chunk 06424d0a8cdf8060cb0ea0bd373563794835510006e6169181eafbc7b726df9a is recorded at distance 0.677749, its vector gives 0.677938",
+      "q030, place 2: chunk c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb is recorded at distance 0.713628, its vector gives 0.713453",
+      "q030, place 4: chunk 888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab is recorded at distance 0.759774, its vector gives 0.759003",
+      "q030, place 5: chunk cdd5b7714ef70d1842ee4e2bd0d2982670568c66d8e24f3c88c5d41e87074a31 is recorded at distance 0.776004, its vector gives 0.775900",
+      "q030, place 6: chunk ff5554dad3a8dd13c581df186e9ae2a71460de608cca21976bcb06db05fc8b8c is recorded at distance 0.785893, its vector gives 0.785532",
+      "q030, place 7: chunk 434894b6475ca45a5a83f838b7427743827362608801e05f53c27f39db5a1bd0 is recorded at distance 0.792059, its vector gives 0.791905",
+      "q030, place 8: chunk 3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f is recorded at distance 0.828716, its vector gives 0.828948",
+      "q030, place 9: chunk e2e421dff0e5c4979486ed0c0184aa90c306091d0c7ccb2c1402bb25aa18cf3e is recorded at distance 0.831483, its vector gives 0.831339",
+      "q030, place 10: chunk 931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7 is recorded at distance 0.833710, its vector gives 0.833520",
+      "q031, place 1: chunk 0e4988b007b82b86396254b73372ad102d1ca34319a2688e4624a62aa1a9f3f9 is recorded at distance 0.516012, its vector gives 0.515895",
+      "q031, place 3: chunk d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e is recorded at distance 0.598970, its vector gives 0.599138",
+      "q031, place 4: chunk c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb is recorded at distance 0.637929, its vector gives 0.637700",
+      "q031, place 5: chunk ff5554dad3a8dd13c581df186e9ae2a71460de608cca21976bcb06db05fc8b8c is recorded at distance 0.641778, its vector gives 0.642131",
+      "q031, place 7: chunk 3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391 is recorded at distance 0.666724, its vector gives 0.666484",
+      "q031, place 8: chunk e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23 is recorded at distance 0.702320, its vector gives 0.701818",
+      "q031, place 9: chunk 3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f is recorded at distance 0.719173, its vector gives 0.718804",
+      "q032, place 1: chunk 2dd4eb20b3f156cfee426b05aff33b1e6477d2270935ec5dc495325267536bc1 is recorded at distance 0.609156, its vector gives 0.609389",
+      "q032, place 2: chunk 0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1 is recorded at distance 0.657622, its vector gives 0.657903",
+      "q032, place 3: chunk 720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67 is recorded at distance 0.681607, its vector gives 0.681717",
+      "q032, place 5: chunk e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23 is recorded at distance 0.726155, its vector gives 0.726291",
+      "q032, place 6: chunk 5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435 is recorded at distance 0.730971, its vector gives 0.730832",
+      "q032, place 7: chunk da000226d4820f59bdc72f488e6f6a6251084235155dec36632f88ae778efcc6 is recorded at distance 0.734557, its vector gives 0.734861",
+      "q032, place 8: chunk 3db281dae3a8e548f6fd03572c7da4c60aedd42374cda490aa28c73a628efedd is recorded at distance 0.742679, its vector gives 0.742548",
+      "q032, place 9: chunk 28b46474ec9f91ba4a28b2b3dfccc200bf2e3b18a5cd4c37febf88efc6b4d5d8 is recorded at distance 0.745594, its vector gives 0.746042",
+      "q032, place 10: chunk 473049635ce0ac9352ae05d2f55a344fb0d6e0d99e30fabbb58ff06a6d6b4c91 is recorded at distance 0.749745, its vector gives 0.749887",
+      "q033, place 1: chunk 6d3fd5e5ef4325fb4db41f87d8489148a04e4512ad295e45e35ca17c785aa5ab is recorded at distance 0.576277, its vector gives 0.576034",
+      "q033, place 2: chunk d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e is recorded at distance 0.679366, its vector gives 0.679615",
+      "q033, place 3: chunk 5dd038a57b5de7085cbdb580118a53da8f45025d03ed0153aacd8d5ab1874435 is recorded at distance 0.706030, its vector gives 0.706266",
+      "q033, place 4: chunk e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23 is recorded at distance 0.713769, its vector gives 0.713568",
+      "q033, place 5: chunk 720f20340efcdcd8b103c76f5d86e30124fd3c0cbb6e48d8f6e439d477593a67 is recorded at distance 0.725199, its vector gives 0.725020",
+      "q033, place 6: chunk 888042bc89b8d688b280220917c72678cf2fb4ea6b5128596339da9bd0123aab is recorded at distance 0.726671, its vector gives 0.727058",
+      "q033, place 7: chunk e2fcd5f43c84ca6757905012c552b35d5499803ca03c47004681125eb04c10b1 is recorded at distance 0.733159, its vector gives 0.732977",
+      "q033, place 9: chunk 0512aaedaa725baaf7e45c2481cfacfbaf81ecb65b47a2f93c80e507f07a0de1 is recorded at distance 0.757771, its vector gives 0.757341",
+      "q034, place 1: chunk f94aa067e5171cbd2d63dbd781313eb6ab6a323c07eea844a5289bf06f53a609 is recorded at distance 0.475312, its vector gives 0.475161",
+      "q034, place 2: chunk 46e8e2e67648de6af682c233f0ff2272ecca51ebffcbe7d62eb7800b4977b85d is recorded at distance 0.580246, its vector gives 0.580557",
+      "q034, place 4: chunk 6c67aaac8a3ea02edb1fadef975d4dec8dc42bc17c10b242157ef264cee14e70 is recorded at distance 0.674460, its vector gives 0.674613",
+      "q034, place 5: chunk c13970dd9730cf2f3b4ec90f61a968585b1e79a35ebf8dd5c4b572df93e34451 is recorded at distance 0.680409, its vector gives 0.680640",
+      "q034, place 6: chunk 931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7 is recorded at distance 0.740388, its vector gives 0.740226",
+      "q034, place 7: chunk 45eb0025c96b497de80e1826bd34e6b1c1932e9a50f967fbba55d1780bd50be0 is recorded at distance 0.763912, its vector gives 0.764214",
+      "q034, place 9: chunk 5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a is recorded at distance 0.765895, its vector gives 0.766216",
+      "q035, place 1: chunk b6415b59bc8ba639b1269b612db05836ea806234004f9aeed7f1688032d39fd2 is recorded at distance 0.612004, its vector gives 0.612158",
+      "q035, place 3: chunk 5761b24229c5554337d11a6afbadb65f144b10c513a1537c15438e60cf862e7a is recorded at distance 0.684602, its vector gives 0.684764",
+      "q035, place 5: chunk 5fb1240b5bdc28eb7363b9cefd19e1abec534f8769262dee471452db47540194 is recorded at distance 0.736925, its vector gives 0.736720",
+      "q035, place 10: chunk 9533acc4c825299af0952309ca46ba6b5f1fddbb13941bf33c80d25f1aad507a is recorded at distance 0.757596, its vector gives 0.757784",
+      "q036, place 1: chunk 07c93592b197ec2b3b24451e40bce26a12e289f3fc26822ef3bf2019e38222d8 is recorded at distance 0.638548, its vector gives 0.638295",
+      "q036, place 4: chunk 54a9e417333bbdc754a1a0973e7de2dbe61cb9ce4dc2631cc9f80ffb77dd3fab is recorded at distance 0.725358, its vector gives 0.725735",
+      "q036, place 5: chunk fb99031e0abc4df4f59eab3172b348678414aa1c52e28f58569e97898b719de1 is recorded at distance 0.726742, its vector gives 0.727135",
+      "q036, place 6: chunk ff9b06d4c80425f902bccb95716190fc040b5b4834a9d8ef8f8ec124faa058a3 is recorded at distance 0.737629, its vector gives 0.737295",
+      "q036, place 7: chunk c9478d249adb2605a703947caaf92424e5a0644261ec74dc8b038df44cce95c1 is recorded at distance 0.774780, its vector gives 0.774484",
+      "q036, place 9: chunk 01899c3d7e39c833b8e366f52dbb6516a826f1fbb9029e786fd17781ea818d00 is recorded at distance 0.791769, its vector gives 0.791630",
+      "q036, place 10: chunk 438cf2d397c15df3928e93ff6de40663615b127ab0e763a9173c65301254a72e is recorded at distance 0.795255, its vector gives 0.795356",
+      "q037, place 1: chunk 46e8e2e67648de6af682c233f0ff2272ecca51ebffcbe7d62eb7800b4977b85d is recorded at distance 0.783346, its vector gives 0.783239",
+      "q037, place 2: chunk f94aa067e5171cbd2d63dbd781313eb6ab6a323c07eea844a5289bf06f53a609 is recorded at distance 0.810581, its vector gives 0.810403",
+      "q037, place 3: chunk 3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f is recorded at distance 0.817819, its vector gives 0.817655",
+      "q037, place 5: chunk 1de4663c630b475b59a25b2056562d00b98ef556f7210b9e14339e9d1c8fa869 is recorded at distance 0.821575, its vector gives 0.821210",
+      "q037, place 7: chunk 9e2d022fe3d5ea486109476212f0cc41a9207e593b972c1d0ea6e0f289b76628 is recorded at distance 0.828044, its vector gives 0.828387",
+      "q037, place 8: chunk 2dd4eb20b3f156cfee426b05aff33b1e6477d2270935ec5dc495325267536bc1 is recorded at distance 0.835047, its vector gives 0.834828",
+      "q037, place 9: chunk f7b7edfa3c5311685a552c5da80d6c831dac55fd2ea42ecdb7f263f98864558a is recorded at distance 0.839989, its vector gives 0.840175",
+      "q038, place 1: chunk a054556d3814ecf96d61b355bd9d1cf11f0b56a38070fb971ec2b39b0ba8438d is recorded at distance 0.688111, its vector gives 0.688540",
+      "q038, place 2: chunk 3adc6cc22552fe1452befe678a70e8f534509d691e82622c65a98d66b390f36f is recorded at distance 0.697748, its vector gives 0.698177",
+      "q038, place 8: chunk bbbf524d6c51593254d52841afd7571483e0ea5f8021ef0fafce2f44bf9e8412 is recorded at distance 0.763291, its vector gives 0.763427",
+      "q038, place 9: chunk 18274f1b2f46b2efdb9f47d57f93514e19f2b7365b259ddd7e06a71f629ddf45 is recorded at distance 0.768291, its vector gives 0.768012",
+      "q039, place 2: chunk 1de4663c630b475b59a25b2056562d00b98ef556f7210b9e14339e9d1c8fa869 is recorded at distance 0.701718, its vector gives 0.701597",
+      "q039, place 5: chunk 6c67aaac8a3ea02edb1fadef975d4dec8dc42bc17c10b242157ef264cee14e70 is recorded at distance 0.815971, its vector gives 0.815793",
+      "q039, place 6: chunk a5fc512699c7731b7e10f7750b6ec7336dba24448107915b5dffd2cbf4ce8a82 is recorded at distance 0.824363, its vector gives 0.824177",
+      "q039, place 8: chunk f4cfc40c259261be94bdbfc986d1e655ac914960c56dc730f59b593e5b4e156c is recorded at distance 0.830921, its vector gives 0.830769",
+      "q039, place 9: chunk 931b4e514525f38b91e98496bde518f6da03bc625259eaae5334589b35aefbd7 is recorded at distance 0.832868, its vector gives 0.833047",
+      "q039, place 10: chunk 6d3fd5e5ef4325fb4db41f87d8489148a04e4512ad295e45e35ca17c785aa5ab is recorded at distance 0.833380, its vector gives 0.833694",
+      "q040, place 1: chunk 0e4988b007b82b86396254b73372ad102d1ca34319a2688e4624a62aa1a9f3f9 is recorded at distance 0.580679, its vector gives 0.580549",
+      "q040, place 2: chunk 3b4380388b1a9eb9cec98155f2b5612a28d752dbe309ba74f9ffc7e8b54c8391 is recorded at distance 0.680952, its vector gives 0.680833",
+      "q040, place 4: chunk d92ecd85912ce879484a83c514a9375a3c6d5bd05b0ca4434b959eee6a3a896e is recorded at distance 0.705558, its vector gives 0.705691",
+      "q040, place 5: chunk ff5554dad3a8dd13c581df186e9ae2a71460de608cca21976bcb06db05fc8b8c is recorded at distance 0.707250, its vector gives 0.707120",
+      "q040, place 6: chunk c52586d2e733f376db697fd38807ea27c5f961b5cec7fc0b4016f654dd120dbb is recorded at distance 0.742049, its vector gives 0.741834",
+      "q040, place 8: chunk f94aa067e5171cbd2d63dbd781313eb6ab6a323c07eea844a5289bf06f53a609 is recorded at distance 0.777133, its vector gives 0.777373",
+      "q040, place 9: chunk e89d580a755c102265e0258c62b5febe2d06be955c4951eb9098104e0319af23 is recorded at distance 0.782890, its vector gives 0.782711"
+    ],
+    "tolerance": 0
+  },
+  "golden_sha256": "2bfb3be56335ceb6f9a35ae572d893b66acc7f3be5c6f2e11c5fd07cc9eb6f26",
+  "index": "rl-kb-v2",
+  "manifest_sha256": "bafa1a1d59206d1709f33fced40bfff7e833bfbf335734103dd4d1fdc84d27f4",
+  "version": 2
+}

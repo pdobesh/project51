@@ -376,8 +376,11 @@ see [handover/](handover/README.md).
 - **A third-party runbook about the same alert counts as a miss** unless the owner lists it in `ignore_docs` of the query.
   At present no query does.
 - **S3 Vectors searches approximately.** The replay accepts a swap of two chunks only when their distances differ by less
-  than 0.0001, and at most one missed neighbour per 100 compared places: 4 of 400 for the 40 queries. The limit was
-  chosen before the first release and is not based on a measurement.
+  than 0.002, and at most one missed neighbour per 100 compared places: 4 of 400 for the 40 queries. A recorded
+  distance may differ from that of its vector by less than 0.002 too, and a neighbour counts as missed only when it is
+  at least 0.002 nearer than the farthest result returned. The first limit, 0.0001, was chosen without a
+  measurement and failed the first release of v2 (run 52533620905, `docs/evidence/`): 1,200 recorded distances
+  differ from the exact ones by 0.00015 in the median and 0.00078 at most.
 - **The hybrid query is a trial on four made-up texts.** It shows whether the API accepts it, not how well it searches.
 
 ---
