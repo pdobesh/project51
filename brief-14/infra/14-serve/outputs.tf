@@ -79,11 +79,12 @@ output "serve_settings" {
       ttl          = { for t in aws_dynamodb_table.budget.ttl : t.attribute_name => t.enabled }
       tags         = aws_dynamodb_table.budget.tags
     }
+    # No value: the owner and the dbt deployment change both outside Terraform, and an output that follows them
+    # would make every plan show a change that waits for approval.
     parameters = {
       for key, parameter in { enabled = aws_ssm_parameter.enabled, release = aws_ssm_parameter.release } : key => {
         name                          = parameter.name
         type                          = parameter.type
-        value                         = parameter.insecure_value
         allowed_pattern               = parameter.allowed_pattern
         tags                          = parameter.tags
       }

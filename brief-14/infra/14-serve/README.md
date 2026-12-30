@@ -33,7 +33,7 @@ it from its own root and reads the gateway's ID from `/rl/data/gateway/id`.
 
 | Variable | Default | Change it when |
 |---|---|---|
-| `policy_mode` | `LOG_ONLY` | the live matrix agrees with the offline one: `ENFORCE`, by a pull request that changes the default and the test. **It never goes back** (PLAN.md, U10). |
+| `policy_mode` | `ENFORCE` | never. `LOG_ONLY` served the first live matrix only; **it never goes back** (PLAN.md, U10). |
 | `sql_target_enabled` | `false` | only for the live pass of arm F, and back afterwards. Refused unless `policy_mode` is `ENFORCE`: in `LOG_ONLY` the agent could call free SQL too. |
 | `gateway_deliveries` | `true` | only to remove the gateway's log group and deliveries |
 | `metric_package`, `boundary_package`, `sql_package` | `../../build/lambda/*.zip` | never; the zips are built from the checkout |
@@ -64,7 +64,7 @@ The shared `terraform.yml` of Brief 11, still a draft, will deploy it after the 
    parameter.
 5. The dbt deployment builds the tables and writes the release. Until then `query_metric` answers `release_unknown`.
 6. The owner sets `/rl/data/agent/enabled` to `true`. The function reads it again within 10 seconds.
-7. Live matrix in `LOG_ONLY`, then `policy_mode = ENFORCE`, then the matrix again, then the layer table.
+7. Live matrix in `ENFORCE`, then the layer table.
 
 In `LOG_ONLY` Cedar refuses nothing: a role that may call the gateway can read the internal metrics too.
 

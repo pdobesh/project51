@@ -138,7 +138,7 @@ $PY -m tools.policy_matrix --dry-run
   ```bash
   python -m tools.package_lambda metric boundary sql --download
   ```
-- **Look at in the plan:** `policy_mode` is `LOG_ONLY`. Nothing is destroyed. No IAM role is created. No account ID is
+- **Look at in the plan:** `policy_mode` is `ENFORCE` (the default since step 7). Nothing is destroyed. No IAM role is created. No account ID is
   readable in the comment.
 - **Expected:** both jobs print the same `source_code_hash` for each zip. A second plan is empty. The switch is `false`.
 - **Get the endpoint** for the later steps:
@@ -267,8 +267,8 @@ $PY -m tools.policy_matrix --dry-run
 ## 7. `ENFORCE`, and the matrix again
 
 - **Before:** the three runs of step 6 passed.
-- **How:** a pull request that changes the default of `policy_mode` in `infra/14-serve/variables.tf` to `ENFORCE`, and
-  the test in `infra/14-serve/tests/policies.tftest.hcl` that expects `LOG_ONLY`. Then the shared `terraform.yml` with
+- **How:** the default of `policy_mode` in `infra/14-serve/variables.tf` is `ENFORCE`, and the test in
+  `infra/14-serve/tests/policies.tftest.hcl` expects it. Merge that pull request; the shared `terraform.yml` runs with
   your approval. The plan must change the gateway and nothing else.
 - **It never goes back** (PLAN.md, U10). `LOG_ONLY` would open the internal metrics again, also for Brief 15.
 - **Then:** the three `--save` commands of step 6 again. To see the expectations first:

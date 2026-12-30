@@ -129,7 +129,7 @@ run "each_statement_is_its_golden_render" {
   }
 }
 
-run "the_engine_is_attached_in_log_only_by_default" {
+run "the_engine_is_attached_in_enforce_by_default" {
   command = plan
 
   assert {
@@ -140,9 +140,9 @@ run "the_engine_is_attached_in_log_only_by_default" {
   assert {
     condition = jsonencode(output.gateway_settings.gateway.policy_engine) == jsonencode([{
       arn  = "arn:aws:bedrock-agentcore:eu-north-1:111122223333:policy-engine/rl_data_tools-abcdefghij"
-      mode = "LOG_ONLY"
+      mode = "ENFORCE"
     }])
-    error_message = "The gateway uses the engine in LOG_ONLY until the live matrix passes. After the switch to ENFORCE, change this test in the same pull request."
+    error_message = "The gateway enforces the policies of the engine. It never goes back to LOG_ONLY (PLAN.md, U10)."
   }
 }
 
