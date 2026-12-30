@@ -59,6 +59,7 @@ There are no results: the current configuration has not been evaluated live.
   section 12). Brief 11 took the model over, and its size is measured offline only.
 - **`srv_gate_summary` stays without live data.** The owner decided on 2026-12-29 not to wait for a live result of
   Brief 10, so the gate metrics are tested on fixtures only and no question of the evaluation asks about them.
+- **The live decision matrix.** The first run (2026-12-30, `LOG_ONLY`, `rl-data-agent`) had 26 of 27 rows as expected: in row 30 the schema refused the call without `session_id`, but the engine logged `ALLOW` where `DENY` was expected, because the Cedar policy never reads that argument; the expectation was wrong and is corrected.
 
 ## What does not exist yet
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -53,7 +54,7 @@ class FakeGateway:
         assert matrix.TARGET[tool] == target
         self.sessions.append(arguments.get("session_id"))
         complete = matrix.schema_allows(tool, arguments)
-        allowed = complete and matrix.cedar_allows(self.model, self.principal, False, tool, arguments)
+        allowed = matrix.cedar_allows(self.model, self.principal, False, tool, arguments)
         self.log(allowed)
         if not allowed and self.mode == "ENFORCE":
             raise RpcError(-32002, POLICY_TEXT)
@@ -84,10 +85,29 @@ def run(model, duck, principal: str, mode: str, gateway: FakeGateway | None = No
 # --- what is expected ------------------------------------------------------------------------------
 
 
-def test_a_missing_argument_is_refused_in_both_modes_but_not_by_the_same_name(expected):
-    for row in (28, 29, 30):
+def test_a_missing_argument_the_policy_reads_is_denied_and_named_by_the_mode(expected):
+    for row in (28, 29):
         assert expected["LOG_ONLY"][row] == {"decision": "DENY", "response": "denied:schema"}
         assert expected["ENFORCE"][row] == {"decision": "DENY", "response": "denied:policy"}
+
+
+def test_a_missing_argument_the_policy_does_not_read_is_refused_by_the_schema_alone(expected):
+    for mode, row in (("LOG_ONLY", 30), ("ENFORCE", 30), ("ENFORCE", 45)):
+        assert expected[mode][row] == {"decision": "ALLOW", "response": "denied:schema"}, (mode, row)
+
+
+def test_the_decision_on_a_schema_row_follows_what_the_rendered_policies_read(model, expected):
+    """ALLOW exactly when no rendered policy of the row's tool names a missing argument."""
+    base, rows = matrix.load()
+    policies = matrix.policies(model).split("permit (")
+    for row in (row for row in rows if row["layer"] == "schema"):
+        tool = row["tool"]
+        action = f'"{matrix.TARGET[tool]}___{tool}"'
+        own = [policy for policy in policies if action in policy]
+        missing = set(matrix.SCHEMA[tool]["required"]) - set(matrix.arguments(row, base))
+        read = any(re.search(rf"context\.input\.{name}\b", policy) for name in missing for policy in own)
+        assert own and missing
+        assert expected["ENFORCE"][row["id"]]["decision"] == ("DENY" if read else "ALLOW"), row["id"]
 
 
 def test_log_only_lets_a_denied_call_through(expected):
@@ -135,7 +155,7 @@ def test_a_gateway_that_behaves_as_seen_passes_every_row(model, duck, principal,
 def test_a_gateway_left_in_the_other_mode_fails(model, duck):
     rows, _ = run(model, duck, "rl-data-agent", "ENFORCE", FakeGateway(model, duck, "rl-data-agent", "LOG_ONLY"))
     failed = {row["id"] for row in rows if not row.get("passed", True)}
-    assert {11, 12, 28, 29, 30} <= failed
+    assert {11, 12, 28, 29} <= failed
 
 
 def test_another_caller_in_the_log_fails_the_row(model, duck):
