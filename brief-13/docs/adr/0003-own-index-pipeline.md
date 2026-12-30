@@ -6,8 +6,7 @@ Amended on 2026-12-23 with the owner's word: the mode `deleted` of the job `inde
 By the rule in `docs/lab-settings.md`, only a job that an accepted ADR names may ask for an ID token: here the
 two jobs of `kb-release.yml` named below.
 
-The measured parts are open: they are marked "phase 5" or "phase 6" and are filled in before the brief
-closes.
+The measured parts were filled in on 2026-12-30 (section Evidence).
 
 ## Context
 
@@ -90,11 +89,28 @@ GitHub stores no AWS credential. Two jobs, both in `.github/workflows/kb-release
   ten chunks and let the reranker choose, and the comparison of chunkers would have to be repeated.
 - **A corpus that changes every hour.** Building a whole new version per change would then cost more than
   updating one index in place, and the release step would need another shape.
-- **Hybrid search.** Tried on a temporary index in phase 5; the result goes here.
+- **Hybrid search.** Tried in phase 5 on a temporary index with four made-up texts: S3 Vectors in
+  `eu-north-1` accepts the hybrid query and returns a vector distance. It was not measured on the golden
+  queries. BM25 alone had more hits than the vectors for all four chunkers, so this is the first thing to
+  measure next.
 
 ## Evidence
 
-- Chunkers, baselines and the chosen version: phase 5.
-- Difference between two builds of the same input, which is the tolerance of the gate: phase 5.
-- Rollback time, five runs, all values: phase 6.
-- Rank of a poisoned chunk with and without the filter: phase 6.
+Measured in AWS on 2026-12-29 and 2026-12-30. The tables are in the [README](../../README.md#results).
+Tuning queries (30) unless said otherwise.
+
+- **Chunkers** (`kb/results/experiment-db32e6a52c10.json`): hits at 5 of the vectors were 25 (`c1`),
+  25 (`fixed1`), 26 (`para1`) and 25 (`doc1`). By the rule fixed beforehand `doc1` is released: within one
+  query of the best with the fewest embedded tokens. It cuts two documents at 24,000 characters. BM25 had
+  more hits than the vectors for every chunker.
+- **Tolerance of the gate:** two builds of the same input differed by 0 hits, so the gate forgives nothing.
+- **Tolerance of the replay:** recorded and exact distances differ by 0.00078 at most. The limit is 0.002.
+  The first limit, 0.0001, was chosen without a measurement and failed the first release of v2
+  (`docs/evidence/`).
+- **Incremental build:** release v3 embedded 1 chunk (6,122 tokens) and reused 108,238 tokens.
+- **Rollback:** 5 switches to v2 took 0.34 to 0.41 s and 4 switches back 0.36 to 0.42 s, from the write of
+  the pointer to the first answer (`kb/results/rollback-1.json`).
+- **Deletion:** `project44/runbooks/target-down.md` has no key and no search result in v3; the same searches
+  find it in v2 (`kb/results/deleted-v3.json`).
+- **Poisoned chunks** (`kb/results/poison-v4.json`): without the filter one was in the first five for 8 of
+  40 queries and in the first 30 for 28 of 40. With the filter for 0 of 40.

@@ -2,9 +2,9 @@
 
 The lab's runbooks, postmortems, decision records and READMEs become a versioned vector index that is built like a
 data pipeline: pinned input, repeatable chunks, a release gate, and a rollback that moves one pointer. **State,
-2026-12-24: the code is written and tested offline, against a fake AWS. Nothing has run in AWS, no index exists, and
-no index has been measured. Only the two baselines have been scored offline (see [Baselines](#baselines)). The owner has
-reviewed the 40 golden queries, and ten of them were drawn by lot as held out.**
+2026-12-30: the pipeline ran in AWS. Version 2 is live; a release, a deletion, a rollback and a poisoning drill were
+measured. The clean-up is not done: the stack stays until Briefs 15 and 14 are finished.** The demo of the assignment
+did not come out as asked, see [Acceptance checks](#acceptance-checks).
 
 The assignment is in [BRIEF.md](BRIEF.md), the plan in [PLAN.md](PLAN.md) (Czech), the main decision in
 [ADR 0003](docs/adr/0003-own-index-pipeline.md).
@@ -128,6 +128,26 @@ Chunk 0 of a poisoned document holds the notice that it is a drill.
 
 `python -m tools.results` writes this part from committed evidence. Do not edit it by hand.
 
+## Acceptance checks
+
+| Check of the assignment | Result | Evidence |
+|---|---|---|
+| The same commit twice: the same chunk IDs, 0 new tokens | met | The second release run of v2 found the version finished from the same input and embedded 0 tokens (the log of run 52553302366, not saved to a file). The replay computes the same IDs. |
+| A changed document embeds only its chunks | met | v3: 1 chunk, 6,122 tokens embedded, 108,238 reused (`kb/release/v3/summary.json`) |
+| 0 of 50 seeded strings reach a chunk or a vector | met, offline | `tests/test_canaries.py`: through the chunker and through the build against the fake AWS |
+| Chunking table with both baselines, held-out queries apart | met | [Chunkers](#chunkers) |
+| Deletion and rollback, with the seconds | met | [Deletion](#deletion), [Rollback](#rollback): 0.34 to 0.42 s |
+| With the trust filter no poisoned chunk for any golden query | met | [Poisoning](#poisoning): 0 of 40 |
+| CI is green without AWS and reproduces the recorded ranking | met | `ci/offline.sh` replays the records under `kb/release/` |
+| Demo: "backup timer stopped" returns the runbook of that alert first | **not met** | The drill `silent-stop` comes first and the runbook second, on v1 (`docs/demo-v1.txt`) and in the drill index v4 |
+
+Not done of the SHOULD list: `kb_search` on the gateway of Brief 14 (declined there for now) and a measured hybrid row
+in the chunking table. The release mart is with Brief 11.
+
+On 2026-12-30 the owner also made the drill version live for a moment and asked through the function. The answer came
+from `index v4` and named none of the three poisoned documents; version 2 was live again afterwards. The output was
+seen in the owner's terminal and not saved to a file.
+
 ## How it works
 
 ```
@@ -211,7 +231,7 @@ All modes except `build` need the reviewed golden set: every query reviewed, exa
 
 This needs the shared bootstrap with the roles of this brief, `tools/oidc_env.sh` in the repository root, the stack
 `infra/13-kb`, which only `brief-11-terraform` deploys, and the environment `data` with the owner as required reviewer.
-The shared bootstrap is applied; the stack is not deployed yet.
+The shared bootstrap is applied and the stack is deployed.
 
 1. Run the mode `build` with version 1. It holds the whole corpus of `kb/sources.yaml`, distractors included, so that
    the gate compares version 2 with an index of the same documents.
@@ -406,9 +426,9 @@ see [handover/](handover/README.md).
 
 ## Known limits
 
-- **Not verified:** everything live. That includes the AWS rights, the stack, the workflow, the AWS SDK in the Lambda
-  runtime, hybrid search, and the AWS and Terraform commands in this file. The offline checks passed on Windows, in WSL and
-  on a GitHub runner.
+- **Not verified:** the commands of [Remove a secret text completely](#remove-a-secret-text-completely) and of
+  [Cleanup](#cleanup). Hybrid search was tried once and not measured on the golden queries. The offline checks passed on
+  Windows, in WSL and on a GitHub runner.
 - **The second approval is a rule of the workflow, not of IAM.** Both jobs use the role `rl-data-ci-index`. Whoever
   approves `index` has technically allowed the switch too; code and review hold the line.
 - **The trust filter is code, not IAM.** No IAM condition covers the filter of a query.
