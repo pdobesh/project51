@@ -1,25 +1,24 @@
 # Runbook for the owner: from the first deployment to the teardown
 
-**As of 2026-12-24.** Brief 11 has committed the bootstrap, the dbt project (`brief-11/dbt/`), the CI scripts
-(`brief-11/ci/`) and the clean-up tools (`brief-11/tools/`), and is still changing some of them. `ci.yml` is in
-`.github/workflows/` since commit `d331038`; nothing is pushed, so GitHub has not run it. `terraform.yml` and
-`dbt-deploy.yml` are still **drafts** in `brief-11/docs/drafts/root/.github/workflows/`, and a draft does nothing. What
-this page says about those two describes the drafts. Check Brief 11's files again before each step that names them.
+**As of 2026-12-30.** `ci.yml`, `terraform.yml` and `dbt-deploy.yml` are active in `.github/workflows/`. Check Brief
+11's files again before each step that names them.
 
-State on 2026-12-25: **nothing below has been done, except the probe (step 1).** Every command was compared with the code that reads its
-arguments, except where the text says otherwise. No command has run live. Where a time or a cost is given, its source is
+State on 2026-12-30: **steps 1 to 6 are done**: the probe, the roles, the stacks of the lake, the ingest and
+`14-serve`, a release of `rl_serve` (`52530188588-1`), the switch and the matrix in `LOG_ONLY`. The change to `ENFORCE`
+(step 7) is being merged; its matrix has not run. Nothing from step 8 on has been done. Every command was compared with
+the code that reads its arguments, except where the text says otherwise. Where a time or a cost is given, its source is
 named. All others are unknown.
 
 | Step | What | Can it start today? |
 |---|---|---|
 | 0 | Open points and the computer | yes |
 | 1 | Probe | done on 2026-12-24 |
-| 2 | Roles through the shared bootstrap | when Brief 11 says that its bootstrap is ready |
-| 3 | The stack `14-serve` | no: `terraform.yml` is only a draft; needs the bootstrap and `11-lake` too |
-| 4 | The first release of the serving tables | no: `dbt-deploy.yml` is only a draft; needs step 3 and Brief 12 too |
-| 5 | Switch on | after 4 |
-| 6 | Decision matrix in `LOG_ONLY` | after 5 |
-| 7 | `ENFORCE`, and the matrix again | after 6 |
+| 2 | Roles through the shared bootstrap | done |
+| 3 | The stack `14-serve` | done |
+| 4 | The first release of the serving tables | done: release `52530188588-1` |
+| 5 | Switch on | done |
+| 6 | Decision matrix in `LOG_ONLY` | done, passed |
+| 7 | `ENFORCE`, and the matrix again | change being merged; matrix not run |
 | 8 | Six layer attempts | after 7 and open point 1 |
 | 9 | 40 questions and gold results | the texts yes; the gold results after 4 |
 | 10 | One question to the agent | after 7 and 9 |
@@ -27,6 +26,7 @@ named. All others are unknown.
 | 11a | Optional: arm F, free SQL | after 11 |
 | 12 | Scoreboard and gate | after 11, or after 11a |
 | 13 | Switch off | after 12 |
+| 13a | Commit the evidence, merge, close the ADR | after 13 |
 | 14 | Teardown | last |
 
 ## How to read it
@@ -127,9 +127,8 @@ $PY -m tools.policy_matrix --dry-run
 
 - **Before:** step 2, and `11-lake` is deployed. Without the lake bucket the plan stops. `12-ingest` is not read by this
   stack, but step 4 needs it.
-- **How:** through a pull request and the shared `terraform.yml`, approved by you in the environment `data`. **The
-  workflow is only a draft**, so nothing can be deployed with it yet.
-- **What the draft does:** a pull request gets the masked plan as a comment. After the merge the workflow goes through
+- **How:** through a pull request and the shared `terraform.yml`, approved by you in the environment `data`.
+- **What the workflow does:** a pull request gets the masked plan as a comment. After the merge the workflow goes through
   the stacks in a fixed order: `11-lake`, `12-ingest`, `13-kb`, `14-serve`, then those of Brief 15. A failure in an earlier
   stack stops this one too. You approve one job for each stack with changes, here `apply-14-serve`. It applies the
   saved plan of `plan-14-serve`.
@@ -173,10 +172,10 @@ $PY -m tools.policy_matrix --dry-run
   | `srv_ingest_lag` | published batches of real sources that came through the pipeline: the `data_drill_results` batches of the next row, and files of Brief 11's sources that you send after step 4 of Brief 12's runbook, as its section ["Later: a new file of a real source"](../../brief-12/docs/runbooks/owner.md) says. The batches of Brief 12's own steps do not count: their source is `synthetic_drills`, which the model leaves out. What dbt loaded before that step is not in the log either, and events older than 30 days are refused. Look at the number of rows before you write the ingest questions |
   | `srv_data_drills` | the drills of Brief 12, and after them the results themselves: commit, push, collect and send them as events ([README of the drills](../../brief-12/drills/data/README.md)). Brief 12's runbook has no step for this |
   | `srv_gate_summary` | nothing: it stays empty, because the owner decided on 2026-12-29 not to wait for a live result of Brief 10. No question is about the gate |
-- **Before, in the workflow:** `NOT_DEPLOYED` in `dbt-deploy.yml` is empty (`""`). The draft says `"12 14"`. As long as
+- **Before, in the workflow:** `NOT_DEPLOYED` in `dbt-deploy.yml` is empty (`""`), as it is now. As long as
   `14` is in it, the workflow leaves out the serving models, `begin` and `finish`, and **still ends green**.
-- **How:** the shared `dbt-deploy.yml`, approved by you in the environment `data`. **The workflow is only a draft.** It
-  starts on a push to `main` that changes the dbt project, the migrations or the workflow itself, or by hand with the
+- **How:** the shared `dbt-deploy.yml`, approved by you in the environment `data`. It
+  starts on a push to `main` that changes the dbt project, `requirements-athena.txt`, the migrations or the workflow itself, or by hand with the
   action `build`. The role `rl-data-ci-dbt` can be used by that workflow only, so there is no way to do this from
   your computer with that role.
 - **The steps of the workflow**, in this order. Each is `bash ci/dbt_deploy.sh <step>` in `brief-11/`:
@@ -327,8 +326,9 @@ $PY -m tools.policy_matrix --dry-run
 ## 9. The questions and the gold results
 
 - **Before:** the last build of step 4, with `srv_ingest_lag` and `srv_data_drills` filled, for the gold results. **Do this before the first agent run, so before step 10.** The draft of the 30 comes from
-  `$PY -m tools.draft_questions` ([questions-guide.md](questions-guide.md)); you review it and fill the rows. Only you
-  write the held-out file, and no Claude session opens it.
+  `$PY -m tools.draft_questions --as-of <the day you ask> --release-id <ID of the last build>`
+  ([questions-guide.md](questions-guide.md)); you review it and fill the rows. Only you write the held-out file, and no
+  Claude session opens it.
 - **Files**, in the format of [questions.example.yaml](../evals/data_qa/questions.example.yaml):
 
   | File | Content |
@@ -348,8 +348,10 @@ $PY -m tools.policy_matrix --dry-run
   ```
 
   It runs one `SELECT` over `rl_serve` for each query, in the workgroup `rl-data-etl`, and only while the release record
-  names the release of the file. It prints IDs and counts, never a text or a value. A query that gives no row is named:
-  change its period. Or run a query in the Athena console and type the rows yourself. Not run on Athena yet.
+  names the release of the file. It prints IDs and counts, never a text or a value. A query that gives no row, or only
+  `null` in its last column, is named: change its period. A `COUNT(*)` over no data gives `0` and **is accepted**, so
+  check every zero. Rows that are filled are kept on a rerun, also after a change of the release or of a query: then
+  add `--redo`, which runs every query of the file again. Or run a query in the Athena console and type the rows yourself. Not run on Athena yet.
 - **Do not take the gold rows from `query_metric`.** They have to be a second, independent reading.
 - **Held-out queries lie in `gold/heldout/`**, apart from the others; the validator accepts no other place. Whoever
   works on the prompt or the templates has to stay away from them too.
@@ -547,6 +549,16 @@ want all 120.
 - **Cost:** one model call.
 - **If not:** if a tool still answers, check the name and the Region of the parameter.
 
+## 13a. Commit the evidence, merge, close the ADR
+
+- **Before:** step 13. Step 12's commit does not hold the files under `results/data-agent/`.
+- **Commit** `results/data-agent/matrix/`, `layers/` and `demo/`, after `public-repo-security`. The file of step 13 is in
+  `demo/`, so it comes after step 12's commit.
+- **Finish** [ADR 0004](adr/0004-metric-tool-not-sql.md) (its section "Before this can be accepted") and the state in
+  [README.md](../README.md).
+- **Merge:** push on your word, open a pull request to `main`, wait until the check `ci` is green, then merge by rebase
+  (`../CLAUDE.md`).
+
 ## 14. Teardown
 
 - **Before:** the results are on `main`. The stack `15-triage` is gone, because its target hangs on this gateway.
@@ -568,7 +580,7 @@ want all 120.
 | 5 | Remove the roles of this brief | with the bootstrap of Brief 11, which goes last, after `11-lake` | no role of this brief under `/rl/data/` |
 | 6 | Look for leftovers of the whole lab, at the very end | in `brief-11/`: `./.venv/Scripts/python.exe -m tools.teardown --check --profile <read-only profile>` | `0 things are left, 0 lookups failed.` |
 
-**Step 4.** The draft of `terraform.yml` has no job that destroys, so this runs on your computer. Fill in `backend.hcl` from
+**Step 4.** `terraform.yml` has no job that destroys, so this runs on your computer. Fill in `backend.hcl` from
 `backend.hcl.example`; it is not committed. The two zips must be there, because the variables check for them. If the
 target of step 11a is still on, add `sql` to the first command:
 
@@ -593,7 +605,7 @@ WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
 
 ## What this runbook does not cover
 
-- Three optional parts. Each has its own page, and none of them has run live:
+- Three optional parts. None has a step here. Each has its own page, and as of 2026-12-30 none has run live:
 
   | Part | Page |
   |---|---|
@@ -604,4 +616,3 @@ WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
   Do not run the injection check next to step 11 or 11a: they share the quota of the model. Hold every dbt deployment
   during the Lake Formation exercise.
 - The options of the shared probe, and what `tools/apply.py` and `tools/empty_buckets.py` of Brief 11 do in detail.
-- How the drafts of the workflows become active. Brief 11 prepares that, and you approve it.

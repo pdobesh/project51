@@ -36,4 +36,5 @@ Everything else that Brief 14 hands in stays in its own folder and is read from 
 policies), `infra/14-serve/` (the stack), `ci/offline.sh` (the CI job) and `probe.yaml` (calls for the shared
 probe).
 
-Nothing here has run on AWS.
+On 2026-12-30 `dbt-deploy.yml`, now active, released `rl_serve` from Brief 11's copy (release `52530188588-1`). The
+table above keeps its state of 2026-12-23.

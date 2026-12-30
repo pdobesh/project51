@@ -4,7 +4,8 @@ The serving side of the data product: one database, one limited Athena workgroup
 gateway through which the data agent reads metrics. Plan: `brief-14/PLAN.md`, A7 and A8. Settings:
 `docs/lab-settings.md`.
 
-Nothing has been deployed yet. What is below was checked with a mocked provider only.
+State, 2026-12-30: the stack is applied and the live matrix passed in `LOG_ONLY`; the change to `ENFORCE` is being
+merged. The checks below use a mocked provider.
 
 ## What it creates
 
@@ -51,7 +52,7 @@ terraform test
 
 ## Deploy
 
-The shared `terraform.yml` of Brief 11, still a draft, will deploy it after the owner's approval in the environment
+The shared `terraform.yml` of Brief 11 deploys it after the owner's approval in the environment
 `data`. Order:
 
 1. The bootstrap of Brief 11 with the roles and fragments of this brief. It also needs the two resource policies for
@@ -110,6 +111,9 @@ How sure the prices are:
 - The 3 seconds, 5 KB and 10 KB are guesses until the first live run.
 
 ## What only the first apply will show
+
+Written before the first apply. On 2026-12-30 the stack is applied and the gateway answers; the points below have not
+been gone through one by one since.
 
 - Whether AgentCore can still be created on the account's plan (probe A0 answers first).
 - Whether the service accepts `filters`, an object with nested arrays, and whether a second plan is then empty. No tool
