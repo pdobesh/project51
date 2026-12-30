@@ -4,8 +4,8 @@ The serving side of the data product: one database, one limited Athena workgroup
 gateway through which the data agent reads metrics. Plan: `brief-14/PLAN.md`, A7 and A8. Settings:
 `docs/lab-settings.md`.
 
-State, 2026-12-30: the stack is applied and the live matrix passed in `LOG_ONLY`; the change to `ENFORCE` is being
-merged. The checks below use a mocked provider.
+State, 2026-12-30: the stack is applied and the live matrix passed in `LOG_ONLY` and in `ENFORCE`, the
+gateway's mode now. The checks below use a mocked provider.
 
 ## What it creates
 
