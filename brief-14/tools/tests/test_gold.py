@@ -2,12 +2,14 @@
 
 import datetime as dt
 import json
+import sys
+from types import SimpleNamespace
 
 import pytest
 import yaml
 
 from evals.data_qa import questions
-from gateway.tests.fakes import FakeAthena
+from gateway.tests.fakes import ClientError, FakeAthena
 from semantic import fixture_db
 from semantic.model import load
 from tools import draft_questions, gold
@@ -18,6 +20,10 @@ RELEASE = "r1"
 
 class TypedAthena(FakeAthena):
     """FakeAthena that says the type of each column, as Athena does."""
+
+    def start_query_execution(self, ClientRequestToken, **arguments):  # noqa: N803
+        assert len(ClientRequestToken) >= 32
+        return super().start_query_execution(**arguments)
 
     def get_query_results(self, QueryExecutionId, MaxResults):  # noqa: N803
         response = super().get_query_results(QueryExecutionId, MaxResults)
@@ -115,3 +121,97 @@ def test_a_result_of_nothing_but_null_is_reported(tmp_path, duck):
     path = one_question(tmp_path, "SELECT SUM(bad_rows_published) FROM rl_serve.srv_data_drills WHERE run_date < DATE '2000-01-01'")
     filled, _, errors = gold.fill(path, Parameters(), TypedAthena(duck, running=0))
     assert filled == 0 and "only null" in errors[0]
+
+
+def botocore_error(name, base="ConnectionError"):
+    """Shaped like a botocore transport error: its module and the class it comes from."""
+    parent = type(base, (Exception,), {"__module__": "botocore.exceptions"})
+    return type(name, (parent,), {"__module__": "botocore.exceptions"})("text with rl_serve and account 111122223333")
+
+
+class Flaky(TypedAthena):
+    """`failures` maps (operation, query number) to how many times that call fails first."""
+
+    def __init__(self, duck, failures, error=None):
+        super().__init__(duck, running=0)
+        self.failures, self.error, self.tokens = dict(failures), error or botocore_error("SSLError"), []
+
+    def _trip(self, operation):
+        key = (operation, len(self.started) + (operation == "start"))
+        if self.failures.get(key):
+            self.failures[key] -= 1
+            raise self.error
+
+    def start_query_execution(self, ClientRequestToken, **arguments):  # noqa: N803
+        self.tokens.append(ClientRequestToken)
+        self._trip("start")
+        return super().start_query_execution(ClientRequestToken, **arguments)
+
+    def get_query_execution(self, QueryExecutionId):  # noqa: N803
+        self._trip("poll")
+        return super().get_query_execution(QueryExecutionId)
+
+    def get_query_results(self, QueryExecutionId, MaxResults):  # noqa: N803
+        self._trip("results")
+        return super().get_query_results(QueryExecutionId, MaxResults)
+
+
+def two_questions(tmp_path):
+    path = one_question(tmp_path, "SELECT COUNT(*) FROM rl_serve.srv_drill_runs")
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    document["questions"].append(dict(document["questions"][0], id="q002", gold={"query": "gold/q001.sql", "rows": []}))
+    path.write_text(yaml.safe_dump(document), encoding="utf-8")
+    return path
+
+
+def rows_of(path):
+    return [question["gold"]["rows"] for question in yaml.safe_load(path.read_text(encoding="utf-8"))["questions"]]
+
+
+@pytest.mark.parametrize("operation", ["start", "poll", "results"])
+def test_a_transport_error_is_tried_again(tmp_path, duck, operation):
+    athena = Flaky(duck, {(operation, 1): gold.ATTEMPTS - 1})
+    assert gold.fill(one_question(tmp_path, "SELECT COUNT(*) FROM rl_serve.srv_drill_runs"), Parameters(), athena,
+                     sleep=lambda _: None) == (1, 0, [])
+    assert len(set(athena.tokens)) == 1 and len(athena.started) == 1
+
+
+@pytest.mark.parametrize("operation", ["start", "poll", "results"])
+def test_a_lasting_error_fails_that_question_and_keeps_the_others(tmp_path, duck, operation):
+    path = two_questions(tmp_path)
+    athena = Flaky(duck, {(operation, 2): gold.ATTEMPTS})
+    filled, _, errors = gold.fill(path, Parameters(), athena, sleep=lambda _: None)
+    assert filled == 1 and len(errors) == 1 and errors[0].startswith("q002") and "SSLError" in errors[0]
+    assert "rl_serve" not in errors[0] and "111122223333" not in errors[0]
+    first, second = rows_of(path)
+    assert first and second == []
+    assert len(athena.stopped) == (operation == "poll")
+
+
+def test_a_client_error_is_not_tried_again(tmp_path, duck):
+    athena = Flaky(duck, {("start", 2): 1}, ClientError("AccessDeniedException"))
+    path = two_questions(tmp_path)
+    filled, _, errors = gold.fill(path, Parameters(), athena, sleep=lambda _: None)
+    assert filled == 1 and "AccessDeniedException" in errors[0] and len(athena.tokens) == 2
+    assert rows_of(path)[0]
+
+
+def test_an_unreadable_release_record_is_a_message_without_the_text_of_the_error(tmp_path, duck):
+    class Broken:
+        def get_parameter(self, Name):  # noqa: N803
+            raise botocore_error("EndpointConnectionError")
+
+    athena = TypedAthena(duck)
+    with pytest.raises(gold.GoldError, match="release record cannot be read: EndpointConnectionError$"):
+        gold.fill(one_question(tmp_path, "SELECT COUNT(*) FROM rl_serve.srv_drill_runs"), Broken(), athena)
+    assert athena.started == []
+
+
+def test_a_fetched_row_and_a_failure_end_in_a_non_zero_exit(tmp_path, duck, monkeypatch, capsys):
+    athena = Flaky(duck, {("start", 2): gold.ATTEMPTS})
+    clients = {"ssm": Parameters(), "athena": athena}
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=lambda **_: SimpleNamespace(client=clients.get)))
+    monkeypatch.setattr(gold, "RETRY_SECONDS", 0.0)
+    path = two_questions(tmp_path)
+    assert gold.main(["--profile", "p", "--file", str(path)]) == 1
+    assert "1 gold results written, 0 kept, 1 failed" in capsys.readouterr().out and rows_of(path)[0]
