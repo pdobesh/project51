@@ -22,7 +22,8 @@ answerable kind, 2 to refuse, 2 ambiguous.
 
 **Write no question about the evaluation gate**, in any category, in your 10 too: no tasks, correct tasks, evaluation
 cost or configurations A to D. The owner decided on 2026-12-29 not to wait for a live result of Brief 10, so
-`rl_serve.srv_gate_summary` stays empty and `tools.gold` refuses an empty result. The 30 drafted ones have none.
+`rl_serve.srv_gate_summary` stays empty. `tools.gold` refuses a result without rows or values, but a count over it
+gives 0 and would be accepted. The 30 drafted ones have no question about it.
 
 As of 2026-12-23. The commands ran offline on the fixtures or on made-up broken files. Nothing ran on Athena.
 

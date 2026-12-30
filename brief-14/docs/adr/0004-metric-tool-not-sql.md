@@ -2,6 +2,10 @@
 
 Date: 2026-12-23. Status: **draft, waits for the owner and for results.** Only the owner accepts it.
 
+Status, 2026-12-30: still a draft. The stack is applied, `rl_serve` is released and the live matrix passed in
+`LOG_ONLY`; the change to `ENFORCE` is being merged. There is no layer table, agent run or evaluation yet. The text
+below is as of 2026-12-23 where it says what has not happened.
+
 Nothing here is measured. The stack is not deployed, no model has answered a question, 30 of the 40 questions are
 drafted and not reviewed, and the other 10 are not written. Where the text says what a control does, it describes the code and its offline tests.
 
