@@ -33,7 +33,7 @@ MODEL_ERROR = "ModelErrorException"
 RETRYABLE = ("ThrottlingException", "ServiceUnavailableException", "InternalServerException",
              "ModelNotReadyException", "ModelTimeoutException")
 # botocore's errors without a response of the service, told by their class names: boto3 is optional.
-TRANSPORT = ("SSLError", "EndpointConnectionError", "ConnectionClosedError", "ReadTimeoutError", "ConnectTimeoutError")
+TRANSPORT = ("SSLError", "EndpointConnectionError", "ConnectionClosedError", "ReadTimeoutError", "ConnectTimeoutError", "ProxyConnectionError")
 
 
 class PromptDrift(Exception):
@@ -93,7 +93,7 @@ class LiveClient:
                     raw = self._runtime.converse(**request)
                     break
                 except Exception as exc:  # noqa: BLE001 - botocore's ClientError, read by its code: boto3 is optional
-                    error = getattr(exc, "response", {}).get("Error", {})
+                    error = (getattr(exc, "response", None) or {}).get("Error", {})
                     code = error.get("Code")
                     if code == MODEL_ERROR:
                         raw = {"error": {"code": code, "message": str(error.get("Message", ""))}}
