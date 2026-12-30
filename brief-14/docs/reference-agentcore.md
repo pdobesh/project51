@@ -29,7 +29,8 @@ linked by file name; they all sit under `https://docs.aws.amazon.com/bedrock-age
    checks return a tool result with an error code. The layers before it return protocol errors (section 2).
 2. IAM and Cedar refusals share the JSON-RPC code `-32002`. Tell them apart by the HTTP 403 and by the text.
 3. A missing required argument is refused in both modes, but **the message differs**: a validation error in
-   `LOG_ONLY`, a policy denial in `ENFORCE`.
+   `LOG_ONLY`, a policy denial in `ENFORCE`. An argument that no policy reads stays a validation error in `ENFORCE`
+   (**LIVE**, 2026-12-30, row 30 of `results/data-agent/matrix/enforce-rl-data-agent-2026-12-30T140616.json`).
 4. The mode belongs to the gateway. Setting `rl-data-tools` back to `LOG_ONLY` for Brief 15 would also switch off
    enforcement for Brief 14's tools.
 5. The function is not told who is calling. Identity decisions belong in IAM and Cedar.

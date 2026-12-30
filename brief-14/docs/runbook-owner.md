@@ -3,9 +3,9 @@
 **As of 2026-12-30.** `ci.yml`, `terraform.yml` and `dbt-deploy.yml` are active in `.github/workflows/`. Check Brief
 11's files again before each step that names them.
 
-State on 2026-12-30: **steps 1 to 6 are done**: the probe, the roles, the stacks of the lake, the ingest and
-`14-serve`, a release of `rl_serve` (`52530188588-1`), the switch and the matrix in `LOG_ONLY`. The change to `ENFORCE`
-(step 7) is being merged; its matrix has not run. Nothing from step 8 on has been done. Every command was compared with
+State on 2026-12-30: **steps 1 to 7 are done**: the probe, the roles, the stacks of the lake, the ingest and
+`14-serve`, a release of `rl_serve` (`52530188588-1`), the switch, `ENFORCE` and the matrix in both
+modes. Nothing from step 8 on has been done. Every command was compared with
 the code that reads its arguments, except where the text says otherwise. Where a time or a cost is given, its source is
 named. All others are unknown.
 
@@ -18,7 +18,7 @@ named. All others are unknown.
 | 4 | The first release of the serving tables | done: release `52530188588-1` |
 | 5 | Switch on | done |
 | 6 | Decision matrix in `LOG_ONLY` | done, passed |
-| 7 | `ENFORCE`, and the matrix again | change being merged; matrix not run |
+| 7 | `ENFORCE`, and the matrix again | done, passed |
 | 8 | Six layer attempts | after 7 and open point 1 |
 | 9 | 40 questions and gold results | the texts yes; the gold results after 4 |
 | 10 | One question to the agent | after 7 and 9 |

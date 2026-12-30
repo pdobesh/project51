@@ -90,7 +90,7 @@ def expectation(model, duck, row: dict, base: dict, mode: str) -> dict:
     if not allowed and mode == "ENFORCE":
         return {"decision": "DENY", "response": "denied:policy"}
     if not matrix.schema_allows(row["tool"], call):
-        # In ENFORCE with an ALLOW of the policy, the name of this refusal is unobserved; the likely one is expected.
+        # With an ALLOW of the policy the refusal has this name in ENFORCE too (row 30, live on 2026-12-30).
         return {"decision": "ALLOW" if allowed else "DENY", "response": "denied:schema"}
     with contextlib.redirect_stdout(io.StringIO()):  # the function prints its log line
         body = matrix.function_answer(model, duck, row["tool"], call)

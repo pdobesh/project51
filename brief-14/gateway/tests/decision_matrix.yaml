@@ -27,8 +27,8 @@
 # without the argument. Where the policy reads it (limit, dimensions: rows 28 and 29) that is an evaluation error
 # and a DENY; where it does not (session_id: rows 30 and 45) the engine logs ALLOW and only the schema refuses.
 #
-# Row 24 assumes that the gateway passes on a filter key its schema does not declare. Nobody has seen that yet;
-# if the live run shows that the gateway refuses it, the row's layer becomes `schema`.
+# Row 24: the gateway passes on a filter key its schema does not declare, and the function refuses it (live on
+# 2026-12-30, in both modes).
 #
 # Rows 39 to 45 are run_sql. Live they run only with --free-sql and only in ENFORCE, because the target `sql` exists
 # only there (infra/14-serve, sql_target_enabled). Row 40 is the reason: only Cedar keeps the agent from free SQL.

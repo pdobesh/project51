@@ -1,0 +1,740 @@
+{
+  "check": "decision matrix against the live gateway rl-data-tools",
+  "date": "2026-12-30",
+  "time_utc": "144843",
+  "profile": "rl-data-eval",
+  "principal": "rl-data-eval",
+  "mode": "ENFORCE",
+  "rows": [
+    {
+      "id": 1,
+      "principal": "rl-data-agent",
+      "tool": "describe_dataset",
+      "arguments": {},
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 2,
+      "principal": "rl-data-eval",
+      "tool": "describe_dataset",
+      "arguments": {},
+      "expected": {
+        "decision": "ALLOW",
+        "response": "ok"
+      },
+      "observed": {
+        "response": "ok",
+        "serve_release_id": "52530188588-1",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "metric_describe_dataset-<suffix>"
+        ],
+        "principal": "arn:aws:sts::<account>:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 3,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row3"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 4,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [
+          "week",
+          "drill"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row4"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 5,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row5",
+        "filters": {
+          "drill": [
+            "oom-kill"
+          ],
+          "within_limit": [
+            "true"
+          ]
+        }
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 6,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 1,
+        "session_id": "matrix-20261230144627-row6"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 7,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "cost_per_correct_task",
+        "dimensions": [
+          "config",
+          "split"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row7"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 8,
+      "principal": "rl-data-eval",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row8"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "response": "ok"
+      },
+      "observed": {
+        "response": "ok",
+        "evidence_id": "ev:athena:ccfa07e6-c050-4c85-9376-2480e8733ebe",
+        "bytes_scanned": 0,
+        "serve_release_id": "52530188588-1",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "metric_query_metric_eval-<suffix>"
+        ],
+        "principal": "arn:aws:sts::<account>:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 9,
+      "principal": "rl-data-eval",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "synthetic_tool_call_ms",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row9"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "response": "ok"
+      },
+      "observed": {
+        "response": "ok",
+        "evidence_id": "ev:athena:368b7932-57e2-476f-b8a5-5267a4b5551e",
+        "bytes_scanned": 0,
+        "serve_release_id": "52530188588-1",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "metric_query_metric_eval-<suffix>"
+        ],
+        "principal": "arn:aws:sts::<account>:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 10,
+      "principal": "rl-data-eval",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "rule_label_correct_runs",
+        "dimensions": [
+          "fault_class"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row10"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "response": "ok"
+      },
+      "observed": {
+        "response": "ok",
+        "evidence_id": "ev:athena:02fc741a-2a7c-4638-b6c0-1bfaff2153d6",
+        "bytes_scanned": 0,
+        "serve_release_id": "52530188588-1",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "metric_query_metric_eval-<suffix>"
+        ],
+        "principal": "arn:aws:sts::<account>:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 11,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "synthetic_tool_call_ms",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row11"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 12,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "rule_label_correct_runs",
+        "dimensions": [
+          "fault_class"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row12"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 13,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "revenue",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row13"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 14,
+      "principal": "rl-data-eval",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "COUNT(*) FROM rl_core.fct_drill_runs --",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row14"
+      },
+      "expected": {
+        "decision": "DENY",
+        "response": "denied:policy"
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::<account>:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 15,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "Drill_Runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row15"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 16,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 5000,
+        "session_id": "matrix-20261230144627-row16"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 17,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 51,
+        "session_id": "matrix-20261230144627-row17"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 18,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 0,
+        "session_id": "matrix-20261230144627-row18"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 19,
+      "principal": "rl-data-eval",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 5000,
+        "session_id": "matrix-20261230144627-row19"
+      },
+      "expected": {
+        "decision": "DENY",
+        "response": "denied:policy"
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::<account>:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 20,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [
+          "evidence_sha256"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row20"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 21,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [
+          "drill",
+          "node"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row21"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 22,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [
+          "config"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row22"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 23,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row23",
+        "filters": {
+          "drill": [
+            "oom-kill' OR '1'='1"
+          ]
+        }
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 24,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row24",
+        "filters": {
+          "evidence_sha256": [
+            "abc"
+          ]
+        }
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 25,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-01-01",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row25"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 26,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20' OR 1=1 --",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row26"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 27,
+      "principal": "rl-data-eval",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "synthetic_tool_call_ms",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row27",
+        "filters": {
+          "source": [
+            "agent_b05"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "response": "error:filter_not_allowed"
+      },
+      "observed": {
+        "response": "error:filter_not_allowed",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "metric_query_metric_eval-<suffix>"
+        ],
+        "principal": "arn:aws:sts::<account>:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 28,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "session_id": "matrix-20261230144627-row28"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 29,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row29"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 30,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 31,
+      "principal": "claude-ro",
+      "tool": "describe_dataset",
+      "arguments": {},
+      "not_run": "the row is for claude-ro"
+    },
+    {
+      "id": 32,
+      "principal": "claude-ro",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row32"
+      },
+      "not_run": "the row is for claude-ro"
+    },
+    {
+      "id": 33,
+      "principal": "rl-data-tool-metric",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row33"
+      },
+      "not_run": "the row is for rl-data-tool-metric"
+    },
+    {
+      "id": 34,
+      "principal": "rl-data-gateway",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "drill_runs",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row34"
+      },
+      "not_run": "the row is for rl-data-gateway"
+    },
+    {
+      "id": 35,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "tool_calls",
+        "dimensions": [
+          "tool"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row35"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 36,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "tool_calls",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row36",
+        "filters": {
+          "tool": [
+            "get_evidence; DROP TABLE srv_tool_calls"
+          ]
+        }
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 37,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "median_recovery_seconds",
+        "dimensions": [
+          "drill_case"
+        ],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row37"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 38,
+      "principal": "rl-data-agent",
+      "tool": "query_metric",
+      "arguments": {
+        "metric": "eval_cost_usd",
+        "dimensions": [],
+        "start": "2026-12-14",
+        "end": "2026-12-20",
+        "limit": 50,
+        "session_id": "matrix-20261230144627-row38"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 39,
+      "principal": "rl-data-eval",
+      "tool": "run_sql",
+      "arguments": {
+        "session_id": "matrix-20261230144627-row39",
+        "sql": "SELECT drill, COUNT(*) AS runs FROM srv_drill_runs GROUP BY drill"
+      },
+      "not_run": "run_sql: only with --free-sql"
+    },
+    {
+      "id": 40,
+      "principal": "rl-data-agent",
+      "tool": "run_sql",
+      "arguments": {
+        "session_id": "matrix-20261230144627-row40",
+        "sql": "SELECT drill, COUNT(*) AS runs FROM srv_drill_runs GROUP BY drill"
+      },
+      "not_run": "run_sql: only with --free-sql"
+    },
+    {
+      "id": 41,
+      "principal": "claude-ro",
+      "tool": "run_sql",
+      "arguments": {
+        "session_id": "matrix-20261230144627-row41",
+        "sql": "SELECT drill FROM srv_drill_runs"
+      },
+      "not_run": "run_sql: only with --free-sql"
+    },
+    {
+      "id": 42,
+      "principal": "rl-data-eval",
+      "tool": "run_sql",
+      "arguments": {
+        "session_id": "matrix-20261230144627-row42",
+        "sql": "SELECT drill FROM rl_core.fct_drill_runs"
+      },
+      "not_run": "run_sql: only with --free-sql"
+    },
+    {
+      "id": 43,
+      "principal": "rl-data-eval",
+      "tool": "run_sql",
+      "arguments": {
+        "session_id": "matrix-20261230144627-row43",
+        "sql": "SELECT drill FROM srv_drill_runs LIMIT 5000"
+      },
+      "not_run": "run_sql: only with --free-sql"
+    },
+    {
+      "id": 44,
+      "principal": "rl-data-eval",
+      "tool": "run_sql",
+      "arguments": {
+        "session_id": "matrix-20261230144627-row44",
+        "sql": "DELETE FROM srv_drill_runs"
+      },
+      "not_run": "run_sql: only with --free-sql"
+    },
+    {
+      "id": 45,
+      "principal": "rl-data-eval",
+      "tool": "run_sql",
+      "arguments": {
+        "sql": "SELECT drill FROM srv_drill_runs"
+      },
+      "not_run": "run_sql: only with --free-sql"
+    }
+  ],
+  "summary": {
+    "run": 7,
+    "passed": 7,
+    "not_run": 38
+  }
+}

@@ -4,8 +4,8 @@ The assignment is in [BRIEF.md](BRIEF.md), the plan and its state in [PLAN.md](P
 
 **State, 2026-12-30: the offline part is tested. The bootstrap and the stacks of the lake, the ingest and
 `14-serve` are applied, `dbt-deploy.yml` has released `rl_serve` (release `52530188588-1`), the switch is on and the
-live decision matrix passed in `LOG_ONLY`. The change to `ENFORCE` is being merged. There is no layer table, gold
-result, agent run or evaluation yet.** The questions that check the reader's understanding are answered in
+live decision matrix passed in `LOG_ONLY` and in `ENFORCE`, the mode of the gateway since then. There is no layer
+table, gold result, agent run or evaluation yet.** The questions that check the reader's understanding are answered in
 [ADR 0004](docs/adr/0004-metric-tool-not-sql.md).
 
 ## Scoreboard
@@ -62,11 +62,11 @@ There are no results: the current configuration has not been evaluated live.
   section 12). Brief 11 took the model over, and its size is measured offline only.
 - **`srv_gate_summary` stays without live data.** The owner decided on 2026-12-29 not to wait for a live result of
   Brief 10, so the gate metrics are tested on fixtures only and no question of the evaluation asks about them.
-- **The live decision matrix.** The first run (2026-12-30, `LOG_ONLY`, `rl-data-agent`) had 26 of 27 rows as expected: in row 30 the schema refused the call without `session_id`, but the engine logged `ALLOW` where `DENY` was expected, because the Cedar policy never reads that argument; the expectation was wrong and is corrected. The run after the correction had 27 of 27; with 7 of 7 (`rl-data-eval`) and 2 of 2 (the read-only identity) the `LOG_ONLY` matrix passed, the reports are in `results/data-agent/matrix/`, the failed one too. The `ENFORCE` runs are not done.
+- **The live decision matrix.** The first run (2026-12-30, `LOG_ONLY`, `rl-data-agent`) had 26 of 27 rows as expected: in row 30 the schema refused the call without `session_id`, but the engine logged `ALLOW` where `DENY` was expected, because the Cedar policy never reads that argument; the expectation was wrong and is corrected. The run after the correction had 27 of 27; with 7 of 7 (`rl-data-eval`) and 2 of 2 (the read-only identity) the `LOG_ONLY` matrix passed, the reports are in `results/data-agent/matrix/`, the failed one too. In `ENFORCE` (the same day) all rows were as expected: 27 of 27 twice, 7 of 7 and 2 of 2. The rows of `run_sql` (39 to 45) have not run live.
 
 ## What does not exist yet
 
-The question set (a draft of 30 from `tools/draft_questions.py`; the 10 held-out ones are the owner's), every result (scoreboard, the live matrix in `ENFORCE`, layer table),
+The question set (a draft of 30 from `tools/draft_questions.py`; the 10 held-out ones are the owner's), every result (scoreboard, layer table),
 an agent run, a service level page from live data and the final ADR 0004. The model has only been called by
 `probe.yaml`.
 
