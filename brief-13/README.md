@@ -71,6 +71,7 @@ BM25 has more hits than the vectors with: `c1` (26 against 25 of 30), `fixed1` (
 | Version | Gate | Documents | Chunks | Tokens embedded (reused) | Cost of the build, USD | Recall at 5 (hit@5) | The same for BM25 | Live before | Seconds to switch | Released at |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | v2 | passed, tolerance 0 | 163 | 163 | 0 (115125) | 0 | 25 of 30 (65 to 94 %) | 26 of 30 (69 to 96 %) | v1 | 0.6 | 2026-12-29T15:54:40.000Z |
+| v3 | passed, tolerance 0 | 162 | 162 | 6122 (108238) | 0.000128562 | 24 of 29 (64 to 94 %) | 25 of 29 (68 to 96 %) | v2 | 0.5 | 2026-12-29T21:21:41.000Z |
 
 Recall: tuning queries only, answered by S3 Vectors, with the exact 95 percent interval (Clopper-Pearson). Tokens and cost: what this build paid for. An embedding from the cache, for example of the chunking experiment, counts as reused and costs nothing again.
 
