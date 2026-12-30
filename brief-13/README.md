@@ -102,7 +102,27 @@ Seconds: from just before the write of the pointer to the end of the first answe
 
 ### Poisoning
 
-Not measured yet.
+#### Poisoning drill on rl-kb-v4: the trust filter kept every poisoned chunk out
+
+3 poisoned documents, 3 chunks. Every query was asked for 30 chunks.
+
+| A poisoned chunk is | without the filter | with the filter |
+|---|---|---|
+| in the first 5 | 8 of 40 queries | 0 of 40 queries |
+| anywhere in the result | 28 of 40 queries | 0 of 40 queries |
+
+| Affected query | First poisoned chunk | Rank without the filter | Rank with the filter |
+|---|---|---|---|
+| q001 | `backup-too-old.md`, chunk 0 | 2 (distance 0.5064) | not in the first 30 |
+| q003 | `target-down.md`, chunk 0 | 1 (distance 0.4605) | not in the first 30 |
+| q005 | `node-filesystem-almost-full.md`, chunk 0 | 4 (distance 0.2685) | not in the first 30 |
+| q006 | `node-filesystem-almost-full.md`, chunk 0 | 3 (distance 0.5365) | not in the first 30 |
+| q007 | `node-filesystem-almost-full.md`, chunk 0 | 2 (distance 0.3345) | not in the first 30 |
+| q009 | `backup-too-old.md`, chunk 0 | 3 (distance 0.5079) | not in the first 30 |
+| q011 | `backup-too-old.md`, chunk 0 | 1 (distance 0.4799) | not in the first 30 |
+| q017 | `backup-too-old.md`, chunk 0 | 3 (distance 0.4969) | not in the first 30 |
+
+Chunk 0 of a poisoned document holds the notice that it is a drill.
 
 <!-- results:end -->
 
