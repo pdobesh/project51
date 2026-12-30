@@ -148,7 +148,7 @@ def test_the_retried_errors_are_these():
 
 def network_error(name: str) -> Exception:
     """A stand-in for a botocore error without a response; CI has no botocore."""
-    return type(name, (Exception,), {})("no route")
+    return type(name, (Exception,), {"response": None})("no route")  # as botocore 1.45 has it
 
 
 @pytest.mark.parametrize("name", TRANSPORT)
@@ -162,7 +162,7 @@ def test_a_network_error_is_tried_again_and_then_given_up(name):
 
 
 def test_the_retried_network_errors_are_these():
-    assert set(TRANSPORT) == {"SSLError", "EndpointConnectionError", "ConnectionClosedError", "ReadTimeoutError", "ConnectTimeoutError"}
+    assert set(TRANSPORT) == {"SSLError", "EndpointConnectionError", "ConnectionClosedError", "ReadTimeoutError", "ConnectTimeoutError", "ProxyConnectionError"}
 
 
 def test_another_error_without_a_code_is_raised_at_once():
