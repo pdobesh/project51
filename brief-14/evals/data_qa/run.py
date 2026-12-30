@@ -209,7 +209,10 @@ def live(suite: Suite, client: ModelClient, tools: ToolBackend, *, resume: bool 
         if slot not in todo:
             _replayed(slot, suite)
     if todo:
-        check_gateway(tools, suite.questions.serve_release_id, free_sql=free_sql)
+        try:
+            check_gateway(tools, suite.questions.serve_release_id, free_sql=free_sql)
+        except GatewayError as exc:
+            raise Stopped(f"the gateway failed before the first run: {mask(str(exc))}") from None
     done = len(slots) - len(todo)
     for number, slot in enumerate(todo, start=done + 1):
         run = _record(slot, suite, client, tools)
