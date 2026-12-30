@@ -23,6 +23,9 @@
 # Rows 28 to 30: offline the layer is `schema`. Live, the gateway names the same refusal differently in its two
 # modes: a validation error in LOG_ONLY, a policy denial in ENFORCE (docs/reference-agentcore.md, section 2).
 # tools/policy_matrix.py expects the one that belongs to the gateway's mode.
+# `expected: deny` says that the call is refused, not what the policy engine decides: the engine sees the call
+# without the argument. Where the policy reads it (limit, dimensions: rows 28 and 29) that is an evaluation error
+# and a DENY; where it does not (session_id: rows 30 and 45) the engine logs ALLOW and only the schema refuses.
 #
 # Row 24 assumes that the gateway passes on a filter key its schema does not declare. Nobody has seen that yet;
 # if the live run shows that the gateway refuses it, the row's layer becomes `schema`.

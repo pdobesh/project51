@@ -23,8 +23,10 @@ What a row should give is worked out offline, for the mode the gateway is in:
 The two modes differ in two places (docs/reference-agentcore.md, section 2; both seen live in Briefs 6 and 7):
 
     a DENY                         LOG_ONLY only logs it and the function answers; ENFORCE refuses the call
-    a missing required argument    LOG_ONLY: refused as a validation error; ENFORCE: refused as a policy denial.
-                                   The engine logs a DENY either way.
+    a missing required argument    the engine decides on the call without it: DENY where the policy reads the
+                                   argument (an evaluation error), else ALLOW.
+                                   On a DENY, LOG_ONLY refuses as a validation error, ENFORCE as a policy denial.
+                                   On an ALLOW both should refuse as a validation error; seen only in LOG_ONLY.
 
 The response is what the caller got. The decision is read from the gateway's application log, where the calls and
 the events are matched in time order; a different number of events fails the run. Each event also names the caller,
@@ -84,11 +86,12 @@ def expectation(model, duck, row: dict, base: dict, mode: str) -> dict:
     call = matrix.arguments(row, base)
     if not matrix.iam_allows(row["principal"]):
         return {"decision": None, "response": "iam_denied"}
-    if not matrix.schema_allows(row["tool"], call):
-        return {"decision": "DENY", "response": "denied:policy" if mode == "ENFORCE" else "denied:schema"}
     allowed = matrix.cedar_allows(model, row["principal"], False, row["tool"], call)
     if not allowed and mode == "ENFORCE":
         return {"decision": "DENY", "response": "denied:policy"}
+    if not matrix.schema_allows(row["tool"], call):
+        # In ENFORCE with an ALLOW of the policy, the name of this refusal is unobserved; the likely one is expected.
+        return {"decision": "ALLOW" if allowed else "DENY", "response": "denied:schema"}
     with contextlib.redirect_stdout(io.StringIO()):  # the function prints its log line
         body = matrix.function_answer(model, duck, row["tool"], call)
     return {"decision": "ALLOW" if allowed else "DENY", "response": f"error:{body['error']}" if "error" in body else "ok"}
