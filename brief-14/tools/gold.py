@@ -18,6 +18,7 @@ import json
 import logging
 import sys
 import time
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,8 @@ WORKGROUP = "rl-data-etl"
 MAX_ROWS = 50
 TIME_LIMIT_SECONDS = 60.0
 POLL_SECONDS = 1.0
+ATTEMPTS = 3  # of one Athena call that fails on the way (TLS, connection, timeout)
+RETRY_SECONDS = 2.0
 # sqlglot logs the whole text of a statement it cannot parse; a held-out query must not reach a terminal.
 logging.getLogger("sqlglot").setLevel(logging.CRITICAL)
 INTEGERS = {"tinyint", "smallint", "integer", "bigint"}
@@ -77,18 +80,58 @@ def typed(value: str | None, kind: str) -> object:
     return value
 
 
+def aws_error(exc: Exception) -> tuple[str, bool]:
+    """(code of a client error or class of a botocore error, whether the call failed on the way). Anything else is
+    a bug and is raised again. Never the text of the error: it can quote the query. botocore is not imported: CI has
+    none."""
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict) and isinstance(response.get("Error"), dict):
+        return str(response["Error"].get("Code", "Unknown")), False
+    if not (type(exc).__module__ or "").startswith(("botocore", "urllib3")):
+        raise exc
+    return type(exc).__name__, bool({"ConnectionError", "HTTPClientError"} & {base.__name__ for base in type(exc).__mro__})
+
+
+def ask(call: Callable[..., Any], where: str, sleep: Callable[[float], None], **arguments: Any) -> Any:
+    """One Athena call. A transport error is tried again, ATTEMPTS times in all."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return call(**arguments)
+        except Exception as exc:  # noqa: BLE001 - see aws_error
+            code, transport = aws_error(exc)
+            if not transport or attempt == ATTEMPTS:
+                raise GoldError(f"{where}: the call to Athena failed with {code}") from None
+            sleep(RETRY_SECONDS)
+
+
+def stop(athena: Any, query_id: str) -> None:
+    """As far as it goes: the query has failed here already."""
+    try:
+        athena.stop_query_execution(QueryExecutionId=query_id)
+    except Exception as exc:  # noqa: BLE001 - see aws_error
+        aws_error(exc)
+
+
 def run_query(athena: Any, sql: str, workgroup: str, where: str, clock: Callable[[], float] = time.monotonic,
               sleep: Callable[[float], None] = time.sleep) -> list[list]:
-    query_id = athena.start_query_execution(QueryString=sql, QueryExecutionContext={"Catalog": CATALOG, "Database": DATABASE}, WorkGroup=workgroup)["QueryExecutionId"]
+    # One token for all attempts: if the answer to a start is lost, the next one gets the same query, not a second.
+    query_id = ask(athena.start_query_execution, where, sleep, QueryString=sql, ClientRequestToken=str(uuid.uuid4()),
+                   QueryExecutionContext={"Catalog": CATALOG, "Database": DATABASE}, WorkGroup=workgroup)["QueryExecutionId"]
     deadline = clock() + TIME_LIMIT_SECONDS
-    while (status := athena.get_query_execution(QueryExecutionId=query_id)["QueryExecution"]["Status"])["State"] not in FINAL:
-        if clock() >= deadline:
-            athena.stop_query_execution(QueryExecutionId=query_id)
-            raise GoldError(f"{where}: the query ev:athena:{query_id} was stopped after {TIME_LIMIT_SECONDS:.0f} seconds")
-        sleep(POLL_SECONDS)
+    try:
+        while (status := ask(athena.get_query_execution, where, sleep, QueryExecutionId=query_id)["QueryExecution"]["Status"])["State"] not in FINAL:
+            if clock() >= deadline:
+                stop(athena, query_id)
+                raise GoldError(f"{where}: the query ev:athena:{query_id} was stopped after {TIME_LIMIT_SECONDS:.0f} seconds")
+            sleep(POLL_SECONDS)
+    except GoldError as err:
+        if "was stopped" in str(err):
+            raise
+        stop(athena, query_id)  # its state is unknown, so no result of it is read
+        raise GoldError(f"{err}; no result of the query ev:athena:{query_id} was read") from None
     if status["State"] != "SUCCEEDED":
         raise GoldError(f"{where}: the query ev:athena:{query_id} ended as {status['State']}; read it in the Athena console")
-    result = athena.get_query_results(QueryExecutionId=query_id, MaxResults=MAX_ROWS + 2)["ResultSet"]  # header and one too many
+    result = ask(athena.get_query_results, where, sleep, QueryExecutionId=query_id, MaxResults=MAX_ROWS + 2)["ResultSet"]  # header and one too many
     kinds = [column["Type"] for column in result["ResultSetMetadata"]["ColumnInfo"]]
     rows = [[typed(cell.get("VarCharValue"), kind) for cell, kind in zip(row["Data"], kinds, strict=True)] for row in result["Rows"][1:]]
     if not rows:
@@ -117,7 +160,11 @@ def fill(path: Path, ssm: Any, athena: Any, workgroup: str = WORKGROUP, redo: bo
     """(filled, kept, errors). A failed query leaves its rows as they were; the others are written."""
     text = path.read_text(encoding="utf-8")
     document = yaml.safe_load(text)
-    record = json.loads(ssm.get_parameter(Name=RELEASE_PARAMETER)["Parameter"]["Value"])
+    try:
+        value = ssm.get_parameter(Name=RELEASE_PARAMETER)["Parameter"]["Value"]
+    except Exception as exc:  # noqa: BLE001 - see aws_error
+        raise GoldError(f"the release record cannot be read: {aws_error(exc)[0]}") from None
+    record = json.loads(value)
     pinned = document["release"]["serve_release_id"]
     if record.get("serve_release_id") != pinned:
         raise GoldError("the release record does not name the release of the file, so the tables are not the pinned ones")
