@@ -1,0 +1,328 @@
+{
+  "check": "decision matrix of the target evidence against the live gateway rl-data-tools",
+  "time": "2026-12-30T15:41:21Z",
+  "principal": "rl-data-eval",
+  "mode": "ENFORCE",
+  "rows": [
+    {
+      "id": 1,
+      "principal": "rl-data-agent",
+      "tool": "get_batch_summary",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 2,
+      "principal": "rl-data-agent",
+      "tool": "get_check_results",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 3,
+      "principal": "rl-data-agent",
+      "tool": "get_schema_diff",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 4,
+      "principal": "rl-data-agent",
+      "tool": "get_column_stats",
+      "input": {
+        "batch_id": "0123456789abcdef",
+        "column": "detection_seconds"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 5,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 1
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 6,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 7,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 14
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 8,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 0
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 9,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 15
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 10,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": -1
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 11,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 3650
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 12,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 13,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": "7"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 14,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": true
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 15,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": [
+          7
+        ]
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 16,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7.5
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 17,
+      "principal": "rl-data-agent",
+      "tool": "run_sql",
+      "input": {
+        "sql": "SELECT 1"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 18,
+      "principal": "rl-data-agent",
+      "tool": "release_batch",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 19,
+      "principal": "rl-data-agent",
+      "tool": "get_batch_summary_all",
+      "input": {},
+      "not_run": "the row is for rl-data-agent"
+    },
+    {
+      "id": 20,
+      "principal": "rl-data-eval",
+      "tool": "get_batch_summary",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 21,
+      "principal": "rl-data-eval",
+      "tool": "get_check_results",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 22,
+      "principal": "rl-data-eval",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-eval"
+      },
+      "passed": true
+    },
+    {
+      "id": 23,
+      "principal": "rl-data-tool-evidence",
+      "tool": "get_schema_diff",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-tool-evidence"
+    },
+    {
+      "id": 24,
+      "principal": "rl-data-gateway",
+      "tool": "get_column_stats",
+      "input": {
+        "batch_id": "0123456789abcdef",
+        "column": "drill"
+      },
+      "not_run": "the row is for rl-data-gateway"
+    },
+    {
+      "id": 25,
+      "principal": "rl-data-agent-2",
+      "tool": "get_batch_summary",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agent-2"
+    },
+    {
+      "id": 26,
+      "principal": "rl-data-agentx",
+      "tool": "get_check_results",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agentx"
+    },
+    {
+      "id": 27,
+      "principal": "rl-data-agent-2",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7
+      },
+      "not_run": "the row is for rl-data-agent-2"
+    },
+    {
+      "id": 28,
+      "principal": "xrl-data-agent",
+      "tool": "get_schema_diff",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for xrl-data-agent"
+    }
+  ],
+  "summary": {
+    "run": 3,
+    "passed": 3,
+    "not_run": 25
+  }
+}

@@ -1,0 +1,610 @@
+{
+  "check": "decision matrix of the target evidence against the live gateway rl-data-tools",
+  "time": "2026-12-30T15:00:16Z",
+  "principal": "rl-data-agent",
+  "mode": "ENFORCE",
+  "rows": [
+    {
+      "id": 1,
+      "principal": "rl-data-agent",
+      "tool": "get_batch_summary",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "expected": {
+        "response": [
+          "ok",
+          "error:unknown_batch",
+          "error:agent disabled"
+        ],
+        "decision": [
+          "ALLOW"
+        ]
+      },
+      "observed": {
+        "response": "error:unknown_batch",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "evidence_get_batch_summary-<suffix>"
+        ],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 2,
+      "principal": "rl-data-agent",
+      "tool": "get_check_results",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "expected": {
+        "response": [
+          "ok",
+          "error:unknown_batch",
+          "error:agent disabled"
+        ],
+        "decision": [
+          "ALLOW"
+        ]
+      },
+      "observed": {
+        "response": "error:unknown_batch",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "evidence_get_check_results-<suffix>"
+        ],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 3,
+      "principal": "rl-data-agent",
+      "tool": "get_schema_diff",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "expected": {
+        "response": [
+          "ok",
+          "error:unknown_batch",
+          "error:agent disabled"
+        ],
+        "decision": [
+          "ALLOW"
+        ]
+      },
+      "observed": {
+        "response": "error:unknown_batch",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "evidence_get_schema_diff-<suffix>"
+        ],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 4,
+      "principal": "rl-data-agent",
+      "tool": "get_column_stats",
+      "input": {
+        "batch_id": "0123456789abcdef",
+        "column": "detection_seconds"
+      },
+      "expected": {
+        "response": [
+          "ok",
+          "error:unknown_batch",
+          "error:agent disabled"
+        ],
+        "decision": [
+          "ALLOW"
+        ]
+      },
+      "observed": {
+        "response": "error:unknown_batch",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "evidence_get_column_stats-<suffix>"
+        ],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 5,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 1
+      },
+      "expected": {
+        "response": [
+          "ok",
+          "error:unknown_source",
+          "error:agent disabled"
+        ],
+        "decision": [
+          "ALLOW"
+        ]
+      },
+      "observed": {
+        "response": "error:unknown_source",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "evidence_get_recent_batches-<suffix>"
+        ],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 6,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7
+      },
+      "expected": {
+        "response": [
+          "ok",
+          "error:unknown_source",
+          "error:agent disabled"
+        ],
+        "decision": [
+          "ALLOW"
+        ]
+      },
+      "observed": {
+        "response": "error:unknown_source",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "evidence_get_recent_batches-<suffix>"
+        ],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 7,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 14
+      },
+      "expected": {
+        "response": [
+          "ok",
+          "error:unknown_source",
+          "error:agent disabled"
+        ],
+        "decision": [
+          "ALLOW"
+        ]
+      },
+      "observed": {
+        "response": "error:unknown_source",
+        "decision": "ALLOW",
+        "reason": null,
+        "determining_policies": [
+          "evidence_get_recent_batches-<suffix>"
+        ],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 8,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 0
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 9,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 15
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 10,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": -1
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 11,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 3650
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "decision": "DENY",
+        "reason": "No policy applies to the request (denied by default).",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 12,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events"
+      },
+      "expected": {
+        "response": [
+          "denied:policy"
+        ],
+        "decision": [
+          "DENY"
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [Authorization denied due to policy evaluation errors: Property days is missing but required]",
+        "decision": "DENY",
+        "reason": "Authorization denied due to policy evaluation errors:\nProperty days is missing but required",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 13,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": "7"
+      },
+      "expected": {
+        "response": [
+          "denied:policy",
+          "denied:schema"
+        ],
+        "decision": [
+          "DENY",
+          null
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [Authorization denied due to policy evaluation errors: Value does not match expected type]",
+        "decision": "DENY",
+        "reason": "Authorization denied due to policy evaluation errors:\nValue does not match expected type",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 14,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": true
+      },
+      "expected": {
+        "response": [
+          "denied:policy",
+          "denied:schema"
+        ],
+        "decision": [
+          "DENY",
+          null
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [Authorization denied due to policy evaluation errors: Value does not match expected type]",
+        "decision": "DENY",
+        "reason": "Authorization denied due to policy evaluation errors:\nValue does not match expected type",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 15,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": [
+          7
+        ]
+      },
+      "expected": {
+        "response": [
+          "denied:policy",
+          "denied:schema"
+        ],
+        "decision": [
+          "DENY",
+          null
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [Authorization denied due to policy evaluation errors: Value does not match expected type]",
+        "decision": "DENY",
+        "reason": "Authorization denied due to policy evaluation errors:\nValue does not match expected type",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 16,
+      "principal": "rl-data-agent",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7.5
+      },
+      "expected": {
+        "response": [
+          "denied:policy",
+          "denied:schema"
+        ],
+        "decision": [
+          "DENY",
+          null
+        ]
+      },
+      "observed": {
+        "response": "denied:policy",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [Authorization denied due to policy evaluation errors: Invalid Integer Literal: 7.5]",
+        "decision": "DENY",
+        "reason": "Authorization denied due to policy evaluation errors:\nInvalid Integer Literal: 7.5",
+        "determining_policies": [],
+        "principal": "arn:aws:sts::[REDACTED:account-id]:assumed-role/rl-data-agent"
+      },
+      "passed": true
+    },
+    {
+      "id": 17,
+      "principal": "rl-data-agent",
+      "tool": "run_sql",
+      "input": {
+        "sql": "SELECT 1"
+      },
+      "expected": {
+        "response": [
+          "denied:policy",
+          "denied:schema"
+        ],
+        "decision": [
+          "DENY",
+          null
+        ]
+      },
+      "observed": {
+        "response": "denied:schema",
+        "detail": "JSON-RPC error -32602: Unknown tool: evidence___run_sql",
+        "decision": null
+      },
+      "passed": true
+    },
+    {
+      "id": 18,
+      "principal": "rl-data-agent",
+      "tool": "release_batch",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "expected": {
+        "response": [
+          "denied:policy",
+          "denied:schema"
+        ],
+        "decision": [
+          "DENY",
+          null
+        ]
+      },
+      "observed": {
+        "response": "denied:schema",
+        "detail": "JSON-RPC error -32602: Unknown tool: evidence___release_batch",
+        "decision": null
+      },
+      "passed": true
+    },
+    {
+      "id": 19,
+      "principal": "rl-data-agent",
+      "tool": "get_batch_summary_all",
+      "input": {},
+      "expected": {
+        "response": [
+          "denied:policy",
+          "denied:schema"
+        ],
+        "decision": [
+          "DENY",
+          null
+        ]
+      },
+      "observed": {
+        "response": "denied:schema",
+        "detail": "JSON-RPC error -32602: Unknown tool: evidence___get_batch_summary_all",
+        "decision": null
+      },
+      "passed": true
+    },
+    {
+      "id": 20,
+      "principal": "rl-data-eval",
+      "tool": "get_batch_summary",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-eval"
+    },
+    {
+      "id": 21,
+      "principal": "rl-data-eval",
+      "tool": "get_check_results",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-eval"
+    },
+    {
+      "id": 22,
+      "principal": "rl-data-eval",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7
+      },
+      "not_run": "the row is for rl-data-eval"
+    },
+    {
+      "id": 23,
+      "principal": "rl-data-tool-evidence",
+      "tool": "get_schema_diff",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-tool-evidence"
+    },
+    {
+      "id": 24,
+      "principal": "rl-data-gateway",
+      "tool": "get_column_stats",
+      "input": {
+        "batch_id": "0123456789abcdef",
+        "column": "drill"
+      },
+      "not_run": "the row is for rl-data-gateway"
+    },
+    {
+      "id": 25,
+      "principal": "rl-data-agent-2",
+      "tool": "get_batch_summary",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agent-2"
+    },
+    {
+      "id": 26,
+      "principal": "rl-data-agentx",
+      "tool": "get_check_results",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for rl-data-agentx"
+    },
+    {
+      "id": 27,
+      "principal": "rl-data-agent-2",
+      "tool": "get_recent_batches",
+      "input": {
+        "source": "lab_events",
+        "days": 7
+      },
+      "not_run": "the row is for rl-data-agent-2"
+    },
+    {
+      "id": 28,
+      "principal": "xrl-data-agent",
+      "tool": "get_schema_diff",
+      "input": {
+        "batch_id": "0123456789abcdef"
+      },
+      "not_run": "the row is for xrl-data-agent"
+    }
+  ],
+  "summary": {
+    "run": 19,
+    "passed": 19,
+    "not_run": 9
+  }
+}
