@@ -79,7 +79,17 @@ Live before a release, but without a record here: v1.
 
 ### Deletion
 
-Not measured yet.
+#### rl-kb-v3: no chunk of the removed document
+
+| | |
+|---|---|
+| Document | `project44/runbooks/target-down.md` |
+| Was in | v1, v2 |
+| Its chunk IDs in these versions | 8 |
+| Keys in the index | 162, 0 of them from the document |
+| Searches | 1 golden queries that name the document, and its title |
+| Results at k = 10 | 20, 0 of them from the document |
+| The same searches in v2 | at least one finds the document |
 
 ### Rollback
 
