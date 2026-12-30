@@ -93,7 +93,12 @@ Live before a release, but without a record here: v1.
 
 ### Rollback
 
-Not measured yet.
+| Measured at | Switch | Measured | Seconds, every value | Median | Least | Most | Questions until the answer | Pause / limit, s | Run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-30T12:20:39.000Z | v3 to v2 | 5 of 5 | 0.38, 0.41, 0.41, 0.36, 0.34 | 0.38 | 0.34 | 0.41 | 1, 1, 1, 1, 1 | 0.2 / 60.0 | complete |
+| 2026-12-30T12:20:39.000Z | v2 to v3 | 4 of 4 | 0.42, 0.36, 0.39, 0.36 | 0.38 | 0.36 | 0.42 | 1, 1, 1, 1 | 0.2 / 60.0 | complete |
+
+Seconds: from just before the write of the pointer to the end of the first answer from the new version.
 
 ### Poisoning
 
