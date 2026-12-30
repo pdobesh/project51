@@ -59,6 +59,15 @@ class GatewayTools:
         self._stack: contextlib.ExitStack | None = None
 
     def __enter__(self) -> GatewayTools:
+        try:
+            self._open()
+        except (GatewayError, ValueError):
+            raise
+        except Exception as exc:  # noqa: BLE001 - the MCP transport raises its network error in an ExceptionGroup
+            raise _lost(exc) from None
+        return self
+
+    def _open(self) -> None:
         from anyio.from_thread import start_blocking_portal
 
         with contextlib.ExitStack() as stack:
@@ -70,12 +79,14 @@ class GatewayTools:
             if missing:  # more tools than ours are fine: Brief 15 adds its own to the same gateway
                 raise GatewayError(f"the gateway does not serve {sorted(missing)} to {self.profile}")
             self._stack = stack.pop_all()
-        return self
 
     def __exit__(self, *exc_info) -> None:
         if self._stack is not None:
-            self._stack.close()
-            self._stack = None
+            stack, self._stack = self._stack, None
+            # A transport that failed raises its error again here, in an ExceptionGroup that would replace the
+            # exception on its way out. The call that hit it has raised already, and nothing is left to save.
+            with contextlib.suppress(Exception):
+                stack.close()
 
     def call(self, tool: str, arguments: dict) -> ToolCall:
         started = time.perf_counter()
@@ -86,14 +97,18 @@ class GatewayTools:
         try:
             try:
                 result = self._portal.call(self._client.call_tool, gateway_client.wire_name(tool), arguments)
-            except Exception as exc:  # noqa: BLE001 - a JSON-RPC error arrives wrapped; anything else is raised
-                meaning = gateway_client.refusal_of(exc)
-                if meaning is None:
-                    raise
-                raise meaning from None
+            except Exception as exc:  # noqa: BLE001 - a JSON-RPC error arrives wrapped; anything else ends the run
+                raise (gateway_client.refusal_of(exc) or _lost(exc)) from None
             return answer_of(tool, arguments, mask_tree(gateway_client.read_result(result)), spent())
         except Refused as refused:
             return ToolCall(tool, arguments, DENIED, None, str(refused), spent())
+
+
+def _lost(exc: BaseException) -> GatewayError:
+    """A connection that failed. Only the class of the error: its text can name the endpoint or the account."""
+    while isinstance(exc, BaseExceptionGroup):
+        exc = exc.exceptions[0]
+    return GatewayError(f"the connection to the gateway failed: {type(exc).__name__}")
 
 
 class LocalTools:

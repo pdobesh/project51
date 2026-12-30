@@ -214,6 +214,12 @@ def test_what_says_nothing_about_an_arm_stops_the_run_and_is_not_recorded(suite,
     assert not suite.results_file.exists()
 
 
+def test_a_connection_that_fails_at_the_first_check_is_a_stop_and_not_a_traceback(suite, model, duck):
+    with pytest.raises(run.Stopped, match="before the first run: the connection is gone"):
+        run.live(suite, Model(), Turning(model, duck, good=0, turn=_broken_connection), log=lambda line: None)
+    assert not files(suite)
+
+
 def test_the_budget_of_the_session_is_told_from_that_of_the_day():
     def spent(*outcomes):
         body = {"bytes_scanned": 3_000_000}

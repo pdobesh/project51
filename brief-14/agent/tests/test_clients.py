@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from types import SimpleNamespace
 
 import pytest
 
 from agent import gateway_client, settings
-from agent.bedrock import BACKOFF_S, MIN_INTERVAL_S, RETRYABLE, LiveClient, PromptDrift, RecordingClient, ReplayClient, ReplayExhausted, Throttled
+from agent.bedrock import (BACKOFF_S, MIN_INTERVAL_S, RETRYABLE, TRANSPORT, LiveClient, PromptDrift, RecordingClient, ReplayClient,
+                           ReplayExhausted, Throttled, Unreachable)
 from agent.gateway_client import GatewayError, Refused
 from agent.masking import mask, mask_tree
 from agent.records import DENIED, OK, Answer, ToolCall, Transcript
-from agent.tools import LocalTools, RecordingTools, ReplayTools, answer_of
+from agent.tools import GatewayTools, LocalTools, RecordingTools, ReplayTools, answer_of
 
 EVIDENCE = "ev:athena:00000000-0000-4000-8000-000000000001"
 CALL = {"metric": "drill_runs", "dimensions": [], "start": "2026-12-14", "end": "2026-12-20", "limit": 50, "session_id": "test-session-1"}
@@ -142,6 +144,32 @@ def test_every_retryable_error_is_tried_again(code):
 def test_the_retried_errors_are_these():
     assert set(RETRYABLE) == {"ThrottlingException", "ServiceUnavailableException", "InternalServerException",
                               "ModelNotReadyException", "ModelTimeoutException"}
+
+
+def network_error(name: str) -> Exception:
+    """A stand-in for a botocore error without a response; CI has no botocore."""
+    return type(name, (Exception,), {})("no route")
+
+
+@pytest.mark.parametrize("name", TRANSPORT)
+def test_a_network_error_is_tried_again_and_then_given_up(name):
+    client, clock = live(network_error(name), response("ok"))
+    assert client.converse({}).throttle_retries == 1 and clock.slept == [1]
+    client, clock = live(*[network_error(name) for _ in range(len(BACKOFF_S) + 1)])
+    with pytest.raises(Unreachable, match=name):
+        client.converse({})
+    assert [s for s in clock.slept if s != MIN_INTERVAL_S] == list(BACKOFF_S)
+
+
+def test_the_retried_network_errors_are_these():
+    assert set(TRANSPORT) == {"SSLError", "EndpointConnectionError", "ConnectionClosedError", "ReadTimeoutError", "ConnectTimeoutError"}
+
+
+def test_another_error_without_a_code_is_raised_at_once():
+    client, clock = live(network_error("NoCredentialsError"))
+    with pytest.raises(Exception, match="no route"):
+        client.converse({})
+    assert clock.slept == []
 
 
 def test_a_model_error_is_an_answer_and_another_aws_error_is_raised():
@@ -278,3 +306,32 @@ def test_the_answer_points_at_a_query_of_the_same_run():
     assert run.answered_query() is None
     with pytest.raises(ValueError):
         run.end("no_report", answer=Answer("refused"))
+
+
+class DirectPortal:
+    """Stands for anyio's blocking portal: CI has no anyio."""
+
+    def __init__(self, error: Exception):
+        self.error = error
+
+    def call(self, function, *args):
+        raise self.error
+
+
+def test_a_transport_that_failed_is_a_gateway_error_and_closing_does_not_replace_the_stop():
+    tools = GatewayTools("https://rl-data-tools-ab12cd34ef.gateway.bedrock-agentcore.eu-north-1.amazonaws.com/mcp", "p")
+    failed = ExceptionGroup("tasks", [ExceptionGroup("tasks", [OSError("account 111122223333")])])
+    tools._portal, tools._client = DirectPortal(failed), SimpleNamespace(call_tool=None)
+
+    def close():
+        raise failed
+
+    tools._stack = contextlib.ExitStack()
+    tools._stack.callback(close)
+    with pytest.raises(KeyError):  # not the ExceptionGroup of the close
+        with contextlib.ExitStack() as stack:
+            stack.push(tools)
+            with pytest.raises(GatewayError, match="^the connection to the gateway failed: OSError$"):
+                tools.call("query_metric", CALL)
+            raise KeyError("the stop")
+    assert tools._stack is None

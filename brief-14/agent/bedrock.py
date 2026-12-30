@@ -1,9 +1,10 @@
 """The Converse client of the agent: live, recorded and replayed (from project50, agent/bedrock.py).
 
     LiveClient     one call at a time, at least 6.5 s apart: the on-demand quota is 10 requests per minute.
-                   The errors of RETRYABLE are retried after 1, 2, 4, 8, 16 and 32 s; none carries a model
-                   answer, so a retry changes no result. A failed attempt reports no usage either: tokens that
-                   the service may have spent on it are in no count of ours. ModelErrorException (the
+                   The errors of RETRYABLE and the network errors of TRANSPORT are retried after 1, 2, 4, 8,
+                   16 and 32 s; none brings a model answer here, so a retry changes no result. A failed attempt
+                   reports no usage either: tokens that the service may have spent on it (after a read timeout
+                   or a closed connection) are in no count of ours. ModelErrorException (the
                    model wrote an invalid tool call) is neither retried nor raised: it comes back as a response
                    that holds only `error`, is recorded like any other, and ends the run as model_error.
     RecordingClient  passes calls through and keeps one record per call.
@@ -31,6 +32,8 @@ KEEP = ("output", "stopReason", "usage")
 MODEL_ERROR = "ModelErrorException"
 RETRYABLE = ("ThrottlingException", "ServiceUnavailableException", "InternalServerException",
              "ModelNotReadyException", "ModelTimeoutException")
+# botocore's errors without a response of the service, told by their class names: boto3 is optional.
+TRANSPORT = ("SSLError", "EndpointConnectionError", "ConnectionClosedError", "ReadTimeoutError", "ConnectTimeoutError")
 
 
 class PromptDrift(Exception):
@@ -43,6 +46,10 @@ class ReplayExhausted(Exception):
 
 class Throttled(Exception):
     """Still a retryable error after every backoff step."""
+
+
+class Unreachable(Exception):
+    """Still a network error after every backoff step."""
 
 
 @dataclass(frozen=True)
@@ -91,10 +98,12 @@ class LiveClient:
                     if code == MODEL_ERROR:
                         raw = {"error": {"code": code, "message": str(error.get("Message", ""))}}
                         break
-                    if code not in RETRYABLE:
+                    network = code is None and type(exc).__name__ in TRANSPORT
+                    if code not in RETRYABLE and not network:
                         raise
                     if retries == len(BACKOFF_S):
-                        raise Throttled(f"still {code} after {retries} retries") from exc
+                        given_up = Unreachable if network else Throttled
+                        raise given_up(f"still {code or type(exc).__name__} after {retries} retries") from exc
                     self._sleep(BACKOFF_S[retries])
                     retries += 1
         finally:
