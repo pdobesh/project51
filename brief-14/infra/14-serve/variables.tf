@@ -50,14 +50,14 @@ variable "sql_package" {
 
 variable "policy_mode" {
   description = <<-EOT
-    Mode of the policy engine on the gateway rl-data-tools: LOG_ONLY until the live matrix agrees with the
-    offline one, then ENFORCE in a one-line pull request that changes this default. After ENFORCE it never
+    Mode of the policy engine on the gateway rl-data-tools: ENFORCE. LOG_ONLY served the first live
+    matrix only. After ENFORCE it never
     goes back (PLAN.md, U10): the mode belongs to the whole gateway, so LOG_ONLY for a new tool of Brief 15
     would also let every denied call of Brief 14 through, the internal metrics included. A new tool does not
     need LOG_ONLY: without a permit it is refused.
   EOT
   type        = string
-  default     = "LOG_ONLY"
+  default     = "ENFORCE"
 
   validation {
     condition     = contains(["LOG_ONLY", "ENFORCE"], var.policy_mode)

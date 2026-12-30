@@ -89,7 +89,7 @@ run "the_switch_starts_off_and_the_release_unknown" {
   assert {
     condition = (
       output.serve_settings.parameters.enabled.name == "/rl/data/agent/enabled"
-      && output.serve_settings.parameters.enabled.value == "false"
+      && aws_ssm_parameter.enabled.insecure_value == "false"
       && output.serve_settings.parameters.enabled.allowed_pattern == "^(true|false)$"
     )
     error_message = "The switch exists and is off until the owner turns it on."
@@ -98,7 +98,7 @@ run "the_switch_starts_off_and_the_release_unknown" {
   assert {
     condition = (
       output.serve_settings.parameters.release.name == "/rl/data/serve/release"
-      && jsondecode(output.serve_settings.parameters.release.value).serve_release_id == null
+      && jsondecode(aws_ssm_parameter.release.insecure_value).serve_release_id == null
     )
     error_message = "The release record starts without a release ID, so query_metric answers release_unknown until dbt wrote one."
   }

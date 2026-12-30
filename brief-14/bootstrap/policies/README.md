@@ -40,7 +40,7 @@ gateway like this one. Three points about them:
   gateway's ARN. Without it the policy ends as `CREATE_FAILED`
   ([policy permissions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-permissions.html), read
   2026-12-23). The page names no narrower right and no condition for this use. In `ENFORCE` it
-  does not open the tools to that role, because no Cedar policy names it. In `LOG_ONLY`, the default of the stack,
+  does not open the tools to that role, because no Cedar policy names it. In `LOG_ONLY`, no longer the default of the stack,
   Cedar refuses nothing: while the switch is on, the apply role could call every tool, the internal metrics too.
 - `UntagResource` is left out everywhere. The lab's three tags never change, and the fragment has to stay small.
 - `ManageResourceScopedPolicy` comes from Brief 6 without a written reason. Try the first apply without it if
