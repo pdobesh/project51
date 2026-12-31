@@ -81,7 +81,8 @@ git.exe pull --ff-only origin main
 ```
 
 - After step 5 nothing can be committed on your local `main` and pushed. A result or evidence file that a tool writes here goes to
-  `main` through a pull request from the session's worktree: the session copies it there. Once it is merged, delete your copy, then pull.
+  `main` through a pull request from the session's worktree: the session copies it there. Once it is merged, move your copy to `build/`,
+  pull, and delete it only after a comparison with the pulled file.
 
 ## Open points
 
@@ -90,7 +91,7 @@ git.exe pull --ff-only origin main
 | O1 | **dbt runs in Linux and gets credentials from the Windows profile through `credential_process`** (set up once in step 15). Not tried yet; the check there shows whether it works. No key is copied. | steps 15 and 17 and parity by hand, until the check passes |
 | O2 | `dbt-deploy.yml` can only do a normal build. It has no input for a window of days or for a full refresh. Adding them is the other way around O1; it needs a change of the workflow. | the same |
 | O4 | `15-triage` reads the IDs of the gateway and the policy engine from two SSM parameters. `14-serve` writes them, so the plan of `15-triage` in `terraform.yml` fails until `14-serve` is deployed (`ci/stacks.sh`). | Brief 15, not Brief 11 |
-| O5 | Briefs 12 and 15 have no clean-up instructions of their own. Step 20 is put together from `ci/stacks.sh` and `tools/teardown.py`. | step 20 |
+| O5 | Brief 12 has no clean-up instructions of its own. Step 20 is put together from `ci/stacks.sh` and `tools/teardown.py`; for Brief 15 also from step 12 of `../../brief-15/docs/runbook.md`. | step 20 |
 | O6 | **Your decision:** a default window of days in the dbt code. Without one, a normal build reads all raw files: with the volume loaded about 989 MB by calculation, against the limit of 1 GB, and a pull request build of `stg_events` passes its 100 MB (`docs/what-changes-at-100x.md`). Until you decide, the rule in step 15 holds. | nothing, if step 17 follows step 16 with only the build of `srv_tool_calls` between them |
 
 ## Step 0: Prepare the terminal
@@ -766,12 +767,17 @@ Marks: reversible. From here to step 23 the order matters (`PLAN.md`, 10.2, row 
 
 - **Why:** a run on `main` would build again what you remove.
 - **Before:** every result, recording and evidence file you want to keep is on `main`. **What is only in a bucket is lost.** All five
-  briefs are finished.
+  briefs are finished. Brief 15 first: items 1 to 3 of step 12 of `../../brief-15/docs/runbook.md`. Its records of the approved
+  actions are only in the account until then.
 - **Do:**
-  1. Close every open pull request and wait for each `cleanup` job. It drops the databases `rl_pr_`.
+  1. Close every open pull request and wait for each `cleanup` job. It drops the databases `rl_pr_`. A pull request with a conflict
+     starts no `cleanup`: resolve the conflict first.
   2. Actions: "Disable workflow" for `brief-11-terraform`, `brief-11-dbt-deploy`, then `brief-11-dbt-pr`, `brief-13-kb-release` and
-     `brief-15-data-action`, where they exist.
+     `brief-15-data-action`, where they exist. Never `ci` or `evals-data`: they stay on, and a required check that is disabled blocks
+     every pull request.
   3. No run is active or waiting for an approval.
+  4. No workflow can switch a schedule off after this. `rl-data-freshness` and `rl-data-table-care` are `DISABLED`, in EventBridge
+     Scheduler or, for `rl-data-freshness`, in EventBridge rules.
 - **Good result:** this shows no database that starts with `rl_pr_`:
 
 ```bash
@@ -814,7 +820,7 @@ git.exe rev-parse origin/main
 
 | # | Stack | First |
 |---|---|---|
-| 1 | `../brief-15/infra/15-action` | nothing |
+| 1 | `../brief-15/infra/15-action` | Brief 15's runbook, step 12, items 1 to 3: steps 21 and 22 delete the only record of the approved actions |
 | 2 | `../brief-15/infra/15-triage` | its zip. `14-serve` still has to exist: the plan reads two SSM parameters of it (O4) |
 | 3 | tables of `rl_serve`, then `serve/` in the lake bucket | the two commands below |
 | 4 | `../brief-14/infra/14-serve` | its zips, below |
@@ -962,6 +968,9 @@ WSLENV=AWS_PROFILE AWS_PROFILE="$PROFILE" terraform.exe -chdir=bootstrap destroy
 
 - **Good result:** twice "Destroy complete!".
 - **If it fails:** `BucketNotEmpty`: a file arrived after step 22; empty that bucket again. Then run the same destroy again.
+- **After both:** the workflow `terraform.yml` deletes a saved plan only after its apply, so every rejected one is still under
+  `project51/plans/` in the shared state bucket. Delete the objects under that prefix only, never anything else in the bucket. Old
+  versions stay there for 90 days.
 - **Cost:** none.
 - **Undo:** none for the data. Steps 6 and 7 create the empty stacks again.
 
@@ -978,6 +987,10 @@ $PY -m tools.teardown --check --profile default
 - **Good result:** `0 things are left, 0 lookups failed.` and exit code 0. The session saves the masked output as evidence.
 - **If it fails:** code 1: each line that starts with `left:` names one thing; go back to the step that removes it. Code 2: a lookup failed, so
   nothing is proven; run it again.
+- **What the tool does not look for:** the log and trace delivery of the gateway (delivery sources and delivery destinations
+  `rl-data-tools-logs` and `rl-data-tools-traces`), the resource policies `rl-data-tools-log-delivery` (CloudWatch Logs) and
+  `rl-data-tools-trace-delivery` (X-Ray), the workload identity that AWS named after the gateway, and what `14-governance` leaves in
+  Lake Formation. Look for them by hand before you call the account empty.
 - **Cost:** none.
 - **Undo:** nothing to undo; it only reads.
 
