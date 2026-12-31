@@ -112,13 +112,10 @@ How sure the prices are:
 
 ## What only the first apply will show
 
-Written before the first apply. On 2026-12-30 the stack is applied and the gateway answers; the points below have not
-been gone through one by one since.
+Written before the first apply. Answered since: the gateway and the engine can be created on the account's plan, the service
+accepts `filters` with nested arrays, and the policies were created with `FAIL_ON_ANY_FINDINGS`. Still open:
 
-- Whether AgentCore can still be created on the account's plan (probe A0 answers first).
-- Whether the service accepts `filters`, an object with nested arrays, and whether a second plan is then empty. No tool
-  of the lab had a nested schema so far. If it is refused, decision D4 applies: `filters` becomes an array of strings.
-- Whether the analyzer accepts the policies with `FAIL_ON_ANY_FINDINGS`.
+- Whether a second plan is empty with the nested schema.
 - Whether the gateway passes a session ID to the function (PLAN.md, O5).
 - Whether the bootstrap fragments miss an action: the tests compare the names with the golden policies, not what the
   provider really calls. One is known: the data source of the lake bucket sends `HeadBucket`, so the plan and the

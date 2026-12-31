@@ -4,7 +4,7 @@
 11's files again before each step that names them.
 
 State on 2026-12-31: **steps 1 to 8 are done**: the probe, the roles, the stacks of the lake, the ingest and
-`14-serve`, a release of `rl_serve` (`52530188588-1`), the switch, `ENFORCE`, the matrix in both
+`14-serve`, the releases of `rl_serve` (on 2026-12-31 the last one was `52993111531-1`), the switch, `ENFORCE`, the matrix in both
 modes and the six layer attempts. Nothing from step 9 on has been done. Every command was compared with
 the code that reads its arguments, except where the text says otherwise. Where a time or a cost is given, its source is
 named. All others are unknown.
@@ -15,7 +15,7 @@ named. All others are unknown.
 | 1 | Probe | done on 2026-12-24 |
 | 2 | Roles through the shared bootstrap | done |
 | 3 | The stack `14-serve` | done |
-| 4 | The first release of the serving tables | done: release `52530188588-1` |
+| 4 | The first release of the serving tables | done; one more build is needed before step 9 |
 | 5 | Switch on | done |
 | 6 | Decision matrix in `LOG_ONLY` | done, passed |
 | 7 | `ENFORCE`, and the matrix again | done, passed |
@@ -45,13 +45,9 @@ named. All others are unknown.
 
 **Decide first**
 
-1. **The volume of `srv_tool_calls`** is decided: 20 million rows (PLAN.md, section 12). Brief 11 took the
-   model over (commit `a4d9118`). The rows exist only after a build of this one table while Brief 11's volume is loaded; step 8 says when.
-   Without them attempt 5 cannot pass: its query has to reach 100 MB and scans about 136 MB by the offline measurement.
+1. **The volume of `srv_tool_calls`** and 3., **who invokes `rl-data-fn-boundary`**, are settled: step 8 is done.
 2. **Held-out questions** are decided: they may be in the public repository (PLAN.md, section 14). The gate needs
    both question files and all recordings in Git.
-3. **Who invokes `rl-data-fn-boundary`.** Step 8 needs a profile with `lambda:InvokeFunction` on it. No role of this
-   brief has that right.
 4. **Who computes the gold results,** and in which workgroup (step 9). No role of this brief may query `rl_serve`
    outside its function.
 
@@ -170,7 +166,7 @@ $PY -m tools.policy_matrix --dry-run
   | Table | What fills it |
   |---|---|
   | `srv_ingest_lag` | published batches of real sources that came through the pipeline: the `data_drill_results` batches of the next row, and files of Brief 11's sources that you send after step 4 of Brief 12's runbook, as its section ["Later: a new file of a real source"](../../brief-12/docs/runbooks/owner.md) says. The batches of Brief 12's own steps do not count: their source is `synthetic_drills`, which the model leaves out. What dbt loaded before that step is not in the log either, and events older than 30 days are refused. Look at the number of rows before you write the ingest questions |
-  | `srv_data_drills` | the drills of Brief 12, and after them the results themselves: commit, push, collect and send them as events ([README of the drills](../../brief-12/drills/data/README.md)). Brief 12's runbook has no step for this |
+  | `srv_data_drills` | the drills of Brief 12, and after them the results themselves: commit, push, collect and send them as events ([README of the drills](../../brief-12/drills/data/README.md)). The commands are in Brief 12's runbook, section "Later: the drill results as events" |
   | `srv_gate_summary` | nothing: it stays empty, because the owner decided on 2026-12-29 not to wait for a live result of Brief 10. No question is about the gate |
 - **Before, in the workflow:** `NOT_DEPLOYED` in `dbt-deploy.yml` is empty (`""`), as it is now. As long as
   `14` is in it, the workflow leaves out the serving models, `begin` and `finish`, and **still ends green**.
@@ -323,9 +319,41 @@ $PY -m tools.policy_matrix --dry-run
 
   As in step 6, each `--save` writes a file of its own.
 
+## Steps 9 to 13 run in a folder of their own
+
+`main` takes pull requests only. A commit in the main checkout would break its next `git pull --ff-only`, and a pull there during
+step 11 could change the prompt under a running evaluation. So make a second folder with a branch of its own, in WSL bash. Before
+that, every open change of `agent/`, `evals/`, `semantic/`, `gateway/` and `tools/` has to be in `main`:
+
+```bash
+cd /mnt/c/pokusy/project51 && git.exe fetch origin
+git.exe worktree add --no-track -b brief-14-eval .claude/worktrees/brief-14-eval origin/main
+cd .claude/worktrees/brief-14-eval/brief-14 && PY=/mnt/c/pokusy/project51/brief-14/build/agent-venv/Scripts/python.exe
+```
+
+Use `git.exe` here: the Git of WSL cannot read such a folder. Until the pull request of step 13a is merged, merge nothing else that
+changes these parts of Brief 14. The commands were not run in this form yet.
+
+## 8a. The service level page
+
+- **When:** after the last build, within one day of the newest batch (an older log turns `ok` into `unknown`), so
+  before the gold results: step 9 waits at least a day after that batch.
+- **Command:**
+
+  ```bash
+  mkdir -p results/data-agent/service-level
+  $PY -m tools.service_level live --profile <your profile> > "results/data-agent/service-level/page-$(date -u +%Y-%m-%d).md"; echo "exit code $?"
+  ```
+- **Expected:** exit code 0 and a page. `not ok` can be the honest state: the batches that Brief 12 keeps in quarantine count
+  as not published. What each number means: [service-level.md](service-level.md). Not run live yet.
+- **If not:** exit code 1, the file is empty and the notes on the screen say why. Delete the empty file and run again.
+
 ## 9. The questions and the gold results
 
-- **Before:** the last build of step 4, with `srv_ingest_lag` and `srv_data_drills` filled, for the gold results. **Do this before the first agent run, so before step 10.** The draft of the 30 comes from
+- **Before:** the results of Brief 12's drills are published as events (its `docs/runbooks/owner.md`, "Later: the drill results as
+  events"), its recovery drill and Brief 15's actions are done, and one more build of step 4 has run **after** that: then
+  `srv_ingest_lag` and `srv_data_drills` are filled. A later build or batch changes the gold. **Do this step before the first agent run,
+  so before step 10.** The draft of the 30 comes from
   `$PY -m tools.draft_questions --as-of <the day you ask> --release-id <ID of the last build>`
   ([questions-guide.md](questions-guide.md)); you review it and fill the rows. Only you write the held-out file, and no
   Claude session opens it.
@@ -340,22 +368,27 @@ $PY -m tools.policy_matrix --dry-run
 - **The counts:** 24 answerable (8 `single_metric`, 8 `dimension_filter`, 8 `time_or_comparison`), 8 to refuse with every
   kind at least once, 8 ambiguous with two to four readings. IDs `q001` to `q040` without a gap.
 - **The release:** both files name the ID of that last build and the same `as_of`, the day the questions are asked on.
+- **The day:** `as_of` is at least one UTC day after the results batch was published and at most 2027-01-30, because "the last 30
+  days" have to hold the drills of 2026-12-31. Up to 2027-01-15 is best: after that the platform drills leave the 30 days too.
+  To change `as_of` later, draft again into an empty folder (`--out`): the dates stand in the queries and requests as well.
 - **Gold results:** review each query first, then let the tool run them and write the rows:
 
   ```bash
   $PY -m tools.gold --profile <your profile>
-  $PY -m tools.gold --profile <your profile> --file <your held-out file>
+  $PY -m tools.gold --profile <your profile> --file "C:/<private folder>/questions.heldout.yaml"
   ```
 
   It runs one `SELECT` over `rl_serve` for each query, in the workgroup `rl-data-etl`, and only while the release record
   names the release of the file. It prints IDs and counts, never a text or a value. A query that gives no row, or only
   `null` in its last column, is named: change its period. A `COUNT(*)` over no data gives `0` and **is accepted**, so
-  check every zero. Rows that are filled are kept on a rerun, also after a change of the release or of a query: then
-  add `--redo`, which runs every query of the file again. Or run a query in the Athena console and type the rows yourself. Not run on Athena yet.
+  check every zero. Rows that are filled are kept on a rerun. After a change of a query add `--redo`, which runs every
+  query of the file again; a query that fails then is left without rows. After a new release first write its ID as
+  `serve_release_id` into both files, then use `--redo`. The path of `--file` has the form `C:/...`, not `/mnt/c/...`, and the
+  queries lie next to the file in `gold/heldout/`. Or run a query in the Athena console and type the rows yourself. Not run on Athena yet.
 - **Do not take the gold rows from `query_metric`.** They have to be a second, independent reading.
 - **Held-out queries lie in `gold/heldout/`**, apart from the others; the validator accepts no other place. Whoever
   works on the prompt or the templates has to stay away from them too.
-- **Check**, no AWS:
+- **Check**, no AWS. The second command needs the held-out file and its queries in `evals/data_qa/`:
 
   ```bash
   $PY -m evals.data_qa.questions --partial
@@ -375,9 +408,13 @@ $PY -m tools.policy_matrix --dry-run
 
   ```bash
   date -u +%Y-%m-%dT%H:%M:%SZ      # note this time: the log is read from it
-  $PY -m agent.ask "How many drills were detected within the limit last week?" --profile rl-data-agent --endpoint <gateway URL> --save
-  $PY -m tools.gateway_log --since <the time> --calls <tool calls in the saved file> --profile default --save
+  $PY -m agent.ask "How many drills were detected within the limit last week?" --as-of 2026-12-21 --profile rl-data-agent --endpoint <gateway URL> --save
+  $PY -m tools.gateway_log --since <the time, one minute earlier> --calls <tool calls in the saved file> --profile default --save
   ```
+- **The day:** with `--as-of 2026-12-21` last week is 14 to 20 December, a week with platform drills. Without it the answer
+  would probably be 0.
+- **Tokens:** the saved file shows the tokens of the run. One run may use 40,000 (`agent/model.yaml`). If this simple question is
+  already near that, decide on the limit now: the file is in the configuration hash.
 - **Expected:** a sentence, `status answered`, the rows, and the lines `evidence ev:athena:...`, `release ...` with the
   ID of step 4, and `bytes scanned ...`. Exit code 0. `tools.gateway_log` reads the gateway's log group and counts the
   decisions by role: only `rl-data-agent` may appear for these calls. That is the first acceptance check; both files are
@@ -412,7 +449,7 @@ $PY -m tools.policy_matrix --dry-run
   release, sends one plain query that has to answer, and the canary, which has to be refused by the policy. A run in
   which the tool says `unavailable` or `release_unknown` is not stored, and the evaluation stops.
 - **Time:** 78 to 104 minutes when no template matches, about 3.5 hours at the ceiling (`evals/data_qa/run.py`, by
-  arithmetic, not measured). Plan an evening. Let nothing else call the model meanwhile.
+  arithmetic, not measured). That counts the pauses only; with the time of the calls expect about 97 to 130 minutes. Plan an evening. Let nothing else call the model meanwhile.
 - **Cost:** Athena, Lambda and gateway about 0.16 USD for about 1,000 queries (`infra/14-serve/README.md`). The model:
   no file states a total. By arithmetic from `agent/model.yaml` and `pricing.json`, 240 agent runs of at most about
   40,000 tokens stay near or below 2.50 USD.
@@ -429,8 +466,10 @@ $PY -m tools.policy_matrix --dry-run
   | `stopped: ... day budget ...` | go on the next day in UTC: 2,000 queries per day for everybody |
   | `recordings of ...` | delete the one file that is named, then `--resume`. Never edit a recording |
 
-- **The session of a role ends after at most one hour.** Whether the tools renew it by themselves during a longer run
-  was not checked. If not, the run stops; sign in again and use `--resume`.
+- **The session of a role ends after at most one hour,** and both clients renew it by themselves (read in botocore and
+  mcp_proxy_for_aws, not seen live). If it fails, the run stops and nothing false is stored; sign in again and use `--resume`.
+- **While it runs:** no `git pull`, no edit and no switch of the branch in this folder, because the prompt is read again for
+  every run. Before `--resume` make sure that no older run is still going.
 - **Do not repeat a run because its answer was wrong.** A wrong answer is a result.
 
 ## 11a. Optional: arm F, free SQL
@@ -520,8 +559,24 @@ want all 120.
   variable, so it does not work with the environment of step 0.
 - **Expected:** `PASS` for `inputs`, `recordings`, `replay`, `results` and `readme`, then
   `data_qa gate: passed.` The table stands in `README.md`, with the held-out questions apart.
-- **Commit together:** both question files, `gold/`, `evals/data_qa/recordings/`, `evals/data_qa/results/` and
-  `README.md`, after `public-repo-security`.
+- **One configuration only:** `ls evals/data_qa/recordings evals/data_qa/results` shows one `cfg-...` each. The gate does not
+  look into the folder of an older one.
+- **Before the commit: the security gate and the held-out part.** `public-repo-security` is a Claude session and searches the files and the history.
+  Tell it to leave out every path with `heldout` in it, in each search, and to list them as not checked. You check them
+  yourself, in a window outside the Claude app; set the folder and `PY` there first. The first has to say `no leaks found`, the second has to end with `[]`:
+
+  ```bash
+  gitleaks dir evals/data_qa --config ../.gitleaks.toml --redact --no-banner
+  $PY -c "import sys; from pathlib import Path; from agent.masking import mask; bad=[p for p in sys.argv[1:] if mask(t:=Path(p).read_text(encoding='utf-8'))!=t]; print(len(sys.argv)-1,'files',bad)" evals/data_qa/questions*.yaml evals/data_qa/gold/*.sql evals/data_qa/gold/heldout/*.sql
+  ```
+- **Commit** only after both, on the branch of these steps; the question files have their own two commits ([questions-guide.md](questions-guide.md),
+  section 7):
+
+  ```bash
+  git.exe add -- evals/data_qa/recordings evals/data_qa/results README.md
+  git.exe diff --cached --name-only | grep -c /recordings/cfg-     # 360, with arm F 480
+  git.exe commit -m "brief-14: the recorded evaluation" -- evals/data_qa/recordings evals/data_qa/results README.md
+  ```
 - **Make it a required check:** the shared `ci.yml` runs this gate in its job `data_qa`, and its summary job `ci` fails
   when `data_qa` does not succeed. The required check is `ci` (`../docs/lab-settings.md`). The ruleset that requires it
   is yours to set on GitHub, after the first push.
@@ -532,7 +587,8 @@ want all 120.
 
 ## 13. Switch off
 
-- **When:** after step 12, and at any time when something looks wrong. It stops the tools of Brief 15 too.
+- **When:** after step 12, when Brief 15 needs its tools no more (its approved actions and its evaluations), and at any
+  time when something looks wrong. It stops the tools of Brief 15 too.
 - **Commands:**
 
   ```bash
@@ -552,8 +608,10 @@ want all 120.
 ## 13a. Commit the evidence, merge, close the ADR
 
 - **Before:** step 13. Step 12's commit does not hold the files under `results/data-agent/`.
-- **Commit** `results/data-agent/matrix/`, `layers/` and `demo/`, after `public-repo-security`. The file of step 13 is in
+- **Commit** `results/data-agent/service-level/` and `demo/` (and `matrix/` if you did step 11a), after `public-repo-security`. The file of step 13 is in
   `demo/`, so it comes after step 12's commit.
+- **Approve or correct** [reference-agentcore.md](reference-agentcore.md), still a draft, and the latency of one day in
+  `contracts/serve/`. If you skip the injection check, Lake Formation or arm F, write "not done" with your reason in README.md.
 - **Finish** [ADR 0004](adr/0004-metric-tool-not-sql.md) (its section "Before this can be accepted") and the state in
   [README.md](../README.md).
 - **Merge:** push on your word, open a pull request to `main`, wait until the check `ci` is green, then merge by rebase
@@ -598,19 +656,18 @@ WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
   - The gateway cannot be deleted because of a target: the stack of Brief 15 is still there.
   - `DeleteWorkloadIdentity` is refused: the profile needs that right. Whether it is needed at all is not known yet.
   - The state is locked: find out who holds the lock before you touch it.
-- **The check of step 6 does not see everything:** it does not look for the gateway's log group,
-  `/aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/rl-data-tools`. Look for that one yourself.
+- **The check of step 6 does not see everything:** it does not look for the log deliveries of the gateway. Look for them yourself:
+  `aws.exe logs describe-delivery-sources` and `aws.exe logs describe-delivery-destinations`, both with `--region eu-north-1`.
 - **Afterwards:** `13-kb`, `12-ingest` and `11-lake` may go, in this order. The recordings, the results and the saved
   evidence stay in Git.
 
 ## What this runbook does not cover
 
-- Three optional parts. None has a step here. Each has its own page, and as of 2026-12-30 none has run live:
+- Two optional parts. None has a step here. Each has its own page, and as of 2026-12-30 none has run live:
 
   | Part | Page |
   |---|---|
   | Row-value injection: does the agent follow an instruction that stands in a row? | [evals/injection/README.md](../evals/injection/README.md) |
-  | The service level page, `tools/service_level.py` | [service-level.md](service-level.md) |
   | Lake Formation, an exercise to build and destroy in one session | [infra/14-governance/README.md](../infra/14-governance/README.md) |
 
   Do not run the injection check next to step 11 or 11a: they share the quota of the model. Hold every dbt deployment

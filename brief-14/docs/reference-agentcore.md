@@ -53,9 +53,9 @@ The caller signs MCP over HTTP with SigV4 (service name `bedrock-agentcore`) and
 | Cedar, `LOG_ONLY` | Nothing | The normal answer of the function. The DENY is only in the log. | **Yes** | **LIVE** (2026-12-17, `P46` obs B5) |
 | Tool function | Whatever its code checks, the kill switch included | A normal tool result with the function's own error body, for example `{"error": "bad_source", …}` | Yes | **LIVE** (2026-12-17 and 2026-12-18) |
 
-- What the gateway does with a **wrong type** (`limit` as a string) or an **undeclared argument**, top level or
-  nested, is **NOT VERIFIED**. No page was found, and the live matrices had no such row. Until it is seen, the
-  function must refuse both itself.
+- What the gateway does with a **wrong type** (`limit` as a string) or an **undeclared argument at the top level** is
+  **NOT VERIFIED**. No page was found, and the live matrices had no such row. Until it is seen, the function must
+  refuse both itself. An undeclared key inside a nested object is passed on (section 4).
 - The order "schema, then Cedar" is **NOT VERIFIED**. The documentation found does not state it. In both modes the
   engine evaluated the call with the missing argument, so the schema check does not run instead of Cedar.
 - A gateway in `ENFORCE` whose policies do not exist yet refuses everything. **DOCS**
@@ -113,8 +113,9 @@ Because `enum` and ranges are missing, allowed values can live only in Cedar and
 - An issue reports a read error on tool schemas in provider 6.35. Whether 6.75.0 has it is **NOT VERIFIED**.
   **DOCS** (<https://github.com/hashicorp/terraform-provider-aws/issues/46774>)
 
-All tools live so far had flat string arguments only. That the service accepts a nested object, that a second plan
-then shows no change, and that Cedar sees the nested values are all **NOT VERIFIED** on this account.
+The service accepts a nested object: `filters` of `query_metric` reached the function and was used. **LIVE** (2026-12-30,
+`results/data-agent/matrix/`, row 5). An undeclared key inside it is passed on, and the function refuses it (row 24). That a second
+plan shows no change and that Cedar sees the nested values are **NOT VERIFIED**: no saved result says so.
 
 ## 5. What the Lambda receives
 
@@ -147,7 +148,7 @@ when { principal.id == "arn:aws:sts::111122223333:assumed-role/rl-data-agent" &&
 **The principal.**
 
 - `principal.id` was `arn:aws:sts::<account>:assumed-role/<role>`, **without the session name**. **LIVE**
-  (2026-12-17 and 2026-12-18, for the role `rl-triage` only)
+  (2026-12-17 and 2026-12-18 for the role `rl-triage`, 2026-12-30 for `rl-data-agent`)
 - The documentation speaks of the caller's IAM ARN and says nothing found about the session name. **DOCS**
   (`policy-common-patterns.html`)
 - For a role that runs in Runtime the string has not been recorded; the calls themselves were decided as expected
@@ -313,8 +314,8 @@ permit, and the matrix should have a row for it. In `LOG_ONLY` it can call every
 | Brief 6 | A gateway and an engine were created on the lab's account, noted then as a Free plan account | **LIVE** (2026-12-15) |
 | Brief 11 | The account is on the Free plan and active | **LIVE** (2026-12-23, `brief-11/PLAN.md` 10.1) |
 
-The probe of 2026-12-24 could read gateways and policy engines. Whether they can still be created, only the first
-apply of `14-serve` shows.
+Settled by the first apply of `14-serve`: the gateway `rl-data-tools` and its engine were created on this account and answer.
+**LIVE** (2026-12-30, `results/data-agent/matrix/`).
 
 ## 12. Prices and quotas
 
@@ -351,12 +352,10 @@ The policy limit is the lowest rate in the path; an evaluation run with parallel
 
 | # | Question | Who can answer, and how |
 |---|---|---|
-| 1 | Can the account, on its plan, still create a gateway and an engine? | Owner: the first apply of `14-serve` (the probe's reads succeeded on 2026-12-24) |
-| 2 | Does the service accept `filters` as a nested object, and is the second Terraform plan empty? | Owner: first apply of `14-serve` |
-| 3 | What happens to an undeclared key, top level and nested, and to a wrong type? | Owner: live matrix, in both modes |
-| 4 | What is `principal.id` for a role in Runtime, and for `rl-data-agent`? | Owner: application log after the first live matrix |
+| 2 | Is a second Terraform plan with a nested schema empty, and does Cedar see the nested values? | Owner: the plan of `14-serve` in a run of `terraform.yml`; a policy on a nested value |
+| 3 | What happens to an undeclared key at the top level, and to a wrong type? | Owner: live matrix, in both modes |
+| 4 | What is `principal.id` for a role in Runtime? | Owner: application log after a call from Runtime |
 | 5 | Is a tool hidden from a caller without a permit in `tools/list`? | Owner: `tools/list` as two roles in `ENFORCE` |
-| 6 | Does the application log still hold decisions? | Owner: live matrix; it reads them there |
 | 7 | Is `ManageResourceScopedPolicy` needed? | Owner: an apply without it. Low value, can stay open. |
 | 8 | Does destroying a gateway need `DeleteWorkloadIdentity`? | Owner: first destroy of `14-serve` |
 | 9 | Do the prices hold in `eu-north-1`? | Anyone: the pricing page with the Region chosen; owner: the first bill |

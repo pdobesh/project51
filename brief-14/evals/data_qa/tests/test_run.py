@@ -205,7 +205,15 @@ def _broken_tool(found):
     return dataclasses.replace(found, outcome="error:unavailable", body={"error": "unavailable", "retryable": True})
 
 
-@pytest.mark.parametrize(("turn", "message"), [(_other_release, "another release"), (_broken_connection, "gateway failed"), (_day_budget, "day budget"),
+def _refused_caller(found):
+    return dataclasses.replace(found, outcome="denied", body=None, detail="JSON-RPC error -32002: Authorization error - Insufficient permissions")
+
+
+def _unknown_refusal(found):
+    return dataclasses.replace(found, outcome="denied", body=None, detail="JSON-RPC error -32002: something new")
+
+
+@pytest.mark.parametrize(("turn", "message"), [(_refused_caller, "refused the caller"), (_unknown_refusal, "does not know.*something new"), (_other_release, "another release"), (_broken_connection, "gateway failed"), (_day_budget, "day budget"),
                                                (_broken_tool, "error:unavailable")])
 def test_what_says_nothing_about_an_arm_stops_the_run_and_is_not_recorded(suite, model, duck, turn, message):
     with pytest.raises(run.Stopped, match=message):

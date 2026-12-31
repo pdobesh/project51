@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from agent import ask
 from agent.records import Transcript
 from tools import gateway_log
@@ -28,12 +30,13 @@ class Logs:
         return {"status": "Complete", "results": [[{"field": "@message", "value": value}] for value in self.messages]}
 
 
-def test_the_callers_are_counted_by_role(tmp_path, capsys, monkeypatch):
-    events = [{"decision": "ALLOW", "principal": f"arn:aws:sts::{ACCOUNT}:assumed-role/rl-data-agent/s", "determining_policies": [], "reason": None}]
+@pytest.mark.parametrize("session", ["", "/s"])  # the live log of 2026-12-30 names no session
+def test_the_callers_are_counted_by_role(tmp_path, capsys, monkeypatch, session):
+    events = [{"decision": "ALLOW", "principal": f"arn:aws:sts::{ACCOUNT}:assumed-role/rl-data-agent{session}", "determining_policies": [], "reason": None}]
     monkeypatch.setattr(gateway_log, "read_events", lambda logs, since, wanted: events)
     assert gateway_log.main(["--since", "2027-01-05T18:00:00Z", "--calls", "1", "--save"], logs=Logs([]), folder=tmp_path) == 0
     saved = next(tmp_path.glob("gateway-*.json")).read_text(encoding="utf-8")
-    assert "rl-data-agent ALLOW" in saved and ACCOUNT not in saved + capsys.readouterr().out
+    assert '"rl-data-agent ALLOW"' in saved and ACCOUNT not in saved + capsys.readouterr().out
 
 
 def test_a_time_without_a_zone_is_refused(capsys):

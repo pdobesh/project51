@@ -7,7 +7,9 @@ import datetime as dt
 import json
 import re
 import shutil
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import duckdb
 import pytest
@@ -292,6 +294,28 @@ def test_failed_queries_give_unknown_and_no_account_id(world, outcome):
     assert {name for name, line in lines.items() if line[1] != "unknown"} == {sl.RELEASE, sl.TOOL}
     assert ACCOUNT not in page
     assert len(athena.stopped) == (len(athena.started) if outcome == "NEVER" else 0)
+
+
+@pytest.mark.parametrize(("outcome", "code"), [("SUCCEEDED", 0), ("FAILED", 1)])
+def test_the_live_command_fails_when_no_query_was_answered(world, monkeypatch, capsys, outcome, code):
+    clients = {"athena": FakeAthena(world.duck, outcome=outcome), "ssm": ReadOnlySSM(release=world.values[RELEASE_PARAMETER])}
+    profiles = []
+
+    def session(profile_name, region_name):
+        profiles.append(profile_name)
+        return SimpleNamespace(client=clients.__getitem__)
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(Session=session))
+    assert sl.main(["live", "--profile", "mine"]) == code and profiles == ["mine"]
+    seen = capsys.readouterr()
+    assert bool(seen.out) == (code == 0) and ("no query on Athena" in seen.err) == (code == 1)
+    assert ACCOUNT not in seen.out + seen.err
+
+
+def test_the_live_command_does_not_fall_back_to_the_default_profile(capsys):
+    with pytest.raises(SystemExit):
+        sl.main(["live"])
+    assert "--profile" in capsys.readouterr().err
 
 
 def test_the_offline_page_says_that_it_is_invented(capsys):

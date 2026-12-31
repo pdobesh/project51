@@ -31,9 +31,9 @@ def moment(text: str) -> float:
 
 
 def role(principal: str | None) -> str:
-    """The role name of an assumed-role ARN; anything else masked."""
+    """The role name of an assumed-role ARN, which the live log writes without a session name; anything else masked."""
     parts = (principal or "").split("/")
-    return parts[1] if len(parts) > 2 else mask(principal or "unknown")
+    return parts[1] if len(parts) > 1 and parts[0].endswith(":assumed-role") else mask(principal or "unknown")
 
 
 def summary(events: list[dict]) -> dict:

@@ -137,6 +137,8 @@ Destroy jde opačně: až po Briefu 15 a před `12-ingest` a `11-lake`. Nejdří
 
 ## 10. Stav po zapracování úprav U1 až U12 (2026-12-23)
 
+*Doplněno 2026-12-31: tento oddíl popisuje stav z 23. 12. Od té doby jsou hotové kroky 1 až 8 z [docs/runbook-owner.md](docs/runbook-owner.md), brána běží v `ENFORCE`.*
+
 Postavená je offline část; nic není nasazené a kromě sondy A0 nebylo nic ověřené proti AWS ani proti modelu. Zelených je 1 593 testů v Pythonu a 45 v Terraformu (35 + 10), všechny bez AWS; jeden se přeskakuje, dokud vlastník nenapíše otázky.
 
 | Fáze | Stav | Poznámka |

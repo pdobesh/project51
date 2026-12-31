@@ -5,7 +5,7 @@ product. This file defines the numbers. It holds no results.
 
 | Command (in `brief-14/`) | What it does |
 |---|---|
-| `python -m tools.service_level live` | Reads the live tables. For the owner. |
+| `python -m tools.service_level live --profile <your profile>` | Reads the live tables. For the owner: the read-only profile may not start a query. Exit code 1 and no page when no query gave a result. |
 | `python -m tools.service_level offline` | Makes the same page from invented fixtures. The title and the first paragraph say so. |
 | `python -m tools.service_level sql` | Prints the queries of the live mode, for review. |
 

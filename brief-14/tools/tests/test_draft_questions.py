@@ -60,9 +60,10 @@ def test_nothing_is_overwritten(tmp_path, capsys):
     assert "not overwritten" in capsys.readouterr().err
 
 
-def test_a_day_of_asking_before_the_data_is_refused():
-    with pytest.raises(ValueError, match="2026-12-28"):
-        draft_questions.build("2026-12-21", "r1")
+def test_a_day_of_asking_that_misses_the_data_drills_is_refused():
+    for as_of in ("2026-12-31", "2027-01-31"):
+        with pytest.raises(ValueError, match="between 2027-01-01 and 2027-01-30"):
+            draft_questions.build(as_of, "r1")
 
 
 def test_every_gold_query_reads_what_its_reading_reads(draft, duck):
