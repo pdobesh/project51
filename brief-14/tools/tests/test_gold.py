@@ -66,7 +66,7 @@ def test_the_draft_is_filled_and_then_valid_where_the_fixtures_have_rows(tmp_pat
     assert draft_questions.main(["--as-of", AS_OF, "--release-id", RELEASE, "--out", str(tmp_path)]) == 0
     path = tmp_path / "questions.yaml"
     filled, kept, errors = gold.fill(path, Parameters(), TypedAthena(duck, running=0))
-    assert kept == 0 and filled + len(errors) == 36  # 18 answerable and the 18 readings of the 6 ambiguous
+    assert kept == 0 and filled + len(errors) == 35  # 18 answerable and the 17 readings of the 6 ambiguous
     assert all("no row" in error or "only null" in error for error in errors), errors
     assert path.read_text(encoding="utf-8").startswith("# Drafted by Claude")
     if not errors:
@@ -115,6 +115,41 @@ def test_a_query_without_rows_is_reported_and_leaves_the_file(tmp_path, duck):
     filled, _, errors = gold.fill(path, Parameters(), TypedAthena(duck, running=0))
     assert filled == 0 and "no row" in errors[0] and "no such drill" not in errors[0]
     assert path.read_text(encoding="utf-8") == before
+
+
+class Interrupted(TypedAthena):
+    def start_query_execution(self, **arguments):
+        raise KeyboardInterrupt
+
+
+@pytest.mark.parametrize(("sql", "error"), [("SELECT 1", KeyboardInterrupt), ("DROP TABLE rl_serve.srv_drill_runs", gold.GoldError)])
+def test_redo_that_ends_early_leaves_no_old_rows(tmp_path, duck, sql, error):
+    path = one_question(tmp_path, sql, rows=[[7]])
+    with pytest.raises(error):
+        gold.fill(path, Parameters(), Interrupted(duck, running=0), redo=True)
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["questions"][0]["gold"]["rows"] == []
+
+
+def test_a_release_during_the_run_writes_nothing(tmp_path, duck):
+    path = one_question(tmp_path, "SELECT 1 AS n")
+    before = path.read_text(encoding="utf-8")
+
+    class Moving(Parameters):
+        def get_parameter(self, Name):  # noqa: N803
+            found = super().get_parameter(Name=Name)
+            self.release = "another"
+            return found
+
+    with pytest.raises(gold.GoldError, match="changed during the run"):
+        gold.fill(path, Moving(), TypedAthena(duck, running=0))
+    assert path.read_text(encoding="utf-8") == before
+
+
+def test_redo_does_not_keep_the_old_rows_of_a_failed_query(tmp_path, duck):
+    path = one_question(tmp_path, "SELECT drill FROM rl_serve.srv_drill_runs WHERE drill = 'no such drill'", rows=[[7]])
+    filled, kept, errors = gold.fill(path, Parameters(), TypedAthena(duck, running=0), redo=True)
+    assert (filled, kept, len(errors)) == (0, 0, 1)
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["questions"][0]["gold"]["rows"] == []
 
 
 def test_a_result_of_nothing_but_null_is_reported(tmp_path, duck):

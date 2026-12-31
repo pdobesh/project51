@@ -3,11 +3,10 @@
 Date: 2026-12-23. Status: **draft, waits for the owner and for results.** Only the owner accepts it.
 
 Status, 2026-12-31: still a draft. The stack is applied, `rl_serve` is released and the live matrix passed in
-`LOG_ONLY` and in `ENFORCE`. The six layer attempts were stopped as expected. There is no agent run or evaluation yet. The text
-below is as of 2026-12-23 where it says what has not happened.
+`LOG_ONLY` and in `ENFORCE`. The six layer attempts were stopped as expected. There is no agent run or evaluation yet.
 
-Nothing here is measured. The stack is not deployed, no model has answered a question, 30 of the 40 questions are
-drafted and not reviewed, and the other 10 are not written. Where the text says what a control does, it describes the code and its offline tests.
+No model has answered a question, 30 of the 40 questions are drafted and not reviewed, and the other 10 are not written. So
+what the text says about answers is not measured. What it says about controls was tested offline, and live where it names a result.
 
 ## Context
 
@@ -148,4 +147,5 @@ so the question is the unit. And 40 questions written by one person are not all 
 - The owner reviewed the three questions above, or replaced them with ones from `questions.yaml`.
 - The live matrix and the layer table are saved, and the text above says what they showed.
 - The scoreboard exists, and "Consequences" names the wrong numbers it counted.
-- It is known whether the service accepts `filters` as a nested object (PLAN.md, D4). If not, the request changes.
+- Done: the service accepts `filters` as a nested object (PLAN.md, D4). The live matrix of 2026-12-30 has such calls, row 5
+  among them.

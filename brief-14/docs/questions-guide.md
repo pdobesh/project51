@@ -9,12 +9,12 @@ q040) are yours alone: no Claude session writes or opens `questions.heldout.yaml
 $PY -m tools.draft_questions --as-of <the day you ask> --release-id <ID of the last build>
 ```
 
-`PY=build/agent-venv/Scripts/python.exe`, the environment of runbook step 0, here and below.
+`PY` is the one that the runbook sets in "Steps 9 to 13 run in a folder of their own", here and below. Work in that folder.
 
 It writes `evals/data_qa/questions.yaml` and `gold/q001.sql` to `q030...sql`. Review every question and query, change
 or replace what you do not accept, then fill the `rows: []` with `$PY -m tools.gold --profile <your profile>`
-(section 5), or type them from the Athena console. The day of asking is 2026-12-28
-or later. Claude also wrote the agent and the templates that these questions test, so the development numbers say less
+(section 5), or type them from the Athena console. The day of asking is between
+2027-01-01 and 2027-01-30, and at least one day after the results of the data incident drills were published (runbook step 9). Claude also wrote the agent and the templates that these questions test, so the development numbers say less
 than numbers on questions of somebody else; say that next to them. **Write your 10 without reading the 30 as a
 pattern**, and do not copy the `sample_questions` or synonyms of
 [rl_semantic.yaml](../semantic/rl_semantic.yaml): arm T reads those synonyms. Your 10 make the counts whole: 2 of each
@@ -185,9 +185,10 @@ noted in `evals/data_qa/retagged.md`. The validator still wants 10, so you then 
 |---|---|
 | This checkout: a search over the folder shows matching lines | keep the file and its queries in a private folder outside the repository until section 7 |
 | The Terminal panel of the Claude app: sessions can read it | use a separate WSL window for everything held out |
+| Athena keeps the text and the result of each query under its ID | never paste a query ID (`ev:athena:...`) of a held-out question; no session reads Athena's history until step 12 is done |
 | An editor with a Claude extension; your messages, screenshots, pasted errors | use a plain editor; name the ID and the rule, never the content |
 | Git after the commit (`git show`, `git diff`), and `evals/data_qa/recordings/<hash>/heldout/` after the live run | tell the sessions by name not to open these paths |
-| The security gate, which is a Claude subagent | start it from a session that does no work on the prompt or templates; ask for file names and rules only, no quoted lines |
+| The security gate, which is a Claude subagent | start it from a session that does no work on the prompt or templates; tell it to leave out every path with `heldout` in each search; you check those files yourself (runbook step 12) |
 
 **Decided on 2026-12-25** ([PLAN.md](../PLAN.md), section 14): the held-out questions go into the public repository.
 The gate works as built and anybody can check the numbers; only the rule hides them from a session. A commit on
@@ -195,7 +196,7 @@ The gate works as built and anybody can check the numbers; only the rule hides t
 
 ## 7. Check and commit
 
-WSL bash, in `/mnt/c/pokusy/project51/brief-14`. `PY` as above.
+WSL bash, in the folder that the runbook makes before step 9 ("Steps 9 to 13 run in a folder of their own"), with its `PY`.
 
 ```bash
 $PY -m evals.data_qa.questions --files evals/data_qa/questions.yaml --partial
@@ -209,8 +210,8 @@ H="C:/<private folder>/questions.heldout.yaml"
 $PY -c "import sys; from pathlib import Path; from evals.data_qa.questions import load; print(len(load({'heldout': Path(sys.argv[1])}, partial=True).questions), 'questions')" "$H"
 ```
 
-Errors stand in the last line and hide the content. To see the content of a broken question, run the first command with
-`--files "$H"`. When that says `only the gold queries of held-out questions lie in gold/heldout/`, the form is right.
+Errors stand in the last line and hide the content. Never run the first command with `--files "$H"`: it would print the
+text of a broken question.
 
 **Everything**, after copying the held-out file and its queries into `evals/data_qa/`:
 

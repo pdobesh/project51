@@ -238,6 +238,13 @@ def _record(slot: Slot, suite: Suite, client: ModelClient, tools: ToolBackend) -
     transcript = run.transcript
     if transcript.ending in ("gateway", "disabled"):
         raise Stopped(f"{slot}: " + ("the switch of the tool is off" if transcript.ending == "disabled" else "the gateway failed" + ("" if _hidden(slot) else f": {transcript.detail}")))
+    # The policy and the schema judge the request, so their refusal belongs to the arm. IAM judges the caller.
+    for call in transcript.tool_calls:
+        kind = refusal_kind(call.detail or "") if call.outcome == DENIED else None
+        if kind == "iam":
+            raise Stopped(f"{slot}: the gateway refused the caller and not the request, perhaps an expired session; the run is not stored")
+        if kind == "other":
+            raise Stopped(f"{slot}: a refusal of a kind this tool does not know, so the run is not stored" + ("" if _hidden(slot) else f": {mask(call.detail or '')[:500]}"))
     if broken := sorted({call.outcome for call in transcript.queries if call.outcome in BROKEN}):
         raise Stopped(f"{slot}: the tool answered {', '.join(broken)}; that says nothing about an arm, so the run is not stored")
     if recordings.foreign_release(transcript, suite.questions.serve_release_id):

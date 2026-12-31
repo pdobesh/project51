@@ -7,8 +7,8 @@ The owner reviews every question and query, runs the queries and types the rows.
 It writes evals/data_qa/questions.yaml and evals/data_qa/gold/q001.sql ... with the dates filled in, and never
 overwrites a file. Every `rows: []` is left for the owner: the validator refuses the file until it is filled.
 
-Questions about drills and tool calls name fixed days, the days of the committed events. The others have no dated
-data yet, so they ask about the last 30 days before the day of asking. No question is about the evaluation gate:
+Questions about drills and tool calls name fixed days, the days of the committed events. The others
+ask about the last 30 days before the day of asking, because their data arrive later. No question is about the evaluation gate:
 srv_gate_summary stays empty (docs/questions-guide.md).
 
 The author also wrote the agent and the templates that these questions test. The dev split of a scoreboard built on
@@ -27,20 +27,21 @@ import yaml
 from agent.periods import compute, day
 
 DEFAULT_OUT = Path(__file__).resolve().parents[1] / "evals" / "data_qa"
-EARLIEST_AS_OF = dt.date(2026, 12, 28)  # q016 reads the week that ends on 2026-12-27
+# The data incident drills ran on 2026-12-31. "The last 30 days" ends on the day before as_of and has to hold that day.
+EARLIEST_AS_OF, LATEST_AS_OF = dt.date(2027, 1, 1), dt.date(2027, 1, 30)
 
 DRILLS = ("2026-12-16", "2026-12-21")
 CALLS = ("2026-12-15", "2026-12-16")
 WEEKS = ("2026-12-14", "2026-12-27")
 
 
-def median(column: str, group: str, table: str, extra: str = "") -> str:
+def median(column: str, group: str, table: str, extra: str = "", date_column: str = "run_date") -> str:
     """The exact median per group (docs/questions-guide.md, section 5)."""
     head, partition, tail = (f"{group}, ", f"PARTITION BY {group}", f"\nGROUP BY {group}") if group else ("", "", "")
     return (f"SELECT {head}AVG(CASE WHEN rn BETWEEN n / 2.0 AND n / 2.0 + 1 THEN {column} END)\n"
             f"FROM (\n  SELECT {head}{column}, COUNT({column}) OVER ({partition}) AS n,\n"
             f"         ROW_NUMBER() OVER ({partition} ORDER BY {column} NULLS LAST) AS rn\n"
-            f"  FROM rl_serve.{table}\n  WHERE run_date BETWEEN DATE '{{start}}' AND DATE '{{end}}'{extra}\n) AS ranked{tail}")
+            f"  FROM rl_serve.{table}\n  WHERE {date_column} BETWEEN DATE '{{start}}' AND DATE '{{end}}'{extra}\n) AS ranked{tail}")
 
 
 def select(columns: str, table: str, date_column: str, extra: str = "", group: int = 0) -> str:
@@ -61,10 +62,10 @@ ANSWERABLE = [
      select("COUNT(*)", "srv_drill_runs", "run_date")),
     ("single_metric", ("2026-12-15", "2026-12-15"), "In total, how many times did the agents use a tool on 15 December 2026?",
      select("COUNT(*)", "srv_tool_calls", "call_date", " AND NOT synthetic")),
-    ("single_metric", "last 30 days", "Over the last 30 days, how many event batches made it into the tables?",
-     select("COUNT(*)", "srv_ingest_lag", "published_date")),
-    ("single_metric", "last 30 days", "Looking at the last 30 days, how many faulty rows slipped through to the published table in data incident drills?",
-     select("SUM(bad_rows_published)", "srv_data_drills", "run_date")),
+    ("single_metric", "last 30 days", "Over the last 30 days, what was the median number of seconds an event batch waited between landing and publication?",
+     median("lag_seconds", "", "srv_ingest_lag", date_column="published_date")),
+    ("single_metric", "last 30 days", "Looking at the last 30 days, how many data incident drills did we run, counting the control runs too?",
+     select("COUNT(*)", "srv_data_drills", "run_date")),
     ("single_metric", DRILLS, "How many platform drills were detected within their time limit between 16 and 21 December 2026?",
      select("COUNT(*)", "srv_drill_runs", "run_date", " AND detection_within_limit")),
     ("single_metric", DRILLS, "Among drills from 16 to 21 December 2026 that have a time limit, what fraction was spotted within it?",
@@ -130,7 +131,8 @@ AMBIGUOUS = [
                 median("detection_seconds", "drill", "srv_drill_runs"), dimensions=("drill",)),
     ]),
     ("metric", "How much got ingested in the last 30 days?", [
-        reading("How much means the number of published batches.", "batches_published", "last 30 days", ANSWERABLE[2][3]),
+        reading("How much means the number of published batches.", "batches_published", "last 30 days",
+                select("COUNT(*)", "srv_ingest_lag", "published_date")),
         reading("How much means the number of rows the batches added.", "rows_published", "last 30 days",
                 select("SUM(row_count)", "srv_ingest_lag", "published_date")),
     ]),
@@ -148,23 +150,21 @@ AMBIGUOUS = [
         reading("Fast means the median seconds to recovery.", "median_recovery_seconds", DRILLS,
                 median("recovery_seconds", "", "srv_drill_runs", " AND drill_case = 'oom-kill'"), filters={"drill_case": ["oom-kill"]}),
     ]),
-    ("grouping", "Break down the batches published in the last 30 days.", [
-        reading("Broken down by the source of the batch.", "batches_published", "last 30 days",
-                select("source, COUNT(*)", "srv_ingest_lag", "published_date", group=1), dimensions=("source",)),
-        reading("Broken down by the day of publication.", "batches_published", "last 30 days",
-                select("published_date, COUNT(*)", "srv_ingest_lag", "published_date", group=1), dimensions=("day",)),
-        reading("Broken down by the week of publication.", "batches_published", "last 30 days",
-                select(f"{week('published_date')}, COUNT(*)", "srv_ingest_lag", "published_date", group=1), dimensions=("week",)),
-        reading("Broken down into late and on time.", "batches_published", "last 30 days",
-                select("late, COUNT(*)", "srv_ingest_lag", "published_date", group=1), dimensions=("late",)),
+    ("grouping", "Break down the data incident drills of the last 30 days.", [
+        reading("Broken down by the injected fault.", "data_drill_runs", "last 30 days",
+                select("fault_class, COUNT(*)", "srv_data_drills", "run_date", group=1), dimensions=("fault_class",)),
+        reading("Broken down by the day of the run.", "data_drill_runs", "last 30 days",
+                select("run_date, COUNT(*)", "srv_data_drills", "run_date", group=1), dimensions=("day",)),
+        reading("Broken down by the week of the run.", "data_drill_runs", "last 30 days",
+                select(f"{week('run_date')}, COUNT(*)", "srv_data_drills", "run_date", group=1), dimensions=("week",)),
     ]),
 ]
 
 
 def build(as_of: str, release_id: str) -> tuple[dict, dict[str, str]]:
     """The question document, and the gold queries by their path."""
-    if day(as_of) < EARLIEST_AS_OF:
-        raise ValueError(f"--as-of has to be {EARLIEST_AS_OF} or later: q016 asks about the weeks up to {WEEKS[1]}")
+    if not EARLIEST_AS_OF <= day(as_of) <= LATEST_AS_OF:
+        raise ValueError(f"--as-of has to be between {EARLIEST_AS_OF} and {LATEST_AS_OF}: the last 30 days have to hold the data incident drills of 2026-12-31")
     periods = {period.name: (period.start.isoformat(), period.end.isoformat()) for period in compute(as_of)}
     queries: dict[str, str] = {}
     questions: list[dict] = []

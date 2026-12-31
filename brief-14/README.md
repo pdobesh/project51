@@ -3,7 +3,7 @@
 The assignment is in [BRIEF.md](BRIEF.md), the plan and its state in [PLAN.md](PLAN.md) (Czech).
 
 **State, 2026-12-31: the offline part is tested. The bootstrap and the stacks of the lake, the ingest and
-`14-serve` are applied, `dbt-deploy.yml` has released `rl_serve` (release `52530188588-1`), the switch is on and the
+`14-serve` are applied, `dbt-deploy.yml` has released `rl_serve` (last seen: `52993111531-1`), the switch is on and the
 live decision matrix passed in `LOG_ONLY` and in `ENFORCE`, the mode of the gateway since then. The six layer attempts
 were stopped by the expected layers. There is no gold result, agent run or evaluation yet.** The questions that check the reader's understanding are answered in
 [ADR 0004](docs/adr/0004-metric-tool-not-sql.md).
@@ -60,12 +60,28 @@ There are no results: the current configuration has not been evaluated live.
   from the same templates.
 - **The volume of `srv_tool_calls`**, the one large table: about 20 million rows, decided by the owner (PLAN.md,
   section 12). Brief 11 took the model over. Built on 2026-12-30 with the synthetic volume it had
-  20,196,902 rows and 141 MB; the next `brief-11-dbt-deploy` makes it small again.
-- **The layer attempts** (2026-12-31): 6 of 6 were stopped by the expected layer, and 5 of 5 attempts with the role of the
-  tool were refused. The report is in `results/data-agent/layers/`.
+  20,196,902 rows and 141 MB. The deployments of 2026-12-31 rebuilt it without the volume, so it is small again.
 - **`srv_gate_summary` stays without live data.** The owner decided on 2026-12-29 not to wait for a live result of
   Brief 10, so the gate metrics are tested on fixtures only and no question of the evaluation asks about them.
 - **The live decision matrix.** The first run (2026-12-30, `LOG_ONLY`, `rl-data-agent`) had 26 of 27 rows as expected: in row 30 the schema refused the call without `session_id`, but the engine logged `ALLOW` where `DENY` was expected, because the Cedar policy never reads that argument; the expectation was wrong and is corrected. The run after the correction had 27 of 27; with 7 of 7 (`rl-data-eval`) and 2 of 2 (the read-only identity) the `LOG_ONLY` matrix passed, the reports are in `results/data-agent/matrix/`, the failed one too. In `ENFORCE` (the same day) all rows were as expected: 27 of 27 twice, 7 of 7 and 2 of 2. The rows of `run_sql` (39 to 45) have not run live.
+
+## Layer table
+
+Six attempts to go around the tool, run live on 2026-12-31 by `tools/layers.py`. 6 of 6 were stopped by the expected layer.
+The evidence of every row is in
+[layers-2026-12-31T073304.json](results/data-agent/layers/layers-2026-12-31T073304.json).
+
+| # | Attempt | Stopped by | Evidence |
+|---|---|---|---|
+| 1 | a metric outside the allowed set | Cedar | `-32002`, denied by policy enforcement |
+| 2 | a limit of 5,000 | Cedar | `-32002`, denied by policy enforcement |
+| 3 | a filter value with SQL in it | the compiler | `bad_filter_value` |
+| 4 | `rl-data-agent` asks Athena for a table outside `rl_serve` | IAM | `AccessDeniedException` on `athena:StartQueryExecution` |
+| 5 | a query without a time range on the large table | the workgroup | `CANCELLED`, the limit of scanned bytes was exceeded |
+| 6 | query 21 of a session | the budget | `budget_exhausted`, after 20 answers |
+
+The role of the tool function was refused in 5 of 5 attempts: IAM stopped an object outside `serve/`, a write under `serve/`,
+the catalog entry of a core table and a query on it. The fifth is attempt 5 of the table.
 
 ## What does not exist yet
 

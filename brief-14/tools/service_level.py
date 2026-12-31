@@ -1,6 +1,6 @@
 """The service level page of the data product rl_serve: lag, completeness and the last release (Brief 14, SHOULD).
 
-    python -m tools.service_level live       one Markdown page from the live tables; for the owner
+    python -m tools.service_level live --profile <yours>    one Markdown page from the live tables; for the owner
     python -m tools.service_level offline    the same page from invented fixtures, marked as such
     python -m tools.service_level sql        the queries of the live mode, for review
 
@@ -553,8 +553,18 @@ def offline() -> str:
         connection.close()
 
 
-def live(athena: Any, ssm: Any, now: dt.datetime, *, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep) -> str:
-    return build(athena_query(athena, clock, sleep), ssm_parameters(ssm), semantic_model.load(), now, fixtures=False)
+def live(athena: Any, ssm: Any, now: dt.datetime, *, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
+         answered: list[str] | None = None) -> str:
+    """The page. Every query that gave a result is added to `answered`."""
+    run = athena_query(athena, clock, sleep)
+
+    def query(sql: str, columns: list[str]) -> Rows:
+        rows = run(sql, columns)
+        if answered is not None:
+            answered.append(sql)
+        return rows
+
+    return build(query, ssm_parameters(ssm), semantic_model.load(), now, fixtures=False)
 
 
 def sql_text(now: dt.datetime) -> str:
@@ -565,13 +575,22 @@ def sql_text(now: dt.datetime) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("mode", choices=["live", "offline", "sql"])
-    mode = parser.parse_args(argv).mode
+    parser.add_argument("--profile", help="for live, required: your profile that may query rl_serve and rl_ops and read the release record")
+    args = parser.parse_args(argv)
+    mode = args.mode
+    if mode == "live" and not args.profile:
+        parser.error("live needs --profile: the default profile is read-only and may not start a query")
     now = dt.datetime.now(dt.timezone.utc)
     try:
         if mode == "live":
             import boto3
 
-            page = live(boto3.client("athena", region_name=REGION), boto3.client("ssm", region_name=REGION), now)
+            session = boto3.Session(profile_name=args.profile, region_name=REGION)
+            answered: list[str] = []
+            page = live(session.client("athena"), session.client("ssm"), now, answered=answered)
+            if not answered:  # a page of nothing but "unknown" would look like a measurement
+                print(page, file=sys.stderr)
+                raise PageError("no query on Athena gave a result, so this is not a page to keep; its notes above say why")
         else:
             page = offline() if mode == "offline" else sql_text(now)
     except Exception as exc:  # noqa: BLE001 - a traceback would not be masked

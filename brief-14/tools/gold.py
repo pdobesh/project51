@@ -156,22 +156,42 @@ def golds(document: dict) -> list[tuple[str, dict]]:
     return found
 
 
-def fill(path: Path, ssm: Any, athena: Any, workgroup: str = WORKGROUP, redo: bool = False, **timing: Any) -> tuple[int, int, list[str]]:
-    """(filled, kept, errors). A failed query leaves its rows as they were; the others are written."""
-    text = path.read_text(encoding="utf-8")
-    document = yaml.safe_load(text)
+def write(path: Path, comments: str, document: dict) -> None:
+    temporary = path.with_name(path.name + ".tmp")
     try:
-        value = ssm.get_parameter(Name=RELEASE_PARAMETER)["Parameter"]["Value"]
+        temporary.write_text(comments + yaml.safe_dump(document, sort_keys=False, width=1000, default_flow_style=None, allow_unicode=True),
+                             encoding="utf-8", newline="\n")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)  # never a second copy of a held-out file
+
+
+def release_record(ssm: Any) -> str:
+    try:
+        return ssm.get_parameter(Name=RELEASE_PARAMETER)["Parameter"]["Value"]
     except Exception as exc:  # noqa: BLE001 - see aws_error
         raise GoldError(f"the release record cannot be read: {aws_error(exc)[0]}") from None
+
+
+def fill(path: Path, ssm: Any, athena: Any, workgroup: str = WORKGROUP, redo: bool = False, **timing: Any) -> tuple[int, int, list[str]]:
+    """(filled, kept, errors). With redo every gold is emptied before the first query: after a failed or interrupted run
+    old rows would look like a result of the pinned release, and a plain rerun would keep them."""
+    text = path.read_text(encoding="utf-8")
+    document = yaml.safe_load(text)
+    comments = "".join(line + "\n" for line in text.splitlines() if line.startswith("#"))
+    value = release_record(ssm)
     record = json.loads(value)
     pinned = document["release"]["serve_release_id"]
     if record.get("serve_release_id") != pinned:
         raise GoldError("the release record does not name the release of the file, so the tables are not the pinned ones")
+    if redo:
+        for _, gold in golds(document):
+            gold["rows"] = []
+        write(path, comments, document)
     queries: list[tuple[str, dict, str]] = []
     kept = 0
     for where, gold in golds(document):
-        if gold.get("rows") and not redo:
+        if gold.get("rows"):
             kept += 1
             continue
         query = (path.parent / gold["query"]).resolve()
@@ -188,14 +208,9 @@ def fill(path: Path, ssm: Any, athena: Any, workgroup: str = WORKGROUP, redo: bo
         except GoldError as err:
             errors.append(str(err))
     if filled:
-        comments = "".join(line + "\n" for line in text.splitlines() if line.startswith("#"))
-        temporary = path.with_name(path.name + ".tmp")
-        try:
-            temporary.write_text(comments + yaml.safe_dump(document, sort_keys=False, width=1000, default_flow_style=None, allow_unicode=True),
-                                 encoding="utf-8", newline="\n")
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)  # never a second copy of a held-out file
+        if release_record(ssm) != value:
+            raise GoldError("the release record changed during the run, so the results can come from two releases; none was written")
+        write(path, comments, document)
     return filled, kept, errors
 
 
@@ -213,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
         session = boto3.Session(profile_name=args.profile, region_name=REGION)
         filled, kept, errors = fill(args.file, session.client("ssm"), session.client("athena"), args.workgroup, args.redo)
     except GoldError as err:
-        print(f"FAILED: {mask(str(err))}", file=sys.stderr)
+        print(f"FAILED: {mask(str(err))}" + ("; repeat it with --redo" if args.redo else ""), file=sys.stderr)
         return 1
     except Exception as exc:  # noqa: BLE001 - a traceback or a YAML error can quote the file
         print(f"FAILED: {type(exc).__name__}", file=sys.stderr)
