@@ -13,13 +13,15 @@ batches, every check, the schema comparison), task.json, and an empty label.yaml
 
 - the batch has no final status (published or quarantined);
 - a row lacks a column or a value has the wrong type: no row is invented and no value is guessed;
+- the state of the batch is a later one: it was published after as_of;
 - a query failed: the message names the part and a code, and nothing of what Athena said;
 - the snapshot does not follow the interface (snapshot.evidence_problems);
 - the leak check finds a class name (leak.task_leaks);
 - the batch is recorded already.
 
-Exit code 1: this batch was refused. Exit code 3 (SOURCE_DOWN): AWS did not answer, also not after the waits of live.Patient, or
-it refused the profile. That says nothing about the batch: the same command again, when the network or the sign-in works.
+Exit code 1: this batch was refused. Exit code 3 (SOURCE_DOWN): AWS did not answer, also not after the waits of live.Patient, it
+refused the profile, or a query failed, was cancelled or took too long. That says nothing about the batch: the same command again,
+when the cause is gone. A missing right in Glue or S3 is such a cause: Athena takes the query and ends it as failed.
 
 Which columns get through, and what stays out of every task alike: triage_tools/assemble.py.
 
@@ -58,6 +60,8 @@ EVENT_FIELDS = snapshot.ROOT / "contracts" / "event-fields.json"
 REGION = "eu-north-1"  # the only one of the lab (../docs/lab-settings.md)
 TASK_NUMBERS = 899    # t001 to t899
 SOURCE_DOWN = 3
+# Codes of athena_reader.py that say nothing about the batch. scan_limit is about its whole day: docs/runbook.md, step 5, rule 10.
+QUERY_ENDED = {"query_failed", "query_cancelled", "scan_limit", "timeout"}
 RENAME_WAITS = (1, 2, 4, 8)  # seconds
 AS_OF = re.compile(r"[0-9-]{10}T[0-9:]{8}(\.[0-9]{1,6})?Z")  # t_final of Brief 12; a time without Z could be a local one
 
@@ -87,6 +91,8 @@ def build(reader: Reader, contract: Contract, batch_id: str, *, as_of: str, wind
     batch = assemble.batch_row(reader.batch(batch_id).rows, batch_id)
     if batch["status"] not in vocabulary.FINAL_STATUSES:
         raise Refused(["batch.status: the batch has no final status (published or quarantined)"])
+    if batch["published_at"] is not None and service.epoch(batch["published_at"]) > service.epoch(as_of):
+        raise Refused(["batch.published_at: after as_of, so this is not the state that was judged"])
     validation = assemble.validation(reader.validation(batch).rows)
     fields, recent = reader.fields(batch), reader.recent(batch, as_of, DAYS_MAX)
     in_batch, rows_of = assemble.fields_found(fields.rows)
@@ -245,8 +251,9 @@ def main(argv: list[str] | None = None, athena: Callable = _athena) -> int:
         return 1
     except ReaderError as error:  # its text is a place and a code
         print(f"refused, nothing was written:\n  the source gave no rows ({error})")
-        # The reader's own codes are in small letters, and they are about this batch. The others come from AWS or botocore.
-        return 1 if str(error).rpartition(": ")[2].islower() else SOURCE_DOWN
+        # The reader's own codes are in small letters, and all but QUERY_ENDED are about this batch. The others come from AWS or botocore.
+        code = str(error).rpartition(": ")[2]
+        return 1 if code.islower() and code not in QUERY_ENDED else SOURCE_DOWN
     except (OSError, ValueError, LookupError, TypeError) as error:
         # The class name only: the text of the error can quote a row.
         print(f"refused, nothing was written:\n  the rows or the contract cannot be read ({type(error).__name__})")

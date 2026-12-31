@@ -114,11 +114,11 @@ class LiveReader(AthenaReader):
         first, *others = jobs
         results = [first()]
         with ThreadPoolExecutor(AT_ONCE) as pool:
-            running = [pool.submit(run, job) for job in others]
-            try:
+            try:  # from the first job on: leaving the pool in any other way would wait until every job has run to its end
+                running = [pool.submit(run, job) for job in others]
                 while not errors and wait(running, timeout=LOOK_SECONDS, return_when=FIRST_EXCEPTION).not_done:
                     pass
-            except BaseException:  # Ctrl+C
+            except BaseException:  # Ctrl+C, or no memory for another thread
                 self._client.halt()
                 raise
             finally:
