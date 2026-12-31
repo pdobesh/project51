@@ -76,7 +76,8 @@ The first is used by `brief-11/tests/test_readme_tables.py` (line 273), the seco
 - **Tests that need no change:** `stack.tftest.hcl` sets `ingest_rule_enabled` in the runs that assert the rule's state.
   `test_dbt_build.py` (line 43), `ci/offline.sh` (lines 51 and 55), `tools/parity.py` (line 326) and `ci/dbt_pr.sh` (line 61) of Brief 11
   pass `false` themselves. `brief-12/tests/test_dbt_handover.py` (line 51) and `brief-14/handover/tests/test_dbt_serve.py` use stub
-  projects with their own default. `tools/check_athena_sql.py` of Brief 11 creates the table before it compiles.
+  projects with their own default. `tools/check_athena_sql.py` and `tests/test_measure.py` of Brief 11 needed `false` too; CI found it, and the switch pull
+  request adds it.
 - **The owner merges and approves:** wait for `ci`, merge, approve `brief-11-dbt-deploy` and wait until it is green, then `apply-12-ingest`.
 - **Good result:** as in step 4 of [owner.md](owner.md).
 - **Undo, only before the first batch of step 5:** first `ingest_rule_enabled` back to `false` (both files), merge, approve
