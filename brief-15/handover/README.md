@@ -6,17 +6,17 @@ two are the same: `triage_evals/tests/test_workflow.py` and `triage_ops/tests/te
 
 | Here | Destination | What it is | Who applies it, and when |
 |---|---|---|---|
-| `.github/workflows/evals-data.yml` | `.github/workflows/evals-data.yml` | the release gate `evals-data`: replay without AWS | Brief 11 owns the shared root files (its `PLAN.md`, 10.3). A workflow of Brief 15's own is the agreed exception, so either session may copy it, after Brief 11 has confirmed the name `evals-data`. When: after the parts of Brief 15 are merged and `brief-15/README.md` has the scoreboard markers. |
-| `.github/workflows/data-action.yml` | `.github/workflows/data-action.yml` | one approved action on data, started by hand: environment `data-ops`, role `rl-data-ci-action` | The same exception for a brief's own workflow; Brief 11 is told first. When: **last**, after the owner's steps 1 to 6 under "`data-action`" below. |
+| `.github/workflows/evals-data.yml` | `.github/workflows/evals-data.yml` | the release gate `evals-data`: replay without AWS | Brief 11 owns the shared root files (its `PLAN.md`, 10.3). A workflow of Brief 15's own is the agreed exception. **Done on 2026-12-31**: the copy is in the root. Change both files together; a test compares them. |
+| `.github/workflows/data-action.yml` | `.github/workflows/data-action.yml` | one approved action on data, started by hand: environment `data-ops`, role `rl-data-ci-action` | The same exception for a brief's own workflow; Brief 11 is told first. **Not in the root yet.** When: **last**, just before the first run (steps 7 and 8 under "`data-action`" below). |
 
 ## `evals-data`
 
 What only the owner does:
 
-1. Merge the pull request (a branch of Brief 15, checked by `public-repo-security`): this change touches a workflow.
-2. Add `evals-data` as a required check to the ruleset `main-protection`, after the first green run on `main`.
-   GitHub offers a check by name only when it has run once.
-3. Make the live recordings. Until the first recording is committed the gate only warns that there is none. From then on
+1. Done on 2026-12-31: the workflow is on `main`, and its first run there was green.
+2. Open: add `evals-data` as a required check to the ruleset `main-protection`. GitHub offers a check by name only when it
+   has run once, which it has now.
+3. Open: make the live recordings. Until the first recording is committed the gate only warns that there is none. From then on
    (and in any case once there is a `reference.json`) it fails for every configuration without a recording.
 
 The job `evals-data` needs no role, no environment, no secret and no repository variable. Its steps are the ones of
@@ -32,21 +32,22 @@ means something only once a recording is committed, because before that a missin
 
 ## `data-action`
 
-Nothing of this has run. How to use it, and what it can and cannot show: `docs/runbook-action.md`.
+No action has run. How to use it, and what it can and cannot show: `docs/runbook-action.md`.
 
 What only the owner does, in this order:
 
 1. Done on 2026-12-23: the owner approved `unpublish_batch` for a `poisoned_record`.
 2. Done on 2026-12-23: ADR 0005 is accepted and names the job `data-action`. Without such an ADR no job may have `id-token: write` (`../docs/lab-settings.md`).
-3. Create the environment `data-ops`: the owner as required reviewer, only the branch `main`, no admin bypass, "Prevent
-   self-review" off. **Before the workflow is on `main`**: GitHub creates a missing environment by itself, without protection.
-4. Apply the shared bootstrap with the roles `rl-data-ci-action` and `rl-data-action`, then run the migration for
-   `rl_ops.ops_actions`, then apply the stack `15-action`.
-5. Check that the secret `ACCOUNT_ID` exists. It is the only one.
-6. Check that `tools/oidc_env.sh` is in the root and knows `rl-data-ci-action` (Brief 11), and that
-   `brief-15/requirements-action.txt` is committed. The job stops without them.
-7. Merge the pull request (a branch of Brief 15, checked by `public-repo-security`): this change touches a workflow
+3. Done on 2026-12-26: the environment `data-ops` has the owner as required reviewer, only the branch `main`, no admin bypass and
+   "Prevent self-review" off. It had to come **before the workflow is on `main`**: GitHub creates a missing environment by
+   itself, without protection.
+4. Done, the last part on 2026-12-31: the shared bootstrap with the roles `rl-data-ci-action` and `rl-data-action`, then the
+   migration for `rl_ops.ops_actions`, then the stack `15-action`.
+5. Done on 2026-12-26: the secret `ACCOUNT_ID` exists. It is the only one.
+6. Done: `tools/oidc_env.sh` is in the root and knows `rl-data-ci-action`, and `brief-15/requirements-action.txt` is committed.
+   The job stops without them.
+7. Open: merge the pull request (a branch of Brief 15, checked by `public-repo-security`): this change touches a workflow
    that can get an AWS role.
-8. Start with the two negative tests of the runbook. They must fail before a run that succeeds means anything.
+8. Open: start with the two negative tests of the runbook. They must fail before a run that succeeds means anything.
 
 `data-action` is never a required check: it has access to AWS and is started by hand.

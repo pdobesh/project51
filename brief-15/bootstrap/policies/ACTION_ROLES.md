@@ -23,17 +23,20 @@ Contract: `docs/interfaces.md`, section 9. The stack is `infra/15-action`.
 | `job_workflow_ref` | `pdobesh/project51/.github/workflows/data-action.yml@refs/heads/main` |
 | `ref` | `refs/heads/main` |
 
-**What Brief 11 has to write.** This brief hands in the two entries above; the shared bootstrap makes the statements:
+**What Brief 11 writes.** This brief hands in the two entries above; the shared bootstrap makes the statements. Items 1 to 4 are
+in place (`brief-11/bootstrap/tests/golden/`, `tools/oidc_env.sh`), item 5 is open:
 
 1. the statement for `github`, as for Brief 13's `rl-data-ci-index`, now with the environment `data-ops`;
 2. the statement for `service` with `source_arn`, as for Brief 12's `rl-data-sfn-ingest`;
 3. `iam:PassRole` for `rl-data-ci-apply`: `rl-data-action` to `states.amazonaws.com`, derived from `trust.service`. Never
    `rl-data-ci-action`;
 4. `rl-data-ci-action` in the exact list of roles in `tools/oidc_env.sh`;
-5. `rl-data-action` in `reference-data-stack.md` 4.5 (it is not there yet) and the stack `15-action` with its state key in 4.6.
+5. `rl-data-action` in `reference-data-stack.md` 4.5 and the stack `15-action` with its state key in 4.6. Neither is there yet; the
+   state key itself is in the policies of both CI roles.
 
-The environment `data-ops` with the owner as required reviewer and `main` as the only branch is the owner's step on GitHub.
-It has to exist **before** the role: GitHub creates a missing environment without any protection when a job names it.
+The environment `data-ops` with the owner as required reviewer and `main` as the only branch was the owner's step on GitHub,
+done on 2026-12-26 (`brief-11/docs/runbook-owner.md`, step 4). It had to exist **before** the role: GitHub creates a missing
+environment without any protection when a job names it.
 
 ## `rl-data-action`
 
@@ -81,12 +84,14 @@ after the approval on GitHub.
 
 The state machine actions are Brief 12's list without `UntagResource`: our three tags never change. Not repeated here:
 `states:ValidateStateMachineDefinition`, only on `"*"`. The provider needs it in every
-plan; it comes from Brief 11's base or, until then, from the fragment of Brief 12 on the same two roles.
+plan; it comes from Brief 11's base for the same two roles.
 
 The migration needs no right of ours: `rl-data-ci-dbt` creates tables in `rl_ops` with Brief 12's fragment.
 
-## What only the first apply and the first run will show
+## What the first apply showed, and what only the first run will show
 
-- whether creating the machine needs more of the deploying role than the list above;
-- whether Step Functions sends `aws:SourceArn` in the form of the trust when the machine is created (Brief 12 asks the same);
+The machine was created on 2026-12-31 with the rights of the deploying role and the trust as they are described here: neither
+stopped it. No execution has run, so these are open:
+
+- whether an execution can assume the role: Step Functions has to send `aws:SourceArn` in the form of the trust;
 - whether Athena needs one more action for the first insert. It is then added on its own, never as a wildcard.
