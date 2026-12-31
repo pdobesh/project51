@@ -183,9 +183,12 @@ def test_under_the_lock_nothing_optional_is_read(file, outside):
     asl = load(INFRA / file)
     branch, = asl["States"]["LockedSection"]["Branches"]
     inside = {s["ResultPath"][2:] for s in branch["States"].values() if s.get("ResultPath")}
-    roots = {field for state in branch["States"].values() for field, _ in reads(state)}
+    # A query state is a Parallel: what it needs from the data is what the first state inside it reads.
+    readers = [s["Branches"][0]["States"][s["Branches"][0]["StartAt"]] if s["Type"] == "Parallel" else s
+               for s in branch["States"].values()]
+    roots = {field for state in readers for field, _ in reads(state)}
     assert roots - inside == outside
-    always = {s["ResultPath"][2:] for s in asl["States"].values() if s["Type"] == "Task" and "ResultSelector" in s and s.get("ResultPath")}
+    always = {s["ResultPath"][2:] for s in asl["States"].values() if s["Type"] in ("Task", "Parallel") and "ResultSelector" in s and s.get("ResultPath")}
     assert outside <= always
 
 

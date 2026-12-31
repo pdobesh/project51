@@ -110,6 +110,9 @@ Open the execution named in `execution_name`.
   table `rl-data-locks` names its `holder` and `holder_arn`. Leave it there: the next batch looks the
   holder up, sees that it has ended and clears the lock by itself. Only when Step Functions cannot tell
   the holder's status does it wait until `expires_at`, one hour after the holder registered its batch.
+- **Its Athena query is not stopped with it.** After an abort or a failure, open Athena, workgroup
+  `rl-data-ingest`, recent queries. Stop a `MERGE` or `DELETE` that still runs, or wait for it to end,
+  before you send the next batch.
 - **Never redrive** an execution that ended while it held the lock. The redrive continues inside the
   locked section, but another execution may hold the lock by now, so two would write at once.
 

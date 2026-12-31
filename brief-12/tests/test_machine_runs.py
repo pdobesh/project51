@@ -64,7 +64,7 @@ def test_a_good_batch_is_published_with_five_lambda_calls_and_fifteen_queries(la
     assert (run.status, run.end) == ("Succeed", "Published")
     assert log(lake) == ["received", "validated", "audited", "published"] and published_rows(lake) == 120
     assert run.aws.calls.count("lambda:invoke") == 5, "PLAN.md D28"
-    assert run.aws.calls.count("athena:startQueryExecution.sync") == 15
+    assert run.aws.calls.count("athena:startQueryExecution") == 15
     assert len(run.visited) == 37, "the cost estimate in PLAN.md section 9 uses this number"
     assert not run.aws.locks and status(lake)["lock_released_at"] is not None
 
