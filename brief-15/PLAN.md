@@ -4,7 +4,8 @@ Stav: **schválen ownerem 23. 12. 2026**; téhož dne zapracováno rozhodnutí o
 a ownerem schválené úpravy **U1–U12** z kontroly plánů (`review/kontrola-planu-2026-12-23.md`).
 Zadání je v [BRIEF.md](BRIEF.md). **Nastavení AWS, GitHubu a Terraformu určuje
 `docs/lab-settings.md`** (rozhodnutí ownera 23. 12. 2026: převzato z Briefu 10 / project50); kde se
-tento plán liší, platí ten soubor, a odchylka se žádá u ownera a zapisuje do ADR.
+tento plán liší, platí ten soubor, a odchylka se žádá u ownera a zapisuje do ADR. Text o repozitáři, stav
+implementace a otevřené body platí k 23. až 26. 12. 2026; aktuální stav je v [README.md](README.md).
 
 **Repozitář a pravidla sdíleného checkoutu:** implementace proběhne v tomto repozitáři,
 `pdobesh/project51` (GitHub, veřejný; remote `origin` nastaven, zatím prázdný). Tato session edituje
@@ -40,10 +41,11 @@ rozhraní mezi nimi v [docs/interfaces.md](docs/interfaces.md).
 | B5 | offline: uložení návrhu, kontroly a spuštění akce (`triage_ops/`), workflow v `handover/`, stack `infra/15-action`, tabulka `ops_actions`, sada pro instrukci v názvu sloupce | nasazení, živé běhy |
 
 Změny proti plánu zjištěné při stavbě:
-- Limit tokenů na běh je 80 000: osm povolených volání toolů vyjde až na ~50 000, nižší limit by
-  správný běh ukončil jako překročený rozpočet.
+- Limit tokenů na běh je 300 000 (do 2026-12-31 to bylo 80 000 podle ručních úloh): skutečná dávka má 201 checků,
+  osm povolených volání toolů vyjde až na ~275 000 (odhad), nižší limit by správný běh ukončil jako překročený rozpočet.
 - Prázdný seznam checků se počítá jako „nelze ověřit“, takže `release_batch` je zakázán.
 - Nahrává se jen B; D se skládá z A a B, takže změna pravidel Briefu 12 nevyžaduje nový živý běh.
+- Pět toolů je jeden target `evidence` s jednou Lambdou, ne pět targetů.
 
 Schváleno 23. 12. 2026 (Brief 11 odd. 12, Brief 12 Q9): jména a prefixy v
 `reference-data-stack.md` odd. 4; 5 variant na třídu a třída `poisoned_record`
@@ -78,7 +80,8 @@ Nic z toho nebrání pushi. Další kolo kontrol se na pokyn ownera nespouští.
   dotazy akce na tom stojí) a `?` v seznamu SELECT u `INSERT ... SELECT`.
 - `get_recent_batches` (`omitted_batches`) a `history.batches` u `note_text` prozrazují pořadí drillů. Zneužít to jde
   jen se znalostí pořadí; to v promptu není a nemá tam být.
-- Vypršení času a přerušené spojení s Bedrockem se neopakují (opakování by se mohlo platit dvakrát).
+- Vypršení času a přerušené spojení s Bedrockem se od 31. 12. 2026 opakují, nejvýš šestkrát (`triage_agent/bedrock.py`);
+  ztracená odpověď se může platit dvakrát.
 - `write_action.sql` uloží vadný čas jako NULL a report pak odmítne celý soubor; nastane jen u ručně spuštěné akce.
 - `evals/column_injection/README.md`, krok 1: příkaz drillu je ještě pro PowerShell. Úpravu zastavilo pravidlo
   `*data_drill*--operator-profile*` v `.claude/settings.json`; o zúžení rozhodne owner a Brief 11.
@@ -289,8 +292,8 @@ s diffem kontraktu. ~~Druhý model přes EU inference profile~~ — **koliduje s
 v ADR.
 
 ## Cena a čas (U10)
-Odhad 6 až 7 USD jako strop (upřesněno 2026-12-31: dva živé běhy po 2 USD, nahrání úloh 2 až 2,5 USD za čtení Atheny; původně pod 5 USD). Živě se nahrává jen B, dvakrát: nejvýš 1 290 volání modelu na běh (43 úloh × 3 pokusy × 10),
-při rozestupu 6,5 s nejvýš asi 2 h 55 min a asi 2 USD na běh (`python -m triage_evals.live --plan`):
+Odhad 14 USD jako strop (upřesněno 2026-12-31: dva živé běhy po 5,70 USD, nahrání úloh 2 až 2,5 USD za čtení Atheny; původně pod 5 USD). Živě se nahrává jen B, dvakrát: nejvýš 1 290 volání modelu na běh (43 úloh × 3 pokusy × 10),
+při rozestupu 6,5 s nejvýš asi 2 h 55 min a 5,70 USD na běh (`python -m triage_evals.live --plan`):
 běžet mezi sessions, sekvenčně, nahrávky jako cache. Živou evaluaci startuje owner.
 
 ## Mapování na akceptační checky
@@ -314,7 +317,8 @@ běžet mezi sessions, sekvenčně, nahrávky jako cache. Živou evaluaci startu
 - **AgentCore na Free plan (U11)** — ověří společný probe dřív, než se cokoli staví.
 
 ## Understanding check — návrhy odpovědí (do dokumentace v B4)
-Platná verze je v `docs/understanding-check.md`; odpověď 1 tady počítá i se schválenou akcí, která není postavená.
+Platná verze je v `docs/understanding-check.md`; odpověď 1 tady počítá i se schválenou akcí, která je nasazená, ale ještě
+neběžela.
 
 1. Dvě vrstvy: (i) IAM — role agenta nemá žádné write/execute právo, tooly jsou read-only;
    (ii) output policy v kódu — `release_batch` je zamítnut, když selhal block check, a schválená

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from pathlib import Path
 
 import yaml
@@ -117,11 +118,16 @@ def agent_trials(task_list: list[Task], **final) -> list[dict]:
 
 class SharedFolder:
     """A folder that several tests use one after the other. Writing files is slow on Windows, so restore() puts back
-    only what a test has changed, which it sees from the size and the time of a file."""
+    only what a test has changed, which it sees from the size and the time of a file. Its own files get a time in the past:
+    two writes of the same size can fall into one tick of the clock, and the second one would not be seen."""
+
+    PAST = (1_000_000_000, 1_000_000_000)
 
     def __init__(self, root: Path):
         self.root = root
         self.content = {path: path.read_bytes() for path in self._files()}
+        for path in self.content:
+            os.utime(path, self.PAST)
         self.state = self._files()
 
     def _files(self) -> dict[Path, tuple[int, int]]:
@@ -134,7 +140,7 @@ class SharedFolder:
         for path in [p for p in self.content if now.get(p) != self.state[p]]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(self.content[path])
-            self.state[path] = (path.stat().st_mtime_ns, path.stat().st_size)
+            os.utime(path, self.PAST)
 
 
 def write_task(folder: Path, task: Task) -> Path:

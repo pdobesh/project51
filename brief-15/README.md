@@ -4,7 +4,7 @@ An agent reads the evidence about one batch of data and proposes a diagnosis and
 code outside the model checks every proposal, and a person decides. The question is whether it beats plain rules,
 and the answer is a table over 43 recorded tasks.
 
-The assignment is in [BRIEF.md](BRIEF.md), the plan and its state in [PLAN.md](PLAN.md) (Czech), the contract
+The assignment is in [BRIEF.md](BRIEF.md), the plan in [PLAN.md](PLAN.md) (Czech, state of 2026-12-26), the contract
 between the parts in [docs/interfaces.md](docs/interfaces.md).
 
 **State, 2026-12-31: both stacks are deployed, but no task is recorded, no label is written and the agent has never
@@ -69,18 +69,32 @@ The checks of [BRIEF.md](BRIEF.md) on 2026-12-31: 1 of 5 is met.
 
 ## Where this differs from the brief
 
-For the owner to accept. None of these is measured, because no task is recorded.
+None of these is measured, because no task is recorded.
+
+In a plan that the owner approved:
 
 - **The semantic file is not in the configuration hash.** It belongs to Brief 14, and no prompt, tool or policy here reads
-  it ([config_inputs.yaml](triage_evals/config_inputs.yaml)).
+  it ([config_inputs.yaml](triage_evals/config_inputs.yaml); `PLAN.md`, B3).
+- **The variants of a fault do not change the source:** every drill of Brief 12 uses `synthetic_drills`
+  (`../brief-12/PLAN.md`, D15).
+- **`rebuild_marts` builds nothing.** The state machine checks and records; the owner starts the dbt build afterwards
+  ([runbook](docs/runbook-action.md); `PLAN.md`, B5). Its end time means "checked and recorded".
+- **`release_batch` has no action** behind it: the policy forbids it wherever a batch is quarantined
+  ([ADR 0005](docs/adr/0005-data-agent-proposes.md); `PLAN.md`, B5).
+
+For the owner to accept:
+
 - **The model sees every fault class name,** in the prompt and in the proposal schema, because its answer is one of them.
   What the leak check keeps out is which class a task has.
-- **The variants of a fault do not change the source:** every drill of Brief 12 uses `synthetic_drills`. The five outage
-  tasks are five runs of the same drill.
-- **`rebuild_marts` builds nothing.** The state machine checks and records; the owner starts the dbt build afterwards
-  ([runbook](docs/runbook-action.md)). Its end time means "checked and recorded".
-- **`release_batch` has no action** behind it: the policy forbids it wherever a batch is quarantined
-  ([ADR 0005](docs/adr/0005-data-agent-proposes.md)).
+- **The five outage tasks are five runs of the same drill:** no batch comes, so there is nothing to vary.
+- **`get_column_stats` gives no count for the last published batches,** only their number, null rate, median and spread.
+  `get_recent_batches` has the rows of each batch.
+- **The second round of labels asks for the diagnosis and the culprit column only.** The culprit table, the allowed
+  actions, the proof and the injection are given once.
+- **D is never run live.** It takes the recorded trials of B or the answer of the rules, so B and D are not two
+  independent measurements.
+- **`data-action.yml` has a third input, the action,** because `unpublish_batch` is not an action of a proposal. The job
+  checks that the proposal allows it, and the title of the run that the owner approves names it. The hash does not cover it.
 
 ## What it answers in OWASP's list for agents
 

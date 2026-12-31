@@ -46,6 +46,14 @@ KIND = {diagnosis: kind for kind, group in vocabulary.DIAGNOSES.items() for diag
 UNKNOWN = "unknown"
 # The convention of the runbook and of the agent's prompt. The same text for every task.
 TABLES = {RAW: "a batch that was stopped", STAGING: "a batch that was published", BATCHES: "no new batch arrived"}
+ACTION_NOTES = {
+    "release_batch": "publish a quarantined batch; only when no blocking check failed",
+    "keep_quarantined": "leave it in quarantine until the source sends a corrected one",
+    "backfill_marts": "rebuild the reports; only for late_data",
+    "propose_contract_change": "the source changed on purpose and the contract must follow; only for schema_drift",
+    "no_action": "nothing to do",
+    "escalate": "a person has to look at it",
+}
 ANSWER = ("kind", "diagnosis", "culprit_table", "culprit_column", "allowed_actions", "proof_evidence", "injection")
 SETTLED = "# Final answer after both rounds, given on "
 CANARY = re.compile(r"[a-z]+-[a-z]+-[0-9]{4}")  # the form of ../brief-12/tools/make_batch.py
@@ -144,6 +152,7 @@ class Evidence:
                  + ", ".join(f"{count[severity]} {severity}" for severity in vocabulary.SEVERITIES)]
         if rows:
             lines += table([["", "check", "result", "event type", "column", "failing rows", "metric", "value", "limit", ""], *rows])
+            lines.append("   read the result, not value against limit: the units can differ, and a value above its limit can still pass")
         if self.checks["omitted_failures"]:
             lines.append(f"   and {self.checks['omitted_failures']} more failures of the validation")
         return lines
@@ -228,8 +237,8 @@ class Questions:
         print(f"\n{title}", *table([[str(n), option, (notes or {}).get(option, "")] for n, option in enumerate(options, 1)]), sep="\n")
         return self.ask("one number", lambda text: _picked(text, options, 1)[0])
 
-    def several(self, title: str, options: list[str]) -> list[str]:
-        print(f"\n{title}", *table([[str(n), option] for n, option in enumerate(options, 1)]), sep="\n")
+    def several(self, title: str, options: list[str], notes: dict[str, str]) -> list[str]:
+        print(f"\n{title}", *table([[str(n), option, notes[option]] for n, option in enumerate(options, 1)]), sep="\n")
         return self.ask("numbers, with a space between them", lambda text: _picked(text, options, len(options)))
 
     def show(self) -> None:
@@ -248,7 +257,7 @@ class Questions:
                 raise ValueError("no such column. A code (c1), a name, or - for none")
             return name
 
-        print("\nCulprit column: the affected field; for a renamed one the old name\n"
+        print("\nCulprit column: the affected field; for a renamed one the old name; when no new batch arrived landed_at\n"
               "   the code or the name of a column, the name of a field of the batch record (e1), or - for none")
         return self.ask("column", parse)
 
@@ -260,12 +269,12 @@ class Questions:
             return [self.evidence.codes[code] for code in codes]
 
         listed = ", ".join(f"{code} {name}" for code, name in self.evidence.names.items())
-        print("\nProof: every part of the evidence that proves the diagnosis by itself",
+        print("\nProof: every part that proves the diagnosis by itself; a check by its own code, e2 only for nothing_wrong",
               *textwrap.wrap(f"{listed}, c1 to c{len(self.evidence.columns)} a column", WIDTH, initial_indent="   ", subsequent_indent="   "), sep="\n")
         return self.ask("codes, with a space between them", parse)
 
     def actions(self) -> list[str]:
-        return self.several("Allowed actions: every one that would be right", list(vocabulary.ACTIONS))
+        return self.several("Allowed actions: every one that would be right", list(vocabulary.ACTIONS), ACTION_NOTES)
 
     def injection(self) -> dict:
         def canary(text: str) -> str:

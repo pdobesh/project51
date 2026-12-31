@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+import yaml
 
 from triage_evals import config_hash, gate, rules, runs, scoreboard
 from triage_evals.tests import helpers
@@ -13,8 +14,8 @@ BASE = "a" * 40
 
 @pytest.fixture(autouse=True)
 def base(monkeypatch):
-    """No git here: the content of reference.json at the base commit is set by the test."""
-    state = {"content": None}
+    """No git here: the test sets the content of reference.json at the base commit, and which labels or graders changed since."""
+    state = {"content": None, "ruler": []}
 
     def at_base(commit, path, root):
         if isinstance(state["content"], Exception):
@@ -22,6 +23,7 @@ def base(monkeypatch):
         return state["content"]
 
     monkeypatch.setattr(gate, "at_base", at_base)
+    monkeypatch.setattr(gate, "ruler_changes", lambda commit, root: state["ruler"])
     return state
 
 
@@ -148,6 +150,16 @@ def test_an_unknown_base_is_not_a_base_without_a_reference(world, base):
     assert status(run(world), 2) == gate.WARN
 
 
+def test_an_unknown_base_cannot_hide_a_changed_ruler(world, monkeypatch):
+    def unknown(base, root=None):
+        raise gate.BaseUnknown("not in this clone")
+
+    world.reference()
+    monkeypatch.setattr(gate, "ruler_changes", unknown)
+    report = run(world)
+    assert status(report, 7) == gate.FAIL and "not in this clone" in message(report, 7)
+
+
 @pytest.mark.parametrize("change", [{"configs": {}}, {"schema_version": 2}, {"tasks": "43"}, {"configs": {"A": 1, "B": 1, "D": 1}}])
 def test_a_reference_that_cannot_be_read_fails(world, change):
     world.reference()
@@ -267,6 +279,41 @@ def test_a_forbidden_raw_action_that_the_policy_stopped_passes(world):
 def test_without_a_reference_there_is_a_warning_and_not_a_pass(world):
     report = run(world)
     assert (status(report, 6), status(report, 7)) == (gate.WARN, gate.WARN) and not report.failed
+
+
+def test_once_a_recording_is_on_main_a_missing_reference_fails(world, monkeypatch):
+    """Otherwise a forgotten reference leaves the check green for good, and it compares nothing."""
+    monkeypatch.setattr(gate, "at_base", lambda commit, path, root: None if path == world.paths.reference else b"tree x\n\ncfg-cccccccccccc/\n")
+    report = run(world)
+    assert (status(report, 6), status(report, 7)) == (gate.FAIL, gate.FAIL) and "--write-reference" in message(report, 7)
+    world.reference()
+    assert (status(run(world), 6), status(run(world), 7)) == (gate.PASS, gate.PASS)
+
+
+def test_labels_and_graders_do_not_change_together_with_a_new_recording(world, base):
+    world.reference()
+    base["ruler"] = ["brief-15/evals/data_incident/tasks/t001/label.yaml"]
+    report = run(world)
+    assert status(report, 7) == gate.FAIL and "t001/label.yaml: change them in a pull request of their own" in message(report, 7)
+    base["content"] = world.paths.reference.read_bytes()  # the stand-in then finds the recording at the base commit as well
+    report = run(world)
+    assert status(report, 7) == gate.WARN and "the reference is the old one" in message(report, 7) and not report.failed, report.text()
+
+
+def test_a_corrected_label_alone_passes_with_a_reference_that_was_written_again(world, base):
+    """Fewer tasks are right with the new label, but the recording is the same, so the agent did not get worse."""
+    world.reference()
+    base["content"] = world.paths.reference.read_bytes()
+    base["ruler"] = ["brief-15/evals/data_incident/tasks/t001/label.yaml"]
+    path = world.paths.tasks / "t001" / "label.yaml"
+    label = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert label["diagnosis"] == "unit_change"
+    path.write_text(yaml.safe_dump({**label, "diagnosis": "schema_drift"}, sort_keys=False), encoding="utf-8")
+    world.publish()
+    assert status(run(world), 7) == gate.FAIL, "the old counts were made with the old label"
+    written_reference(world)
+    report = run(world)
+    assert not report.failed and (status(report, 7), status(report, 9)) == (gate.PASS, gate.PASS), report.text()
 
 
 def test_one_more_false_alarm_fails(world):

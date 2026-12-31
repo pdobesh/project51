@@ -15,7 +15,7 @@ The render for account `111122223333` is in `../tests/golden/`. `python -m boots
 it, `--check` compares. The placeholders are Brief 11's seven and nothing else.
 
 **`rl-data-agent` gets nothing.** It has the policy of Brief 14: one model and the gateway `rl-data-tools`. The
-new tools are targets on that gateway. A test fails if a template for that role appears here.
+new tools are one target, `evidence`, on that gateway. A test fails if a template for that role appears here.
 
 ## `rl-data-tool-evidence`
 
@@ -129,8 +129,8 @@ The first apply passed on 2026-12-30, so the list above is enough to create the 
 
 ## Names
 
-The owner approved the names in `reference-data-stack.md`, section 4, on 2026-12-23. What dbt
-and the migrations really create is still to be seen. A change changes the template and the golden file.
+The owner approved the names in `reference-data-stack.md`, section 4, on 2026-12-23. dbt and the migrations have run
+since; with this role only the view `v_batch_status` has been queried. A change changes the template and the golden file.
 
 | Name | Source |
 |---|---|
@@ -148,11 +148,12 @@ takes an object, `s3:ListBucket` and `s3:GetBucketLocation` a bucket; all three 
 `ListBucket` knows `s3:prefix`. Athena does not call `GetPartitions` for a table with partition projection, so
 there is no partition action. It would be needed if `rl_raw.events` were built without projection.
 
-Open until the first live call:
+The first live calls were the decision matrix of 2026-12-30. Its queries on `rl_ops.v_batch_status` succeeded and found
+no row. So `glue:GetDatabase` and `glue:GetTable` are enough for a query on a view over an Iceberg table, and the missing
+right to the database `default`, which the AWS example policy names, stopped nothing. Still open:
 
 - whether Athena needs `s3:ListBucket` and `s3:GetBucketLocation` on these buckets (the same question as in
   Brief 14); remove what it does not need;
-- whether `glue:GetDatabase` and `glue:GetTable` are enough for a query on a view over an Iceberg table;
-- whether Athena asks for the database `default`. The AWS example policy names it; this role has no right to it.
+- whether the role can read the other tables, `rl_raw.events` among them: with this role no query has read them yet.
 
 An action that turns out to be missing is added on its own, never as a wildcard.

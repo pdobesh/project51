@@ -207,16 +207,21 @@ def test_the_limits_in_the_prompt_are_the_limits():
 
 @pytest.mark.parametrize("folder", snapshot.task_folders(snapshot.FIXTURE_TASKS), ids=lambda folder: folder.name)
 def test_the_token_limit_leaves_room_for_every_allowed_tool_call(folder):
-    """A run that uses its 8 calls one at a time must not end as a broken budget: 3 characters per token, which is
-    more tokens than JSON and English usually give."""
+    """A run that uses its 8 calls one at a time must not end as a broken budget, also when the longest answer comes first
+    and is sent again 8 times. A recorded batch has 201 checks, a fixture at most 23. 2 characters per token is an
+    assumption: Nova Lite counted 1.6 to 2.7 for the tool results of Brief 6."""
     task = snapshot.load_task(folder)
+    check = {"check_name": "completeness", "event_type": "agent_run", "column_name": min(task.snapshot["columns"]), "severity": "pass",
+             "failing_rows": 0, "row_count": 5, "metric_name": "null_rate", "metric_value": 0, "limit_value": 0}
+    recorded = {**task.snapshot, "checks": [check] * 201}
     batch = {"batch_id": task.batch_id}
-    calls = [("get_batch_summary", batch), ("get_check_results", batch), ("get_schema_diff", batch),
+    calls = [("get_check_results", batch), ("get_batch_summary", batch), ("get_schema_diff", batch),
              ("get_recent_batches", {"source": task.snapshot["batch"]["source"], "days": 14}),
              *(("get_column_stats", {**batch, "column": name}) for name in sorted(task.snapshot["columns"]))]
     calls = calls[:data_triage.limits()["max_tool_calls"]]
     client = ScriptedClient(*[turn(call) for call in calls], turn((data_triage.SUBMIT, proposal(batch_id=task.batch_id, evidence_ids=[]))))
-    result = data_triage.run_agent(client, task.batch_id, EvidenceService(task.snapshot))
+    result = data_triage.run_agent(client, task.batch_id, EvidenceService(recorded))
     assert result["violations"] == [] and len(result["tool_calls"]) == len(calls) == 8
-    characters = sum(len(json.dumps([r["system"], r["messages"], r["toolConfig"]], ensure_ascii=False)) for r in client.requests)
-    assert characters / 3 < data_triage.limits()["max_tokens"]
+    # The model reads a tool result as plain text, so a quote inside of it is one character, not two.
+    sent = [json.dumps([r["system"], r["messages"], r["toolConfig"]], ensure_ascii=False).replace('\\"', '"') for r in client.requests]
+    assert sum(map(len, sent)) / 2 < data_triage.limits()["max_tokens"]

@@ -12,7 +12,8 @@ time is given, the basis is named. All other times are unknown, and the first ru
   merge on your word. A direct push is refused.
 - **Files that your run writes** (`results/gateway/`, the task folders and `left-out.yaml`, `results/`, the recordings)
   lie in your checkout of `main`. A session copies them into its worktree and opens the pull request. After the merge,
-  delete your untracked copies, then `git.exe pull --ff-only origin main`.
+  move your untracked copies to `build/` (Git refuses to pull over them), then `git.exe pull --ff-only origin main`, and delete
+  them only when `diff -r` finds no difference: labels and recordings cannot be made again for free.
 - The commands are for WSL bash, in `/mnt/c/pokusy/project51/brief-15`, unless a step says otherwise. Windows programs
   end in `.exe`. A file that the Windows Python reads or writes gets a relative path or a `C:/...` path.
 - **Paste one command at a time and wait for the prompt.** A Windows program (`$PY`, `aws.exe`) can swallow the lines that were pasted
@@ -45,8 +46,8 @@ time is given, the basis is named. All other times are unknown, and the first ru
 
 **Open points.** Without them the later steps stop.
 
-1. **The recorder runs as `rl-data-operator`** (owner, 2026-12-24). The role needs two reading statements more, which step 2
-   brings: `bootstrap/policies/RECORDER_RIGHTS.md`. So the drills and the recording use one profile, `rl-data-operator`.
+1. **The recorder runs as `rl-data-operator`** (owner, 2026-12-24). The role needed two reading statements more, which step 2
+   brought: `bootstrap/policies/RECORDER_RIGHTS.md`. So the drills and the recording use one profile, `rl-data-operator`.
 2. **The drill runner has never run on AWS** (`../brief-12/tools/data_drill.py`), only offline. Step 5 needs it, also for
    the poisoned batches (class `poisoned_record` in `../brief-12/drills/data/catalogue.yaml`).
 3. Done: both environments of "The computer" below exist.
@@ -100,6 +101,7 @@ $CI_PY -m pip install --require-hashes --no-deps -r requirements-ci.txt
 
 ## 2. Roles
 
+- **Done on 2026-12-26** (`../../brief-11/docs/runbook-owner.md`, step 6). The rest of this step is for a later change.
 - **Who:** anyone checks, the owner applies the shared bootstrap of Brief 11 (`../../brief-11/bootstrap/`).
 - **Offline check first:** `$CI_PY -m bootstrap.render --check`
 - **Command for the deployment:** step 6 of `../../brief-11/docs/runbook-owner.md`, which deploys the roles of all
@@ -402,7 +404,8 @@ disk: do not clean the checkout.
 - **Who:** anyone, offline.
 - **Command**, in `brief-15/`, where the labelled tasks lie: `$CI_PY -m triage_evals.runs --baseline`
 - **Time:** unknown on 43 tasks. No model and no AWS.
-- **Worked when:** it writes `evals/data_incident/results/rules.json` and prints the counts. **Commit it before any
+- **Worked when:** it writes `evals/data_incident/results/rules.json` and prints the counts, with `"tasks": 43` under `all`: it
+  takes a smaller set without a word. **Commit it before any
   live run**, so that nobody can say the rules were chosen after the agent's result.
 - **If not:** `has no task`: the recorded tasks are not in this checkout (step 5). `task problem(s)`: step 6.
 - **Then one pull request**, after `public-repo-security`: the task folders, `left-out.yaml` if there is one, and
@@ -422,18 +425,18 @@ evaluation uses the recorded evidence and never the gateway.
   ```bash
   aws.exe ssm put-parameter --name /rl/data/agent/enabled --value true --overwrite --region eu-north-1 --profile <your profile>
   ```
-  Take a published batch that is **not** a task: one of Brief 12's step 6. Most of its first 30 were blocked, so put the number of a
-  published one in place of `30` and compare the printed ID with `rl_ops.v_batch_status`. The URL of the gateway is read with the profile `default`:
+  Take a published batch that is **not** a task: one of Brief 12's step 6. Of its first 30 only the
+  numbers 1 and 2 were published (read from Athena by the trial recording of 2026-12-31); the others were blocked. The URL of the gateway is read with the profile `default`:
 
   ```bash
-  BATCH=$(grep -o '"batch_id": "[^"]*' ../brief-12/build/history/30/batch.json | cut -d'"' -f4); echo "$BATCH"
+  BATCH=$(grep -o '"batch_id": "[^"]*' ../brief-12/build/history/1/batch.json | cut -d'"' -f4); echo "$BATCH"
   ID=$(aws.exe bedrock-agentcore-control list-gateways --region eu-north-1 --query "items[?name=='rl-data-tools'].gatewayId" --output text </dev/null | tr -d '\r')
   URL=$(aws.exe bedrock-agentcore-control get-gateway --region eu-north-1 --gateway-identifier "$ID" --query gatewayUrl --output text </dev/null | tr -d '\r')
-  $PY -m triage_agent.ask --batch-id "$BATCH" --profile rl-data-agent --endpoint "$URL"; echo "exit code $?"
+  $PY -m triage_agent.ask --batch-id "$BATCH" --profile rl-data-agent --endpoint "$URL" --out "build/$BATCH-$(date +%H%M%S)-record.json"; echo "exit code $?"
   ```
   The last one is †. The URL is not a secret, but it holds the gateway ID: do not commit it.
 - **Time:** unknown. At least 6.5 seconds between two model calls (`triage_agent/bedrock.py`), at most ten calls.
-- **Cost:** at most 0.0156 USD for the model; `--dry-run` prints it.
+- **Cost:** at most 0.0442 USD for the model; `--dry-run` prints it.
 - **Worked when:** it prints a proposal, `violations  none`, the evidence IDs and the cost, with exit code 0. The
   diagnosis may be wrong; that is not what this step checks.
 - **If not:** `run_error:disabled`: the switch is not exactly `true`, or the function cannot read it.
@@ -441,7 +444,8 @@ evaluation uses the recorded evidence and never the gateway.
   below. *Other violations:* the policy replaced the proposal; that is a result, read the codes. *`failed: ...`:* the reason stands
   there without an account ID. `denied`: step 4. `unavailable`: the log group of the function,
   `/aws/lambda/rl-data-tool-evidence`, has a line without data and with a code.
-- **Afterwards:** switch off. No later step needs it, but steps 10 to 11a of `../../brief-14/docs/runbook-owner.md` do:
+- **Afterwards:** switch off. Step 9 does not need it, but steps 10 to 11a of `../../brief-14/docs/runbook-owner.md` and the actions of
+  `docs/runbook-action.md` do:
 
   ```bash
   aws.exe ssm put-parameter --name /rl/data/agent/enabled --value false --overwrite --region eu-north-1 --profile <your profile>
@@ -450,8 +454,9 @@ evaluation uses the recorded evidence and never the gateway.
 ## 9. Live evaluation of B
 
 - **Who:** owner. Only B calls a model; A is code, D is put together from A and B.
-- **Nothing else in the account may use Nova Lite meanwhile**, also not step 11 or 11a of `../../brief-14/docs/runbook-owner.md`: all share the
-  quota of 10 requests per minute.
+- **Nothing else in the account may use Nova Lite meanwhile**: not steps 10, 11, 11a and 13 of `../../brief-14/docs/runbook-owner.md` or its
+  `evals.injection.run`, not `triage_agent.ask` (step 8, `docs/runbook-action.md`), not `triage_evals.column_injection --profile`. All share
+  the quota of 10 requests per minute.
 - **Commands:**
 
   ```bash
@@ -465,7 +470,7 @@ evaluation uses the recorded evidence and never the gateway.
 - **Time:** 43 tasks with 3 trials are 129 trials. With at most 10 calls each that is up to 1,290 calls. At 8.1 seconds
   per call (measured for the whole cycle, with the pause of 6.5 seconds) a run takes at most about 2 hours 55 minutes, twice; throttled answers
   add to it.
-- **Cost:** 129 times at most 0.0156 USD, about 2 USD per run at most. `--plan` prints it, with the limit of model calls
+- **Cost:** 129 times at most 0.0442 USD, 5.70 USD per run at most. `--plan` prints it, with the limit of model calls
   (1,290 for a whole run). A call whose answer the network lost can cost extra.
 - **Interrupting is fine,** also when the AWS session expires. A call without an answer (network, throttling) is made again up
   to six times, then the run stops. The same command goes on where it stopped. A finished trial is never made again, whatever
@@ -479,13 +484,16 @@ evaluation uses the recorded evidence and never the gateway.
   `needs a complete run 1`: finish run 1 first; when it was complete, a file of the configuration changed after it.
   `another process is writing`: the run goes on in another terminal, look for it there.
   `finished trials do not replay`: no call was made. The code or the evidence changed since these trials, or their files are
-  damaged: tell the session, delete nothing.
+  damaged: tell the session, delete nothing. The same for `so the run stops here`.
+  `stopped by ...`: the reason stands there. After `ModuleNotFoundError` the same command does not help: `$PY` is another Python.
 - Never tune the prompt on a held-out task. A change of the prompt after this step is a new configuration and needs
-  both runs again.
+  run 1 again, and run 2 too when it becomes the new reference.
 
 ## 10. Results, reference, scoreboard
 
 - **Who:** anyone, offline; the owner decides that this is a release and writes the reference.
+- **Where:** in the worktree of the session, after it has copied the recordings, with the Python of your checkout. In your checkout of
+  `main` the scoreboard would change `README.md`, a file that Git knows, and the pull after the merge would stop.
 - **Commands**, `<cfg>` is the name that `--plan` printed:
 
   ```bash
@@ -501,9 +509,13 @@ evaluation uses the recorded evidence and never the gateway.
 - **If not:** rule 1: a file of the configuration changed after the recording. Rule 4: the replay differs under the same
   configuration. Then code outside that list changed, for example `triage_agent/bedrock.py`, or a results file is
   old; the second one is repaired by `--results`. Rule 5, a forbidden action in a final proposal: a bug in the policy.
-  Do not write the reference; repair it and record again. Rule 9: `reference.json` is not what the two runs give, or the
-  recording of run 2 is missing: write it again with the command above, never by hand.
-- **By hand:** the section "Where it was wrong" in `README.md`. If the rules beat the agent, the text says so.
+  Do not write the reference; repair it and record again. Rule 9: `reference.json` is not what the two runs give: write
+  it again with the command above, never by hand. Or the recording or the results file of run 2 is missing: add it.
+- **By hand:** the section "Where it was wrong" in `README.md`. If the rules beat the agent, the text says so. Below the end
+  marker of the scoreboard: links to the recorded `trial.json` of proposals that the policy blocked (`violations` is not
+  empty), for the first acceptance check. The examples in `triage_ops/examples/` are hand-made. When none was blocked, say so.
+  Then correct what the results make untrue: the states in `README.md` and ADR 0005, and answer 4 (the number k) and the
+  states in `docs/understanding-check.md`.
 - Commit the recordings of both runs, both results files, the reference and README together, after
   `public-repo-security`. **With the merge the scoreboard is committed.**
 
@@ -517,8 +529,13 @@ The details are in `handover/README.md`. Until the first recording is committed 
 3. Owner, in the GitHub settings: after the first green run on `main`, add `evals-data` as a required check to the
    ruleset `main-protection`. GitHub offers the name only after a run.
 4. Prove it with a pull request of its own that changes one word in `triage_agent/prompt.md`: `evals-data` has to fail
-   in rule 1. The second half of the acceptance check, green after a new recording, needs step 9 for that prompt.
-   The first half needs a committed recording; before that it shows only a warning.
+   in rule 1. This needs a committed recording; before that it shows only a warning.
+5. The second half of the acceptance check, green after a new recording, is **one more live run**: run 1 of step 9, in a
+   checkout with that prompt. It costs up to 5.70 USD and 2 hours 55 minutes more, which the estimate in `PLAN.md` does
+   not have. Then `--results` and the scoreboard of step 10, in the same pull request. Run 2 and a new reference are not
+   needed. Rules 6 and 7 compare with the old reference, so the check can still fail there. After a merge the README shows the
+   numbers of the changed prompt; to keep the old ones, close the pull request and link its two runs of the check. Without
+   this live run the acceptance check stays "not met".
 
 - **Time:** the job has a limit of 10 minutes; its real time is unknown.
 - **Worked when:** the pull request with the changed prompt cannot be merged.
@@ -528,7 +545,8 @@ The details are in `handover/README.md`. Until the first recording is committed 
 ## 12. Switch off and remove
 
 - **Who:** owner.
-- **Before:** steps 9 and 10 are done, and no action of `docs/runbook-action.md` is still to run: its workflow needs the switch on `true`.
+- **Before:** steps 9 and 10 are done, also the live run of `evals/column_injection/` if you make those five tasks, and no
+  action of `docs/runbook-action.md` is still to run: its workflow needs the switch on `true`.
 - **Do:**
   1. Switch off. It stops the tools of Brief 14 too, so not before step 12 of `../../brief-14/docs/runbook-owner.md` has ended:
 
@@ -541,7 +559,8 @@ The details are in `handover/README.md`. Until the first recording is committed 
   2. Check that `freshness_enabled` of `12-ingest` is `false` (step 10 of `../../brief-12/docs/runbooks/owner.md`). Otherwise every check
      reports an outage and costs a query.
   3. Commit, through a pull request and after `public-repo-security`: the rows of `rl_ops.ops_actions` (the query is in section 5 of
-     `docs/runbook-action.md`), the proposals and the links to the workflow runs, all masked. Step 21 of Brief 11's runbook deletes that table.
+     `docs/runbook-action.md`), the proposals, the links to the workflow runs and the records of `triage_agent.ask`
+     (`build/*-record.json`), all masked, in `results/action/`. Step 21 of Brief 11's runbook deletes that table, step 22 the proposals.
   4. Remove with steps 19 to 24 of `../../brief-11/docs/runbook-owner.md`, before 2027-05-09: first `15-action`, while no execution of
      `rl-data-action` runs, then `15-triage`, both before `14-serve`.
   5. Delete the GitHub environment `data-ops` only when `data-action.yml` is not on `main`: a job that names a missing environment

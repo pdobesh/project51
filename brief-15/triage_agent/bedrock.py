@@ -24,11 +24,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from triage_agent.redact import number_text, redact
+from triage_agent.redact import clean_response
 
 MIN_INTERVAL_S = 6.5  # the on-demand quota is 10 requests per minute
 BACKOFF_S = (1, 2, 4, 8, 16, 32)
-KEEP = ("output", "stopReason", "usage", "metrics", "error")
 MODEL_ERROR = "ModelErrorException"  # the model wrote an invalid tool call; an answer, not a failure to retry
 RETRYABLE = ("ThrottlingException", "ServiceUnavailableException", "InternalServerException", "ModelNotReadyException",
              "ModelTimeoutException")
@@ -77,35 +76,6 @@ class Call:
 def request_sha256(request: dict) -> str:
     canonical = json.dumps(request, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8", "surrogatepass")).hexdigest()  # the model can send half a character
-
-
-def clean_response(raw: dict) -> tuple[dict, dict]:
-    """Keep the documented fields and redact every text in them.
-
-    The model writes the input of a tool call, so its keys and its numbers are model text too: an account ID
-    can be a key, or a number without quotes.
-    """
-    counts: dict[str, int] = {}
-
-    def clean(text: str) -> str:
-        text, found = redact(text)
-        for kind, n in found.items():
-            counts[kind] = counts.get(kind, 0) + n
-        return text
-
-    def walk(value):
-        if isinstance(value, str):
-            return clean(value)
-        if isinstance(value, dict):
-            return {clean(k): walk(v) for k, v in value.items()}
-        if isinstance(value, list):
-            return [walk(v) for v in value]
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            text = number_text(value)
-            return clean(text) if redact(text)[1] else value
-        return value
-
-    return walk({k: raw[k] for k in KEEP if k in raw}), counts
 
 
 class Recorder:

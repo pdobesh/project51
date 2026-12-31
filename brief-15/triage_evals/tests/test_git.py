@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from functools import partial
 from types import SimpleNamespace
 
 import pytest
@@ -15,6 +16,13 @@ def head():
     done = subprocess.run(["git", "rev-parse", "HEAD"], cwd=runs.ROOT, capture_output=True, text=True)
     if done.returncode != 0:
         pytest.skip("this copy is not a git repository")
+    return done.stdout.strip()
+
+
+def git_in(folder, *arguments):
+    """Git in a repository of the test."""
+    done = subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", *arguments],
+                          cwd=folder, capture_output=True, text=True, check=True)
     return done.stdout.strip()
 
 
@@ -95,10 +103,7 @@ def test_a_base_that_git_does_not_know_is_an_error_and_not_a_missing_file(base, 
 
 def test_deleting_the_recordings_does_not_open_the_exception_again(tmp_path):
     """Before the reference is written: a pull request that changes the prompt and deletes the old recording."""
-    def git(*arguments):
-        done = subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", *arguments],
-                              cwd=tmp_path, capture_output=True, text=True, check=True)
-        return done.stdout.strip()
+    git = partial(git_in, tmp_path)
 
     def rule_1(base):
         report = gate.check(paths, base, hasher=lambda: "d" * 64, recordings_only=True)
@@ -121,3 +126,33 @@ def test_deleting_the_recordings_does_not_open_the_exception_again(tmp_path):
     folder.rmdir()
     assert rule_1(recorded) == [gate.FAIL], "the base commit has a recording"
     assert rule_1("") == [gate.WARN], "without a base there is nothing to compare with"
+
+
+# --- gate.ruler_changes ---------------------------------------------------------------------------------------
+
+
+def test_a_changed_label_is_seen_and_a_new_task_is_not(tmp_path):
+    git, root = partial(git_in, tmp_path), tmp_path / "brief-15"
+    first, second = (root / "evals/data_incident/tasks" / name / "label.yaml" for name in ("t001", "t002"))
+
+    def commit(path):
+        path.parent.mkdir(parents=True)
+        path.write_text("diagnosis: late_data\n", encoding="utf-8")
+        git("add", ".")
+        git("commit", "--quiet", "-m", path.parent.name)
+        return git("rev-parse", "HEAD")
+
+    git("init", "--quiet")
+    base = commit(first)
+    commit(second)
+    assert gate.ruler_changes(base, root) == []
+    first.write_text("diagnosis: unit_change\n", encoding="utf-8")
+    assert gate.ruler_changes(base, root) == ["brief-15/evals/data_incident/tasks/t001/label.yaml"]
+    first.unlink()
+    assert gate.ruler_changes(base, root) == ["brief-15/evals/data_incident/tasks/t001/label.yaml"], "a deleted task is a change"
+    with pytest.raises(gate.BaseUnknown):
+        gate.ruler_changes("f" * 40, root)
+
+
+def test_the_graders_that_the_gate_watches_exist():
+    assert all((runs.ROOT / name).is_file() for name in gate.RULER_CODE), "a renamed one would be watched no more"

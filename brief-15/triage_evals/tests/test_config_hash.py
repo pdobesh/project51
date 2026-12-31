@@ -3,6 +3,10 @@ made-up configuration."""
 
 from __future__ import annotations
 
+import ast
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -14,6 +18,23 @@ from triage_evals.tests import helpers
 REAL = config_hash.load_inputs()
 COMPLETE = {name: [f"{name}/one.txt"] for name in config_hash.INPUT_NAMES} | {"tools": ["tools/one.txt", "tools/two.txt"]}
 FILES = [file for files in COMPLETE.values() for file in files]
+# Files that a run uses and that are not in the hash. config_inputs.yaml has the reasons.
+OUTSIDE = {"triage_agent/bedrock.py", "triage_agent/gateway_client.py"}
+# One run with every evidence tool, in a process of its own: here the modules are loaded and the files are read already.
+TRACED_RUN = """
+import json, sys
+snapshot, opened = json.load(sys.stdin), set()
+sys.addaudithook(lambda event, args: opened.add(args[0]) if event == 'open' and isinstance(args[0], str) else None)
+from triage_agent.data_triage import run_agent
+from triage_agent.tests.scripted import ScriptedClient, turn
+from triage_tools.service import ARGUMENTS, EvidenceService
+batch = snapshot['batch']
+values = {'batch_id': batch['batch_id'], 'source': batch['source'], 'days': 14, 'column': min(snapshot['columns'])}
+calls = [(tool, {name: values[name] for name in names}) for tool, names in ARGUMENTS.items()]
+record = run_agent(ScriptedClient(turn(*calls), turn(('submit_proposal', {}))), batch['batch_id'], EvidenceService(snapshot))
+assert [call['error'] for call in record['tool_calls']] == [None] * len(calls)
+print(json.dumps(sorted(opened | {m.__file__ for m in sys.modules.values() if getattr(m, '__file__', None)})))
+"""
 
 
 @pytest.fixture(scope="module")
@@ -53,6 +74,21 @@ def test_the_list_names_the_files_of_the_brief():
             "triage_tools/service.py", "contracts/data-proposal-v1.schema.json", "triage_ops/proposal.py", "triage_ops/policy.py"} <= listed
     assert not any("semantic" in file for file in listed)
     assert not any(file.startswith(("triage_evals/", "handover/")) for file in listed), "how we measure is not what we measure"
+
+
+def is_empty_package(path: Path) -> bool:
+    return path.name == "__init__.py" and len(ast.parse(path.read_text(encoding="utf-8")).body) <= 1  # the docstring
+
+
+def test_every_file_that_a_run_uses_is_listed_or_has_a_reason():
+    """A file outside of the list can change the agent under the same hash, and the replay does not always notice."""
+    done = subprocess.run([sys.executable, "-B", "-c", TRACED_RUN], input=json.dumps(helpers.make(1, "unit_change").snapshot),
+                          cwd=config_hash.ROOT, capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr[-2000:]
+    paths = [path for path in map(Path, json.loads(done.stdout)) if path.is_relative_to(config_hash.ROOT) and path.suffix != ".pyc"]
+    used = {path.relative_to(config_hash.ROOT).as_posix() for path in paths if not is_empty_package(path)}
+    used = {file for file in used if not file.startswith("build/") and "/tests/" not in file}  # build/ has the packages of the CI
+    assert used - {file for files in REAL.values() for file in files} == OUTSIDE
 
 
 def test_the_repository_has_a_hash():

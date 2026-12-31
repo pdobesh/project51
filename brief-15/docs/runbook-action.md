@@ -319,6 +319,7 @@ one never exists. After `AccessDenied` add `--profile "$MINE"`, or look in the S
 | the job was cancelled or ended after its limit of 10 minutes, without `started` or `refused`; or `start_not_confirmed` | look at `rl-data-action`. It exists: go on with 2.6. It does not: start the workflow again with the same three inputs |
 | `rl-data-action` is `RUNNING` | leave it. For a removal it asks every 20 seconds how `rl-data-unpublish` goes, for about an hour at most, and then writes its end. Still `RUNNING` after two hours: tell the session |
 | `rl-data-action` has ended, but there is only the row `started` (`EndNotRecorded`, or somebody stopped it) | the end row was not written, and nobody adds it by hand. `rebuild_marts` changes nothing, so store again. For `unpublish_batch` the action may have been done: go on as after `unpublish_not_confirmed` |
+| `rl-data-action` is `FAILED` with `EndNotRecorded`, and there is no row at all | nothing was changed: without the row `started` no action begins. Neither row could be written, most likely because the role `rl-data-action` misses a right. Do not repeat it, tell the session. After the repair store again (2.3), new approval |
 | `rl-data-action` is `FAILED` with `InvalidInput`, and there is no row at all | nothing was started. Tell the session: the job and the machine disagree about the input |
 
 **`unpublish_not_confirmed`** means that `rl-data-action` stopped asking. The removal may still run, or have succeeded. Look at
@@ -378,6 +379,7 @@ switch, so the first test still has to end as `hash_mismatch`. And if something 
    ```
 2. Start the workflow with the right ID, hash and action, and approve.
 3. Expected: the job fails with `refused: switch_off`. Never use this ID again either: with the switch on, it would start.
+   The code is the same when the job may not read the switch. Only the first real run, with the switch on, shows that it can.
 
 Any other end is a finding: do not begin the six runs, tell the session. For both, `rl_ops.ops_actions` has **no** row, because the
 state machine never started:
@@ -421,13 +423,17 @@ Only a `late_data` proposal can reach `rebuild_marts`: the policy replaces a `ba
 
 ## 5. The measurement
 
-`triage_ops.action_report` needs the rows of `rl_ops.ops_actions` as a JSON list of objects (this query ran offline on DuckDB, never in Athena):
+`triage_ops.action_report` needs the rows of `rl_ops.ops_actions` as a JSON list of objects. It reads the first seven
+columns; the other five are for the record, because the clean-up deletes the table. The query ran offline on DuckDB, never in
+Athena. The rows are committed only masked, as step 12 of `runbook.md` says:
 
 ```sql
 SELECT json_format(CAST(array_agg(MAP(
-  ARRAY['proposal_id', 'action', 'status', 'execution_name', 'proposed_at', 'requested_at', 'recorded_at'],
+  ARRAY['proposal_id', 'action', 'status', 'execution_name', 'proposed_at', 'requested_at', 'recorded_at',
+        'proposal_sha256', 'batch_id', 'approved_run', 'requested_by', 'detail'],
   ARRAY[proposal_id, action, status, execution_name,
-        CAST(proposed_at AS VARCHAR), CAST(requested_at AS VARCHAR), CAST(recorded_at AS VARCHAR)]
+        CAST(proposed_at AS VARCHAR), CAST(requested_at AS VARCHAR), CAST(recorded_at AS VARCHAR),
+        proposal_sha256, batch_id, approved_run, requested_by, detail]
 )) AS JSON)) AS rows_json
 FROM rl_ops.ops_actions
 ```
