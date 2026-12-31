@@ -10,6 +10,7 @@ import yaml
 
 from triage_tools import record_drills, record_task, snapshot
 from triage_tools.tests.helpers import evidence
+from triage_tools.tests.test_athena_reader import ACCOUNT, FakeAthena
 
 BRIEF_12 = record_drills.BRIEF_12
 CATALOGUE = yaml.safe_load((BRIEF_12 / "drills" / "data" / "catalogue.yaml").read_text(encoding="utf-8"))
@@ -66,6 +67,22 @@ def chosen(drills, *without) -> dict:
 
 def splits(value: dict) -> dict[str, str]:
     return {run.batch_id: split for mine in value.values() for run, split in mine}
+
+
+@pytest.mark.parametrize("cls", [record_drills.CONTROL, record_drills.POISONED])
+def test_a_run_that_was_too_slow_is_named_before_anything_is_recorded(cls, drills, tmp_path, capsys):
+    made = drills.all()
+    slow = drills.run(cls, 3, t_sent="2026-12-28T20:00:00Z", t_final="2026-12-28T20:08:01.5Z")
+    just = drills.run(cls, 3, t_sent="2026-12-28T21:00:00Z", t_final="2026-12-28T21:08:00Z")
+    left_out = tmp_path / "left-out.yaml"
+    # The first runs of the kind give their places to the two new ones.
+    first = [batch for batch in made[cls] if batch in splits(chosen(drills))]
+    first = first[:2] if cls == record_drills.POISONED else [run.batch_id for run, _ in chosen(drills)[cls] if run.variant == 3]
+    left_out.write_text("".join(f'- {{batch_id: "{batch}", reason: test}}\n' for batch in first), encoding="utf-8")
+    code = record_drills.main(["--drills", str(drills.root), "--left-out", str(left_out), "--out", str(tmp_path / "tasks")])
+    out = capsys.readouterr().out
+    assert code == 1 and {slow, just} <= set(splits(chosen(drills, *first)))
+    assert out.count("too slow") == 1 and f"batch {slow}: 482 s" in out and just not in out
 
 
 def test_the_plan_has_43_places_of_which_ten_are_held_out():
@@ -253,6 +270,17 @@ def test_it_stops_when_aws_does_not_answer_and_the_same_command_goes_on(drills, 
     assert command(drills, "--profile", "someone") == 0 and "39 to record, 4 recorded already" in capsys.readouterr().out
     rest = [call["--batch-id"] for call in recorder.calls]
     assert first[-1] == rest[0] and len(rest) == 39 and set(first + rest) <= made, "from the run where it stopped, in the same order"
+
+
+def test_a_failed_query_stops_the_set_and_refuses_no_run(drills, capsys):
+    """With the real recorder. A missing right in Glue or S3 fails the queries of every run, and none of them is to be left out."""
+    made = [batch for batches in drills.all().values() for batch in batches]
+    athena, folder = FakeAthena(states=("FAILED",), reason=f"Access denied: arn:aws:iam::{ACCOUNT}:user/someone"), drills.root.parent
+    assert record_drills.main(["--drills", str(drills.root), "--out", str(folder / "tasks"), "--left-out", str(folder / "left-out.yaml"),
+                               "--profile", "someone"], athena=lambda profile: athena) == 1
+    out = capsys.readouterr().out
+    assert len(athena.started) == 1 and "(batch: query_failed)" in out and "a query failed" in out and out.endswith("0 recorded, 0 refused\n")
+    assert ACCOUNT not in out and not any(batch in out for batch in made) and list((folder / "tasks").iterdir()) == []
 
 
 @pytest.mark.parametrize("text", ["- 0000000000000001\n", "{", '- batch_id: "0000000000000001"\n', '- {batch_id: "0000000000000001", reason: " "}\n',

@@ -14,8 +14,8 @@ The recording itself is triage_tools/record_task.py, with the batch ID and t_fin
   the next run of its kind takes its place. So nobody can drop a run without a trace. New entries go to the end.
 
 The owner labels the tasks from the evidence, so the output should not tell the class. Nothing is recorded before all 43
-runs are there, and then in the order of a hash. When AWS does not answer, the command stops, and the same command goes on
-with the rest. Three things can still tell it, all when something is wrong: a refusal by
+runs are there, and then in the order of a hash. When AWS does not answer or a query fails, the command stops, and the same
+command goes on with the rest. Four things can still tell it, all when something is wrong: a run that was too slow, which is named, a refusal by
 the leak check, which names the class it found, the report of an age on the wrong side of the window, and a run that is
 recorded alone later.
 """
@@ -30,6 +30,7 @@ import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -57,6 +58,8 @@ class Run:
     variant: int | None
     batch_id: str
     as_of: str
+    name: str = ""
+    seconds: float | None = None  # from the landing, or the sending, to as_of; None for an outage
 
 
 class Unreadable(Exception):
@@ -97,6 +100,13 @@ def read_left_out(path: Path) -> list[str]:
     return [entry["batch_id"] for entry in entries]
 
 
+def _seconds(cls: str, value: dict) -> float | None:
+    start = value.get("t_landed") or value.get("t_sent")
+    if cls == OUTAGE or not start:
+        return None
+    return (datetime.fromisoformat(value["t_final"]) - datetime.fromisoformat(start)).total_seconds()
+
+
 def _outage_batch(brief: Path, result: dict) -> str:
     if not EVIDENCE.fullmatch(result["evidence"]):
         raise ValueError("not the evidence folder of a run")
@@ -126,7 +136,7 @@ def read_runs(brief: Path) -> tuple[list[Run], int]:
             if not BATCH_ID.fullmatch(batch_id):
                 raise ValueError("not a batch ID")
             variant = value["variant"] if None not in PLAN[cls] else None
-            found.append((value["t_sent"] if cls == POISONED else path.name, Run(cls, variant, batch_id, value["t_final"])))
+            found.append((value["t_sent"] if cls == POISONED else path.name, Run(cls, variant, batch_id, value["t_final"], path.stem, _seconds(cls, value))))
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             raise Unreadable(f"file {number} of the runner cannot be read ({type(error).__name__})") from None
     return [run for _, run in sorted(found, key=lambda item: item[0])], left_out
@@ -198,11 +208,16 @@ def main(argv: list[str] | None = None, athena: Callable = record_task._athena) 
         return 1
     waiting = sorted((item for item in ready if item[0].batch_id not in recorded), key=lambda item: _order(item[0].batch_id))
     print(f"{len(waiting)} to record, {len(ready) - len(waiting)} recorded already")
+    window = json.loads(record_task.EVENT_FIELDS.read_text(encoding="utf-8"))["freshness_window_seconds"]
+    slow = [run for run, _ in waiting if run.seconds is not None and run.seconds > window]
+    for run in slow:  # with a profile only a warning: a later landing of the source would make it good
+        print(f"  too slow: {run.name}, batch {run.batch_id}: {run.seconds:.0f} s from its landing to its last status, and the window is {window} s. "
+              "Leave it out and repeat the run before you record")
     # Again for every task: whoever did not delete such a folder, or stopped before it was looked at, would keep it unseen.
     outcome, classes = Counter(), {run.batch_id: run.cls for run, _ in ready}
     outcome["refused"] = sum([_wrong_side(folder, classes[task.batch_id]) for folder, task in folders.items()])
     if args.profile is None:
-        return 1 if outcome["refused"] else 0
+        return 1 if outcome["refused"] or slow else 0
     if len(ready) < sum(len(_places(cls)) for cls in PLAN):
         print("nothing was recorded: runs are missing. The set is recorded in one go, or the order would tell the class")
         return 1
@@ -210,8 +225,9 @@ def main(argv: list[str] | None = None, athena: Callable = record_task._athena) 
         before = set(snapshot.task_folders(args.out))
         code = record_task.main(["--profile", args.profile, "--batch-id", run.batch_id, "--as-of", run.as_of, "--split", split,
                                  "--out", str(args.out)], athena=athena)
-        if code == record_task.SOURCE_DOWN:  # the next runs would only wait for the same
-            print("stopped: AWS did not answer, or it refused the profile. No run is to be left out for that: the same command goes on")
+        if code == record_task.SOURCE_DOWN:  # the next runs would only meet the same
+            print("stopped: AWS did not answer, it refused the profile, or a query failed (a missing right looks like that too). "
+                  "No run is to be left out for that: the same command goes on")
             outcome["stopped"] = 1
             break
         if code:

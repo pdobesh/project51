@@ -259,3 +259,27 @@ def test_ctrl_c_stops_every_running_query(monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         read_together(athena, ["first", *(f"c{n}" for n in range(20))])
     assert len(athena.endless()) == AT_ONCE and sorted(athena.stopped) == sorted(athena.endless())
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt(), RuntimeError("can't start new thread")])
+def test_a_stop_while_the_jobs_are_handed_over_ends_them_too(monkeypatch, error):
+    """Else the pool would run every job that it has, for minutes, before the command ends."""
+    submit, given = live.ThreadPoolExecutor.submit, []
+
+    def until_the_last(pool, *job):
+        given.append(job)
+        if len(given) == 20:
+            raise error
+        return submit(pool, *job)
+
+    monkeypatch.setattr(live.ThreadPoolExecutor, "submit", until_the_last)
+    reader, ended = LiveReader(None), []
+
+    def job(n: int) -> None:
+        if n:
+            reader._client.pause(30)  # as a query that runs
+        ended.append(n)
+
+    with pytest.raises(type(error)):
+        reader.together([partial(job, n) for n in range(30)])
+    assert ended == [0]

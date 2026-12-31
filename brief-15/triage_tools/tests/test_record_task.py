@@ -15,6 +15,7 @@ import yaml
 
 from triage_tools import assemble, leak, live, readers, record_task, snapshot, vocabulary
 from triage_tools.tests.helpers import evidence
+from triage_tools.tests.test_athena_reader import ACCOUNT, FakeAthena
 from triage_tools.tests.test_live import ADDRESS, OPERATIONS, Shaky, SSLError
 
 GIVEAWAY = {"label": "unit_change", "label_table": "rl_raw.events", "label_column": "detection_seconds", "reason": "distribution_block",
@@ -166,6 +167,18 @@ def test_a_batch_without_a_final_status(lab, status):
     work = lab("t904")
     work.rows["batch"]["rows"][0]["status"] = status
     assert "no final status" in work.refused()
+
+
+def test_a_batch_that_was_published_after_the_judgement(lab):
+    """The table shows its last state. With that one the evidence would not be what the drill was judged on."""
+    work = lab("t901")
+    work.rows["batch"]["rows"][0]["published_at"] = work.value["as_of"].replace("T", " ").replace("Z", ".900")
+    assert work.record().is_dir(), "in the same second"
+    late = dt.datetime.fromisoformat(work.value["as_of"]) + dt.timedelta(seconds=1)
+    work.rows["batch"]["rows"][0]["published_at"] = late.strftime("%Y-%m-%d %H:%M:%S.000")
+    work.root = work.root.parent / "other"
+    work.root.mkdir()
+    assert "batch.published_at: after as_of" in work.refused()
 
 
 def test_a_leak_in_the_data(lab):
@@ -511,8 +524,9 @@ def test_a_network_that_stays_broken(lab, capsys, slept, operation):
 
 
 @pytest.mark.parametrize("answer, code", [
-    (readers.ReaderError("column: scan_limit"), 1), (readers.ReaderError("fields: no_rows"), 1), (readers.ReaderError("batch: 403"), record_task.SOURCE_DOWN),
-    (IndexError("a row"), 1), (KeyError("QueryExecutionId"), 1)])
+    (readers.ReaderError("column: scan_limit"), record_task.SOURCE_DOWN), (readers.ReaderError("fields: no_rows"), 1), (readers.ReaderError("batch: 403"), record_task.SOURCE_DOWN),
+    (readers.ReaderError("column: query_failed"), record_task.SOURCE_DOWN), (readers.ReaderError("column: query_cancelled"), record_task.SOURCE_DOWN),
+    (readers.ReaderError("column: timeout"), record_task.SOURCE_DOWN), (IndexError("a row"), 1), (KeyError("QueryExecutionId"), 1)])
 def test_the_exit_code_says_whether_it_was_the_batch(lab, capsys, monkeypatch, answer, code):
     def record(*args, **kwargs):
         raise answer
@@ -520,3 +534,12 @@ def test_the_exit_code_says_whether_it_was_the_batch(lab, capsys, monkeypatch, a
     monkeypatch.setattr(record_task, "record", record)
     assert record_task.main(options(lab("t903"), "--profile", "someone"), lambda profile: None) == code
     assert "nothing was written" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("states, code", [(("FAILED",), "query_failed"), (("CANCELLED",), "query_cancelled"), (("QUEUED",), "timeout")])
+def test_a_query_that_does_not_succeed_says_nothing_about_the_batch(lab, capsys, slept, states, code):
+    """A missing right in Glue or S3 looks like this: Athena takes the query and ends it as failed."""
+    athena = FakeAthena(states=states, reason=f"Access denied: arn:aws:iam::{ACCOUNT}:user/someone")
+    assert record_task.main(options(lab("t903"), "--profile", "someone"), lambda profile: athena) == record_task.SOURCE_DOWN
+    shown = capsys.readouterr()
+    assert f"(batch: {code})" in shown.out and "nothing was written" in shown.out and ACCOUNT not in shown.out + shown.err
