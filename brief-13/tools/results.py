@@ -150,6 +150,9 @@ EXPERIMENT = {
     "held_out": (None, {"chunker": NAME, **group(experiment.ARM)}),
     "held_out_scored_before": (None, {"commit": COMMIT, "chunker": NAME}),
 }
+HYBRID_EXPERIMENT = {
+    "chunkers": [{"tuning": {"splits": {"tuning": {"arms": {experiment.HYBRID_ARM: scores(HITS)}}}}}],
+}
 SUMMARY = {
     "index_version": whole,
     "documents": whole,
@@ -357,6 +360,8 @@ def chunkers(files: Sequence[tuple[re.Match, Path]]) -> list[str]:
     for match, path in files:
         name = f"kb/results/{path.name}"
         result = load(path, name, EXPERIMENT)
+        if any(experiment.HYBRID_ARM in row["tuning"]["splits"]["tuning"]["arms"] for row in result["chunkers"]):
+            load(path, name, HYBRID_EXPERIMENT)  # all rows or none
         agree(name, result["commit"][:12], match["commit"])
         with reading(name):
             page = lowered(experiment.report({**result, "rule": prose(result["rule"])}))

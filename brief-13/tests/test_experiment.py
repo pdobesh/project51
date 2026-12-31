@@ -195,11 +195,27 @@ def test_the_result_holds_what_the_model_counted(fake, place):
         assert (row["chunks"], row["tokens"], row["tokens_new"]) == (len(chunks), counted, counted)
         assert row["cost_usd"] == build_index.usd(counted) and {chunk["text"] for chunk in chunks} <= set(texts)
         arms = row["tuning"]["splits"]["tuning"]["arms"]
-        assert set(arms) == {"random", "bm25", "vectors"} and arms["vectors"]["hit_at_5"]["of"] == 4
+        assert set(arms) == {"random", "bm25", "vectors", "hybrid"} and arms["hybrid"]["hit_at_5"]["of"] == 4
     assert result["chosen"] == experiment.choose(
         {row["chunker"]: (experiment.tuning_hits(row), row["tokens"]) for row in result["chunkers"]}
     )
-    assert fake.count("create_index") == fake.count("put_vectors") == 0
+    # one temporary index per chunker for the arm `hybrid`, and none left behind
+    assert fake.count("create_index") == len(CHUNKERS) and fake.indexes == {}
+
+
+def test_the_hybrid_arm_asks_with_the_words_and_the_vector_of_the_tuning_queries_only(fake, place):
+    assert run(fake) == 0
+    requests = [request for name, request in fake.calls if name == "query_vectors"]
+    assert len(requests) == len(CHUNKERS) * 4
+    assert {request["indexName"] for request in requests} == {HYBRID_INDEX}
+    assert {request["queryTexts"][0]["text"] for request in requests} == {f"tuning question {n}" for n in range(1, 5)}
+    assert all(request["filter"] == measure.TRUSTED_ONLY and request["queryVector"] for request in requests)
+
+
+def test_a_failed_hybrid_query_stores_nothing_and_leaves_no_index(fake, place, capsys):
+    fake.fail["query_vectors"] = [AwsError("AccessDeniedException")]
+    assert run(fake) == 1
+    assert fake.indexes == {} and KEY not in fake.objects and "##" not in capsys.readouterr().out
 
 
 def test_the_vectors_are_ranked_by_their_distance_to_the_query(fake, place):
@@ -252,7 +268,7 @@ def test_the_page_shows_counts_both_baselines_the_choice_and_the_held_out_part(f
     table, held_out = text.split("### Held-out queries")
     rows = [line for line in table.splitlines() if line.startswith("| `")]
     assert [row.split(" | ")[:2] for row in rows] == [
-        [f"| `{chunker}`", arm] for chunker in CHUNKERS for arm in ("vectors", "bm25", "random")
+        [f"| `{chunker}`", arm] for chunker in CHUNKERS for arm in ("vectors", "hybrid", "bm25", "random")
     ]
     assert all(" of 4 (" in row for row in rows) and rows[0].count(" of 4 (") == 1
     first = result["chunkers"][0]
