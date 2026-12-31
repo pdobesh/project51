@@ -42,6 +42,16 @@ def tasks(asl) -> dict:
     return {n: s for n, s in asl["States"].items() if s["Type"] == "Task"}
 
 
+def queries(asl) -> dict:
+    """The states that run one Athena query (test_athena_poll.py checks what is inside them)."""
+    return {n: s for n, s in asl["States"].items() if s["Type"] == "Parallel"}
+
+
+def statement_of(state: dict) -> dict:
+    branch = state["Branches"][0]
+    return branch["States"][branch["StartAt"]]["Parameters"]
+
+
 # --- structure ----------------------------------------------------------------------------------
 
 def test_every_next_exists_and_every_state_is_reachable(asl):
@@ -68,12 +78,17 @@ def test_results_stay_small(tasks):
             assert task["Parameters"]["MaxResults"] <= 2, name
             assert all(re.fullmatch(r"\$\.ResultSet\.Rows\[1\]\.Data\[\d\]\.VarCharValue", v) for v in selector.values()), name
         else:
-            assert task["Resource"].endswith(":athena:startQueryExecution.sync"), name
-            assert set(selector) == {"query_id.$"}, name
+            raise AssertionError(f"{name}: {task['Resource']}")
 
 
-def test_the_write_retries_more_than_the_read(tasks):
-    attempts = {n: t["Retry"][0] for n, t in tasks.items() if t["Resource"].endswith("startQueryExecution.sync")}
+def test_a_query_that_fails_ends_in_failed_and_keeps_only_its_id(asl):
+    for name, state in queries(asl).items():
+        assert [(c["ErrorEquals"], c["Next"]) for c in state["Catch"]] == [(["States.ALL"], "Failed")], name
+        assert set(state["ResultSelector"]) == {"query_id.$"}, name
+
+
+def test_the_write_retries_more_than_the_read(asl):
+    attempts = {n: s["Retry"][0] for n, s in queries(asl).items()}
     assert set(attempts) == {"Lookup", "WriteFinding"}
     assert attempts["Lookup"]["MaxAttempts"] >= 2
     assert attempts["WriteFinding"]["MaxAttempts"] >= 3 and attempts["WriteFinding"]["BackoffRate"] >= 2.0
@@ -82,8 +97,7 @@ def test_the_write_retries_more_than_the_read(tasks):
 def test_the_definition_holds_no_sql(asl):
     text = json.dumps({n: {k: v for k, v in s.items() if k != "Comment"} for n, s in asl["States"].items()})
     assert not re.search(r"\b(SELECT|INSERT|FROM|WHERE)\b", text, re.I)
-    assert all(s["Parameters"]["QueryString.$"] == "$.q.sql" for s in asl["States"].values()
-               if s.get("Resource", "").endswith("startQueryExecution.sync"))
+    assert all(statement_of(s)["QueryString.$"] == "$.q.sql" for s in queries(asl).values())
 
 
 # --- the gate and the outcomes --------------------------------------------------------------------
@@ -173,14 +187,15 @@ class Run:
                 continue
             if name == "Diagnose":
                 self.before_diagnose = json.dumps(data)
-            arguments = fill(state["Parameters"], data, context)
+            query = state["Type"] == "Parallel"
+            arguments = fill(statement_of(state) if query else state["Parameters"], data, context)
             if state["Type"] == "Pass":
                 data = arguments
             else:
                 try:
                     if name == self.fail:
                         raise RuntimeError("task failed")
-                    result = self.call(state["Resource"], arguments)
+                    result = self.call("query" if query else state["Resource"], arguments)
                 except PathMissing:
                     raise
                 except Exception as exc:  # what States.ALL catches
@@ -192,9 +207,9 @@ class Run:
 
     def call(self, resource: str, arguments: dict) -> dict:
         arguments = json.loads(json.dumps(arguments))
-        if resource.endswith("startQueryExecution.sync"):
+        if resource == "query":  # what the branch of a query state returns: a list of one
             self.queries.append(arguments["QueryString"])
-            return {"QueryExecution": {"QueryExecutionId": f"q{len(self.queries)}"}}
+            return [{"QueryExecution": {"QueryExecutionId": f"q{len(self.queries)}"}}]
         if resource.endswith("getQueryResults"):
             assert arguments["QueryExecutionId"] == "q1", "both reads are of the lookup"
             cells = [{} if v is None else {"VarCharValue": v} for v in self.row]
@@ -256,6 +271,6 @@ def test_an_odd_count_without_a_source_fails_instead_of_passing_as_fresh(asl, co
 
 
 def test_an_error_anywhere_fails_the_execution(asl, tasks):
-    for name in tasks:
+    for name in [*tasks, *queries(asl)]:
         run = Run(asl, STALE, fail=name)
         assert run.status == "Fail" and run.visited[-2:] == [name, "Failed"]

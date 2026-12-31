@@ -29,14 +29,51 @@
       "Next": "Lookup"
     },
     "Lookup": {
-      "Type": "Task",
+      "Type": "Parallel",
       "Comment": "The latest row of the batch in rl_ops.v_batch_status, and the times of the lock item.",
-      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
-      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
-      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "Branches": [
+        {
+          "StartAt": "LookupStart",
+          "States": {
+            "LookupStart": {
+              "Type": "Task",
+              "Comment": "athena poll",
+              "Resource": "arn:aws:states:::athena:startQueryExecution",
+              "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecutionId" } },
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+              "Next": "LookupWait"
+            },
+            "LookupWait": { "Type": "Wait", "Comment": "athena poll", "Seconds": 2, "Next": "LookupPoll" },
+            "LookupPoll": {
+              "Type": "Task",
+              "Comment": "athena poll",
+              "Resource": "arn:aws:states:::athena:getQueryExecution",
+              "Parameters": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId", "Status.$": "$.QueryExecution.Status" } },
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+              "Next": "LookupEnded"
+            },
+            "LookupEnded": {
+              "Type": "Choice",
+              "Comment": "athena poll",
+              "Choices": [
+                { "Variable": "$.QueryExecution.Status.State", "StringEquals": "SUCCEEDED", "Next": "LookupDone" },
+                { "Variable": "$.QueryExecution.Status.State", "StringEquals": "QUEUED", "Next": "LookupWait" },
+                { "Variable": "$.QueryExecution.Status.State", "StringEquals": "RUNNING", "Next": "LookupWait" }
+              ],
+              "Default": "LookupFailed"
+            },
+            "LookupDone": { "Type": "Succeed", "Comment": "athena poll" },
+            "LookupFailed": { "Type": "Fail", "Comment": "athena poll", "Error": "Athena.QueryFailed", "CausePath": "States.JsonToString($.QueryExecution.Status)" }
+          }
+        }
+      ],
+      "ResultSelector": { "query_id.$": "$[0].QueryExecution.QueryExecutionId" },
       "ResultPath": "$.lookup_query",
-      "TimeoutSeconds": 900,
-      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+      "Retry": [ { "ErrorEquals": ["Athena.QueryFailed", "States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
       "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
       "Next": "LookupResult"
     },
@@ -237,14 +274,51 @@
           "StartAt": "CountRows",
           "States": {
             "CountRows": {
-              "Type": "Task",
+              "Type": "Parallel",
               "Comment": "Rows of this batch that readers see now.",
-              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
-              "Parameters": { "QueryString.$": "$.sql.count_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
-              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "Branches": [
+                {
+                  "StartAt": "CountRowsStart",
+                  "States": {
+                    "CountRowsStart": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:startQueryExecution",
+                      "Parameters": { "QueryString.$": "$.sql.count_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecutionId" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "CountRowsWait"
+                    },
+                    "CountRowsWait": { "Type": "Wait", "Comment": "athena poll", "Seconds": 2, "Next": "CountRowsPoll" },
+                    "CountRowsPoll": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:getQueryExecution",
+                      "Parameters": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId", "Status.$": "$.QueryExecution.Status" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "CountRowsEnded"
+                    },
+                    "CountRowsEnded": {
+                      "Type": "Choice",
+                      "Comment": "athena poll",
+                      "Choices": [
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "SUCCEEDED", "Next": "CountRowsDone" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "QUEUED", "Next": "CountRowsWait" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "RUNNING", "Next": "CountRowsWait" }
+                      ],
+                      "Default": "CountRowsFailed"
+                    },
+                    "CountRowsDone": { "Type": "Succeed", "Comment": "athena poll" },
+                    "CountRowsFailed": { "Type": "Fail", "Comment": "athena poll", "Error": "Athena.QueryFailed", "CausePath": "States.JsonToString($.QueryExecution.Status)" }
+                  }
+                }
+              ],
+              "ResultSelector": { "query_id.$": "$[0].QueryExecution.QueryExecutionId" },
               "ResultPath": "$.count_query",
-              "TimeoutSeconds": 900,
-              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Retry": [ { "ErrorEquals": ["Athena.QueryFailed", "States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
               "Next": "CountRowsResult"
             },
             "CountRowsResult": {
@@ -272,24 +346,98 @@
               "Cause": "the published table holds no rows of this batch; nothing was changed"
             },
             "DeleteRows": {
-              "Type": "Task",
+              "Type": "Parallel",
               "Comment": "One DELETE by batch_id inside the batch's occurred_at range. A repeat after a timeout removes nothing.",
-              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
-              "Parameters": { "QueryString.$": "$.sql.delete_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
-              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "Branches": [
+                {
+                  "StartAt": "DeleteRowsStart",
+                  "States": {
+                    "DeleteRowsStart": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:startQueryExecution",
+                      "Parameters": { "QueryString.$": "$.sql.delete_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecutionId" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "DeleteRowsWait"
+                    },
+                    "DeleteRowsWait": { "Type": "Wait", "Comment": "athena poll", "Seconds": 2, "Next": "DeleteRowsPoll" },
+                    "DeleteRowsPoll": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:getQueryExecution",
+                      "Parameters": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId", "Status.$": "$.QueryExecution.Status" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "DeleteRowsEnded"
+                    },
+                    "DeleteRowsEnded": {
+                      "Type": "Choice",
+                      "Comment": "athena poll",
+                      "Choices": [
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "SUCCEEDED", "Next": "DeleteRowsDone" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "QUEUED", "Next": "DeleteRowsWait" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "RUNNING", "Next": "DeleteRowsWait" }
+                      ],
+                      "Default": "DeleteRowsFailed"
+                    },
+                    "DeleteRowsDone": { "Type": "Succeed", "Comment": "athena poll" },
+                    "DeleteRowsFailed": { "Type": "Fail", "Comment": "athena poll", "Error": "Athena.QueryFailed", "CausePath": "States.JsonToString($.QueryExecution.Status)" }
+                  }
+                }
+              ],
+              "ResultSelector": { "query_id.$": "$[0].QueryExecution.QueryExecutionId" },
               "ResultPath": "$.delete",
-              "TimeoutSeconds": 900,
-              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+              "Retry": [ { "ErrorEquals": ["Athena.QueryFailed", "States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
               "Next": "CountLeft"
             },
             "CountLeft": {
-              "Type": "Task",
-              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
-              "Parameters": { "QueryString.$": "$.sql.count_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
-              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "CountLeftStart",
+                  "States": {
+                    "CountLeftStart": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:startQueryExecution",
+                      "Parameters": { "QueryString.$": "$.sql.count_rows", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecutionId" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "CountLeftWait"
+                    },
+                    "CountLeftWait": { "Type": "Wait", "Comment": "athena poll", "Seconds": 2, "Next": "CountLeftPoll" },
+                    "CountLeftPoll": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:getQueryExecution",
+                      "Parameters": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId", "Status.$": "$.QueryExecution.Status" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "CountLeftEnded"
+                    },
+                    "CountLeftEnded": {
+                      "Type": "Choice",
+                      "Comment": "athena poll",
+                      "Choices": [
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "SUCCEEDED", "Next": "CountLeftDone" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "QUEUED", "Next": "CountLeftWait" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "RUNNING", "Next": "CountLeftWait" }
+                      ],
+                      "Default": "CountLeftFailed"
+                    },
+                    "CountLeftDone": { "Type": "Succeed", "Comment": "athena poll" },
+                    "CountLeftFailed": { "Type": "Fail", "Comment": "athena poll", "Error": "Athena.QueryFailed", "CausePath": "States.JsonToString($.QueryExecution.Status)" }
+                  }
+                }
+              ],
+              "ResultSelector": { "query_id.$": "$[0].QueryExecution.QueryExecutionId" },
               "ResultPath": "$.count_query",
-              "TimeoutSeconds": 900,
-              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Retry": [ { "ErrorEquals": ["Athena.QueryFailed", "States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
               "Next": "CountLeftResult"
             },
             "CountLeftResult": {
@@ -316,14 +464,51 @@
               "Cause": "rows of the batch are still in the published table after the DELETE"
             },
             "ReadSnapshot": {
-              "Type": "Task",
+              "Type": "Parallel",
               "Comment": "The two newest snapshot IDs of the published table: after and before the removal.",
-              "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
-              "Parameters": { "QueryString.$": "$.sql.snapshot", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
-              "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+              "Branches": [
+                {
+                  "StartAt": "ReadSnapshotStart",
+                  "States": {
+                    "ReadSnapshotStart": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:startQueryExecution",
+                      "Parameters": { "QueryString.$": "$.sql.snapshot", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecutionId" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "ReadSnapshotWait"
+                    },
+                    "ReadSnapshotWait": { "Type": "Wait", "Comment": "athena poll", "Seconds": 2, "Next": "ReadSnapshotPoll" },
+                    "ReadSnapshotPoll": {
+                      "Type": "Task",
+                      "Comment": "athena poll",
+                      "Resource": "arn:aws:states:::athena:getQueryExecution",
+                      "Parameters": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+                      "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId", "Status.$": "$.QueryExecution.Status" } },
+                      "TimeoutSeconds": 60,
+                      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+                      "Next": "ReadSnapshotEnded"
+                    },
+                    "ReadSnapshotEnded": {
+                      "Type": "Choice",
+                      "Comment": "athena poll",
+                      "Choices": [
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "SUCCEEDED", "Next": "ReadSnapshotDone" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "QUEUED", "Next": "ReadSnapshotWait" },
+                        { "Variable": "$.QueryExecution.Status.State", "StringEquals": "RUNNING", "Next": "ReadSnapshotWait" }
+                      ],
+                      "Default": "ReadSnapshotFailed"
+                    },
+                    "ReadSnapshotDone": { "Type": "Succeed", "Comment": "athena poll" },
+                    "ReadSnapshotFailed": { "Type": "Fail", "Comment": "athena poll", "Error": "Athena.QueryFailed", "CausePath": "States.JsonToString($.QueryExecution.Status)" }
+                  }
+                }
+              ],
+              "ResultSelector": { "query_id.$": "$[0].QueryExecution.QueryExecutionId" },
               "ResultPath": "$.snapshot_query",
-              "TimeoutSeconds": 900,
-              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
+              "Retry": [ { "ErrorEquals": ["Athena.QueryFailed", "States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2.0 } ],
               "Next": "SnapshotResult"
             },
             "SnapshotResult": {
@@ -393,14 +578,51 @@
       "Next": "WriteRow"
     },
     "WriteRow": {
-      "Type": "Task",
+      "Type": "Parallel",
       "Comment": "The unpublished row of rl_ops.ops_batches. If this fails, start the machine again with the same batch: it finds no rows and writes the row.",
-      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
-      "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
-      "ResultSelector": { "query_id.$": "$.QueryExecution.QueryExecutionId" },
+      "Branches": [
+        {
+          "StartAt": "WriteRowStart",
+          "States": {
+            "WriteRowStart": {
+              "Type": "Task",
+              "Comment": "athena poll",
+              "Resource": "arn:aws:states:::athena:startQueryExecution",
+              "Parameters": { "QueryString.$": "$.q.sql", "WorkGroup": "${workgroup}", "ResultConfiguration": { "OutputLocation": "${output_location}" } },
+              "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecutionId" } },
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+              "Next": "WriteRowWait"
+            },
+            "WriteRowWait": { "Type": "Wait", "Comment": "athena poll", "Seconds": 2, "Next": "WriteRowPoll" },
+            "WriteRowPoll": {
+              "Type": "Task",
+              "Comment": "athena poll",
+              "Resource": "arn:aws:states:::athena:getQueryExecution",
+              "Parameters": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+              "ResultSelector": { "QueryExecution": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId", "Status.$": "$.QueryExecution.Status" } },
+              "TimeoutSeconds": 60,
+              "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+              "Next": "WriteRowEnded"
+            },
+            "WriteRowEnded": {
+              "Type": "Choice",
+              "Comment": "athena poll",
+              "Choices": [
+                { "Variable": "$.QueryExecution.Status.State", "StringEquals": "SUCCEEDED", "Next": "WriteRowDone" },
+                { "Variable": "$.QueryExecution.Status.State", "StringEquals": "QUEUED", "Next": "WriteRowWait" },
+                { "Variable": "$.QueryExecution.Status.State", "StringEquals": "RUNNING", "Next": "WriteRowWait" }
+              ],
+              "Default": "WriteRowFailed"
+            },
+            "WriteRowDone": { "Type": "Succeed", "Comment": "athena poll" },
+            "WriteRowFailed": { "Type": "Fail", "Comment": "athena poll", "Error": "Athena.QueryFailed", "CausePath": "States.JsonToString($.QueryExecution.Status)" }
+          }
+        }
+      ],
+      "ResultSelector": { "query_id.$": "$[0].QueryExecution.QueryExecutionId" },
       "ResultPath": "$.last_write",
-      "TimeoutSeconds": 900,
-      "Retry": [ { "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
+      "Retry": [ { "ErrorEquals": ["Athena.QueryFailed", "States.TaskFailed"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2.0 } ],
       "Catch": [ { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" } ],
       "Next": "Unpublished"
     },

@@ -91,6 +91,7 @@ class Aws:
         self.executions: dict[str, str] = {}
         self.before: dict = {}
         self.waits = 0
+        self.running: set[str] = set()
         self.results: dict[str, list] = {}
         self.calls: list[str] = []
         self.copies: list[str] = []
@@ -120,7 +121,7 @@ class Aws:
             sql["checks"] = sql["checks"][:-1]
         return {"Payload": {"sql": sql}}
 
-    def athena_startQueryExecution_sync(self, params: dict) -> dict:
+    def athena_startQueryExecution(self, params: dict) -> dict:
         sql = params["QueryString"]
         rows = self.lake.con.execute(sql).fetchall()
         if sql.startswith(("MERGE", "DELETE")):
@@ -128,8 +129,17 @@ class Aws:
             self.lake.con.execute(f"INSERT INTO {snapshots} SELECT to_timestamp(count(*)), count(*) + 1 FROM {snapshots}")
         query_id = f"q-{len(self.results) + 1}"
         self.results[query_id] = rows
+        self.running.add(query_id)
+        return {"QueryExecutionId": query_id}
+
+    def athena_getQueryExecution(self, params: dict) -> dict:
+        query_id = params["QueryExecutionId"]
+        if query_id in self.running:  # the first question finds it still running, so every query goes round the loop
+            self.running.remove(query_id)
+            return {"QueryExecution": {"QueryExecutionId": query_id, "Status": {"State": "RUNNING"}}}
         now = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-        return {"QueryExecution": {"QueryExecutionId": query_id, "Status": {"CompletionDateTime": now}}}
+        status = {"State": "SUCCEEDED", "CompletionDateTime": now}
+        return {"QueryExecution": {"QueryExecutionId": query_id, "Status": status}}
 
     def athena_getQueryResults(self, params: dict) -> dict:
         def cell(value):
@@ -200,8 +210,10 @@ class Execution:
         name = graph["StartAt"]
         while True:
             state = graph["States"][name]
-            self.visited.append(name)
-            self.end = name
+            polling = state.get("Comment") == "athena poll"  # the states inside a query: not steps of the pipeline
+            if not polling:
+                self.visited.append(name)
+                self.end = name
             self.largest = max(self.largest, len(json.dumps(data)))
             now = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
             if name in self.aws.before:
@@ -211,9 +223,9 @@ class Execution:
             if kind == "Succeed":
                 return data
             if kind == "Fail":
-                raise TaskError(state["Error"], state["Cause"])
+                raise TaskError(state["Error"], state.get("Cause") or json.dumps(data))
             if kind == "Wait":
-                self.aws.waits += 1
+                self.aws.waits += not polling
                 name = state["Next"]
                 continue
             if kind == "Choice":
@@ -238,10 +250,13 @@ class Execution:
         return result if path == "$" else {**data, path.removeprefix("$."): result}
 
     def _work(self, name: str, state: dict, data, context, item):
+        if state.get("Comment") == "athena poll":
+            name = name.removesuffix("Start").removesuffix("Poll")  # a failure is injected by the outer name
         if state["Type"] == "Pass":
             return fill(state["Parameters"], data, context) if "Parameters" in state else state["Result"]
         if state["Type"] == "Parallel":
-            return [self._graph(branch, copy.deepcopy(data), item) for branch in state["Branches"]]
+            out = [self._graph(branch, copy.deepcopy(data), item) for branch in state["Branches"]]
+            return fill(state["ResultSelector"], out, context) if "ResultSelector" in state else out
         if state["Type"] == "Map":
             out = []
             for value in read(state["ItemsPath"], data, context):

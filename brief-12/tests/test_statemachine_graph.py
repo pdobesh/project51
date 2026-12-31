@@ -137,9 +137,10 @@ def test_athena_writes_retry_more_than_reads(asl):
     """Writes (INSERT, MERGE) retry three times: commit conflicts. Reads twice."""
     writers = {"WriteDuplicateObject", "WriteReceived", "WriteValidated", "WriteAudited", "WritePublished",
                "WriteQuarantineRow", "WriteQuarantined", "WriteError", "RunCheck", "Merge"}
-    for path, task in all_tasks(asl):
-        if not task["Resource"].endswith("startQueryExecution.sync"):
-            continue
+    queries = [(f"{scope}/{name}", state) for scope, states in iter_scopes(asl["States"]) for name, state in states.items()
+               if state["Type"] == "Parallel" and state["Branches"][0]["StartAt"] == f"{name}Start"]
+    assert len(queries) == 15
+    for path, task in queries:
         name = path.rsplit("/", 1)[-1]
         attempts = max(r["MaxAttempts"] for r in task["Retry"] if "States.TaskFailed" in r["ErrorEquals"])
         if name in writers:
