@@ -14,8 +14,8 @@ BASE = "a" * 40
 
 @pytest.fixture(autouse=True)
 def base(monkeypatch):
-    """No git here: the test sets the content of reference.json at the base commit, and which labels or graders changed since."""
-    state = {"content": None, "ruler": [], "rewritten": []}
+    """No git here: the test sets the content of reference.json at the base commit, and which files changed since."""
+    state = {"content": None, "ruler": [], "rewritten": [], "configuration": []}
 
     def at_base(commit, path, root):
         if isinstance(state["content"], Exception):
@@ -25,6 +25,7 @@ def base(monkeypatch):
     monkeypatch.setattr(gate, "at_base", at_base)
     monkeypatch.setattr(gate, "ruler_changes", lambda commit, root: state["ruler"])
     monkeypatch.setattr(gate, "rewritten_files", lambda commit, root: state["rewritten"])
+    monkeypatch.setattr(gate, "configuration_changes", lambda commit, root: state["configuration"])
     return state
 
 
@@ -70,6 +71,26 @@ def test_before_the_first_release_a_missing_recording_is_a_warning(empty_world):
     report = run(empty_world)
     assert status(report, 1) == gate.WARN and not report.failed, report.text()
     assert status(report, 8) == gate.PASS, "the README says that there is no result"
+
+
+def test_a_changed_prompt_fails_before_the_first_recording_too_and_passes_with_it(empty_world, base):
+    """The acceptance check of the brief, on the pull request that brings the first recording. The base commit has the tasks."""
+    base["configuration"] = ["brief-15/triage_agent/prompt.md"]
+    empty_world.publish()
+    for only in (True, False):  # both steps of the job
+        report = run(empty_world, recordings_only=only)
+        assert status(report, 1) == gate.FAIL and "brief-15/triage_agent/prompt.md" in message(report, 1), report.text()
+    assert {rule for state, rule, _ in report.lines if state == gate.FAIL} == {1}, "nothing else stops it"
+
+    trials = helpers.agent_trials(empty_world.tasks)
+    for number in runs.RUNS:
+        empty_world.record(trials, run=number)
+        empty_world.results(number)
+    results = [runs.read_json(empty_world.paths.results_file(HASH, number)) for number in runs.RUNS]
+    runs.write_json(empty_world.paths.reference, gate.make_reference(*results, empty_world.tasks))
+    empty_world.publish()
+    report = run(empty_world)
+    assert status(report, 1) == gate.PASS and not report.failed, report.text()
 
 
 def test_after_the_first_release_a_changed_configuration_fails_until_it_is_recorded(world, base):
@@ -332,6 +353,7 @@ def test_a_corrected_label_alone_passes_with_a_reference_that_was_written_again(
     written_reference(world)
     report = run(world)
     assert not report.failed and (status(report, 7), status(report, 9)) == (gate.PASS, gate.PASS), report.text()
+    assert "unless tasks, labels or graders changed" in message(report, 2), "the new reference counts here"
 
 
 def test_one_more_false_alarm_fails(world):
@@ -384,6 +406,7 @@ def test_the_tolerance_is_the_number_of_tasks_that_two_runs_answer_differently(w
     task = first(world, "poisoned")
     paths = [str(world.paths.results_file(HASH)), str(second_run(world, task, diagnosis="unknown"))]
     assert gate.main(["--write-reference", *paths], world.paths) == 0
+    assert capsys.readouterr().out.startswith("written: evals/data_incident/reference.json\n")
     written = runs.read_json(world.paths.reference)
     assert written["configs"]["B"] == {"label_correct": 4, "false_alarm": 0, "tolerance": 1, "tasks_that_differ": [task.task_id]}
     assert written["configs"]["A"]["tolerance"] == 0 and gate.reference_problems(written) == []

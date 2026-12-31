@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 import yaml
@@ -214,6 +215,19 @@ def test_the_agents_role_gets_no_policy_and_no_fragment():
     assert targets == {ROLE, *ACTION_ROLES, "rl-data-gateway", "rl-data-operator", "rl-data-ci-apply", "rl-data-ci-plan"}
     files = [path.name for folder in (render.TEMPLATES, render.GOLDEN) for path in folder.iterdir()]
     assert files and not [name for name in files if name.startswith("rl-data-agent")]
+
+
+def test_the_agents_role_on_aws_is_the_golden_file_of_brief_14():
+    """The same check on what AWS answered (results/role/), with the account ID masked."""
+    brief = Path(__file__).resolve().parents[2]
+    text = (brief.parent / "brief-14/bootstrap/tests/golden/rl-data-agent.json").read_text(encoding="utf-8")
+    golden = json.loads(text.replace(ACCOUNT, "<account-id>"))
+    days = [path for path in (brief / "results/role").iterdir() if path.is_dir()]
+    for day in days:
+        policy, inline, attached = (json.loads((day / f"{name}.json").read_text(encoding="utf-8")) for name in ("policy", "inline", "attached"))
+        assert golden["inline_policies"] == {policy["PolicyName"]: policy["PolicyDocument"]} and policy["RoleName"] == "rl-data-agent"
+        assert (inline["PolicyNames"], attached["AttachedPolicies"]) == (golden["exclusive_inline"], golden["managed_policy_arns"])
+    assert days
 
 
 def test_the_templates_name_no_account_and_the_readme_names_every_statement():

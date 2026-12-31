@@ -1,0 +1,21 @@
+{
+    "RoleName": "rl-data-agent",
+    "PolicyName": "rl-data-agent",
+    "PolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Action": "bedrock:InvokeModel",
+                "Effect": "Allow",
+                "Resource": "arn:aws:bedrock:eu-north-1::foundation-model/amazon.nova-lite-v1:0",
+                "Sid": "InvokeOneModel"
+            },
+            {
+                "Action": "bedrock-agentcore:InvokeGateway",
+                "Effect": "Allow",
+                "Resource": "arn:aws:bedrock-agentcore:eu-north-1:<account-id>:gateway/rl-data-tools-*",
+                "Sid": "InvokeDataGatewayOnly"
+            }
+        ]
+    }
+}

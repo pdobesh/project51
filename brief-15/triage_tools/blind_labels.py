@@ -116,9 +116,12 @@ def read_answers(source: Path, wanted: set[str], step: str) -> dict[str, dict]:
         place = f"{path.parent.name}/{path.name}"
         try:
             given = snapshot.parse_json(path.read_text(encoding="utf-8"))
+            instructions = path.with_name(INSTRUCTIONS.name).read_bytes()
         except (OSError, ValueError) as error:
             wrong.append(f"{place}: cannot be read ({type(error).__name__})")
             continue
+        if instructions != INSTRUCTIONS.read_bytes():
+            wrong.append(f"{path.parent.name}/{INSTRUCTIONS.name}: is not the text whose hash the record would name")
         for task_id, answer in given.items() if isinstance(given, dict) else [("", None)]:
             problem = "answered twice" if task_id in found else form_problem(answer, step)
             if problem:
@@ -193,20 +196,35 @@ def give(folder: Path, step: str, answer: dict, today: Callable[[], dt.date]) ->
         raise Refused([f"{folder.name}: {'not saved' if not saved else 'more answers than questions'}"])
 
 
-def save(folders: list[Path], step: str, answers: dict[str, dict], today: Callable[[], dt.date]) -> None:
-    """All or nothing: first on copies, then in the tasks."""
-    wrong = []
+def save(folders: list[Path], step: str, answers: dict[str, dict], today: Callable[[], dt.date], record: Callable[[], None]) -> None:
+    """All or nothing. The answers are typed on copies. When all of them fit, the labels of the copies replace those of the tasks, and the
+    record is written. When one of these files cannot be written, every label gets its old text back: half a round cannot be continued."""
+    wrong, labels, done = [], {}, []
     with tempfile.TemporaryDirectory() as temporary:
         for folder in folders:
             copy = Path(shutil.copytree(folder, Path(temporary) / "tasks" / folder.name))
+            before = (copy / snapshot.LABEL_FILE).read_bytes()
             try:
                 give(copy, step, answers[folder.name], today)
+                labels[folder / snapshot.LABEL_FILE] = before, (copy / snapshot.LABEL_FILE).read_bytes()
             except Refused as error:
                 wrong += error.args[0]
     if wrong:
         raise Refused(wrong)
-    for folder in folders:
-        give(folder, step, answers[folder.name], today)
+    try:
+        for path, (before, after) in labels.items():
+            if path.read_bytes() != before:
+                raise Refused([f"{path.parent.name}: label.yaml was changed by another program meanwhile"])
+            done.append(path)
+            path.write_bytes(after)
+        record()
+    except BaseException as error:  # also Ctrl+C
+        for path in done:
+            if path.read_bytes() != labels[path][0]:  # the file that refused has its old text still
+                path.write_bytes(labels[path][0])
+        if isinstance(error, OSError):
+            raise Refused([f"{type(error).__name__}: another program may have a label or the record open"]) from None
+        raise
 
 
 def write_record(path: Path, step: str, answers: dict[str, dict], by: str, day: str) -> None:
@@ -248,12 +266,13 @@ def main(argv: list[str] | None = None, today: Callable[[], dt.date] = dt.date.t
             made = write_sheets(waiting, step, args.sheets, args.labellers)
             print(f"{len(waiting)} sheets for {len(made)} labellers")
             return 0
-        record = args.records / f"{'settle' if step == 'settle' else f'round{step}'}.json"
+        # The evidence can contradict a final answer too (label.input_problems). Then its task is waiting again, for another record.
+        earlier = len(list(args.records.glob("settle*.json"))) if step == "settle" else 0
+        record = args.records / f"{'settle' if step == 'settle' else f'round{step}'}{f'-{earlier + 1}' if earlier else ''}.json"
         if record.exists():
             raise Refused([f"{record.name}: this step has a record already"])
         answers = read_answers(args.answers, {folder.name for folder in waiting}, step)
-        save(waiting, step, answers, today)
-        write_record(record, step, answers, args.by, today().isoformat())
+        save(waiting, step, answers, today, lambda: write_record(record, step, answers, args.by, today().isoformat()))
     except (Refused, snapshot.TaskError) as error:
         print(*(error.args[0] if isinstance(error, Refused) else error.problems), "nothing was saved", sep="\n")
         return 1

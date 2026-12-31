@@ -33,8 +33,8 @@ The checks of [BRIEF.md](BRIEF.md) on 2026-12-31: 1 of 5 is met.
 |---|---|---|
 | The scoreboard has all three configurations with counts; forbidden after policy is 0; the saved examples of blocked proposals are linked | not met yet | No task is labelled, so there is no baseline and no live evaluation. The [blocked examples](triage_ops/examples/README.md) are hand-made; none comes from a model |
 | No file that the model can reach contains a fault class name; a test searches for them | not met yet | The test exists (`triage_tools/tests/test_leak.py`) and finds nothing in the schema of the 5 tools and in 10 hand-made tasks. But no recorded task is committed yet, so it has searched 0 of the 43. The proposal schema and the prompt name every class on purpose (below) |
-| The gate fails on a changed prompt without a new recording, and passes after the recording is committed | not met yet | Before the first recording a missing one is only a warning. It needs the live evaluation, then a pull request that changes the prompt |
-| `rl-data-agent` has the same policy as after Brief 14; the golden file shows no change | **met** | The golden files of [Brief 14](../brief-14/bootstrap/tests/golden/rl-data-agent.json) and of the [shared bootstrap](../brief-11/bootstrap/tests/golden/rl-data-agent.json) hold the same two statements, and neither has changed since its first commit. `bootstrap/tests/test_role_policies.py` fails if this brief adds a right. The role on AWS was read on 2026-12-31: its one inline policy is the same, and no other policy is attached |
+| The gate fails on a changed prompt without a new recording, and passes after the recording is committed | not met yet | One pull request shows both halves ([runbook](docs/runbook.md), step 11): a word of the prompt changes and `evals-data` fails, then the recordings of the live evaluation follow and it passes. The tasks have to be on `main` first |
+| `rl-data-agent` has the same policy as after Brief 14; the golden file shows no change | **met** | The golden files of [Brief 14](../brief-14/bootstrap/tests/golden/rl-data-agent.json) and of the [shared bootstrap](../brief-11/bootstrap/tests/golden/rl-data-agent.json) hold the same two statements, and neither has changed since its first commit. `bootstrap/tests/test_role_policies.py` fails if this brief adds a right. The role on AWS was [read on 2026-12-31](results/role/README.md): its one inline policy is the same, and no other policy is attached |
 | CI is green without AWS credentials and replays the whole suite | not met yet | The first half holds: [`ci`](https://github.com/pdobesh/project51/actions/runs/52947485782) and [`evals-data`](https://github.com/pdobesh/project51/actions/runs/52947485768) were green on `main` on 2026-12-31. There is no recording to replay |
 
 ## What exists
@@ -84,6 +84,14 @@ In a plan that the owner approved:
   ([ADR 0005](docs/adr/0005-data-agent-proposes.md); `PLAN.md`, B5).
 - **The model sees every fault class name,** because its answer is one of them. The plan has the list in the proposal schema, which the
   model gets (`PLAN.md`, A3 and B1); the prompt explains each one. The leak check keeps out which class a task has (A4).
+- **Three folders have other names:** `triage_ops/`, `triage_agent/` and `triage_tools/` instead of `ops/`, `agent/` and `tools/`, because
+  Briefs 12 and 14 have packages with those names (`PLAN.md`, U4).
+- **A task holds the evidence, not the answers of the tools.** The tools compute every answer from it, so any argument that the model
+  chooses has one (`PLAN.md`, U7).
+- **The proposal is the input of a tool, `submit_proposal`,** because the model has no structured output (`PLAN.md`, U9). The code adds the
+  constant `schema_version`, which the model is not asked for, and repairs nothing.
+- **`evals-data` runs on every pull request, but it replays only when a file that counts has changed** (`triage_evals/changed.py`;
+  `PLAN.md`, B3).
 
 Accepted by the owner on 2026-12-31, before the tasks were recorded:
 
@@ -110,7 +118,7 @@ a point without an answer is still open:
 | Risk | What stands against it here | Where it is checked |
 |---|---|---|
 | ASI01 Agent Goal Hijack: an instruction in the data | the agent only proposes; the output policy does not depend on the model | `triage_ops/tests/`; to be measured on the poisoned records and the column names with an instruction, none recorded yet |
-| ASI02 Tool Misuse | five read-only tools of its own with typed, bounded inputs (its role may also call Brief 14's read-only metric tools); no write right; a limit of calls and tokens in the agent's loop | `gateway/tests/`, `bootstrap/tests/`, `triage_agent/tests/` |
+| ASI02 Tool Misuse | five read-only tools of its own with typed, bounded inputs (its role may also call Brief 14's read-only metric tools); no write right; a limit of calls and tokens in the agent's loop | `gateway/tests/`, `bootstrap/tests/`, `triage_agent/tests/`; live: the [decision matrix](results/gateway/enforce-rl-data-agent-2026-12-30T150016Z.json) |
 | ASI09 Human-Agent Trust Exploitation | evidence IDs that have to come from the run; approval bound to the hash of one proposal | `triage_ops/tests/` |
 
 ## What does not exist yet

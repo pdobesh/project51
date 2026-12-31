@@ -84,6 +84,7 @@ What it does not do: it does not judge whether the 43 tasks are the right ones, 
 is only a warning as long as the results stay the same.
 
 **State on 2026-12-31:** the gate runs on every pull request and on `main`. It is not a required check yet, so it cannot
-stop a merge. Until the first recording is committed a missing recording is a warning.
+stop a merge. Until the first recording is committed a missing recording is a warning, as long as the configuration is the
+one of `main`.
 
 Where: `triage_evals/config_inputs.yaml`, `triage_evals/config_hash.py`, `triage_evals/gate.py`, `handover/README.md`.

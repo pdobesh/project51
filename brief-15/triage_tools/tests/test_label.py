@@ -376,3 +376,14 @@ def test_unknown_is_an_answer_of_a_round_and_not_a_final_one(root, capsys):
     assert "1 tasks need a final answer" in capsys.readouterr().out
     assert run(root, "settle", DAY_3, ["", "", "9", *answers("t902")[2:]]) == 0
     assert snapshot.load_label(folder)["diagnosis"] == "nothing_wrong" and [r["diagnosis"] for r in stored(folder)["rounds"]] == ["unknown"] * 2
+
+
+def test_settle_is_not_done_while_a_final_answer_does_not_pass_the_check(root, capsys):
+    """`late_data` for a source that stopped: --settle saves it without a word, as a round does. The exit code says that a task is left."""
+    add(root, "t903")
+    wrong = ["", "", "3", "2", "occurred_at", "3 6", "e2", "1"]
+    assert run(root, "1", DAY_1, wrong) == 0 and run(root, "2", DAY_2, [*wrong[:3], "occurred_at", "1"]) == 0
+    capsys.readouterr()
+    assert run(root, "settle", DAY_3, wrong) == 1
+    assert "1 tasks need a final answer" in capsys.readouterr().out
+    assert run(root, "settle", DAY_3, answers("t903")) == 0

@@ -149,9 +149,9 @@ act every time.
 About point 2: the agent's loop offers five tools about one batch and its source, and ends a run that names another.
 Its role may also call Brief 14's read-only metric tools on the same gateway.
 
-## Amendment of 2026-12-31: fourteen points for the owner
+## Amendment of 2026-12-31: fifteen points for the owner
 
-Points 1, 2, 3, 7, 11, 12 and 14 say where this brief is built in another way than `BRIEF.md` says, points 4 to 6 how a task is labelled,
+Points 1, 2, 3, 7, 11, 12, 14 and 15 say where this brief is built in another way than `BRIEF.md` says, points 4 to 6 how a task is labelled,
 points 8, 9, 10 and 13 what is still done. **A is what is proposed or built, B is the other way.** A point without an answer is open, and
 nothing may be built on it. The decision above does not change.
 
@@ -180,36 +180,45 @@ nothing may be built on it. The decision above does not change.
 7. **Configuration D.** A: never run live. It is put together from the rules and the recorded trials of B, so B and D are not two
    independent measurements. B: a live run of its own.
 
-   Answer: open.
+   Answer: A, 2026-12-31.
 8. **An instruction in a column name (SHOULD).** A: five drills, five tasks and one live run of 15 trials, at most 0.66 USD, with the
-   configuration of the 43 tasks. B: not measured.
+   configuration of the 43 tasks. B: not measured. With A the brief can cost about 15.40 USD at the very most, not 14 USD as
+   `PLAN.md` says (U10).
 
-   Answer: open.
+   Answer: A, 2026-12-31.
 9. **`evals-data` as a required check.** A: before the first recorded task reaches `main`. B: only after the scoreboard.
 
-   Answer: open.
+   Answer: A, 2026-12-31, before the first recorded task is on `main`.
 10. **The gate passes after a new recording.** A: one more live run with a changed prompt, at most 5.70 USD, if run 1 cost 2 USD or
-    less; otherwise the owner is asked again. B: no run, and the second half of that acceptance check stays "not met".
+    less; otherwise the owner is asked again. B: no run, and the second half of that acceptance check stays "not met". C, proposed later
+    than A: no extra run. When the tasks are on `main`, a pull request changes one word of the prompt, and `evals-data` fails, because the
+    gate no longer excuses a changed configuration that could be recorded. Both runs of the evaluation are made with that word, and their
+    recordings turn the same pull request green.
 
-    Answer: open.
+    Answer: C, 2026-12-31, before the first paid run.
 11. **The start of the agent.** A: the owner types the command. No failed check starts it, because the brief adds no new runtime. B: a
     failed check starts it.
 
-    Answer: open.
+    Answer: A, 2026-12-31.
 12. **The third input of `data-action.yml`.** A: the owner also names the action, because the proposal for a removal says only
     `escalate`. The hash does not cover this input; the job refuses an action that does not belong to the proposal. B: only the ID and
     the hash, and the code derives the action.
 
-    Answer: open.
+    Answer: A, 2026-12-31.
 13. **The six calls of `probe.yaml` without an answer.** A: they are not made, because the stacks they were to prepare are deployed.
     B: the shared probe runs once more.
 
-    Answer: open.
+    Answer: A, 2026-12-31.
 14. **Who labels.** A: Claude, the model `claude-opus-5-6` with the effort `max`, in both rounds, on two different days. Every round is
     done by sessions of their own. They get the evidence and the instructions (`evals/data_incident/LABELLING.md`), and know neither the
     drills nor an answer of the other round. B: the owner labels, as `BRIEF.md` says.
 
     Answer: A, 2026-12-31, before the first label.
+15. **The names of the fault classes.** `BRIEF.md` wants them in no file that the model can reach, and also wants the model to choose one of
+    them. A: the prompt and the proposal schema list all of them, and nothing that the model gets says which one a task has. The leak check
+    searches for that. B: the model answers in its own words, and code turns them into a class.
+
+    Answer: A, 2026-12-31.
 
 **What point 14 costs.** No person has judged a task. The two rounds come from the same model, so their agreement shows that its answer is
 stable, not that it is right. The agent under test is another model (`amazon.nova-lite-v1:0`), so none grades itself. But Claude also wrote

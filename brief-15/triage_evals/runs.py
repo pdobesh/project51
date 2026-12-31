@@ -257,6 +257,8 @@ def main(argv: list[str] | None = None, paths: Paths = Paths()) -> int:
     what.add_argument("--results", action="store_true", help="replay the recordings and write the results file")
     parser.add_argument("--run", type=int, choices=RUNS, default=1)
     args = parser.parse_args(argv)
+    if args.baseline and args.run != RUNS[0]:
+        parser.error("--run 2 belongs to --results: the baseline has no second run")
     try:
         path = write_baseline(paths) if args.baseline else write_results(args.run, paths)
     except (RecordingError, tasks.TaskError, config_hash.ConfigInputError) as error:

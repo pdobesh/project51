@@ -530,14 +530,15 @@ def main(argv: list[str] | None = None, read: Callable[[str], str] = input, toda
     if left:
         print(f"\n{left} left. The same command goes on")
     elif all_there and folders:
-        _what_next(step, args.tasks, list(folders))
+        left = _what_next(step, args.tasks, list(folders))
     return 1 if left or not all_there or not folders else 0
 
 
-def _what_next(step: str, root: Path, folders: list[Path]) -> None:
+def _what_next(step: str, root: Path, folders: list[Path]) -> int:
+    """How many tasks of the step are left after all: a final answer that does not pass the check is saved too."""
     if step == "1":
         print(f"\nround 1 is complete. On another day: {COMMAND} --round 2")
-        return
+        return 0
     still = len(unsettled(root, folders))
     print("\nround 2 is complete" if step == "2" else "")
     if still:
@@ -545,6 +546,7 @@ def _what_next(step: str, root: Path, folders: list[Path]) -> None:
               "python -m triage_tools.task_status gives the reasons, except for a held-out task")
     else:
         print("every task has a final answer. Next: python -m triage_tools.task_status")
+    return still if step == "settle" else 0
 
 
 if __name__ == "__main__":

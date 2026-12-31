@@ -1,8 +1,7 @@
 # The task set of the evaluation
 
-`tasks/` holds the 43 recorded tasks, one folder per task (`docs/interfaces.md`, section 3). It is empty until the
-owner has recorded them. Only these tasks count in the scoreboard; the hand-made ones in `fixtures/tasks/` are for
-tests.
+`tasks/` holds the 43 tasks that the owner recorded on 2026-12-31, one folder per task (`docs/interfaces.md`, section 3).
+Only these tasks count in the scoreboard; the hand-made ones in `fixtures/tasks/` are for tests.
 
 | Kind | Tasks |
 |---|---|

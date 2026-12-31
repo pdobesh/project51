@@ -120,6 +120,7 @@ def main(argv: list[str] | None = None, paths: runs.Paths = runs.Paths()) -> int
         elif args.write:
             text = replace(config_hash.read_text(paths.readme), rendered)
             paths.readme.write_text(text, encoding="utf-8", newline="\n")
+            print(f"written: {paths.readme.name}, " + (f"without a table. {NO_RESULT}" if rendered == NO_RESULT else "with the table"))
         elif differs(paths.readme, rendered):
             print("README.md: the scoreboard is not what the results give; run python -m triage_evals.scoreboard --write", file=sys.stderr)
             return 1

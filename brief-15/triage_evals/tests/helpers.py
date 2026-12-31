@@ -128,15 +128,20 @@ class SharedFolder:
         self.content = {path: path.read_bytes() for path in self._files()}
         for path in self.content:
             os.utime(path, self.PAST)
-        self.state = self._files()
+        self.state, self.folders = self._files(), self._folders()
 
     def _files(self) -> dict[Path, tuple[int, int]]:
         return {path: (path.stat().st_mtime_ns, path.stat().st_size) for path in self.root.rglob("*") if path.is_file()}
+
+    def _folders(self) -> set[Path]:
+        return {path for path in self.root.rglob("*") if path.is_dir()}
 
     def restore(self) -> None:
         now = self._files()
         for path in now.keys() - self.content.keys():
             path.unlink()
+        for path in sorted(self._folders() - self.folders, reverse=True):  # an empty recording would count as one; the deepest first
+            path.rmdir()
         for path in [p for p in self.content if now.get(p) != self.state[p]]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(self.content[path])

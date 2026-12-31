@@ -94,3 +94,10 @@ def test_the_baseline_needs_only_the_tasks(empty_world, tmp_path):
     assert body["config_hash"] is None and body["rules_hash"].startswith("rules-")
     with pytest.raises(runs.RecordingError, match="has no task"):
         runs.write_baseline(runs.Paths(tmp_path / "other"))
+
+
+def test_the_baseline_has_no_second_run(empty_world, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        runs.main(["--baseline", "--run", "2"], empty_world.paths)
+    assert stopped.value.code == 2 and "--run 2 belongs to --results" in capsys.readouterr().err
+    assert not empty_world.paths.baseline.exists()
