@@ -24,7 +24,7 @@ vars:
   # Sources the marts never show, next to the column `synthetic` (data-interfaces-v1.md, I18).
   excluded_sources: [synthetic_drills]
   # true once Brief 12's pipeline is the only writer of stg_events: dbt then reads the table and never builds it.
-  stg_events_external: false
+  stg_events_external: true
   # Set on the command line only:
   #   scratch_schema   rl_pr_<number>[_<suffix>]: every model goes there and below pr/<number>/ of the lake bucket
   #   xdb_engine       athena, to compile Athena SQL on the target duckdb (tools/check_athena_sql.py)

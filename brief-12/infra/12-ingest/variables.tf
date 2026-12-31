@@ -1,9 +1,9 @@
 # The Region is not a variable: the account's SCP allows eu-north-1 only (docs/lab-settings.md).
 
 variable "ingest_rule_enabled" {
-  description = "Let landed objects start rl-data-ingest. Off until Brief 11 has loaded its history, or its loads would run the pipeline (PLAN.md, section 4)."
+  description = "Let landed objects start rl-data-ingest. On since dbt no longer builds stg_events; a file that lands while it is off is not processed later (PLAN.md, section 4)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "freshness_enabled" {

@@ -1,6 +1,6 @@
 # Runbook for the owner: from the deployment to the last drill
 
-**State on 2026-12-24: no step is done.** `tests/test_owner_runbook.py` checks that every tool, option and class in the
+**State on 2026-12-31: steps 1 to 3 are done; step 4 has its pull request.** `tests/test_owner_runbook.py` checks that every tool, option and class in the
 commands exists. The shell commands of steps 5 and 6 ran in WSL without
 `--operator-profile` and the pauses, so nothing was sent (two rounds of the loop). The others have not been run.
 

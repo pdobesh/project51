@@ -186,7 +186,7 @@ settled or found:
    batches. **Before a source of Brief 11 goes through the pipeline** this needs a decision, for example to
    leave zeros out of the median and to block only from a tenfold change on. This is an idea, not a tested rule.
     **2026-12-25:** the idea is built as an opt-in per source (`median_jump_sources`, `median_jump_factor` in
-    `checks/limits.yaml`) and is **off**: the owner has not decided. A simulation on the same events (Python, not the
+    `checks/limits.yaml`) and is **off**: the owner decided on 2026-12-29 to leave it off. A simulation on the same events (Python, not the
     SQL): without it 368 to 394 of 400 good batches are blocked, with both changes 0 of 400. The price: about 36 to 46
     percent of shifts by a factor of 10 pass, of 60 almost none, of 1000 none.
 17. Brief 11 has taken the dbt files over into `brief-11/dbt/` and changed two of them (timestamps for Iceberg, an
@@ -791,10 +791,10 @@ Before the drills:
   not tried in the owner's terminal.
 
 Before step 4 (switch of `stg_events`):
-- Brief 11's `tools/readme_tables.py` and Brief 14's `handover/tests/test_real_project.py` build DuckDB without
-  `stg_events_external: false`; their tests would fail with the switch on (`docs/runbooks/switches.md`).
+- Done: Brief 11's `tools/readme_tables.py` and Brief 14's `handover/tests/test_real_project.py` set
+  `stg_events_external: false` themselves, so the switch does not turn them red.
 
-The distribution opt-in (point 16) stays off; the owner has not decided. It changes nothing until a source has 5 published batches (each
+The distribution opt-in (point 16) stays off (decided by the owner on 2026-12-29). It changes nothing until a source has 5 published batches (each
 real source has 1 or 2 today). Before it is switched on: a history median of 0 can block a source for good, a change of sign passes the
 factor test, small non-zero samples are widened by all rows, and `tests/test_checks_duckdb.py` asserts the list is empty.
 
