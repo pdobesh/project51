@@ -3,8 +3,8 @@
 The approved action of the data incident triage: the state machine `rl-data-action`. Contract: `brief-15/docs/interfaces.md`,
 section 9. Plan: `brief-15/PLAN.md`, B5. Settings: `docs/lab-settings.md`.
 
-What is below was checked with a mocked provider and an interpreter in Python. On 2026-12-30 the first real plan passed: one
-resource to add. No execution has run yet. The way it waits for Athena changed on 2026-12-31; that version has had no plan yet.
+What is below was checked with a mocked provider and an interpreter in Python. The stack is live since 2026-12-31; the version
+that asks Athena every 2 seconds followed on the same day (1 changed). No execution has run yet.
 
 ## What it creates
 

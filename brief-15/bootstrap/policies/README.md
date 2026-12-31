@@ -105,11 +105,10 @@ Logs API reference (type `LogGroup`) asks for `log-group:<name>:*` in a policy, 
 name without `:*` does not match the second form. The apply fragment therefore names both; both mean this one group.
 Brief 6 does not settle it: its pattern `/aws/lambda/rl-*` matched either form.
 
-Only the first apply can confirm:
+The first apply passed on 2026-12-30, so the list above is enough to create the stack. A destroy has not run. Still open:
 
 - which of the two ARN forms IAM checks for `CreateLogGroup`, `PutRetentionPolicy` and `DeleteLogGroup`; then remove the
   other one;
-- that the list above is complete. It comes from reading the provider and the documentation, not from a denied call;
 - whether creating a policy needs `InvokeGateway` and `ManageResourceScopedPolicy`, both in Brief 14's fragment.
 
 ## What the shared bootstrap has to provide

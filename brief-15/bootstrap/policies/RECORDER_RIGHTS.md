@@ -1,7 +1,8 @@
 # Who runs the recorder
 
 **Decided by the owner on 2026-12-24: the role `rl-data-operator`** (option A), with the two statements of
-`rl-data-operator.brief-15.json.tftpl`. Not deployed yet.
+`rl-data-operator.brief-15.json.tftpl`. Deployed with the shared bootstrap on 2026-12-26
+(`../brief-11/docs/runbook-owner.md`, step 6). The recorder has never run, so nothing has used them yet.
 
 `python -m triage_tools.record_task --profile <name>` reads one batch from Athena and writes the task on the owner's
 computer.

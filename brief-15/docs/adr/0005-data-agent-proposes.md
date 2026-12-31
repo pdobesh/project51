@@ -2,9 +2,9 @@
 
 Date: 2026-12-23. Status: **accepted** by the owner on 2026-12-23.
 
-Nothing here is measured. The live path is written and has never run, no task is recorded and no model has been
-called. The part that executes an approved action is written and tested offline only. It is not deployed and has never
-run.
+State on 2026-12-31; the decision is unchanged. Nothing here is measured: no task is recorded and no model has been
+called. The evidence tools are deployed since 2026-12-30, and only the live decision matrix has used them. The state machine
+that executes an approved action is deployed since 2026-12-31 and has never run.
 
 ## Context
 
@@ -66,10 +66,11 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
 
 ## What does not run yet
 
-- **The approved action in use**: the state machine `rl-data-action`, the workflow `data-action.yml` and the table
-  `rl_ops.ops_actions` exist as code and are not deployed. The owner approved `unpublish_batch` for a
-  poisoned record on 2026-12-23.
-- **The live path in use**: the gateway target, the function and the live command exist as code and are not deployed.
+- **The approved action in use**: the state machine `rl-data-action` is deployed with 0 executions, and the table
+  `rl_ops.ops_actions` exists. The workflow `data-action.yml` is only in `handover/`, so no approval can start an action
+  yet. The owner approved `unpublish_batch` for a poisoned record on 2026-12-23.
+- **The live path in use**: the gateway target and the function are deployed, and the gateway is in `ENFORCE`. The live
+  command `triage_agent/ask.py` has never run, so no agent has used the tools.
 - **Every measurement**: 43 tasks, the recordings, the scoreboard, the reference of the release gate.
 
 ## Consequences
@@ -139,7 +140,8 @@ act every time.
 - In the repository: `docs/interfaces.md` sections 4, 5, 7 and 8; `triage_ops/tests/`;
   `gateway/tests/decision_matrix.yaml`; the golden files in `bootstrap/tests/golden/`. `rl-data-agent` keeps the
   policy of Brief 14, and a test fails if this brief adds a template for it.
-- Missing until the live runs: `results/gateway/` (the live decision matrix) and the scoreboard in `README.md`.
+- The live decision matrix of 2026-12-30 in `results/gateway/`: 19 of 19 rows as `rl-data-agent`, 3 of 3 as `rl-data-eval`.
+- Missing until the live evaluation: the scoreboard in `README.md`.
 
 ## Amendment of 2026-12-26, accepted by the owner
 
