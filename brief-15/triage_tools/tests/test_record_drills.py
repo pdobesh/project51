@@ -167,6 +167,8 @@ def recorder(monkeypatch):
         calls.append(options)
         if options["--batch-id"] in main.refuse:
             return 1
+        if len(calls) == main.down:
+            return record_task.SOURCE_DOWN
         value = evidence(main.snapshot)
         value = json.loads(json.dumps(value).replace(value["batch"]["batch_id"], options["--batch-id"]))
         root = record_drills.Path(options["--out"])
@@ -177,7 +179,7 @@ def recorder(monkeypatch):
             (root / name / file).write_text(json.dumps(content), encoding="utf-8")
         return 0
 
-    main.refuse, main.calls, main.snapshot = set(), calls, "t901"
+    main.refuse, main.calls, main.snapshot, main.down = set(), calls, "t901", None
     monkeypatch.setattr(record_task, "main", main)
     return main
 
@@ -239,6 +241,20 @@ def test_a_refused_run_is_replaced_for_good(drills, recorder, on_time, capsys):
     assert command(drills, "--profile", "someone") == 1 and "moved or deleted?" in capsys.readouterr().out
 
 
+def test_it_stops_when_aws_does_not_answer_and_the_same_command_goes_on(drills, recorder, on_time, capsys):
+    """Every later run would wait for the same network, and none of them is to be left out."""
+    made = {batch for batches in drills.all().values() for batch in batches}
+    recorder.down = 5
+    assert command(drills, "--profile", "someone") == 1
+    out = capsys.readouterr().out
+    assert "stopped: AWS did not answer" in out and out.endswith("4 recorded, 0 refused\n") and not any(batch in out for batch in made)
+    first = [call["--batch-id"] for call in recorder.calls]
+    recorder.down, recorder.calls[:] = None, []
+    assert command(drills, "--profile", "someone") == 0 and "39 to record, 4 recorded already" in capsys.readouterr().out
+    rest = [call["--batch-id"] for call in recorder.calls]
+    assert first[-1] == rest[0] and len(rest) == 39 and set(first + rest) <= made, "from the run where it stopped, in the same order"
+
+
 @pytest.mark.parametrize("text", ["- 0000000000000001\n", "{", '- batch_id: "0000000000000001"\n', '- {batch_id: "0000000000000001", reason: " "}\n',
                                   '- {batch_id: "0000000000000001", reason: a}\n- {batch_id: "0000000000000001", reason: b}\n'])
 def test_a_run_is_left_out_only_with_a_reason(drills, recorder, capsys, text):
@@ -273,6 +289,11 @@ def test_an_age_on_the_wrong_side_of_the_window_is_reported(drills, recorder, ca
     assert command(drills, "--profile", "someone") == 1
     out = capsys.readouterr().out
     assert out.count("wrong side of the window") == 5 and "38 recorded, 5 refused" in out
+    recorder.calls[:] = []
+    for more, end in ((), "43 recorded already"), (("--profile", "someone"), "0 recorded, 5 refused"):
+        assert command(drills, *more) == 1, "a folder that nobody deleted does not become a task by a second run"
+        out = capsys.readouterr().out
+        assert out.count("wrong side of the window") == 5 and end in out and recorder.calls == []
     folder = next((drills.root.parent / "tasks").iterdir())
     assert record_drills._on_the_right_side(folder, "control") and not record_drills._on_the_right_side(folder, "upstream_outage")
 

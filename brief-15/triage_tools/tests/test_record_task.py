@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -12,8 +13,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from triage_tools import assemble, leak, readers, record_task, snapshot, vocabulary
+from triage_tools import assemble, leak, live, readers, record_task, snapshot, vocabulary
 from triage_tools.tests.helpers import evidence
+from triage_tools.tests.test_live import ADDRESS, OPERATIONS, Shaky, SSLError
 
 GIVEAWAY = {"label": "unit_change", "label_table": "rl_raw.events", "label_column": "detection_seconds", "reason": "distribution_block",
             "stage": "audit", "s3_key": "incoming/source=synthetic_drills/x", "execution_name": "unit_change-1"}
@@ -329,6 +331,42 @@ def test_a_failed_write_leaves_nothing_behind(lab, monkeypatch):
     assert list(work.root.iterdir()) == [] and not list(work.root.parent.glob(".recording-*"))
 
 
+@pytest.fixture
+def slept(monkeypatch):
+    seconds = []
+    monkeypatch.setattr(record_task.time, "sleep", seconds.append)
+    return seconds
+
+
+@pytest.mark.parametrize("times", [2, 99])
+def test_a_folder_that_another_program_still_reads(lab, monkeypatch, slept, times):
+    """A virus scanner opens new files, and Windows then refuses to rename their folder."""
+    work, rename, tries = lab("t904"), Path.rename, []
+
+    def busy(path, target):
+        tries.append(target)
+        if len(tries) <= times:
+            raise PermissionError
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", busy)
+    if times == 2:
+        assert snapshot.load_task(work.record()).snapshot == work.value and slept == [1, 2]
+        return
+    with pytest.raises(PermissionError):
+        work.record()
+    assert slept == [1, 2, 4, 8] and list(work.root.iterdir()) == [] and not list(work.root.parent.glob(".recording-*"))
+
+
+def test_no_folder_of_a_recording_has_closed_access_rights(lab, monkeypatch):
+    """tempfile makes its folders with the mode 0o700. On Windows, Python 3.12 turns that into a list of access rights that a rename
+    keeps: a task recorded that way could not be opened from PowerShell or Git Bash."""
+    work, modes, mkdir = lab("t904"), [], os.mkdir
+    monkeypatch.setattr(os, "mkdir", lambda path, mode=0o777, **more: modes.append(mode) or mkdir(path, mode, **more))
+    work.record()
+    assert modes and set(modes) == {0o777}
+
+
 def test_a_contract_with_two_types_for_one_field():
     contract = assemble.Contract({}, {"a": {"fields": {"n": "number"}, "required": []}, "b": {"fields": {"n": "string"}, "required": []}})
     assert contract.columns({"a", "b"}) == {"n": ("string", ["a", "b"])}, "a foreign event type must not hide the whole batch"
@@ -409,7 +447,7 @@ def test_a_live_recording(lab, capsys, monkeypatch):
     """The client of the profile goes to the live reader, and the rest is the way of the local rows."""
     work, seen = lab("t903"), []
     work.write()
-    monkeypatch.setattr(record_task, "AthenaReader", lambda client: seen.append(client) or readers.LocalReader(work.folder))
+    monkeypatch.setattr(record_task, "LiveReader", lambda client: seen.append(client) or readers.LocalReader(work.folder))
     arguments = options(work, "--profile", "someone", "--contract", str(work.contract), "--window-seconds", "480")
     assert record_task.main(arguments, lambda profile: f"client of {profile}") == 0
     assert seen == ["client of someone"] and capsys.readouterr().out.startswith("recorded t")
@@ -446,7 +484,7 @@ def test_a_live_recording_that_fails_writes_nothing_and_shows_no_message(lab, ca
 
     work = lab("t903")
     for client, code in ((refused, "profile: ValueError"), (lambda profile: Client(), "batch: ExpiredTokenException")):
-        assert record_task.main(options(work, "--profile", "secret-profile"), client) == 1
+        assert record_task.main(options(work, "--profile", "secret-profile"), client) == record_task.SOURCE_DOWN
         out = capsys.readouterr().out
         assert f"({code})" in out and "nothing was written" in out and "secret" not in out and "arn:" not in out
     assert list(work.root.iterdir()) == []
@@ -454,5 +492,31 @@ def test_a_live_recording_that_fails_writes_nothing_and_shows_no_message(lab, ca
 
 def test_without_boto3_the_command_says_so(lab, capsys, monkeypatch):
     monkeypatch.setitem(sys.modules, "boto3", None)  # an import of it fails, installed or not
-    assert record_task.main(options(lab("t903"), "--profile", "someone")) == 1
+    assert record_task.main(options(lab("t903"), "--profile", "someone")) == record_task.SOURCE_DOWN
     assert "(profile: ModuleNotFoundError)" in capsys.readouterr().out
+
+
+# --- a network that breaks -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("operation", OPERATIONS)
+def test_a_network_that_stays_broken(lab, capsys, slept, operation):
+    """Nothing is written, no address gets out, and the exit code says that it was not the batch."""
+    work, athena = lab("t903"), Shaky(operation, SSLError(ADDRESS), 99)
+    assert record_task.main(options(work, "--profile", "someone"), lambda profile: athena) == record_task.SOURCE_DOWN
+    shown = capsys.readouterr()
+    assert "(batch: SSLError)" in shown.out and "nothing was written" in shown.out and "111122223333" not in shown.out + shown.err
+    assert sum(slept) == sum(live.CALL_WAITS) and list(work.root.parent.glob(".recording-*")) == list(work.root.iterdir()) == []
+    assert [name for name, _ in athena.calls].count("stop_query_execution") == (operation == "get_query_execution"), "it may still run"
+
+
+@pytest.mark.parametrize("answer, code", [
+    (readers.ReaderError("column: scan_limit"), 1), (readers.ReaderError("fields: no_rows"), 1), (readers.ReaderError("batch: 403"), record_task.SOURCE_DOWN),
+    (IndexError("a row"), 1), (KeyError("QueryExecutionId"), 1)])
+def test_the_exit_code_says_whether_it_was_the_batch(lab, capsys, monkeypatch, answer, code):
+    def record(*args, **kwargs):
+        raise answer
+
+    monkeypatch.setattr(record_task, "record", record)
+    assert record_task.main(options(lab("t903"), "--profile", "someone"), lambda profile: None) == code
+    assert "nothing was written" in capsys.readouterr().out
