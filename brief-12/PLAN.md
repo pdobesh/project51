@@ -189,6 +189,10 @@ settled or found:
     `checks/limits.yaml`) and is **off**: the owner decided on 2026-12-29 to leave it off. A simulation on the same events (Python, not the
     SQL): without it 368 to 394 of 400 good batches are blocked, with both changes 0 of 400. The price: about 36 to 46
     percent of shifts by a factor of 10 pass, of 60 almost none, of 1000 none.
+    **2026-12-31, on AWS:** in step 6 of the runbook the check blocked 28 of 30 plain batches. A blocked batch never
+    enters the history, and the first five published batches had near-equal medians (the demo batch, the same rows
+    sent again, one batch that measured the speed, the first two of the series), so the history stayed narrow. The
+    owner opted `synthetic_drills` in the same day. The blocked batches stay quarantined; new ones make up the history.
 17. Brief 11 has taken the dbt files over into `brief-11/dbt/` and changed two of them (timestamps for Iceberg, an
    exact percentile). Its copy is the valid one. A batch that dbt loaded before `stg_events_external` is switched
    on has no `published` row, so `rl-data-unpublish` refuses it: corrections of such batches have to come first.
@@ -794,8 +798,8 @@ Before step 4 (switch of `stg_events`):
 - Done: Brief 11's `tools/readme_tables.py` and Brief 14's `handover/tests/test_real_project.py` set
   `stg_events_external: false` themselves, so the switch does not turn them red.
 
-The distribution opt-in (point 16) stays off (decided by the owner on 2026-12-29). It changes nothing until a source has 5 published batches (each
-real source has 1 or 2 today). Before it is switched on: a history median of 0 can block a source for good, a change of sign passes the
+The distribution opt-in (point 16) is on for `synthetic_drills` only (2026-12-31) and off for the real sources. It changes nothing until a source has 5 published batches (each
+real source has 1 or 2 today). Before it is switched on for one: a history median of 0 can block a source for good, a change of sign passes the
 factor test, small non-zero samples are widened by all rows, and `tests/test_checks_duckdb.py` asserts the list is empty.
 
 Simulated on DuckDB with `checks/limits.yaml` (2026-12-26, the script is not committed): with 30 plain batches of history 52 of 56 drill runs gave the

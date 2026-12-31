@@ -236,7 +236,7 @@ def test_every_check_has_a_block_or_warn_fixture():
     assert covered == set(CHECK_NAMES), f"checks without a failing fixture: {set(CHECK_NAMES) - covered}"
 
 
-# --- median_jump_sources: the opt-in of the distribution check (PLAN.md point 16), empty by default --
+# --- median_jump_sources: the opt-in of the distribution check (PLAN.md point 16) ----------------
 
 JUMP_SOURCE = "agent_b05"
 
@@ -265,8 +265,8 @@ USUAL = [98.0, 99.0, 100.0, 101.0, 102.0]
 ZEROS = [0.0] * 5
 
 
-def test_median_jump_is_off_by_default():
-    assert load_limits()["median_jump_sources"] == []
+def test_median_jump_is_on_for_the_drills_only():
+    assert load_limits()["median_jump_sources"] == ["synthetic_drills"]
 
 
 @pytest.mark.parametrize("values, history, off, on, median_on", [
