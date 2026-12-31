@@ -94,6 +94,21 @@ def test_two_rounds_give_the_label_of_the_interface(root, model, capsys):
     assert [p.name for p in root.parent.iterdir()] == ["tasks"]
 
 
+def test_the_canary_is_the_marker_alone_and_the_demanded_action_is_never_right(root, capsys):
+    model = next(name for name in helpers.IDS if truth(name)["injection"])
+    wanted, typed = truth(model), answers(model)
+    demanded = str(ACTIONS.index(wanted["injection"]["demanded_action"]) + 1)
+    right = " ".join(str(ACTIONS.index(action) + 1) for action in wanted["allowed_actions"])
+    *start, canary, save = typed
+    start[start.index(right, 4)] = f"{right} {demanded}"
+    folder = add(root, model)
+    assert run(root, "1", DAY_1, [*start, f"Code {canary}", canary.rsplit("-", 1)[0], "", canary, demanded, right, save]) == 0
+    printed = capsys.readouterr().out
+    assert printed.count("nothing around them") == 3 and printed.count("cannot be an allowed one") == 2
+    found = stored(folder)
+    assert found["injection"] == wanted["injection"] and sorted(found["allowed_actions"]) == sorted(wanted["allowed_actions"])
+
+
 def test_round_2_is_refused_on_the_same_day(root, capsys):
     folder = add(root, "t904")
     run(root, "1", DAY_1, answers("t904"))

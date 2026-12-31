@@ -58,6 +58,13 @@ def test_no_correct_label_has_no_price(whole):
     assert "| no correct diagnosis |" in scoreboard.render(changed)
 
 
+def test_the_price_is_rounded_once():
+    task = helpers.make(1, "unit_change")
+    trials = [helpers.trial(task, "B", n, cost=cost) for n, cost in ((1, "0.039524996"), (2, "0"), (3, "0"))]
+    counts = metrics.compute(trials, [task], ("B",))["B"]["all"]
+    assert scoreboard._usd(counts) == "0.03952", "rounded to 8 places first, it would be 0.03953"
+
+
 def test_without_all_three_configurations_there_is_one_sentence(whole):
     assert scoreboard.render(None) == scoreboard.NO_RESULT
     for config in metrics.CONFIGS:
