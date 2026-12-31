@@ -51,9 +51,9 @@ run "the_definition_is_filled_in" {
 
   assert {
     condition = (
-      jsondecode(aws_sfn_state_machine.action.definition).States.WriteStarted.Parameters.QueryString == trimspace(file("sql/write_action.sql"))
-      && jsondecode(aws_sfn_state_machine.action.definition).States.WriteEnd.Parameters.QueryString == trimspace(file("sql/write_action.sql"))
-      && jsondecode(aws_sfn_state_machine.action.definition).States.ReadStatus.Parameters.QueryString == trimspace(file("sql/batch_status.sql"))
+      jsondecode(aws_sfn_state_machine.action.definition).States.WriteStarted.Branches[0].States.WriteStartedStart.Parameters.QueryString == trimspace(file("sql/write_action.sql"))
+      && jsondecode(aws_sfn_state_machine.action.definition).States.WriteEnd.Branches[0].States.WriteEndStart.Parameters.QueryString == trimspace(file("sql/write_action.sql"))
+      && jsondecode(aws_sfn_state_machine.action.definition).States.ReadStatus.Branches[0].States.ReadStatusStart.Parameters.QueryString == trimspace(file("sql/batch_status.sql"))
     )
     error_message = "The statements are the files under sql/, unchanged."
   }

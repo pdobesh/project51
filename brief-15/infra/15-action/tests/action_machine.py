@@ -2,7 +2,7 @@
 
 A small interpreter, for the states and functions that this one definition uses; anything else raises. From Brief 12 come
 only the migration runner and its first migration, so the table and the view are the real ones. Two points are simpler
-than AWS: a failing task is not retried, and a path to a missing value ends the test with a KeyError.
+than AWS: nobody waits before a retry, and a path to a missing value ends the test with a KeyError.
 """
 
 from __future__ import annotations
@@ -40,6 +40,16 @@ def definition() -> dict:
     return json.loads(re.sub(r"\$\{(\w+)\}", lambda match: VALUES[match.group(1)], text))
 
 
+def every_state(graph: dict) -> dict[str, dict]:
+    """The states of a graph and those inside its Parallel states. AWS wants each name once in a whole definition."""
+    found = list(graph["States"].items())
+    for state in graph["States"].values():
+        for branch in state.get("Branches", []):
+            found += every_state(branch).items()
+    assert len(dict(found)) == len(found), "a name is used twice"
+    return dict(found)
+
+
 def migrate_tool():
     """tools/migrate.py of Brief 12, by path: standard library only, and its package name is not ours to import."""
     spec = importlib.util.spec_from_file_location("brief_12_migrate", BRIEF_12 / "tools" / "migrate.py")
@@ -72,35 +82,53 @@ class TaskError(Exception):
 
 
 class Aws:
-    """`fail` maps a state name to the error it raises. `unpublish` is the list of statuses that DescribeExecution gives,
-    the last one for ever."""
+    """`fail` maps the name of a task to the error it raises, each time. `unpublish` is the list of statuses that
+    DescribeExecution gives, the last one for ever. `query` maps WriteStarted, ReadStatus or WriteEnd to such a list for
+    each attempt at its query, the last list for every further attempt. Only a query that will succeed changes a table."""
 
-    def __init__(self, con, *, fail: dict[str, str] | None = None, unpublish: tuple[str, ...] = ("SUCCEEDED",)):
-        self.con, self.fail, self.unpublish = con, fail or {}, list(unpublish)
+    def __init__(self, con, *, fail: dict[str, str] | None = None, unpublish: tuple[str, ...] = ("SUCCEEDED",),
+                 query: dict[str, list[tuple[str, ...]]] | None = None):
+        self.con, self.fail, self.unpublish, self.query = con, fail or {}, list(unpublish), query or {}
         self.started: list[dict] = []
         self.queries: list[dict] = []
+        self.attempts: list[str] = []
+        self.states: dict[str, list[str]] = {}
+        self.stopped: list[str] = []
         self.results: dict[str, list] = {}
 
     def task(self, name: str, resource: str, params: dict) -> dict:
         if name in self.fail:
             raise TaskError(self.fail[name])
         return {
-            "arn:aws:states:::athena:startQueryExecution.sync": self._query,
+            "arn:aws:states:::athena:startQueryExecution": functools.partial(self._query, name.removesuffix("Start")),
+            "arn:aws:states:::athena:getQueryExecution": self._ask,
+            "arn:aws:states:::athena:stopQueryExecution": self._stop,
             "arn:aws:states:::athena:getQueryResults": self._results,
             "arn:aws:states:::states:startExecution": self._start,
             "arn:aws:states:::aws-sdk:sfn:describeExecution": self._describe,
         }[resource](params)
 
-    def _query(self, params: dict) -> dict:
+    def _query(self, name: str, params: dict) -> dict:
         """Like Athena: the text of each parameter takes the place of its question mark, as it is."""
         self.queries.append(params)
         parts = params["QueryString"].split("?")
         assert len(parts) == len(params["ExecutionParameters"]) + 1, "one value for each question mark"
         sql = parts[0] + "".join(value + part for value, part in zip(params["ExecutionParameters"], parts[1:], strict=True))
-        rows = self.con.execute(sqlglot.transpile(sql, read="trino", write="duckdb")[0]).fetchall()
         query_id = f"q-{len(self.queries)}"
-        self.results[query_id] = rows
-        return {"QueryExecution": {"QueryExecutionId": query_id}}
+        plans = self.query.get(name, [("RUNNING", "SUCCEEDED")])
+        self.states[query_id] = list(plans[min(self.attempts.count(name), len(plans) - 1)])
+        self.attempts.append(name)
+        if self.states[query_id][-1] == "SUCCEEDED":
+            self.results[query_id] = self.con.execute(sqlglot.transpile(sql, read="trino", write="duckdb")[0]).fetchall()
+        return {"QueryExecutionId": query_id}
+
+    def _ask(self, params: dict) -> dict:
+        states = self.states[params["QueryExecutionId"]]
+        return {"QueryExecution": {**params, "Status": {"State": states.pop(0) if len(states) > 1 else states[0]}}}
+
+    def _stop(self, params: dict) -> dict:
+        self.stopped.append(params["QueryExecutionId"])
+        return {}
 
     def _results(self, params: dict) -> dict:
         rows = [{"Data": [{"VarCharValue": str(value)} for value in row]} for row in self.results[params["QueryExecutionId"]]]
@@ -134,7 +162,7 @@ def _value(text: str, data, context):
             assert isinstance(argument, str)
         head, *rest = arguments[0].split("{}")
         return head + "".join(value + part for value, part in zip(arguments[1:], rest, strict=True))
-    return {"Array": lambda: arguments, "MathAdd": lambda: sum(arguments)}[call.group(1)]()
+    return {"Array": lambda: arguments, "MathAdd": lambda: sum(arguments), "JsonToString": lambda: json.dumps(*arguments)}[call.group(1)]()
 
 
 def _fill(template, data, context):
@@ -147,6 +175,8 @@ def _fill(template, data, context):
 def _holds(rule: dict, data, context) -> bool:
     if "And" in rule:
         return all(_holds(part, data, context) for part in rule["And"])
+    if "Or" in rule:
+        return any(_holds(part, data, context) for part in rule["Or"])
     if "Not" in rule:
         return not _holds(rule["Not"], data, context)
     (operator, wanted), = ((key, value) for key, value in rule.items() if key not in ("Variable", "Next"))
@@ -161,27 +191,40 @@ def _holds(rule: dict, data, context) -> bool:
     }[operator]()
 
 
+def _takes(rule: dict, error: str) -> bool:
+    """States.TaskFailed stands for every error except States.Timeout."""
+    wanted = set(rule["ErrorEquals"])
+    return bool(wanted & {error, "States.ALL"}) or ("States.TaskFailed" in wanted and error != "States.Timeout")
+
+
 class Execution:
-    """One run: `status` is SUCCEEDED or FAILED, `error` that of the Fail state, `visited` the states in order."""
+    """One run: `status` is SUCCEEDED or FAILED, `error` that of the Fail state, `visited` the states in order, also those
+    inside a query. A retry counts as a visit, as on the bill."""
 
     def __init__(self, aws: Aws, given: dict, name: str):
         self.visited: list[str] = []
         self.error: str | None = None
-        asl = definition()
-        context = {"Execution": {"Name": name}}
-        data, state = copy.deepcopy(given), asl["StartAt"]
-        while state:
-            self.visited.append(state)
-            data, state = self._step(aws, state, asl["States"][state], data, context)
+        try:
+            self._graph(aws, definition(), copy.deepcopy(given), {"Execution": {"Name": name}})
+        except TaskError as error:
+            self.error = error.error
         self.status = "FAILED" if self.error else "SUCCEEDED"
+
+    def _graph(self, aws: Aws, graph: dict, data, context):
+        """The output of a machine or of a branch. A Fail state, and an error that no Catch takes, raise."""
+        name = graph["StartAt"]
+        while name:
+            self.visited.append(name)
+            data, name = self._step(aws, name, graph["States"][name], data, context)
+        return data
 
     def _step(self, aws: Aws, name: str, state: dict, data, context):
         kind = state["Type"]
         if kind == "Succeed":
             return data, None
         if kind == "Fail":
-            self.error = state["Error"]
-            return data, None
+            assert state["Cause"] if "Cause" in state else _value(state["CausePath"], data, context)
+            raise TaskError(state["Error"])
         if kind == "Wait":
             return data, state["Next"]
         if kind == "Choice":
@@ -189,14 +232,33 @@ class Execution:
         if kind == "Pass":
             result = _fill(state["Parameters"], data, context) if "Parameters" in state else copy.deepcopy(state["Result"])
         else:
-            assert kind == "Task", kind
             try:
-                result = _fill(state["ResultSelector"], aws.task(name, state["Resource"], _fill(state["Parameters"], data, context)), context)
+                result = self._work(aws, name, state, data, context)
             except TaskError as error:
-                rule = next(rule for rule in state["Catch"] if {error.error, "States.ALL"} & set(rule["ErrorEquals"]))
+                rule = next((rule for rule in state.get("Catch", []) if _takes(rule, error.error)), None)
+                if rule is None:
+                    raise
                 return {**data, rule["ResultPath"][2:]: {"Error": error.error}}, rule["Next"]
         path = state.get("ResultPath", "$")
         return (result if path == "$" else {**data, path[2:]: result}), state["Next"]
+
+    def _work(self, aws: Aws, name: str, state: dict, data, context):
+        """The result of a Task or a Parallel state, after the retries that its first fitting rule allows."""
+        assert state["Type"] in ("Task", "Parallel"), state["Type"]
+        used: list[int] = []
+        while True:
+            try:
+                if state["Type"] == "Task":
+                    result = aws.task(name, state["Resource"], _fill(state["Parameters"], data, context))
+                else:
+                    result = [self._graph(aws, branch, copy.deepcopy(data), context) for branch in state["Branches"]]
+                return _fill(state["ResultSelector"], result, context) if "ResultSelector" in state else result
+            except TaskError as error:
+                number, rule = next(((number, rule) for number, rule in enumerate(state["Retry"]) if _takes(rule, error.error)), (None, None))
+                if rule is None or used.count(number) == rule["MaxAttempts"]:
+                    raise
+                used.append(number)
+                self.visited.append(name)
 
 
 def log_batch(con, batch_id: str, status: str, at: str = "2026-12-23 09:00:00") -> None:

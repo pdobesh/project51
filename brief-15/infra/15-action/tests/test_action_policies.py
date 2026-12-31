@@ -9,7 +9,7 @@ import json
 import re
 
 import pytest
-from action_machine import ACCOUNT, definition
+from action_machine import ACCOUNT, definition, every_state
 
 from bootstrap import render
 from triage_ops import proposal_store
@@ -75,16 +75,20 @@ def test_every_statement_allows_and_names_the_account(role):
 def test_the_policy_covers_the_calls_of_the_definition():
     """A new state has to bring its right with it."""
     needs = {
-        "arn:aws:states:::athena:startQueryExecution.sync": "athena:StartQueryExecution",
+        "arn:aws:states:::athena:startQueryExecution": "athena:StartQueryExecution",
+        "arn:aws:states:::athena:getQueryExecution": "athena:GetQueryExecution",
+        "arn:aws:states:::athena:stopQueryExecution": "athena:StopQueryExecution",
         "arn:aws:states:::athena:getQueryResults": "athena:GetQueryResults",
         "arn:aws:states:::states:startExecution": "states:StartExecution",
         "arn:aws:states:::aws-sdk:sfn:describeExecution": "states:DescribeExecution",
     }
-    states = definition()["States"].values()
+    states = every_state(definition()).values()
     allowed = pairs("rl-data-action")
     assert {needs[state["Resource"]] for state in states if state["Type"] == "Task"} <= {action for action, _ in allowed}
     parameters = [state["Parameters"] for state in states if state["Type"] == "Task"]
-    for query in (item for item in parameters if "WorkGroup" in item):
+    queries = [item for item in parameters if "WorkGroup" in item]
+    assert len(queries) == 3
+    for query in queries:
         assert ("athena:StartQueryExecution", f"arn:aws:athena:eu-north-1:{ACCOUNT}:workgroup/{query['WorkGroup']}") in allowed
         assert ("s3:PutObject", query["ResultConfiguration"]["OutputLocation"].replace("s3://", "arn:aws:s3:::") + "*") in allowed
         assert all(("glue:GetTable", f"{GLUE}:table/rl_ops/{table}") in allowed for table in re.findall(r"rl_ops\.(\w+)", query["QueryString"]))
