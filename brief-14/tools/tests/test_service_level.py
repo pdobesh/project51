@@ -103,7 +103,7 @@ def test_a_good_state_is_ok_and_uses_counts_not_percentages(world):
         sl.SNAPSHOTS: ("5 of 5 tables", "ok"),
     }
     assert "%" not in page
-    assert "**This is a proposal:**" in page
+    assert "The contracts are active." in page
     assert "FIXTURES" not in page
 
 
@@ -252,10 +252,14 @@ def test_snapshots_and_releases_that_do_not_match(world):
 def test_the_promise_comes_from_the_contracts(world, tmp_path):
     folder = tmp_path / "serve"
     shutil.copytree(sl.CONTRACTS, folder)
-    assert sl.promise(MODEL, folder) == sl.Promise(1, False)
+    assert sl.promise(MODEL, folder) == sl.Promise(1, True)
     paths = sorted(folder.glob("*.odcs.yaml"))
+    active = paths[0].read_text(encoding="utf-8")
+    paths[0].write_text(active.replace("status: active", "status: draft"), encoding="utf-8")
+    assert "**This is a proposal:**" in world.page(contracts=folder), "one draft is enough"
+    paths[0].write_text(active, encoding="utf-8")
     for path in paths:
-        path.write_text(path.read_text(encoding="utf-8").replace("status: draft", "status: active").replace("    value: 1\n", "    value: 2\n"), encoding="utf-8")
+        path.write_text(path.read_text(encoding="utf-8").replace("    value: 1\n", "    value: 2\n"), encoding="utf-8")
     page = world.page(contracts=folder)
     assert "within 2 days" in page and "The contracts are active." in page
     paths[0].write_text(paths[0].read_text(encoding="utf-8").replace("    value: 2\n", "    value: 3\n"), encoding="utf-8")

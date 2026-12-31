@@ -6,7 +6,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: rl_serve.srv_gate_summary
 name: Evaluations of the triage agent
-status: draft
+status: active
 description:
   purpose: >-
     One row per evaluation of Brief 10, agent configuration and split of the tasks, for the metric tool of Brief 14.
@@ -92,6 +92,6 @@ slaProperties:
     unit: d
     element: srv_gate_summary.eval_date
     description: >-
-      A proposal to the owner, not approved yet. An evaluation is in this table at most one day after its events are
+      Approved by the owner on 2026-12-31. An evaluation is in this table at most one day after its events are
       published in rl_stg.stg_events, not one day after eval_date. It holds only while the lab runs: only
       dbt-deploy.yml rebuilds the table, a person starts it, and there is no schedule.

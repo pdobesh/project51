@@ -1,7 +1,7 @@
 # Reference: AgentCore Gateway and Policy in this lab
 
-> **Draft, proposed by Brief 14 on 2026-12-23. Not approved by the owner.** After approval, the owner or the
-> main session moves it to the repository root. Until then the briefs' own texts take precedence.
+> **Approved by the owner on 2026-12-31.** Proposed by Brief 14 on 2026-12-23, corrected after the live runs of 2026-12-30. It
+> stays in this folder, because other files cite this path. What is marked **NOT VERIFIED** stays open (section 13).
 
 For the sessions of Briefs 13, 14 and 15 and for the owner: what is known about the AgentCore gateway and its
 policy engine, so that nobody has to read Briefs 6 and 7 again. It covers Gateway and Policy only, not Runtime,

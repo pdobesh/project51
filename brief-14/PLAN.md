@@ -189,7 +189,7 @@ Zdroj: `review/kontrola-planu-2026-12-23.md`. Vlastník potvrdil U1 až U12 bez 
 | U8 | Athena účtuje nejméně 10 MB na dotaz. | Cena v D16 s minimem. | `evals/data_qa/pricing.json`; sazba 5,00 USD za TB přečtená z ceníku AWS 2026-12-23 |
 | U9 | Brány 14 a 15 hashují tytéž šablony. | Výslovný seznam souborů; test, že cizí politika nejmenuje akci `metric___*` ani `sql___*`. | `config_inputs.yaml`, `config_hash.py`, `test_foreign_policies.py` hotové |
 | U10 | Brief 15 chtěl začít v `LOG_ONLY`, což by vypnulo vynucování i tady. | Režim patří `14-serve` a po `ENFORCE` se nevrací; harness před během pošle kanárka. | kanárek je řádek 11 matice a `evals/data_qa/run.py` ho pošle před každým živým během |
-| U11 | `reference-agentcore.md` nenavrhuje nikdo. | Koncept v `brief-14/docs/`. | koncept hotový, čeká na schválení |
+| U11 | `reference-agentcore.md` nenavrhuje nikdo. | Koncept v `brief-14/docs/`. | schváleno vlastníkem 2026-12-31, zůstává v `brief-14/docs/` |
 | U12 | Pořadí kroků. | Oddíl 9. | zapsáno |
 
 Co se při zapracování ukázalo jinak:

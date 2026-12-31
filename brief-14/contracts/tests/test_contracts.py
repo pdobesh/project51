@@ -57,7 +57,7 @@ def test_one_contract_per_serving_table():
 @every_table
 def test_head_of_the_contract(table):
     contract = CONTRACTS[table]
-    assert (contract["apiVersion"], contract["kind"], contract["status"]) == ("v3.1.0", "DataContract", "draft")
+    assert (contract["apiVersion"], contract["kind"], contract["status"]) == ("v3.1.0", "DataContract", "active")
     assert contract["id"] == f"rl_serve.{table}"
     assert major((REPO / FOLDER / f"{table}{SUFFIX}").read_text(encoding="utf-8")) == 1
     assert contract["team"]["name"] == "aws-reliability-lab" and "members" not in contract["team"]
@@ -130,7 +130,7 @@ def test_the_promised_lag(table):
     [sla] = CONTRACTS[table]["slaProperties"]
     assert (sla["property"], sla["value"], sla["unit"]) == ("latency", 1, "d")
     assert sla["element"] == f"{table}.{DATASETS[table].time_column}"
-    for words in ("proposal to the owner", "rl_stg.stg_events", "only while the lab runs", "no schedule"):
+    for words in ("Approved by the owner", "rl_stg.stg_events", "only while the lab runs", "no schedule"):
         assert words in sla["description"], words
 
 

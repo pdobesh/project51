@@ -610,7 +610,7 @@ want all 120.
 - **Before:** step 13. Step 12's commit does not hold the files under `results/data-agent/`.
 - **Commit** `results/data-agent/service-level/` and `demo/` (and `matrix/` if you did step 11a), after `public-repo-security`. The file of step 13 is in
   `demo/`, so it comes after step 12's commit.
-- **Approve or correct** [reference-agentcore.md](reference-agentcore.md), still a draft, and the latency of one day in
+- **Approved already** (2026-12-31): [reference-agentcore.md](reference-agentcore.md) and the latency of one day in
   `contracts/serve/`. If you skip the injection check, Lake Formation or arm F, write "not done" with your reason in README.md.
 - **Finish** [ADR 0004](adr/0004-metric-tool-not-sql.md) (its section "Before this can be accepted") and the state in
   [README.md](../README.md).

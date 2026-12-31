@@ -7,7 +7,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: rl_serve.srv_data_drills
 name: Data incident drills
-status: draft
+status: active
 description:
   purpose: >-
     One row per run of a data incident drill of Brief 12, for the metric tool of Brief 14. The table srv_data_drills
@@ -83,6 +83,6 @@ slaProperties:
     unit: d
     element: srv_data_drills.run_date
     description: >-
-      A proposal to the owner, not approved yet. A run is in this table at most one day after its event is published
+      Approved by the owner on 2026-12-31. A run is in this table at most one day after its event is published
       in rl_stg.stg_events, not one day after run_date. It holds only while the lab runs: only dbt-deploy.yml
       rebuilds the table, a person starts it, and there is no schedule.
