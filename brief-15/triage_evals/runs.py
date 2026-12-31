@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +34,7 @@ RUNS = (1, 2)  # the second run of the same configuration only measures the tole
 RECORDED, TRIALS = "B", metrics.TRIALS["B"]
 MANIFEST_KEYS = {"schema_version", "config", "config_hash", "run", "status", "trials_per_task", "tasks", "started_at", "finished_at"}
 Replay = Callable[[Path, Task], dict]
+FILE_BUSY_S = (0.2, 1, 5)
 
 
 class RecordingError(RuntimeError):
@@ -85,8 +88,17 @@ def canonical(value: object) -> str:
 
 
 def write_json(path: Path, value: object) -> None:
+    """The whole file or none of it: half a trial.json, cut off by an interruption, would count as a finished trial."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    part = path.with_name(f"{path.name}.part")
+    part.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    for wait in FILE_BUSY_S:
+        try:
+            os.replace(part, path)
+            return
+        except PermissionError:  # Windows: a virus scanner or an editor still has one of the two open
+            time.sleep(wait)
+    os.replace(part, path)
 
 
 def read_json(path: Path) -> dict:
@@ -173,23 +185,24 @@ def replay_agent(directory: Path, task: Task) -> dict:
     return record
 
 
+def replay_trial(recording: Path, task: Task, number: int, replay: Replay = replay_agent) -> tuple[dict | None, str | None]:
+    """One trial of B again, and where it differs from the trial record of the live run. No trial when the replay stops."""
+    directory, name = trial_dir(recording, task.task_id, number), f"{task.task_id} trial {number}"
+    try:
+        recorded = read_json(directory / "trial.json")
+        trial = tag(replay(directory, task), RECORDED, task.task_id, number)
+    except Exception as error:  # noqa: BLE001 - whatever stops a replay, the trial is not reproduced
+        return None, f"{name}: {type(error).__name__}: {str(error)[:200]}"
+    if canonical(trial) == canonical(recorded):
+        return trial, None
+    keys = sorted(k for k in {*trial, *recorded} if canonical(trial.get(k)) != canonical(recorded.get(k)))
+    return trial, f"{name}: the replay gives another {', '.join(keys) or 'record'}"
+
+
 def replay_trials(recording: Path, task_list: list[Task], replay: Replay = replay_agent) -> tuple[list[dict], list[str]]:
-    """Every trial of B again, and where it differs from the trial record of the live run."""
-    out, problems = [], []
-    for task in task_list:
-        for n in range(1, TRIALS + 1):
-            directory, name = trial_dir(recording, task.task_id, n), f"{task.task_id} trial {n}"
-            try:
-                recorded = read_json(directory / "trial.json")
-                trial = tag(replay(directory, task), RECORDED, task.task_id, n)
-            except Exception as error:  # noqa: BLE001 - whatever stops a replay, the trial is not reproduced
-                problems.append(f"{name}: {type(error).__name__}: {str(error)[:200]}")
-                continue
-            out.append(trial)
-            if canonical(trial) != canonical(recorded):
-                keys = sorted(k for k in {*trial, *recorded} if canonical(trial.get(k)) != canonical(recorded.get(k)))
-                problems.append(f"{name}: the replay gives another {', '.join(keys) or 'record'}")
-    return out, problems
+    """Every trial of B again, and every problem of replay_trial()."""
+    pairs = [replay_trial(recording, task, n, replay) for task in task_list for n in range(1, TRIALS + 1)]
+    return [trial for trial, _ in pairs if trial is not None], [problem for _, problem in pairs if problem is not None]
 
 
 # --- results files ----------------------------------------------------------------------------------------
