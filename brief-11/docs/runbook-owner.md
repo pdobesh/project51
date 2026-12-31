@@ -1,6 +1,6 @@
 # Runbook for the owner: from the second probe to the clean-up
 
-**State on 2026-12-29.** Steps 1 to 12 and 14 to 18 are done, step 11 except the count after the second load. Step 13 waits for Brief 10. Every later step is **not done**. Tool options and file names are
+**State on 2026-12-31.** Steps 1 to 12 and 14 to 18 are done, step 11 except the count after the second load. Steps 15 to 17 were run a second time on 2026-12-30, for Brief 14. Step 13 is not run: on 2026-12-29 the owner decided not to wait for Brief 10. Every later step is **not done**. Tool options and file names are
 checked by `tests/test_runbook.py`. The commands of the steps that are not done have not been run.
 
 | Step | What | Marks | Can it start? |
@@ -18,7 +18,7 @@ checked by `tests/test_runbook.py`. The commands of the steps that are not done 
 | 10 | First dbt build | costs | after 9 |
 | 11 | Second load, second build, measurement at 1x | costs | after 10 |
 | 12 | Save the marts | costs | after 11 |
-| 13 | Compare with the scoreboard of Brief 10 | | **waits for Brief 10** |
+| 13 | Compare with the scoreboard of Brief 10 | | **not run**, the owner does not wait for Brief 10 |
 | 14 | Parity and the pull request build | costs | after 10 |
 | 15 | Load the synthetic volume | costs | after the check of O1 |
 | 16 | Measurement at 100x and the cancelled query | costs | after 15; needs O1 |
@@ -524,7 +524,7 @@ $PY -m tools.measure mart --profile "$PROFILE" --mart mart_drill_slo
 
 ## Step 13: Compare with the scoreboard of Brief 10
 
-**Waits for Brief 10.** It has no live evaluation, so today the tool ends with code 3. Until then the acceptance point is "not met".
+**Not run: on 2026-12-29 the owner decided not to wait for Brief 10.** It has no live evaluation, so the tool ends with code 3, and the acceptance point is "not met". The step stays here for the case that a live result appears before the clean-up.
 
 - **Why:** `mart_gate_summary` has to give the same numbers as Brief 10.
 - **Before,** in this order:

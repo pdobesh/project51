@@ -4,12 +4,14 @@ The lab's own drills, agent runs, tool calls and evaluations become tables: even
 catalog, models in dbt, queries in Athena. One mart answers from data what a correct outcome costs for each agent
 configuration.
 
-**State on 2026-12-29: the lake is deployed, loaded, built and measured.** The stack `11-lake` is applied, the 540 events
-of the collectors are in the lake, and the models were built on Athena with and without the synthetic volume, which is
-removed again. The acceptance table below says which checks are met. The [runbook](docs/runbook-owner.md) has what is
-left: the comparison with Brief 10 and the clean-up. One run of the table care succeeded on 2026-12-29 and its schedule is off again. The
-probe of 2026-12-24 found all 22 calls and 16 tests as expected, Iceberg included, and left nothing behind
-([record](docs/evidence/probe-2026-12-24.json)). The question about the cost has no real answer yet: Brief 10 has no live evaluation, and every evaluation below is generated.
+**State on 2026-12-31: the lake is deployed, loaded, built and measured.** The stack `11-lake` is applied, the 540 events
+of the collectors are in the lake, and the models were built on Athena with and without the synthetic volume. The volume
+was loaded a second time on 2026-12-30 for the large table of Brief 14 and removed again. The acceptance table below says
+which checks are met. The [runbook](docs/runbook-owner.md) has what is left: the clean-up. The comparison with Brief 10
+is not run: it has no live evaluation, and the owner decided not to wait for it, so every evaluation below is generated
+and the question about the cost has no real answer. One run of the table care succeeded on 2026-12-29 and its schedule is
+off again. The probe of 2026-12-24 found all 22 calls and 16 tests as expected, Iceberg included, and left nothing behind
+([record](docs/evidence/probe-2026-12-24.json)).
 
 `tools/readme_tables.py` writes the tables between the `table` comments from result files. Do not edit them by hand.
 
@@ -242,7 +244,7 @@ source repositories at pinned commits
 | CI is green without AWS credentials and fails when a fixture breaks its schema | **Met.** `ci.yml` has no AWS access and is green on `main`. On a broken fixture it failed: [pull request 10](https://github.com/pdobesh/project51/pull/10), closed without merge, four tests of `brief-11` red |
 | Every collector run twice gives identical files; loading twice adds no rows | **Partly: seen, no evidence file.** Collectors: offline. In the lake the second load uploaded nothing, and the dbt log of the volume showed six windows adding 1,000,127 rows and the first window run again adding none. No tool stored this |
 | Parity: equal counts and hashes for every core and mart table | **Met.** 11 of 11 tables equal, built from the committed fixtures: [result](results/lake/parity.md) |
-| `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Waits for a live result of Brief 10 |
+| `mart_gate_summary` reproduces the scoreboard of Brief 10 | **Not met.** Brief 10 has no live result, and the owner decided on 2026-12-29 not to wait for it |
 | A pull request builds only the changed model and its children, reports the bytes, and its database is gone afterwards | **Met.** [Pull request 9](https://github.com/pdobesh/project51/pull/9) built only the changed `mart_drill_slo` (4 of 4 steps) and commented 8 queries, 1,288 bytes, 0.00029 USD; after it was merged the job [`cleanup`](https://github.com/pdobesh/project51/actions/runs/52311044784) passed and its database was gone |
 | A query without a partition filter is cancelled by the workgroup limit | **Met.** With 1,000,127 synthetic tool calls in the lake, the limit of `rl-data-ci` cancelled a query at 100,000,000 bytes: [result](results/lake/scan-limit.json) |
 | Nothing is left in the account after the clean-up | **Not met.** The clean-up was not run on purpose: Briefs 12 to 15 use the lake |
