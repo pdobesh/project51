@@ -14,6 +14,8 @@
 | 6 | more controls with a false alarm than in the reference, for A, B or D                               |
 | 7 | fewer tasks with a correct label than in the reference minus the tolerance, for A, B or D           |
 | 8 | the scoreboard in README.md is not the one that the replayed trials give                            |
+| 9 | a new reference.json is not what --write-reference makes from the two committed runs, or run 2      |
+|   | does not replay                                                                                     |
 
 One exception, as in Brief 10: before the first recording is committed (no recording and no reference.json, now or at
 the base commit) a hash without a recording is a warning in rule 1, because the gate cannot ask for a live run that was
@@ -256,6 +258,43 @@ def _check_results(report: Report, task_list: list[Task], paths: Paths, full: st
     return now
 
 
+def _reference_is_new(paths: Paths, base: str | None) -> bool:
+    if not paths.reference.exists():
+        return False
+    try:
+        before = at_base(base, paths.reference, paths.root)
+    except BaseUnknown:
+        return True
+    return before is None or before.replace(b"\r\n", b"\n") != paths.reference.read_bytes().replace(b"\r\n", b"\n")
+
+
+def _check_new_reference(report: Report, task_list: list[Task], paths: Paths, base: str | None, full: str | None, replay: runs.Replay) -> None:
+    """Rule 9. Its numbers are the limits of every later change, so nobody may write them by hand. Only while it is new: later the
+    recordings of an old release may go. Rule 4 replays run 1, this one run 2, which gives the tolerance."""
+    if not _reference_is_new(paths, base):
+        report.add(SKIP, 9, "no new reference.json")
+        return
+    if full is None:
+        report.add(FAIL, 9, "a new reference.json needs the complete recordings of the current configuration, see rule 1")
+        return
+    first, second = runs.RUNS
+    recording = paths.recording(full, second)
+    problems = [f"{recording.name}: {p}" for p in runs.recording_problems(recording, full, second, [t.task_id for t in task_list])]
+    if not problems:
+        agent_trials, problems = runs.replay_trials(recording, task_list, replay)
+    try:
+        if not problems:
+            now = runs.results_body(runs.compose(task_list, agent_trials), full, second)
+            problems, _ = _results_problems(paths.results_file(full, second), now, f"--results --run {second}")
+        made = make_reference(*(runs.read_json(paths.results_file(full, run)) for run in (first, second)), task_list)
+        written = runs.read_json(paths.reference)
+        wrong = sorted(key for key in {*made, *written} - {"written_at"} if runs.canonical(made.get(key)) != runs.canonical(written.get(key)))
+        problems += [f"reference.json differs from the two runs in {', '.join(wrong)}: python -m triage_evals.gate --write-reference RUN1 RUN2"] if wrong else []
+    except (KeyError, ValueError, RecordingError, rules.RulesError) as error:
+        problems.append(f"no reference can be made from the two runs: {error}")
+    report.check(9, problems, "the new reference.json is what the two committed runs give")
+
+
 def _check_counts(report: Report, counts: dict, reference: dict | None) -> None:
     """Rules 5, 6 and 7."""
     now = {config: scopes["all"] for config, scopes in counts.items()}
@@ -294,7 +333,7 @@ def check(paths: Paths = Paths(), base: str | None = None, replay: runs.Replay =
         task_list = tasks.load(paths.tasks)
     except tasks.TaskError as error:
         report.check(3, error.problems, "")
-        report.add(SKIP, 4, "rules 4 to 8 need a valid task set")
+        report.add(SKIP, 4, "rules 4 to 9 need a valid task set")
         return report
     report.add(PASS, 3, f"{len(task_list)} tasks follow the interface")
     shown = None
@@ -309,12 +348,14 @@ def check(paths: Paths = Paths(), base: str | None = None, replay: runs.Replay =
         report.add(SKIP, 5, "rules 5 to 7 need replayed trials, see rules 1 and 4")
         if report.failed:
             report.add(SKIP, 8, "the scoreboard needs replayed trials, see rules 1 to 4")
+            _check_new_reference(report, task_list, paths, base, full, replay)
             return report
     try:
         wrong = scoreboard.differs(paths.readme, scoreboard.render(shown))
         report.check(8, ["README.md differs: python -m triage_evals.scoreboard --write"] if wrong else [], "the scoreboard in README.md matches")
     except (OSError, scoreboard.ReadmeError) as error:
         report.add(FAIL, 8, f"{type(error).__name__}: README.md is missing or has no scoreboard markers")
+    _check_new_reference(report, task_list, paths, base, full, replay)
     return report
 
 

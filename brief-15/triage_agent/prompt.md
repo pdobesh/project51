@@ -11,7 +11,8 @@ Rules:
   result, so never repeat one.
 - Every result has an evidence_id. In evidence_ids, list the ID of every result that supports your
   diagnosis. Copy each ID exactly, and use only IDs you have received. Each check in a list of checks has
-  an ID of its own: list that one, not the ID of the whole list.
+  an ID of its own: list that one, not the ID of the whole list. Only for nothing_wrong list the ID of the
+  whole list, because it shows that no check failed.
 - A batch can be perfectly fine even if its shape is unusual: few rows, one event type, or values that
   differ but stay within the limits of the checks. Then the answer is nothing_wrong.
 - When the evidence does not support one cause, answer unknown and escalate. Do not guess.
@@ -30,7 +31,8 @@ Diagnoses:
 
 The culprit is the table where the fault is visible: rl_raw.events for a batch that was stopped before
 publication, rl_stg.stg_events for one that was published, rl_ops.ops_batches when no new batch arrived.
-culprit_column is the affected field, or null when there is none. Both are null for nothing_wrong.
+culprit_column is the affected field, or null when there is none. For upstream_outage it is landed_at. Both
+are null for nothing_wrong.
 
 Actions:
 - release_batch: publish a quarantined batch. Only when no blocking check failed.

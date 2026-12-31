@@ -86,13 +86,14 @@ class World:
 
     def __init__(self, root, task_list):
         self.paths, self.tasks = runs.Paths(root), task_list
-        self.answers = {}  # (task ID, trial) -> what the replay returns
+        self.answers = {}  # (task ID, trial) -> what the replay returns; (task ID, trial, 2) for the second run
         for task in task_list:
             helpers.write_task(self.paths.tasks, task)
         self.paths.readme.write_text(f"# Brief\n\n{scoreboard.START}\n{scoreboard.END}\n\nmore\n", encoding="utf-8")
 
     def replay(self, directory, task):
-        record = self.answers[task.task_id, int(directory.name.removeprefix("trial"))]
+        second = (2,) if directory.is_relative_to(self.paths.recording(HASH, 2)) else ()
+        record = self.answers[task.task_id, int(directory.name.removeprefix("trial")), *second]
         return {k: v for k, v in record.items() if k not in ("task_id", "config", "trial")}
 
     def record(self, trials, run=1, status="complete"):
@@ -102,7 +103,7 @@ class World:
             path = runs.trial_dir(folder, t["task_id"], t["trial"]) / "trial.json"
             if not path.is_file() or runs.read_json(path) != t:
                 runs.write_json(path, t)
-            self.answers[t["task_id"], t["trial"]] = t
+            self.answers[t["task_id"], t["trial"], *((2,) if run == 2 else ())] = t
         ids = [t.task_id for t in self.tasks]
         runs.write_json(folder / "manifest.json", runs.new_manifest(HASH, run, ids, status, "2026-12-30T08:00:00Z", "2026-12-30T10:00:00Z"))
 

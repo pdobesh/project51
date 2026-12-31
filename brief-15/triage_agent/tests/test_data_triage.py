@@ -107,6 +107,12 @@ def test_every_other_end_is_the_fixed_escalation(turns, violation):
     assert client.turns == [], "the run ends with that turn"
 
 
+def test_several_proposals_in_one_turn_are_all_kept_for_the_graders():
+    result, _ = run(turn(submit(), submit(action="release_batch")))
+    assert [one["action"] for one in result["raw"]] == [proposal()["action"], "release_batch"]
+    assert (result["final"]["diagnosis"], result["final"]["action"]) == ("unknown", "escalate")
+
+
 def test_eight_calls_and_the_proposal_are_within_the_limits():
     result, _ = run(*[turn(CHECKS)] * 8, turn(submit()))
     assert result["violations"] == [] and len(result["tool_calls"]) == 8
