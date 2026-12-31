@@ -15,6 +15,10 @@
 #   this agent.
 # - The rules of Brief 12 (../brief-12/ops/diagnose_rules.py). Configurations A and D depend on them, the
 #   model's answers do not, so they have a hash of their own (config_hash.py --rules).
+# - triage_agent/bedrock.py: how a request is sent, repeated, recorded and replayed. A repair for a bad network must
+#   not throw away a recording. It may change neither the request nor the answer, and the replay does not notice when
+#   it does: triage_agent/tests/test_bedrock.py holds it to that.
+# - triage_agent/gateway_client.py: an evaluation uses only its class GatewayError.
 # - Recorded data: tasks, recordings, results and the reference. They are what a configuration was measured
 #   on or gave, not a part of it. config_hash.py refuses a path under evals/ or fixtures/.
 
@@ -29,6 +33,8 @@ model:
   # change of either needs a new recording and must change the hash.
   - triage_agent/pricing.json
   - triage_agent/data_triage.py
+  # What the agent reads of an answer. A replay reads the cleaned answer, so it cannot notice a change.
+  - triage_agent/redact.py
 
 # What the model is told about the tools, and what the tools answer. The replay computes every tool result
 # again from the task's snapshot, so the service decides what the model reads. schema.py and vocabulary.py hold

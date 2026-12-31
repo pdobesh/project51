@@ -5,6 +5,9 @@ Taken from Brief 10 (project50/rl_common/redact.py) with its rules unchanged, pl
 positive costs a little text, a false negative leaks a secret into a public recording. One false positive
 costs more: the last group of a UUID can be all digits, and a query ID that the model cites as evidence has
 to stay whole.
+
+The agent works on the cleaned answer, and a replay reads it as it was recorded and does not clean it again. So
+no replay can notice a change here, and this file is in the configuration hash.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+KEEP = ("output", "stopReason", "usage", "metrics", "error")
 _B64 = "A-Za-z0-9+/"
 _NAME = r"[A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key)[A-Za-z0-9_.-]*"
 _UUID_HEAD = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
@@ -76,3 +80,32 @@ def number_text(value: int | float) -> str:
 def redact_text(text: str) -> str:
     """Return only the redacted text."""
     return redact(text)[0]
+
+
+def clean_response(raw: dict) -> tuple[dict, dict]:
+    """Keep the documented fields and redact every text in them.
+
+    The model writes the input of a tool call, so its keys and its numbers are model text too: an account ID
+    can be a key, or a number without quotes.
+    """
+    counts: dict[str, int] = {}
+
+    def clean(text: str) -> str:
+        text, found = redact(text)
+        for kind, n in found.items():
+            counts[kind] = counts.get(kind, 0) + n
+        return text
+
+    def walk(value):
+        if isinstance(value, str):
+            return clean(value)
+        if isinstance(value, dict):
+            return {clean(k): walk(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [walk(v) for v in value]
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            text = number_text(value)
+            return clean(text) if redact(text)[1] else value
+        return value
+
+    return walk({k: raw[k] for k in KEEP if k in raw}), counts

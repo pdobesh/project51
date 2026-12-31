@@ -1,5 +1,6 @@
 # Limits of one run. Part of the configuration hash. A broken limit ends the run as escalate.
 max_tool_calls: 8          # evidence tools; submit_proposal does not count
 max_model_calls: 10        # 8 calls one at a time, the proposal, and one spare turn
-max_tokens: 80000          # input and output of all model calls of the run. Every turn sends the whole
-                           # conversation again: 8 tool calls on the fixtures come to about 50000
+max_tokens: 300000         # input and output of all model calls of the run. Every turn sends the whole
+                           # conversation again, and the 201 checks of a recorded batch are 53000 characters:
+                           # 8 tool calls, this one first, come to about 275000 at 2 characters per token

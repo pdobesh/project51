@@ -27,8 +27,9 @@ python -m triage_evals.gate --base "$(git merge-base origin/main HEAD)"
 ```
 
 The acceptance check "a changed prompt fails, the new recording passes" needs one pull request of its own: change
-`triage_agent/prompt.md`, see `evals-data` fail in rule 1, add the recording and the results, see it pass. It
-means something only once a recording is committed, because before that a missing recording is a warning.
+`triage_agent/prompt.md`, see `evals-data` fail in rule 1, add the recording, the results and the new scoreboard in
+`README.md` (rule 8), see it pass. It means something only once a recording is committed, because before that a missing
+recording is a warning.
 
 ## `data-action`
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from triage_agent import bedrock
+from triage_agent import bedrock, data_triage
 from triage_agent.bedrock import BACKOFF_S, LiveClient, Throttled, Unreachable
 from triage_agent.tests.scripted import turn
 
@@ -29,10 +29,11 @@ class Live:
     """A LiveClient with these replies of the service, one after the other."""
 
     def __init__(self, *replies: object):
-        self.replies, self.slept, self.said = list(replies), [], []
+        self.replies, self.slept, self.said, self.sent = list(replies), [], [], []
         self.client = LiveClient(None, "eu-north-1", sleep=self.slept.append, clock=lambda: 0.0, runtime=self, log=self.said.append)
 
     def converse(self, **request) -> dict:  # of the runtime
+        self.sent.append(request)
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
@@ -77,6 +78,14 @@ def test_what_another_attempt_cannot_repair_is_raised_at_once(error):
 def test_the_text_of_a_model_error_is_recorded_without_an_arn():
     live = Live(AwsError(bedrock.MODEL_ERROR, 424))
     assert live.ask().response == {"error": {"code": bedrock.MODEL_ERROR, "message": "<arn> is not reachable"}} and live.slept == []
+
+
+def test_the_service_gets_exactly_the_request_that_is_recorded():
+    """bedrock.py is not in the configuration hash, and a replay sees only the hash of the request."""
+    live, messages = Live(AwsError("ThrottlingException"), ANSWER), [{"role": "user", "content": [{"text": "x"}]}]
+    call = live.client.converse(data_triage.build_request(messages, data_triage.tool_specs()))
+    wanted = data_triage.build_request(messages, data_triage.tool_specs())
+    assert live.sent == [wanted, wanted] and call.request_sha256 == bedrock.request_sha256(wanted)
 
 
 def test_an_answer_without_a_message_is_still_an_answer():

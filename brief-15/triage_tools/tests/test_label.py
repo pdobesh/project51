@@ -166,6 +166,10 @@ def test_the_questions_are_the_same_for_every_task(tmp_path, capsys):
     assert len(seen) == 1
 
 
+def test_every_action_is_explained():
+    assert list(label.ACTION_NOTES) == ACTIONS
+
+
 def test_held_out_and_a_contradiction_to_the_evidence_are_not_shown(tmp_path, capsys):
     """`late_data` for a source that stopped: the check refuses that label, and its reason would name the right one."""
     seen = []

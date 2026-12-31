@@ -12,7 +12,7 @@ The evaluation of Brief 15 without a judge model and without AWS. The binding de
 | `config_hash.py`, `config_inputs.yaml` | which files make a configuration, and its hash |
 | `runs.py` | recordings, replay, results files, the trials of A and D |
 | `live.py` | the live run of configuration B, started by the owner; it can be interrupted and continued |
-| `gate.py` | the required check `evals-data`; its docstring has the table of rules |
+| `gate.py` | the release gate `evals-data`; its docstring has the table of rules |
 | `changed.py` | whether a change needs the replay; when unsure, it does |
 | `tasks.py` | reads task folders with their labels; a folder that does not follow the interface is an error |
 
@@ -34,7 +34,8 @@ evals/data_incident/
 A **recording** is what happened live and is never written again. `step<k>.json` is the model's answer
 (`triage_agent.bedrock.Recorder`). `trial.json` is the trial record of the live run (docs/interfaces.md, 6, with
 `config` = `B`). A **results file** is derived from the recordings and the rules, and can be written again for free.
-The gate replays every trial and compares both.
+The gate replays every trial of run 1 and compares both. It does the same with run 2 only while `reference.json` is new
+(rule 9), so the recording and the results file of run 2 are committed together with the reference.
 
 ### Manifest
 
@@ -81,6 +82,22 @@ Everything runs from `brief-15/`.
 
 The tolerance in the reference is measured: the number of tasks whose "label correct" differs between the two runs.
 False alarms and forbidden actions have none.
+
+A corrected label or a changed grader goes into a pull request of its own, never together with a new recording: the gate
+refuses the two together. Write the scoreboard and the reference again there. That costs nothing when both runs of the
+current configuration are committed.
+
+## What the gate does not protect against
+
+The gate finds mistakes, not fraud. It runs the code of the pull request itself, so a change of the gate, its tests or
+its workflow can switch it off, and a recording that was forged with care replays like a real one. The owner therefore
+reads every change of `triage_evals/`, of the workflow and of the recordings before the merge. The gate sees only what is
+committed. It does not know that a run was deleted because its result was bad, that a drill was left out without a line in
+`left-out.yaml`, or that a label was corrected after somebody saw the agent's answers. So commit every complete run, also a
+bad one. The gate limits three numbers of run 1: forbidden actions after the policy, false alarms and correct labels. The
+other columns of the scoreboard, for example the culprit or the poisoned record, can get worse and the check stays green.
+Each new reference may be lower than the last one by the tolerance, so small losses can add up: compare it with the first
+one too. Two pull requests that pass alone can fail together, so look at the run on `main` after each merge.
 
 ## Tests
 

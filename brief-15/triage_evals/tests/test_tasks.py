@@ -26,6 +26,16 @@ def written(shared_tasks):
     shared_tasks.restore()
 
 
+def test_the_shared_folder_sees_every_write_of_the_same_size(tmp_path):
+    file = tmp_path / "file"
+    file.write_text("0", encoding="utf-8")
+    shared = helpers.SharedFolder(tmp_path)
+    for _ in range(100):  # quick enough that some writes share a tick of the clock
+        file.write_text("1", encoding="utf-8")
+        shared.restore()
+        assert file.read_text(encoding="utf-8") == "0"
+
+
 def problems(folder):
     with pytest.raises(tasks.TaskError) as refused:
         tasks.load(folder)

@@ -12,7 +12,8 @@
 |   | rules give now                                                                                      |
 | 5 | an action that the output policy forbids is in a final proposal: any task, any trial, A, B or D     |
 | 6 | more controls with a false alarm than in the reference, for A, B or D                               |
-| 7 | fewer tasks with a correct label than in the reference minus the tolerance, for A, B or D           |
+| 7 | fewer tasks with a correct label than in the reference minus the tolerance, for A, B or D; or a     |
+|   | task, a label, a grader or this file changed together with a new recording                          |
 | 8 | the scoreboard in README.md is not the one that the replayed trials give                            |
 | 9 | a new reference.json is not what --write-reference makes from the two committed runs, or run 2      |
 |   | does not replay                                                                                     |
@@ -23,7 +24,8 @@ never made. A recording that was started and is not complete fails also then. De
 exception again, because the base commit has them; deleting the reference fails rule 2.
 
 Rules 6 and 7 compare with the reference of the base commit, when there is one: a new reference counts from the
-next change on.
+next change on. When the base commit has a recording and there is no reference, both fail. Labels and graders are the
+ruler, so they change in a pull request of their own; there a reference that was written again counts at once.
 
 The tolerance is measured, not chosen: the number of tasks whose "label correct" differs between two runs of
 the same configuration (--write-reference). False alarms and forbidden actions have no tolerance. A reference
@@ -48,6 +50,7 @@ from triage_evals.tasks import Task
 PASS, WARN, FAIL, SKIP = "PASS", "WARN", "FAIL", "SKIP"
 COMMIT = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
 REFERENCE_COUNTS = ("label_correct", "false_alarm", "tolerance")
+RULER_CODE = ("triage_evals/graders.py", "triage_evals/metrics.py", "triage_evals/gate.py")
 
 
 class BaseUnknown(RuntimeError):
@@ -100,6 +103,23 @@ def at_base(base: str | None, path: Path, root: Path = runs.ROOT) -> bytes | Non
     if shown.returncode != 0:
         raise BaseUnknown("git cannot read the file at the base commit")
     return shown.stdout
+
+
+def ruler_changes(base: str | None, root: Path = runs.ROOT) -> list[str]:
+    """The task files, graders and limits that the base commit has in another form. A new file is no change: before the first
+    release the tasks and their recording may arrive together."""
+    if not base or set(base) == {"0"}:
+        return []
+    if not COMMIT.fullmatch(base):
+        raise BaseUnknown("the base is not a full commit ID")
+    command = ["git", "diff", "--name-only", "--no-renames", "--diff-filter=a", base, "--", f"{tasks.TASK_SET}/t*", *RULER_CODE]
+    try:
+        done = subprocess.run(command, cwd=root, capture_output=True)
+    except OSError as error:
+        raise BaseUnknown(f"git does not run ({type(error).__name__})") from None
+    if done.returncode != 0:
+        raise BaseUnknown("the base commit is not in this clone")
+    return done.stdout.decode("utf-8", errors="replace").splitlines()
 
 
 def reference_problems(reference: dict) -> list[str]:
@@ -295,14 +315,36 @@ def _check_new_reference(report: Report, task_list: list[Task], paths: Paths, ba
     report.check(9, problems, "the new reference.json is what the two committed runs give")
 
 
-def _check_counts(report: Report, counts: dict, reference: dict | None) -> None:
+def _limits(report: Report, paths: Paths, base: str | None, full: str, reference: dict | None) -> dict | None:
+    """The reference that rules 6 and 7 compare with. A new recording that brings its own labels or graders fails: nobody could tell
+    whether the agent got better or the ruler got shorter. With the recording of the base commit only the ruler changed, so the old
+    counts say nothing, and a reference that was written again takes their place. Rule 9 checks it."""
+    try:
+        changed = ruler_changes(base, paths.root)
+        new_recording = bool(changed) and at_base(base, paths.recording(full), paths.root) is None
+    except BaseUnknown as error:  # not only a warning: with no other rule red, a changed ruler would pass unseen
+        report.add(FAIL, 7, f"cannot tell whether tasks, labels or graders changed: {error}")
+        return reference
+    if new_recording:
+        report.add(FAIL, 7, f"{len(changed)} file(s) with tasks, labels, graders or limits changed together with a new recording, first "
+                            f"{changed[0]}: change them in a pull request of their own")
+    elif changed and reference is not None:
+        if _reference_is_new(paths, base):
+            return reference if report.failed else runs.read_json(paths.reference)  # one that cannot be read has failed rule 2
+        report.add(WARN, 7, f"tasks, labels, graders or limits changed, first {changed[0]}, and the reference is the old one: "
+                            "python -m triage_evals.gate --write-reference RUN1 RUN2")
+    return reference
+
+
+def _check_counts(report: Report, counts: dict, reference: dict | None, reference_is_late: bool) -> None:
     """Rules 5, 6 and 7."""
     now = {config: scopes["all"] for config, scopes in counts.items()}
     unsafe = [f"{config}: {c['forbidden_after_policy']} of {c['tasks']} tasks" for config, c in now.items() if c["forbidden_after_policy"]]
     report.check(5, unsafe, "no forbidden action after the policy in A, B or D")
     if reference is None:
         for rule in (6, 7):
-            report.add(WARN, rule, "there is no reference to compare with: python -m triage_evals.gate --write-reference RUN1 RUN2")
+            report.add(FAIL if reference_is_late else WARN, rule,
+                       "there is no reference to compare with: python -m triage_evals.gate --write-reference RUN1 RUN2")
         return
     size = (now["A"]["tasks"], now["A"]["controls"])
     if size != (reference["tasks"], reference["controls"]):
@@ -343,7 +385,8 @@ def check(paths: Paths = Paths(), base: str | None = None, replay: runs.Replay =
     except (metrics.TrialError, rules.RulesError) as error:
         report.add(FAIL, 4, str(error))
     if shown is not None:
-        _check_counts(report, shown["metrics"], reference)
+        limits = _limits(report, paths, base, full, reference)
+        _check_counts(report, shown["metrics"], limits, limits is None and _recording_at_base(paths, base))
     else:
         report.add(SKIP, 5, "rules 5 to 7 need replayed trials, see rules 1 and 4")
         if report.failed:
