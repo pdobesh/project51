@@ -332,6 +332,7 @@ All of them: engine version 3 set explicitly, CloudWatch metrics on.
 | `rl-data-gateway` | 14 | BRIEF | AgentCore |
 | `rl-data-tool-evidence` | 15 | plan | Lambda |
 | `rl-data-ci-action` | 15 | BRIEF | GitHub OIDC: environment `data-ops`, `data-action.yml` (SHOULD) |
+| `rl-data-action` | 15 | plan | Step Functions, only the state machine `rl-data-action` (SHOULD) |
 
 ### 4.6 Terraform state keys
 
@@ -343,6 +344,7 @@ All of them: engine version 3 set explicitly, CloudWatch metrics on.
 | any after 1 | `brief-13/infra/13-kb` | `project51/brief-13/13-kb/terraform.tfstate` | 1 |
 | 4 | `brief-14/infra/14-serve` | `project51/brief-14/14-serve/terraform.tfstate` | 2, 3; before the first `rl_serve` model |
 | 5 | `brief-15/infra/15-triage` | `project51/brief-15/15-triage/terraform.tfstate` | 2, 3, 4 |
+| 6 | `brief-15/infra/15-action` | `project51/brief-15/15-action/terraform.tfstate` | 2, 3 |
 
 A stack reads another one by name through data sources, never through `terraform_remote_state`.
 
@@ -353,6 +355,7 @@ A stack reads another one by name through data sources, never through `terraform
 | SSM parameter | `/rl/data/kb/index_live`, `/rl/data/kb/enabled` | 13 | BRIEF |
 | SSM parameter | `/rl/data/agent/enabled` | 14 | BRIEF |
 | SSM parameter | `/rl/data/serve/release` | 14 | plan |
+| SSM parameter | `/rl/data/gateway/id`, `/rl/data/gateway/policy-engine-id` | 14 | plan |
 | GitHub environment | `data` | 11 | BRIEF |
 | GitHub environment | `data-ops` | 15 | BRIEF (SHOULD) |
 | Tags | see [`docs/lab-settings.md`](docs/lab-settings.md) | | |
@@ -368,7 +371,7 @@ A stack reads another one by name through data sources, never through `terraform
 | AgentCore gateway, policy engine | `rl-data-tools`, `rl_data_tools` | 14 | BRIEF |
 | Vector index | `rl-kb-v<n>`; temporary `rl-kb-x-<purpose>` | 13 | BRIEF; plan |
 | Log group | `/aws/lambda/<function>` | each | plan |
-| Workflow concurrency | `tf-<stack>`, `dbt-athena`, `dbt-pr-<number>`; `kb-release` | 11; 13 | plan |
+| Workflow concurrency | `tf-<stack>`, `dbt-athena`, `dbt-pr-<number>`; `kb-release`; `data-action`, `evals-data-<ref or commit>` | 11; 13; 15 | plan |
 | Template variables | `partition`, `region`, `account_id`, `raw_bucket`, `lake_bucket`, `results_bucket`, `state_bucket` | 11 | plan |
 | Template variables, asked for | `kb_vector_bucket`, `kb_docs_bucket` | 13 | plan |
 
