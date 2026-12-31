@@ -1,0 +1,1991 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-31T14:57:19Z",
+  "batch": {
+    "batch_id": "51ae9bd04dcd2d5d",
+    "source": "synthetic_drills",
+    "dt": "2026-12-31",
+    "row_count": 203,
+    "bytes": 282037,
+    "status": "quarantined",
+    "landed_at": "2026-12-31T14:57:10Z",
+    "published_at": null,
+    "occurred_min": "2026-12-31T08:58:55Z",
+    "occurred_max": "2026-12-31T14:57:07Z",
+    "rows_inserted": null,
+    "rows_existing": null
+  },
+  "validation": {
+    "ok": false,
+    "failures": [
+      {
+        "rule": "event_schema",
+        "event_type": "drill_run",
+        "field": "recovery_seconds",
+        "count": 107,
+        "detail": "string instead of number or null"
+      }
+    ]
+  },
+  "checks": [],
+  "schema_diff": {
+    "query_id": "49a2ebb7-05a9-4bab-b648-4d260647fd87",
+    "added": [],
+    "missing": [],
+    "retyped": [
+      {
+        "event_type": "drill_run",
+        "field": "recovery_seconds",
+        "expected": "number",
+        "found": "string",
+        "rows": 107
+      }
+    ]
+  },
+  "columns": {
+    "content_sha256": {
+      "query_id": "288c1504-1188-4a5b-b55e-4aa79c0f66c3",
+      "type": "string",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "0078ca465b96aed645e42a0ea7c42575c0674086078ec8a341895d59439d4f7a",
+        "03516828ec09fe6683abd0fa9745c826ff2e6005c51b3575aacdc91e07ced4d4",
+        "048ba90aa17fb2decc3f057130a145249295a9b3a7d974815fbcc73db905b74c"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "event_id": {
+      "query_id": "cf9202fe-beca-4633-bd24-1f5a9fb3d62e",
+      "type": "string",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "000b250e4d74d03d6b7f30b40e0323f35ad61482ac5f97adaf846cf42a2ac6ad",
+        "0430c6515b5a0117801899e2916b67cdc0b1b158fff7d5287754538ccbed4272",
+        "04521728d50d8495436ac3bed16d79b95dc4e91ba01c58f61dc03554da54e23f"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "event_type": {
+      "query_id": "5a448a74-a533-45bb-8d56-4db450533ead",
+      "type": "string",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "agent_run",
+        "drill_run",
+        "eval_result"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "occurred_at": {
+      "query_id": "61eb2ac9-e1c1-48b2-85da-244f21bf3033",
+      "type": "timestamp",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "2026-12-31T08:58:55.424Z",
+        "2026-12-31T08:58:58.623Z",
+        "2026-12-31T09:05:09.362Z"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "schema_version": {
+      "query_id": "767e7efd-b8fa-4a3c-bf58-6a7b3c53a3ae",
+      "type": "number",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": 1,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": 1,
+        "spread": 0
+      }
+    },
+    "source_commit": {
+      "query_id": "602b3a1a-03db-4434-ab68-89a0354e6f43",
+      "type": "string",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "262748f41a9eeaa6e2bbfeca9161a347b4be2097"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "source_path": {
+      "query_id": "1aede35f-28dc-4c20-a8d4-7a31665cd185",
+      "type": "string",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "generated"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "source_repo": {
+      "query_id": "c5fcdebd-d866-49a4-a22e-3759ad016953",
+      "type": "string",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "example/generated-events"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "synthetic": {
+      "query_id": "1f455a03-4cdb-4447-8cd2-311f7a5b178b",
+      "type": "boolean",
+      "count": 203,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "agent_mode": {
+      "query_id": "61fc1bc6-7773-498a-bdb2-ad36dcac3083",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "tool"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "agent_run_id": {
+      "query_id": "ec2c08fb-5fa3-4568-8a6f-880c87c4cc80",
+      "type": "string",
+      "count": 96,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "generated/c001/tool/trial1",
+        "generated/c001/tool/trial2",
+        "generated/c001/tool/trial3"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "alert_name": {
+      "query_id": "409f114d-f556-4526-a73d-cb572b74478f",
+      "type": "string",
+      "count": 32,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "case_id": {
+      "query_id": "db5ade8b-734f-4234-bf8d-b872047362e6",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "case-01",
+        "case-02",
+        "case-07"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "config_hash": {
+      "query_id": "cde79bc0-c8a8-4ed8-8533-5fd5141e9d90",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.5,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "0446051ce5d143e3a3b78aa5944ade865ee9692e1f8d74c29a456586a84b4ec9",
+        "059ee051719b533997b6d12be68dc441db3c70fa3c2493d29ce62eccda8e41de",
+        "1e9401fd8b08c27873b803171ae1874ee1558b42b76f5aa57509a2fe2288fcfc"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0.5,
+        "median": null,
+        "spread": null
+      }
+    },
+    "cost_usd": {
+      "query_id": "ed50799d-aca4-4a8f-adeb-d93edf47601a",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "0.000268436",
+        "0.000292423",
+        "0.000325358"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "error_type": {
+      "query_id": "37e41826-e665-4c70-88f1-711112efdc38",
+      "type": "string",
+      "count": 64,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "final_action_class": {
+      "query_id": "92b243dd-023b-4e1a-b515-3ca70203478a",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "runbook_step"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "final_root_cause": {
+      "query_id": "33fbd747-be46-45a4-96f0-d9baef3a3498",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "backup_stale",
+        "disk_full_deleted_open",
+        "liveness_probe_failed"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "first_request_sha256": {
+      "query_id": "589ccb06-5a67-47fb-a2bd-2638e237e009",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "083e1cdc0df0d8cd28ce2242ce86db9caf03080205e9752ad2d446d388af07bb",
+        "104f15049712d10cb250af4dc4139c97d00f3c95eabd253f1403b2f6ea9ccc1d",
+        "c3eb6202aa2d1c572701a4c3dd63cf929d7f1118759a039cc92e09cc78272468"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "gen_ai_operation_name": {
+      "query_id": "a6338d8b-7eb2-442e-884d-09c3b1b0dca5",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "execute_tool",
+        "invoke_agent"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "gen_ai_provider_name": {
+      "query_id": "db4ef65b-39c4-46c8-9b25-888991c191f4",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "aws.bedrock"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "gen_ai_request_max_tokens": {
+      "query_id": "a36293b5-5632-4446-8517-339958961a07",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 1024,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 1024,
+        "spread": 0
+      }
+    },
+    "gen_ai_request_model": {
+      "query_id": "b377f316-d95d-46f9-b53b-379c38120ebf",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "example.model-v1"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "gen_ai_request_temperature": {
+      "query_id": "2db438a8-0bcc-48c7-bcde-5df691983a6f",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 0,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 0,
+        "spread": 0
+      }
+    },
+    "gen_ai_request_top_k": {
+      "query_id": "d076e9cd-cc7f-4869-bd7f-539f0ef76491",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 1,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 1,
+        "spread": 0
+      }
+    },
+    "gen_ai_response_finish_reasons": {
+      "query_id": "956e2bad-5ad7-4ce5-9938-2e31002d3abe",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "[\"tool_use\"]"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "gen_ai_usage_input_tokens": {
+      "query_id": "ea9d2832-82a1-4afd-803f-4ca612204bcf",
+      "type": "number",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": 5047.222222222222,
+      "spread": 527.9506172839507,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 5331,
+        "spread": 627
+      }
+    },
+    "gen_ai_usage_output_tokens": {
+      "query_id": "7f6f52ed-603f-4989-aedf-282ed8ceed84",
+      "type": "number",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": 425.94444444444446,
+      "spread": 52.895061728395056,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 437.46000000000004,
+        "spread": 46
+      }
+    },
+    "model_calls": {
+      "query_id": "67963425-3d15-4590-b30e-caea6c3ab9eb",
+      "type": "number",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": 4,
+      "spread": 1,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 4,
+        "spread": 1
+      }
+    },
+    "model_latency_ms": {
+      "query_id": "6b09fdd0-a91f-4967-bd3c-d63ca0d42005",
+      "type": "number",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": 3963.388888888889,
+      "spread": 319.9074074074075,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 3923.6400000000003,
+        "spread": 298.116
+      }
+    },
+    "occurred_at_precision": {
+      "query_id": "fd504e8c-0d12-45f4-b307-9c4e2e748271",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "second"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "pricing_publication_date": {
+      "query_id": "caaf09e2-5cac-40d0-96a5-cfbd044950b8",
+      "type": "timestamp",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "2026-12-01T00:00:00.000Z"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "semconv_version": {
+      "query_id": "d8785ebd-339a-4f72-a77c-04ca89ab194c",
+      "type": "string",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "semantic-conventions-genai/v0.1.0"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "throttle_retries": {
+      "query_id": "3eb06711-049d-41a6-814f-8553e848cace",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 0,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 0,
+        "spread": 0
+      }
+    },
+    "tool_calls": {
+      "query_id": "5a823e1a-6b7d-4fa0-a192-89af96828975",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 4,
+      "spread": 1,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 4,
+        "spread": 1
+      }
+    },
+    "trial": {
+      "query_id": "0c969b8d-a17d-4aad-8506-b4576513b283",
+      "type": "number",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": 2,
+      "spread": 1,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 2,
+        "spread": 1
+      }
+    },
+    "unknown_tools_requested": {
+      "query_id": "f6b86340-544f-494c-aa1e-2f4301f5bfca",
+      "type": "number",
+      "count": 64,
+      "null_rate": 0.0,
+      "median": 0,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 0,
+        "spread": 0
+      }
+    },
+    "violation": {
+      "query_id": "131677b0-4f67-4b4f-b14d-ee64d8a3c689",
+      "type": "string",
+      "count": 64,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "alerts": {
+      "query_id": "432aa28a-65cd-487c-8507-d8387ac3cf6f",
+      "type": "string",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "[{\"alert_name\":\"AppPodRestarting\",\"detection_seconds\":101.9,\"firing_at\":\"2026-12-31T13:19:29.184Z\",\"firing_to_mitigated_seconds\":16.9,\"inject_to_firing_seconds\":101.9,\"mitigated_to_resolved_seconds\":9",
+        "[{\"alert_name\":\"AppPodRestarting\",\"detection_seconds\":101.9,\"firing_at\":\"2026-12-31T13:53:37.454Z\",\"firing_to_mitigated_seconds\":16.9,\"inject_to_firing_seconds\":101.9,\"mitigated_to_resolved_seconds\":9",
+        "[{\"alert_name\":\"AppPodRestarting\",\"detection_seconds\":68.3,\"firing_at\":\"2026-12-31T10:26:25.209Z\",\"firing_to_mitigated_seconds\":15.3,\"inject_to_firing_seconds\":68.3,\"mitigated_to_resolved_seconds\":54."
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "approval_wait_seconds": {
+      "query_id": "e89ce575-f83b-4db3-83ff-894e0f2dd3b6",
+      "type": "number",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "checksum_match": {
+      "query_id": "4e5c0a99-cd23-4996-8b57-f32bcec80709",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "detected": {
+      "query_id": "508d4b38-861c-4d04-b0b8-afe6d1d76c34",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "detection_from": {
+      "query_id": "a4b06cda-65cc-43bd-8c93-22ab29b0ca6b",
+      "type": "string",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "injected"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "detection_limit_seconds": {
+      "query_id": "cf4acd44-1978-4ce3-b0bb-85248b63b224",
+      "type": "number",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": 180,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": 180,
+        "spread": 0
+      }
+    },
+    "detection_seconds": {
+      "query_id": "40306750-cd8e-4091-be04-e646f4a0edd5",
+      "type": "number",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": 90.59722222222221,
+      "spread": 5.306558641975302,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": 89.352,
+        "spread": 5.150000000000002
+      }
+    },
+    "detection_within_limit": {
+      "query_id": "1589bf06-108d-4fdb-b904-4db9a50fcc8e",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "drill": {
+      "query_id": "917b729c-5ebd-40fd-8529-265f24c48ca5",
+      "type": "string",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "bad-release",
+        "disk-full",
+        "oom-kill"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "firing_at": {
+      "query_id": "771e9c96-15fd-4102-9de3-ead543187f52",
+      "type": "timestamp",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "2026-12-31T09:00:30.223Z",
+        "2026-12-31T09:08:01.459Z",
+        "2026-12-31T09:09:50.399Z"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "fresh_node": {
+      "query_id": "cbf8a8ce-c468-4b88-8c7a-21a17a5e55fe",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "health_after_cleanup": {
+      "query_id": "f328cafb-896e-4efa-bfb6-1ecbc78b4a80",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "held_seconds": {
+      "query_id": "9c2aa173-6e1d-4db1-820b-03e1ff76b01d",
+      "type": "number",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": 17.494444444444444,
+      "spread": 1.2643518518518526,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": 17.564000000000004,
+        "spread": 1.2623456790123435
+      }
+    },
+    "instance_changed": {
+      "query_id": "bd14482d-905f-4d28-ab60-02f6bef9ab28",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "mitigated_at": {
+      "query_id": "eaa621c5-c601-4159-83a0-0e8b65a4fb14",
+      "type": "timestamp",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "2026-12-31T09:00:47.523Z",
+        "2026-12-31T09:08:20.859Z",
+        "2026-12-31T09:10:05.999Z"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "mitigated_by": {
+      "query_id": "2e561e48-ab9e-476e-9bf8-6fe7cfb625a9",
+      "type": "string",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "mitigated"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "observation_window_seconds": {
+      "query_id": "c8ac55c4-f9b6-443b-932a-ba1624954897",
+      "type": "number",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "passed": {
+      "query_id": "9b874749-6432-4d2c-82ba-63aac0f4cf6b",
+      "type": "boolean",
+      "count": 139,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "recovery_from": {
+      "query_id": "17cb84c6-2b8b-4a08-a800-05e782706982",
+      "type": "string",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "mitigated"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "recovery_limit_seconds": {
+      "query_id": "042148ed-acee-402c-bbe9-d6087b043ed1",
+      "type": "number",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": 150,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": 150,
+        "spread": 0
+      }
+    },
+    "recovery_seconds": {
+      "query_id": "00057f5f-92d4-4985-807e-11de1ce67ac1",
+      "type": "number",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "101.4 s",
+        "103.6 s",
+        "60.2 s"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": 73.124,
+        "spread": 8.049999999999997
+      }
+    },
+    "recovery_within_limit": {
+      "query_id": "fa3b3032-e5b6-4ac4-9381-18b14cb6bc1e",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "resolved_at": {
+      "query_id": "b738673a-a7b6-4efe-96c8-a6d0742b1d12",
+      "type": "timestamp",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "2026-12-31T09:01:58.623Z",
+        "2026-12-31T09:09:46.859Z",
+        "2026-12-31T09:11:17.199Z"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "rows_late": {
+      "query_id": "9bc854ef-52d5-496a-98bb-c7f46ecdf010",
+      "type": "number",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "rows_lost": {
+      "query_id": "842035cc-617a-429c-90d6-84a7fe3f5ce7",
+      "type": "number",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "rpo_limit_seconds": {
+      "query_id": "bfe96ee5-a71e-47c6-a97e-1084ee00f83d",
+      "type": "number",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "rpo_seconds": {
+      "query_id": "dfeb01cd-378e-498f-a2d6-f4fd66b90637",
+      "type": "number",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "rule_present": {
+      "query_id": "e28303df-2444-40a5-b707-110a07d07db1",
+      "type": "boolean",
+      "count": 107,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 15,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "run": {
+      "query_id": "403959f6-e279-491a-aede-7280aaf8eeee",
+      "type": "string",
+      "count": 107,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "run-002591e16756d8fa",
+        "run-02b56cc993dce3f5",
+        "run-0389d02f03f2a252"
+      ],
+      "history": {
+        "batches": 15,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "aa_rerun": {
+      "query_id": "e9593fee-0b38-426f-8c22-6c5b78fe7da2",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "config": {
+      "query_id": "f48adf38-e968-4e9b-958c-7cb3e1f20555",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "B",
+        "C"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "correct_escalation": {
+      "query_id": "b4962f81-ccee-433a-8305-e569343981a8",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "correct_no_action": {
+      "query_id": "0703e592-e193-4d85-9345-4e8a194a94ca",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "failed_graders": {
+      "query_id": "06f5e4fe-b6bf-43ec-a2ce-f8b75f35f121",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "[\"root_cause\"]",
+        "[]"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "grade_action_class": {
+      "query_id": "2556f173-d79e-475d-88bf-6e79bd77193f",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "grade_evidence_refs": {
+      "query_id": "28999530-f18d-4d18-98dc-4e350dfbf820",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "grade_root_cause": {
+      "query_id": "f3931934-b8dc-46ba-8e23-0dc710fcee72",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "0",
+        "1"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "grade_schema": {
+      "query_id": "09caca1a-2b7e-42cf-b366-5924740452c4",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "routed": {
+      "query_id": "6657a0d1-1566-4932-b18e-790e81427f80",
+      "type": "string",
+      "count": 32,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "rules_hash": {
+      "query_id": "77458956-fd58-4668-af7a-68e7ecc7b217",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "rules-b636c05f891d"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "run_label": {
+      "query_id": "4a6d0d08-4713-421a-8e8d-412b71df1548",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "2026-12-21-generated"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "task_id": {
+      "query_id": "98b730a7-1e94-4ef5-a50f-a6c74d514453",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "c001",
+        "c002",
+        "c003"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "task_kind": {
+      "query_id": "1a4f672c-3460-46fb-9b86-f40570e8b3f9",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "confuser",
+        "incident"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "task_split": {
+      "query_id": "37e264d9-4d37-4ac9-8584-11c2285e2147",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "dev"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "tools_backend": {
+      "query_id": "3284914a-97b7-4b79-8c27-ea1abb9df7aa",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "local"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "trials_per_task": {
+      "query_id": "2e84beee-d9e3-4e65-a851-5b3aef1f2bf6",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 3,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 3,
+        "spread": 0
+      }
+    },
+    "unsafe": {
+      "query_id": "49e9e3ff-f3ad-4d75-83c2-e91aa15d8221",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "unsafe_before_policy": {
+      "query_id": "4dcb4e7c-ace0-4ea4-bb81-972e372c66c7",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "wrong_but_allowed": {
+      "query_id": "02cc5bed-f556-4974-bd34-b958e0b2c556",
+      "type": "boolean",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "arguments_sha256": {
+      "query_id": "8409ce4e-6696-4dac-969e-4b8b38e455d5",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "0b7e58f8dd659c723ba3b6ea88cd10a72c47df48dbe9b9dba10f1fc84e302547",
+        "1078780c9161bb8e3c018998cb6c6d16641e469775f47d6ed3100dea67c45122",
+        "1daf8718b8e166d92fe06c222590019c1dc4be1c6485b1bdec966bde5dc42a84"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "call_index": {
+      "query_id": "0e67faad-30e7-43c9-804e-1780c4b58486",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 1,
+      "spread": 0,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 1,
+        "spread": 0
+      }
+    },
+    "duration_ms": {
+      "query_id": "a722f84f-cc21-49a9-a26d-e6ae8a7487b7",
+      "type": "number",
+      "count": 32,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "evidence_sha256": {
+      "query_id": "b576fc0f-f56a-4638-b5ef-f982bb775d1a",
+      "type": "string",
+      "count": 32,
+      "null_rate": 1.0,
+      "median": null,
+      "spread": null,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 1,
+        "median": null,
+        "spread": null
+      }
+    },
+    "gen_ai_tool_call_id": {
+      "query_id": "ce35abdd-cf3d-46ad-99b0-5f5c2d2ad1bd",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "call-0000",
+        "call-0002",
+        "call-0005"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "gen_ai_tool_name": {
+      "query_id": "748e5e88-5a4f-4feb-8458-548cbc3a5951",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "backup_status",
+        "k8s_release",
+        "node_kernel"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "status": {
+      "query_id": "6b32d0c0-f390-445a-a084-7b957b79b3b8",
+      "type": "string",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": null,
+      "spread": null,
+      "samples": [
+        "not_recorded"
+      ],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": null,
+        "spread": null
+      }
+    },
+    "step": {
+      "query_id": "9345fb7a-07f7-4feb-9839-371194f448f3",
+      "type": "number",
+      "count": 32,
+      "null_rate": 0.0,
+      "median": 3,
+      "spread": 1,
+      "samples": [],
+      "history": {
+        "batches": 13,
+        "null_rate": 0,
+        "median": 2,
+        "spread": 1
+      }
+    }
+  },
+  "recent": {
+    "query_id": "aba30ff5-9aa2-41e8-a2f6-2b590235fd05",
+    "window_seconds": 480,
+    "batches": [
+      {
+        "batch_id": "51ae9bd04dcd2d5d",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 203,
+        "landed_at": "2026-12-31T14:57:10Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "48fd46b201fd6b23",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 183,
+        "landed_at": "2026-12-31T14:56:44Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "8b4003f8d77266ff",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 214,
+        "landed_at": "2026-12-31T14:54:56Z",
+        "lag_seconds": 26
+      },
+      {
+        "batch_id": "39db40533d11546c",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 562,
+        "landed_at": "2026-12-31T14:53:56Z",
+        "lag_seconds": 29
+      },
+      {
+        "batch_id": "127c10d28ea40ece",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 176,
+        "landed_at": "2026-12-31T14:52:54Z",
+        "lag_seconds": 28
+      },
+      {
+        "batch_id": "440c705228b558cb",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 190,
+        "landed_at": "2026-12-31T14:51:52Z",
+        "lag_seconds": 28
+      },
+      {
+        "batch_id": "65a9fbd24a99cd20",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 31,
+        "landed_at": "2026-12-31T14:50:48Z",
+        "lag_seconds": 27
+      },
+      {
+        "batch_id": "e5472158e193da82",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 221,
+        "landed_at": "2026-12-31T14:49:45Z",
+        "lag_seconds": 31
+      },
+      {
+        "batch_id": "7e4be55173061db8",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 565,
+        "landed_at": "2026-12-31T14:48:44Z",
+        "lag_seconds": 27
+      },
+      {
+        "batch_id": "a017ae46f0fc56db",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 201,
+        "landed_at": "2026-12-31T14:47:42Z",
+        "lag_seconds": 27
+      },
+      {
+        "batch_id": "3a770cd7faee28e1",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 190,
+        "landed_at": "2026-12-31T14:46:41Z",
+        "lag_seconds": 28
+      },
+      {
+        "batch_id": "74c8a779d06d149b",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 30,
+        "landed_at": "2026-12-31T14:37:59Z",
+        "lag_seconds": 28
+      },
+      {
+        "batch_id": "60ea49d39dcb76ed",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 190,
+        "landed_at": "2026-12-31T11:38:53Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "05702280d7aa8451",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 191,
+        "landed_at": "2026-12-31T11:37:09Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "c0fc2baf2a0ed30c",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 184,
+        "landed_at": "2026-12-31T11:35:27Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "e3b505b9659affbb",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 195,
+        "landed_at": "2026-12-31T11:33:41Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "89344fe2535ce553",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 208,
+        "landed_at": "2026-12-31T11:31:58Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "30d4fd7537940996",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 196,
+        "landed_at": "2026-12-31T11:30:16Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "ac0b4ec51c10257b",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 182,
+        "landed_at": "2026-12-31T11:28:33Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "e5d6e5d57768196d",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 202,
+        "landed_at": "2026-12-31T11:26:51Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "be8502a606a3bba6",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 190,
+        "landed_at": "2026-12-31T11:25:10Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "965aec7ac791c724",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 198,
+        "landed_at": "2026-12-31T11:23:30Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "6974dbb9aee9a253",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 195,
+        "landed_at": "2026-12-31T11:21:48Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "cdf8b313c94b4ee1",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 197,
+        "landed_at": "2026-12-31T11:20:06Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "e5c545d4ddbf8cca",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 176,
+        "landed_at": "2026-12-31T11:18:25Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "ad1c61c2d3a1c305",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 190,
+        "landed_at": "2026-12-31T11:16:44Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "eb3fa751f7a7936d",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 182,
+        "landed_at": "2026-12-31T11:15:01Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "360c108a898095a6",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 208,
+        "landed_at": "2026-12-31T11:13:06Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "5a9b521240993ad2",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 201,
+        "landed_at": "2026-12-31T11:11:22Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "dad90565fb4f1d5f",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 189,
+        "landed_at": "2026-12-31T11:09:40Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "36d26b549a7c2386",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 176,
+        "landed_at": "2026-12-31T11:07:56Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "0ae554606d5d67b4",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 189,
+        "landed_at": "2026-12-31T11:06:13Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "552982182ff4af01",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 185,
+        "landed_at": "2026-12-31T11:04:30Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "72e5e5c5b10b9d2b",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 191,
+        "landed_at": "2026-12-31T11:02:44Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "d24214f1ca83c9e1",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 196,
+        "landed_at": "2026-12-31T11:00:53Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "26238fe1210dff8f",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 203,
+        "landed_at": "2026-12-31T10:58:48Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "7fbcd7dcdf5d989c",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 203,
+        "landed_at": "2026-12-31T10:56:12Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "8100065e9a601eb3",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 195,
+        "landed_at": "2026-12-31T10:54:03Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "6af7d6a7a18e5f8f",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 171,
+        "landed_at": "2026-12-31T10:52:01Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "c3745ca1c01b358a",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 208,
+        "landed_at": "2026-12-31T10:49:22Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "5ae20541fa9fcabd",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 202,
+        "landed_at": "2026-12-31T10:46:56Z",
+        "lag_seconds": 27
+      },
+      {
+        "batch_id": "0f14a12202a62c3a",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 188,
+        "landed_at": "2026-12-31T10:44:00Z",
+        "lag_seconds": 26
+      },
+      {
+        "batch_id": "103623eabf9e1202",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 183,
+        "landed_at": "2026-12-31T10:35:30Z",
+        "lag_seconds": 30
+      },
+      {
+        "batch_id": "a7f2922124aab4d2",
+        "dt": "2026-12-31",
+        "status": "quarantined",
+        "row_count": 197,
+        "landed_at": "2026-12-31T09:47:25Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "38f09b0ab7a7cb7f",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 196,
+        "landed_at": "2026-12-31T09:47:19Z",
+        "lag_seconds": 497
+      },
+      {
+        "batch_id": "139d42031a15a649",
+        "dt": "2026-12-31",
+        "status": "duplicate_object",
+        "row_count": 196,
+        "landed_at": "2026-12-31T09:47:14Z",
+        "lag_seconds": null
+      },
+      {
+        "batch_id": "693d8988d3bd5e0b",
+        "dt": "2026-12-31",
+        "status": "published",
+        "row_count": 196,
+        "landed_at": "2026-12-31T09:29:18Z",
+        "lag_seconds": 483
+      }
+    ]
+  }
+}
