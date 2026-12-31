@@ -47,6 +47,9 @@ The gate replays every trial and compares both.
 `runs.new_manifest()` makes it. The live runner writes it with `running` before the first call and with `complete`
 after the last one; any other status is not complete. `tasks` must be exactly the folders of the task set.
 
+A file is written as `<name>.part` and then renamed, so there is no half `trial.json`. A `.part` file is what an
+interruption left behind; the next attempt replaces it, so a complete recording has none.
+
 ## Only B is recorded
 
 - **A** is code. It runs again in every check.

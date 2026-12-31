@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 
 import pytest
 
-from triage_agent.bedrock import Call, request_sha256
+from triage_agent.bedrock import Call, LiveClient, Throttled, Unreachable, request_sha256
 from triage_evals import live, runs, scoreboard
 from triage_evals.tests import conftest
 
@@ -84,6 +85,111 @@ def test_an_interrupted_run_goes_on_where_it_stopped(world):
     assert runs.replay_trials(folder, world.tasks)[1] == [], "no step of the interrupted attempt is left"
 
 
+def test_a_network_that_fails_costs_no_finished_trial_and_makes_no_answer(world, capsys):
+    """The real live client on a network that breaks once, comes back, and then stays away."""
+    broken, model = type("ReadTimeoutError", (Exception,), {"response": None}), Model()
+
+    class Runtime:
+        calls, away = 0, range(0)
+
+        def converse(self, **request):
+            self.calls += 1
+            if self.calls in self.away:
+                raise broken("https://bedrock-runtime.eu-north-1.amazonaws.com/")
+            return model.converse(request).response
+
+    runtime, folder = Runtime(), world.paths.recording(HASH)
+    client = LiveClient(None, "eu-north-1", sleep=lambda seconds: None, runtime=runtime)
+    runtime.away = [2, *range(7, 100)]  # attempt 2 is made again; from attempt 7 on nothing answers
+    with pytest.raises(Unreachable, match="ReadTimeoutError after 6 retries"):
+        record(world, client)
+    finished = sorted(folder.rglob("trial.json"))
+    assert len(finished) == 2 and runtime.calls == 5 + 1 + 7, "two trials with one retry, a call of the third trial, seven attempts"
+    assert "amazonaws" not in capsys.readouterr().err
+
+    kept, model.calls, runtime.away = [path.read_bytes() for path in finished], 0, []
+    record(world, client)
+    assert model.calls == (len(world.tasks) * 3 - 2) * 2 and [path.read_bytes() for path in finished] == kept
+    trials, problems = runs.replay_trials(folder, world.tasks)
+    assert problems == [] and not any(trial["violations"] for trial in trials), "a broken call is no answer of the model"
+
+
+def test_a_trial_file_is_whole_or_not_there(world, monkeypatch):
+    """The window is closed while the first trial.json is written."""
+    real = os.replace
+
+    def interrupted(source, target):
+        if target.name == "trial.json":
+            raise KeyboardInterrupt
+        real(source, target)
+
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        patch.setattr(runs.os, "replace", interrupted)
+        record(world, Model())
+    folder = world.paths.recording(HASH)
+    assert list(folder.rglob("trial.json")) == []
+    model = Model()
+    record(world, model)
+    assert model.calls == len(world.tasks) * 3 * 2 and list(folder.rglob("*.part")) == []
+
+
+def test_a_file_that_is_open_elsewhere_is_waited_for(tmp_path, monkeypatch):
+    real, slept, busy = os.replace, [], [PermissionError, PermissionError]
+
+    def replace(source, target):
+        if busy:
+            raise busy.pop()
+        real(source, target)
+
+    monkeypatch.setattr(runs.os, "replace", replace)
+    monkeypatch.setattr(runs.time, "sleep", slept.append)
+    runs.write_json(tmp_path / "a.json", {"a": 1})
+    assert runs.read_json(tmp_path / "a.json") == {"a": 1} and slept == list(runs.FILE_BUSY_S[:2])
+    busy += [PermissionError] * 9
+    with pytest.raises(PermissionError):
+        runs.write_json(tmp_path / "a.json", {"a": 2})
+    assert runs.read_json(tmp_path / "a.json") == {"a": 1}
+
+
+def test_a_trial_that_does_not_replay_stops_the_run_before_the_next_one_is_paid_for(world, monkeypatch):
+    def differs(directory, task):
+        return {**runs.replay_agent(directory, task), "model_calls": 99}
+
+    real, model = runs.replay_trial, Model()
+    with monkeypatch.context() as patch, pytest.raises(runs.RecordingError, match="trial 1: the replay gives another model_calls"):
+        patch.setattr(runs, "replay_trial", lambda recording, task, n: real(recording, task, n, differs))
+        record(world, model)
+    assert model.calls == 2
+
+
+def test_damaged_files_are_found_before_a_run_goes_on(world):
+    with pytest.raises(Busy):
+        record(world, Model(fail_at=6))
+    step = runs.trial_dir(world.paths.recording(HASH), world.tasks[0].task_id, 1) / "step1.json"
+    step.write_text("", encoding="utf-8")
+    model = Model()
+    with pytest.raises(runs.RecordingError, match="1 of 2 finished trials do not replay.*No call was made"):
+        record(world, model)
+    assert model.calls == 0
+
+
+def test_two_processes_do_not_write_one_recording(world):
+    model, recording = Model(), world.paths.recording(HASH)
+    with live.alone(recording), pytest.raises(runs.RecordingError, match="another process"):
+        record(world, model)
+    assert model.calls == 0 and not recording.exists()
+    record(world, model)
+    assert manifest(world)["status"] == "complete", "the lock is free again"
+
+
+def test_the_second_run_needs_the_first_one_of_the_same_configuration(world):
+    record(world, Model())
+    model = Model()
+    with pytest.raises(runs.RecordingError, match="needs a complete run 1"):
+        live.record_all(model, 2, world.paths, lambda: "d" * 64, lambda text: None)
+    assert model.calls == 0 and not world.paths.recording("d" * 64, 2).exists()
+
+
 def test_a_complete_recording_is_never_written_again(world):
     record(world, Model())
     model = Model()
@@ -128,4 +234,13 @@ def test_the_command_needs_a_profile_or_the_plan(world, capsys, monkeypatch):
 
 def test_the_plan_names_the_work_and_the_most_it_can_cost(world):
     text = live.plan(1, world.paths, lambda: HASH)
-    assert text.startswith(f"{runs.run_name(HASH)}: 12 of 12 trials to do with amazon.nova-lite-v1:0 in eu-north-1, at most ")
+    assert text.startswith(f"{runs.run_name(HASH)}: 12 of 12 trials to do with amazon.nova-lite-v1:0 in eu-north-1, at most 120 model calls and ")
+
+
+def test_a_stop_names_the_code_and_no_text_of_aws():
+    refused = type("ClientError", (Exception,), {"response": {"Error": {"Code": "ExpiredTokenException"}}})("arn:aws:sts::111122223333:x")
+    lost = type("ReadTimeoutError", (Exception,), {"response": None})("https://111122223333.example.com")
+    assert live.stopped_by(refused) == "ClientError (ExpiredTokenException)"
+    assert live.stopped_by(lost) == "ReadTimeoutError"
+    assert live.stopped_by(Unreachable("still SSLError after 6 retries")) == "Unreachable (still SSLError after 6 retries)"
+    assert live.stopped_by(Throttled("still X")) == "Throttled (still X)"

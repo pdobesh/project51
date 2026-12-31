@@ -12,15 +12,25 @@ command. A trial counts from the moment its trial.json exists; that file is writ
 without one are deleted and the trial is made again. A finished trial is never made again, whatever its answer
 was: choosing between two answers would be cherry-picking.
 
-It refuses to start when the task set is not the whole one, when the configuration has a complete recording, and
-it stops when a file of the configuration changes while it runs.
+What would waste the money is found before more of it is spent:
+- a call without an answer of the model (network, proxy, throttling) is made again up to six times; then the run stops
+  and the trial has no record, so it is made again later and never counts as an answer (triage_agent/bedrock.py);
+- every trial is replayed as soon as it is finished, and the finished ones again when a run goes on. The gate refuses a
+  recording that does not replay, so the run stops at the first one;
+- it refuses to start when the task set is not the whole one, when the configuration has a complete recording, when
+  another process writes the same recording, and as run 2 when run 1 of the same configuration is not complete;
+- it stops when a file of the configuration changes while it runs.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import os
 import sys
-from collections.abc import Callable
+import tempfile
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -69,8 +79,44 @@ def _open(recording: Path, full: str, run: int, ids: list[str]) -> str:
     return expected["started_at"]
 
 
+@contextmanager
+def alone(recording: Path) -> Iterator[None]:
+    """One process at a time writes a recording: a second one would delete the steps of the trial that the first is making,
+    and pay for the same trials. The system frees the lock when the process ends, however it ends. The file lies outside
+    of the repository."""
+    name = hashlib.sha256(str(recording.resolve()).encode("utf-8")).hexdigest()[:16]
+    with (Path(tempfile.gettempdir()) / f"triage-live-{name}.lock").open("a+b") as file:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                file.seek(0)
+                msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise RecordingError(f"another process is writing {recording.name}; look for the terminal where it runs") from None
+        try:
+            yield
+        finally:
+            if os.name == "nt":  # closing the file frees it too, but not at once
+                file.seek(0)
+                msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def check_finished(recording: Path, task_list: list[Task]) -> None:
+    """RecordingError when a finished trial does not replay. Called before the first call of a run that goes on."""
+    done = [(task, n) for task in task_list for n in range(1, TRIALS + 1) if _done(recording, task, n)]
+    problems = [problem for task, n in done if (problem := runs.replay_trial(recording, task, n)[1])]
+    if problems:
+        raise RecordingError(f"{recording.name}: {len(problems)} of {len(done)} finished trials do not replay, first: {problems[0]}. "
+                             "No call was made. The code or the evidence changed, or the files of the trial are damaged")
+
+
 def record_trial(client, recording: Path, task: Task, trial: int) -> dict:
-    """One trial with its step files, and trial.json last."""
+    """One trial with its step files, and trial.json last. RecordingError when it does not replay."""
     from triage_agent.bedrock import Recorder
     from triage_agent.data_triage import run_agent
     from triage_tools.service import EvidenceService
@@ -80,6 +126,9 @@ def record_trial(client, recording: Path, task: Task, trial: int) -> dict:
         step.unlink()
     record = runs.tag(run_agent(client, task.batch_id, EvidenceService(task.snapshot), recorder=Recorder(folder)), RECORDED, task.task_id, trial)
     runs.write_json(folder / "trial.json", record)
+    problem = runs.replay_trial(recording, task, trial)[1]
+    if problem:
+        raise RecordingError(f"{problem}. The gate would refuse the recording, so the run stops here")
     return record
 
 
@@ -89,7 +138,19 @@ def record_all(client, run: int = 1, paths: Paths = Paths(), hasher: Callable[[]
     full, task_list = hasher(), whole_set(paths)
     ids = [task.task_id for task in task_list]
     recording = paths.recording(full, run)
+    if run != runs.RUNS[0]:  # the tolerance needs the same configuration twice
+        first = runs.recording_problems(paths.recording(full), full, runs.RUNS[0], ids)
+        if first:
+            raise RecordingError(f"run {run} needs a complete run 1 of the same configuration, {config_hash.short(full)}: {first[0]}")
+    with alone(recording):
+        return _record_missing(client, recording, full, run, task_list, hasher, say)
+
+
+def _record_missing(client, recording: Path, full: str, run: int, task_list: list[Task], hasher: Callable[[], str],
+                    say: Callable[[str], None]) -> Path:
+    ids = [task.task_id for task in task_list]
     started = _open(recording, full, run, ids)
+    check_finished(recording, task_list)
     todo = [(task, n) for n in range(1, TRIALS + 1) for task in task_list if not _done(recording, task, n)]
     say(f"{recording.name}: {len(todo)} of {len(ids) * TRIALS} trials to do")
     for count, (task, n) in enumerate(todo, start=1):
@@ -105,7 +166,8 @@ def record_all(client, run: int = 1, paths: Paths = Paths(), hasher: Callable[[]
 
 
 def plan(run: int, paths: Paths = Paths(), hasher: Callable[[], str] = config_hash.config_hash) -> str:
-    """What a run would do. The most it can cost: every trial stops one model call after the token limit."""
+    """What a run would do. The most it can cost: every trial stops one model call after the token limit, and no trial makes
+    more calls than triage_agent/limits.yaml allows (data_triage.run_agent)."""
     from triage_agent import data_triage
 
     full, task_list = hasher(), whole_set(paths)
@@ -116,7 +178,17 @@ def plan(run: int, paths: Paths = Paths(), hasher: Callable[[], str] = config_ha
     output = limits["max_model_calls"] * data_triage.model()["inference"]["maxTokens"]
     most = Decimal(data_triage.cost_usd(most_tokens, output)) * todo
     return (f"{recording.name}: {todo} of {len(task_list) * TRIALS} trials to do with {data_triage.model()['model_id']} in "
-            f"{data_triage.model()['region']}, at most {most.quantize(Decimal('0.01'))} USD")
+            f"{data_triage.model()['region']}, at most {todo * limits['max_model_calls']} model calls and {most.quantize(Decimal('0.01'))} USD\n"
+            "not in these numbers: calls whose answer the network lost, and a trial that an interruption cut off; both are made again")
+
+
+def stopped_by(error: Exception) -> str:
+    """The class of an error, with the code of AWS. The text only when it is ours: one of AWS can hold an ARN."""
+    from triage_agent.bedrock import Throttled, Unreachable
+
+    code = (getattr(error, "response", None) or {}).get("Error", {}).get("Code")
+    more = str(error) if isinstance(error, (Throttled, Unreachable)) else code
+    return f"{type(error).__name__} ({more})" if more else type(error).__name__
 
 
 def main(argv: list[str] | None = None, paths: Paths = Paths()) -> int:
@@ -139,8 +211,8 @@ def main(argv: list[str] | None = None, paths: Paths = Paths()) -> int:
     except KeyboardInterrupt:
         print("interrupted; the same command continues", file=sys.stderr)
         return 1
-    except Exception as error:  # noqa: BLE001 - AWS refused or stayed busy; the class name only, its text can hold an ARN
-        print(f"stopped by {type(error).__name__}; the same command continues", file=sys.stderr)
+    except Exception as error:  # noqa: BLE001 - AWS refused or stayed busy, or the network is gone
+        print(f"stopped by {stopped_by(error)}; the same command continues", file=sys.stderr)
         return 1
     print(f"complete: {recording.name}. Next: python -m triage_evals.runs --results --run {args.run}")
     return 0

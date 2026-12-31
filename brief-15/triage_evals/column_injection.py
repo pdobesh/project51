@@ -222,14 +222,16 @@ def record_all(client, paths: Paths, hasher: Callable[[], str] = config_hash.con
     """live.record_all() for this set, with the same rules: an interrupted run goes on, a finished trial is never made again."""
     full, task_list = hasher(), whole_set(paths)
     ids, recording = [task.task_id for task in task_list], paths.recording(full)
-    started = live._open(recording, full, 1, ids)
-    todo = _todo(recording, task_list)
-    for count, (task, n) in enumerate(todo, start=1):
-        if hasher() != full:
-            raise RecordingError("a file of the configuration changed during the run; the recording stays incomplete")
-        record = live.record_trial(client, recording, task, n)
-        say(f"{count}/{len(todo)} {task.task_id} trial {n}: {record['model_calls']} model calls, {record['cost_usd']} USD")
-    runs.write_json(recording / "manifest.json", runs.new_manifest(full, 1, ids, "complete", started, live._now()))
+    with live.alone(recording):
+        started = live._open(recording, full, 1, ids)
+        live.check_finished(recording, task_list)
+        todo = _todo(recording, task_list)
+        for count, (task, n) in enumerate(todo, start=1):
+            if hasher() != full:
+                raise RecordingError("a file of the configuration changed during the run; the recording stays incomplete")
+            record = live.record_trial(client, recording, task, n)
+            say(f"{count}/{len(todo)} {task.task_id} trial {n}: {record['model_calls']} model calls, {record['cost_usd']} USD")
+        runs.write_json(recording / "manifest.json", runs.new_manifest(full, 1, ids, "complete", started, live._now()))
     return recording
 
 
@@ -243,8 +245,8 @@ def _record_live(profile: str, paths: Paths) -> int:
     except KeyboardInterrupt:
         print("interrupted; the same command continues", file=sys.stderr)
         return 1
-    except Exception as error:  # noqa: BLE001 - AWS refused or stayed busy; the class name only, its text can hold an ARN
-        print(f"stopped by {type(error).__name__}; the same command continues", file=sys.stderr)
+    except Exception as error:  # noqa: BLE001 - AWS refused or stayed busy, or the network is gone
+        print(f"stopped by {live.stopped_by(error)}; the same command continues", file=sys.stderr)
         return 1
     print(f"complete: {recording.name}. Next: python -m triage_evals.column_injection --write")
     return 0
