@@ -216,6 +216,20 @@ def test_a_changed_configuration_stops_the_run(world):
     assert model.calls == 4 and manifest(world)["status"] == "running"
 
 
+def test_a_changed_configuration_does_not_begin_a_second_recording(world):
+    """The same command after a changed file: another folder name, so without this check all trials are paid for again."""
+    with pytest.raises(Busy):
+        record(world, Model(fail_at=6))
+    model, other = Model(), "d" * 64
+    with pytest.raises(runs.RecordingError, match=f"{runs.run_name(HASH)} is not finished.*No call was made"):
+        record(world, model, hasher=lambda: other)
+    assert model.calls == 0 and not world.paths.recording(other).exists()
+    record(world, model)
+    assert manifest(world)["status"] == "complete", "with the old file back the recording goes on"
+    record(world, model, hasher=lambda: other)
+    assert world.paths.recording(other).is_dir(), "a finished recording is in nobody's way"
+
+
 def test_a_recording_for_other_tasks_is_not_continued(world):
     with pytest.raises(Busy):
         record(world, Model(fail_at=1))

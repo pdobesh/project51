@@ -15,7 +15,7 @@ BASE = "a" * 40
 @pytest.fixture(autouse=True)
 def base(monkeypatch):
     """No git here: the test sets the content of reference.json at the base commit, and which labels or graders changed since."""
-    state = {"content": None, "ruler": []}
+    state = {"content": None, "ruler": [], "rewritten": []}
 
     def at_base(commit, path, root):
         if isinstance(state["content"], Exception):
@@ -24,6 +24,7 @@ def base(monkeypatch):
 
     monkeypatch.setattr(gate, "at_base", at_base)
     monkeypatch.setattr(gate, "ruler_changes", lambda commit, root: state["ruler"])
+    monkeypatch.setattr(gate, "rewritten_files", lambda commit, root: state["rewritten"])
     return state
 
 
@@ -298,6 +299,23 @@ def test_labels_and_graders_do_not_change_together_with_a_new_recording(world, b
     base["content"] = world.paths.reference.read_bytes()  # the stand-in then finds the recording at the base commit as well
     report = run(world)
     assert status(report, 7) == gate.WARN and "the reference is the old one" in message(report, 7) and not report.failed, report.text()
+
+
+def test_a_recording_of_the_base_commit_is_not_made_again(world, base):
+    """Under the same hash and name nothing else would show that somebody chose between two runs."""
+    world.reference()
+    base["content"] = world.paths.reference.read_bytes()
+    base["rewritten"] = ["brief-15/evals/data_incident/recordings/cfg-x/t001/trial1/trial.json"]
+    report = run(world)
+    assert status(report, 7) == gate.FAIL and "never written again" in message(report, 7)
+    base["ruler"] = ["brief-15/evals/data_incident/tasks/t001/label.yaml"]
+    assert status(run(world), 7) == gate.FAIL, "a label is no reason to ask the model again"
+    base["ruler"] = ["brief-15/evals/data_incident/tasks/t001/evidence.json"]
+    report = run(world)
+    assert status(report, 7) == gate.WARN and not report.failed, report.text()
+    base["rewritten"].append("brief-15/evals/data_incident/recordings/cfg-x.run2/t002/trial3/step1.json")
+    report = run(world)
+    assert status(report, 7) == gate.FAIL and "1 file(s)" in message(report, 7) and "t002" in message(report, 7), "the evidence of another task"
 
 
 def test_a_corrected_label_alone_passes_with_a_reference_that_was_written_again(world, base):

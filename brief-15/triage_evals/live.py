@@ -18,7 +18,8 @@ What would waste the money is found before more of it is spent:
 - every trial is replayed as soon as it is finished, and the finished ones again when a run goes on. The gate refuses a
   recording that does not replay, so the run stops at the first one;
 - it refuses to start when the task set is not the whole one, when the configuration has a complete recording, when
-  another process writes the same recording, and as run 2 when run 1 of the same configuration is not complete;
+  another process writes the same recording, as run 2 when run 1 of the same configuration is not complete, and when a
+  recording of another configuration is not finished: the command would begin a new one and pay for all trials again;
 - it stops when a file of the configuration changes while it runs.
 """
 
@@ -77,6 +78,14 @@ def _open(recording: Path, full: str, run: int, ids: list[str]) -> str:
     if manifest != expected:
         raise RecordingError(f"{recording.name} was started for other tasks or another configuration")
     return expected["started_at"]
+
+
+def unfinished(paths: Paths, full: str) -> list[str]:
+    """Recordings of other configurations that were started and not finished. A changed file of the configuration gives
+    another folder name, so the command that should go on with a recording would begin a new one."""
+    own = {paths.recording(full, run) for run in runs.RUNS}
+    manifests = sorted(paths.recording(full).parent.glob("*/manifest.json"))
+    return [path.parent.name for path in manifests if path.parent not in own and runs.read_json(path).get("status") != "complete"]
 
 
 @contextmanager
@@ -138,6 +147,11 @@ def record_all(client, run: int = 1, paths: Paths = Paths(), hasher: Callable[[]
     full, task_list = hasher(), whole_set(paths)
     ids = [task.task_id for task in task_list]
     recording = paths.recording(full, run)
+    others = unfinished(paths, full)
+    if others:
+        raise RecordingError(f"{others[0]} is not finished, and the configuration is {config_hash.short(full)} now. No call was made. To go on "
+                             "with it, put the changed file of triage_evals/config_inputs.yaml back. To pay for a whole new recording, move "
+                             "that folder out of recordings/ first")
     if run != runs.RUNS[0]:  # the tolerance needs the same configuration twice
         first = runs.recording_problems(paths.recording(full), full, runs.RUNS[0], ids)
         if first:

@@ -85,7 +85,8 @@ False alarms and forbidden actions have none.
 
 A corrected label or a changed grader goes into a pull request of its own, never together with a new recording: the gate
 refuses the two together. Write the scoreboard and the reference again there. That costs nothing when both runs of the
-current configuration are committed.
+current configuration are committed. The gate also refuses a recorded trial of the base commit that was made again, in any
+configuration. When the evidence of the same task changed too, it only warns.
 
 ## What the gate does not protect against
 

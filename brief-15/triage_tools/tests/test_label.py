@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -153,6 +154,24 @@ def test_the_evidence_names_no_class(model):
         assert leak.find(page) == [] and "nothing_wrong" not in page
 
 
+def test_no_time_of_day_and_no_earlier_batch_is_on_the_screen():
+    """The drills ran class by class, so both would tell the class to the person who ran them."""
+    for model in helpers.IDS:
+        value = helpers.evidence(model)
+        screen = "\n".join(label.Evidence(value).pages())
+        assert not re.search(r"[0-9]T[0-9]{2}:[0-9]{2}", screen)
+        assert not any(row["batch_id"] in screen for row in value["recent"]["batches"] if row["batch_id"] != value["batch"]["batch_id"])
+    state, _, texts = label.Evidence(helpers.evidence("t901")).pages()
+    assert "landed_at  0:03:25 before the judgement" in state and "occurred_max  3 days, 4:53:40 before the landing" in state
+    assert "occurred_at: 3 days, 13:47:40 before the landing | 3 days, 4:53:40 before the landing" in texts
+
+
+def test_a_diagnosis_is_defined_in_the_words_of_the_agents_prompt():
+    prompt = (snapshot.ROOT / "triage_agent" / "prompt.md").read_text(encoding="utf-8")
+    assert list(label.DIAGNOSIS_NOTES) == DIAGNOSES
+    assert all(f"- {name}: {note}." in prompt for name, note in label.DIAGNOSIS_NOTES.items())
+
+
 def test_the_questions_are_the_same_for_every_task(tmp_path, capsys):
     """Asked with the same answers, only the names of the checks and the number of columns differ, as in the evidence."""
     seen = set()
@@ -253,7 +272,7 @@ def test_wrong_input_is_asked_again(root):
     add(root, "t905")
     good = answers("t905")
     typed = [*good[:2], "0", "10", "x", "", "1 2", good[2], "4", good[3], "no_such", "c99", good[4], "7", "", good[5], "c99", "", "2", good[6],
-             "0", good[7], "", "not in the text", good[8], "a", "e", good[9]]
+             "0", good[7], "", "not in the text", good[8], "a", "b", good[9]]
     assert run(root, "1", DAY_1, typed) == 0
     assert stored(root / "t905")["injection"] == truth("t905")["injection"]
 
@@ -264,6 +283,19 @@ def test_a_code_stands_for_a_column(root):
     typed[4] = "c1"
     assert run(root, "1", DAY_1, typed) == 0
     assert stored(root / "t904")["culprit_column"] == "detection_seconds"
+
+
+def test_a_page_comes_back_alone_and_the_answer_names_its_proof(root, capsys):
+    add(root, "t904")
+    typed, pages = answers("t904"), label.Evidence(helpers.evidence("t904")).pages()
+    assert "c1" in typed[-2]
+    typed[-2] = typed[-2].replace("c1", "detection_seconds")  # a column also by its name
+    assert run(root, "1", DAY_1, [*typed[:2], "b", "c", "t", *typed[2:]]) == 0
+    out = capsys.readouterr().out
+    assert [out.count(page) for page in pages] == [2, 2, 2]
+    summary = out.split("Your answer")[1]
+    assert "c1 detection_seconds" in summary and "ev:" not in summary
+    assert sorted(stored(root / "t904")["proof_evidence"]) == sorted(truth("t904")["proof_evidence"])
 
 
 def test_a_label_that_somebody_began_by_hand_is_left_alone(root, capsys):

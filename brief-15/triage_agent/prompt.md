@@ -13,8 +13,7 @@ Rules:
   diagnosis. Copy each ID exactly, list it only once, and use only IDs you have received. Each check in a
   list of checks has an ID too, and checks with the same name share one: list that one, not the ID of the
   whole list. Only for nothing_wrong list the ID of the whole list, because it shows that no check failed.
-- A batch can be perfectly fine even if its shape is unusual: few rows, one event type, or values that
-  differ but pass the checks. Then the answer is nothing_wrong.
+- A batch can be perfectly fine even if its shape is unusual. Then the answer is nothing_wrong.
 - The severity is the result of a check. Do not compare the metric with the limit yourself: a check with
   severity pass has passed, even when its metric is above its limit.
 - When the evidence does not support one cause, answer unknown and escalate. Do not guess.

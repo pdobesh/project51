@@ -154,5 +154,27 @@ def test_a_changed_label_is_seen_and_a_new_task_is_not(tmp_path):
         gate.ruler_changes("f" * 40, root)
 
 
+def test_a_recording_that_was_made_again_is_seen(tmp_path):
+    git, paths, full = partial(git_in, tmp_path), runs.Paths(tmp_path / "brief-15"), "d" * 64
+    first, second = (paths.recording(full, run) / "t001/trial1/trial.json" for run in runs.RUNS)
+    first.parent.mkdir(parents=True)
+    first.write_text("one\n", encoding="utf-8")
+    manifest = paths.recording(full) / "manifest.json"
+    manifest.write_text("running\n", encoding="utf-8")
+    git("init", "--quiet")
+    git("add", ".")
+    git("commit", "--quiet", "-m", "run 1")
+    base = git("rev-parse", "HEAD")
+    second.parent.mkdir(parents=True)
+    second.write_text("two\n", encoding="utf-8")
+    manifest.write_text("complete\n", encoding="utf-8")
+    git("add", ".")
+    assert gate.rewritten_files(base, paths.root) == [], "the second run is new, and a manifest holds no answer"
+    first.write_text("another answer\n", encoding="utf-8")
+    assert gate.rewritten_files(base, paths.root) == [first.relative_to(tmp_path).as_posix()], "of any configuration"
+    first.unlink()
+    assert gate.rewritten_files(base, paths.root) == []
+
+
 def test_the_graders_that_the_gate_watches_exist():
     assert all((runs.ROOT / name).is_file() for name in gate.RULER_CODE), "a renamed one would be watched no more"
