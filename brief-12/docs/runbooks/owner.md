@@ -191,8 +191,8 @@ be blocked, and up to 30 it blocks good batches more often (`PLAN.md`, D11).
 for I in $(seq 1 30); do $PY tools/make_batch.py --fault none --seed $((1000 + I)) --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --out build/history/$I && $PY tools/send_batch.py build/history/$I --bucket "$BUCKET" --operator-profile "$OPERATOR" || break; sleep 90; done
 ```
 
-- **Good result:** nearly all are `published`. A few that the check `distribution` blocked are known false alarms (about 9 of 100 in the
-  simulation); do not send them again. Tell the session how many there were:
+- **Good result:** all are `published`: for `synthetic_drills` the check `distribution` blocks only a tenfold change (`PLAN.md`, point 16).
+  A blocked batch is not sent again. Tell the session how many there were:
 
 ```sql
 SELECT status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source = 'synthetic_drills' GROUP BY status
