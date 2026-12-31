@@ -47,6 +47,13 @@ def test_every_query_reads_one_source(name):
     assert not any(source in TEXTS[name] for source in vocabulary.ANSWER_SOURCES)
 
 
+def test_the_fields_query_reads_the_day_once():
+    """Athena reads the table again for every mention of a WITH query. The limit of the workgroup is for one query, and a day has many batches."""
+    found = sqlglot.parse_one(readers.FIELDS_SQL, read="trino")
+    tables = [table.name for table in found.find_all(sqlglot.exp.Table)]
+    assert sorted(tables) == ["batch", "events", "listed"]
+
+
 def test_the_queries_ask_for_what_the_sections_read():
     assert set(assemble.BATCH) <= set(readers.BATCH_COLUMNS) and set(assemble.RECENT) <= set(readers.RECENT_COLUMNS)
     assert set(assemble.CHECK) | set(assemble.OWNER) <= set(readers.CHECK_COLUMNS)
