@@ -8,6 +8,7 @@ import re
 
 import pytest
 
+from triage_agent import bedrock
 from triage_agent.bedrock import Call, LiveClient, Throttled, Unreachable, request_sha256
 from triage_evals import live, runs, scoreboard
 from triage_evals.tests import conftest
@@ -249,6 +250,63 @@ def test_the_command_needs_a_profile_or_the_plan(world, capsys, monkeypatch):
 def test_the_plan_names_the_work_and_the_most_it_can_cost(world):
     text = live.plan(1, world.paths, lambda: HASH)
     assert text.startswith(f"{runs.run_name(HASH)}: 12 of 12 trials to do with amazon.nova-lite-v1:0 in eu-north-1, at most 120 model calls and ")
+
+
+def test_the_plan_ends_with_the_reason_when_a_start_would_be_refused(world, capsys):
+    assert live.main(["--plan", "--run", "2"], world.paths) == 1
+    first, *_, last = capsys.readouterr().out.splitlines()
+    assert "12 of 12 trials to do" in first and last.startswith("a start would be refused now: run 2 needs a complete run 1")
+    assert live.main(["--plan"], world.paths) == 0 and "refused" not in capsys.readouterr().out
+
+
+def test_the_plan_knows_every_reason_of_the_start(world):
+    """Word for word, because both ask the same function."""
+    def refused(run=1, hasher=lambda: HASH) -> str:
+        model = Model()
+        with pytest.raises(runs.RecordingError) as error:
+            record(world, model, run, hasher)
+        assert model.calls == 0 and live.refusal(run, world.paths, hasher) == str(error.value)
+        return str(error.value)
+
+    def allowed(run=1) -> bool:
+        return live.refusal(run, world.paths, lambda: HASH) is None
+
+    folder = world.paths.recording(HASH)
+    assert allowed() and not folder.exists(), "a plan writes nothing"
+    assert "needs a complete run 1" in refused(run=2)
+    with pytest.raises(Busy):
+        record(world, Model(fail_at=6))
+    assert allowed(), "the run goes on"
+    assert "is not finished" in refused(hasher=lambda: "d" * 64)
+    with live.alone(folder):
+        assert "another process" in refused()
+    step = runs.trial_dir(folder, world.tasks[0].task_id, 1) / "step1.json"
+    whole = step.read_bytes()
+    step.write_bytes(b"")
+    assert "do not replay" in refused()
+    step.write_bytes(whole)
+    record(world, Model())
+    assert "never written again" in refused() and allowed(run=2)
+
+
+def test_the_last_line_of_a_run_names_the_next_step(world, capsys, monkeypatch):
+    monkeypatch.setattr(bedrock, "LiveClient", lambda profile, region: Model())
+    for run, step in ((1, "Next: the same command with --run 2"), (2, "Next: python -m triage_evals.runs --results, then again with --run 2")):
+        assert live.main(["--profile", "x", "--run", str(run)], world.paths) == 0
+        last = capsys.readouterr().out.splitlines()[-1]
+        assert last.startswith("complete: cfg-") and step in last
+
+
+@pytest.mark.parametrize("error", [ModuleNotFoundError("No module named 'boto3'"), type("ProfileNotFound", (Exception,), {})("x")])
+def test_a_stop_does_not_send_the_person_round_in_a_circle(world, capsys, monkeypatch, error):
+    """With another Python or a wrong profile the same command stops at the same place."""
+    def refuses(profile, region):
+        raise error
+
+    monkeypatch.setattr(bedrock, "LiveClient", refuses)
+    assert live.main(["--profile", "x"], world.paths) == 1
+    said = capsys.readouterr().err
+    assert said.startswith(f"stopped by {type(error).__name__}. ") and "When the reason is gone" in said and "same command" not in said
 
 
 def test_a_stop_names_the_code_and_no_text_of_aws():

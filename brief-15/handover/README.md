@@ -16,8 +16,9 @@ What only the owner does:
 1. Done on 2026-12-31: the workflow is on `main`, and its first run there was green.
 2. Open: add `evals-data` as a required check to the ruleset `main-protection`. GitHub offers a check by name only when it
    has run once, which it has now.
-3. Open: make the live recordings. Until the first recording is committed the gate only warns that there is none. From then on
-   (and in any case once there is a `reference.json`) it fails for every configuration without a recording.
+3. Open: make the live recordings. Until the first recording is committed the gate only warns that there is none, except when a change
+   touches the configuration while the recorded tasks are on `main`: that fails at once. After the first recording (and in any case
+   once there is a `reference.json`) it fails for every configuration without one.
 
 The job `evals-data` needs no role, no environment, no secret and no repository variable. Its steps are the ones of
 `python -m triage_evals.gate`, so the same result can be had locally:
@@ -26,9 +27,9 @@ The job `evals-data` needs no role, no environment, no secret and no repository 
 python -m triage_evals.gate --base "$(git merge-base origin/main HEAD)"
 ```
 
-The acceptance check "a changed prompt fails, the new recording passes" needs one pull request of its own: change
+The acceptance check "a changed prompt fails, the new recording passes" needs one pull request: change
 `triage_agent/prompt.md`, see `evals-data` fail in rule 1, add the recording, the results and the new scoreboard in
-`README.md` (rule 8), see it pass. It means something only once a recording is committed, because before that a missing
+`README.md` (rule 8), see it pass. It means something only once the recorded tasks are on `main`, because before that a missing
 recording is a warning.
 
 ## `data-action`

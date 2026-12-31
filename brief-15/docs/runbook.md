@@ -388,16 +388,21 @@ disk: do not clean the checkout.
 - **Check, only after round 2** (and `--settle`):
 
   ```bash
-  $PY -m triage_tools.task_status && $PY -m triage_tools.leak && $CI_PY -m pytest -p no:cacheprovider triage_tools/tests &&
+  $PY -m triage_tools.task_status && $PY -m triage_tools.leak && $CI_PY -m pytest -p no:cacheprovider triage_tools/tests
+  ```
+  ```bash
   $CI_PY -m triage_tools.label_truth --drills ../brief-12
   ```
 
-  The last one compares every final label with what the drill put into the batch. It needs the results of the drills, also those of the poisoned
-  runs (`../brief-12/results/run-records/`): where they are not in the checkout, `--drills` names the folder that has them.
+  The second one runs in any case, also after `the set is not complete`. It compares every final label with what the drill put into the batch, and
+  needs the results of the drills, also those of the poisoned runs (`../brief-12/results/run-records/`): where they are not in the checkout,
+  `--drills` names the folder that has them.
 - **Time:** two different days. A trial on 9 hand-made tasks took one subagent 2 minutes. The tests of the check took about 4 minutes on 2026-12-31.
 - **Worked when:** `task_status` ends with `the set is complete`, and nothing after it fails. Rounds that differ are listed and are no error. A label that
   differs from its drill is reported next to the scoreboard; only the owner decides whether anything follows from it.
-- **If not:** *`no task is waiting for this step`* in round 2: the first round was today. `task_status` names the task and the reason; for a held-out task it
+- **If not:** *`the set is not complete` because of the numbers per class:* a final label names another class than its drill. It stays as it is
+  until the owner has decided, and `live.py` refuses as long as the numbers of controls and poisoned records differ from the plan.
+  *`no task is waiting for this step`* in round 2: the first round was today. `task_status` names the task and the reason; for a held-out task it
   gives none, and `--settle` takes it up again. `last landing is older than the window`: the label is wrong, because `record_drills` has checked the
   time. `the task has two causes`: the batch before the outage has a finding of its own. Leave the run out and repeat the outage (step 5).
 
@@ -416,6 +421,7 @@ disk: do not clean the checkout.
   `results/rules.json`. The repository is public: the evidence is too.
   GitHub shows at most 20,000 lines, 1 MB or 300 files of a pull request. This one has about 180,000 lines (43 times the 4,200 of the
   trial recording), so read the rest on your disk.
+- **After the merge** come step 11, item 4, and then steps 8 to 10, in the worktree of that branch.
 - Do not change the rules of Brief 12 because of these numbers.
 
 ## 8. One live triage
@@ -493,7 +499,7 @@ evaluation uses the recorded evidence and never the gateway.
   as long as the old recording lies there. A pull of such a file between two starts does the same.
 - **Worked when:** it ends without an error and `manifest.json` in `evals/data_incident/recordings/<cfg>/` and
   `<cfg>.run2/` says `"status": "complete"`.
-  The last line says `Next: ... --results`. That is step 10: after run 1 comes run 2 first.
+  The last line names the next step: after run 1 it is run 2, after run 2 it is step 10.
 - **If not:** `the task set is not complete`: step 6. `is complete; a recording is never written again`: this run is
   done. `was started for other tasks or another configuration`: the task folders are not those of the first start; delete nothing.
   `needs a complete run 1`: finish run 1 first; when it was complete, a file of the configuration changed after it.
@@ -532,7 +538,7 @@ evaluation uses the recorded evidence and never the gateway.
   | Text | File and place | Where its numbers come from |
   |---|---|---|
   | 1. Does the agent beat the rules? At most five sentences | `README.md`, above the start marker of the scoreboard | the scoreboard; `tolerance` of B in `evals/data_incident/reference.json`; P for run 2 and for how often D asked the agent |
-  | 2. The cost of both runs, next to the plan: at most 5.70 USD each, 14 USD for the brief (`PLAN.md`, U10) | `README.md`, below the end marker | P: `cost_usd` of B in run 1 and in run 2. D reuses trials of B, so its cost is not added |
+  | 2. The cost of both runs, next to the plan: at most 5.70 USD each, 14 USD for the brief (`PLAN.md`, U10), 15.40 USD since point 8 of ADR 0005 | `README.md`, below the end marker | P: `cost_usd` of B in run 1 and in run 2. D reuses trials of B, so its cost is not added |
   | 3. "The two label rounds differ in k of 43 tasks", and beside it: "Round 2 checked only the diagnosis and the culprit column. The proof was labelled once, and the allowed actions follow from the diagnosis". Then "k of 43 labels name what the drill put into the batch" | the same place | `$CI_PY -m triage_tools.task_status`, line `rounds that disagree`; `evals/data_incident/labelling/drills.json` |
   | 4. Links to proposals that the policy blocked | the same place | P |
   | 5. "Where it was wrong": three failures | `README.md`, a section of its own after the scoreboard | P, then `raw` and `tool_calls` in `trial.json` and `proof_evidence` in `label.yaml` |
@@ -613,7 +619,8 @@ EOF
 
 ## 11. The gate becomes a required check
 
-The details are in `handover/README.md`. Until the first recording is committed a missing recording is only a warning.
+The details are in `handover/README.md`. Until the first recording is committed a missing recording is only a warning, as long as the
+configuration is the one of `main`.
 
 1. Done on 2026-12-31: `.github/workflows/evals-data.yml` is in the root, the same file as in `handover/`; a test compares
    the two.
@@ -639,20 +646,18 @@ The details are in `handover/README.md`. Until the first recording is committed 
    Expected: a difference that names only `evals-data` and `15368`, then `["ci","evals-data"]`, then the sentence. Run the
    second block only after exactly this difference, and never the first one again after it: that would replace `before.json`. To take it
    back: the second block with `before.json`, as long as nobody changed the ruleset since.
-4. Prove it **after step 10 is on `main`**: before the first recording a missing one is only a warning. A pull request changes one word of
-   `triage_agent/prompt.md`, fixed on 2026-12-31 before any result: "You get the ID" becomes "You receive the ID". The same commit has the
-   `README.md` that `$CI_PY -m triage_evals.scoreboard --write` gives for this prompt (no result). Without it `ci` fails too, and nobody sees
-   which check stops the merge. `evals-data` has to fail in rule 1. Save the lines of its log: GitHub deletes logs after 90 days by default.
-   Close it without a merge: with that prompt on `main`, rule 1 would fail in every pull request of all five briefs.
-5. The second half of the acceptance check, green after a new recording, is **one more live run**: run 1 of step 9, in a
-   worktree of its own with that prompt, never in your checkout of `main`. It costs up to 5.70 USD and the time of one run more. With it
-   the ceiling of 14 USD in `PLAN.md` can be exceeded, so decide when the cost of step 9 is known. Then `--results` and the scoreboard of
-   step 10, in a second pull request from the same branch. Run 2 and a new reference are not needed. Rules 6 and 7 compare with the old
-   reference, so the check can still fail there: then that is the result, and no other word is tried. Close this one too, so that the README
-   keeps the numbers of step 10, and link both runs of the check. Without this live run the acceptance check stays "not met".
+4. Session, **after the merge of step 7 and before the first paid call:** a branch changes one word of `triage_agent/prompt.md`, fixed on
+   2026-12-31 before any result: "You get the ID" becomes "You receive the ID". The same commit has the `README.md` that
+   `$CI_PY -m triage_evals.scoreboard --write` gives for this prompt (no result). Without it `ci` fails too, and nobody sees which check stops
+   the merge. Its pull request is opened at once. `evals-data` has to fail in rule 1 and name `prompt.md`. Save the lines of its log: GitHub
+   deletes logs after 90 days by default.
+5. Steps 8 to 10 happen in the worktree of that branch, so the whole evaluation is made with that word. The recordings, the results, the
+   reference and the texts go into the same pull request, and `evals-data` passes. `README.md` links both runs of the check. Nothing is
+   recorded only for this proof, and nothing is held back.
 
 - **Time:** 19 seconds on `main` on 2026-12-31, without a recording. With one it is unknown; the job has a limit of 10 minutes.
-- **Worked when:** in the pull request of item 4 `ci` is green, `evals-data` is red in rule 1 and GitHub says that the merge is blocked.
+- **Worked when:** in the pull request of item 4 `ci` is green, `evals-data` is red in rule 1 and GitHub says that the merge is blocked. After
+  step 10 both are green.
 - **If not:** *the check stays pending:* the pull request is older than the workflow or has a conflict with `main` (push again), a commit
   message says `[skip ci]`, or the workflow was given a path filter or another job name: take the prepared file again. *Rule 1 fails in every
   pull request:* a file of the configuration changed on `main` without a recording. A pull request that takes the change back is green.
@@ -662,7 +667,7 @@ The details are in `handover/README.md`. Until the first recording is committed 
 - **Who:** owner.
 - **Before:** steps 9 to 11 are done, also the live run of `evals/column_injection/` if you make those five tasks, and no
   action of `docs/runbook-action.md` is still to run: its workflow needs the switch on `true`. The removal takes the role
-  `rl-data-agent` away, and with it every later live run, also the one of step 11, item 5.
+  `rl-data-agent` away, and with it every later live run.
 - **Do:**
   1. Switch off. It stops the tools of Brief 14 too, so not before step 12 of `../../brief-14/docs/runbook-owner.md` has ended:
 
@@ -680,9 +685,13 @@ The details are in `handover/README.md`. Until the first recording is committed 
      another one. All of it has to be on `main` before step 19 of Brief 11's runbook: step 20 deletes the workgroup of that query and the
      history of the executions, step 21 the table, step 22 the proposals.
   4. Remove with steps 19 to 24 of `../../brief-11/docs/runbook-owner.md`, before 2027-05-09: first `15-action`, while no execution of
-     `rl-data-action` runs, then `15-triage`, both before `14-serve`.
+     `rl-data-action` runs, then `15-triage`, both before `14-serve`. Step 19 disables workflows, but never `ci` or `evals-data`: a
+     required check that does not run blocks every pull request. Then delete `project51/plans/15-action/` and `project51/plans/15-triage/`
+     in the state bucket: `terraform.yml` deletes a saved plan only after its apply, and seven were left on 2026-12-31.
   5. Delete the GitHub environment `data-ops` only when `data-action.yml` is not on `main`: a job that names a missing environment
      makes GitHub create one without protection.
+  6. Session: the last pull request of this brief. It takes `data-action.yml` out of the root, and `README.md`, ADR 0005 and
+     `docs/runbook-action.md` say that the stacks are removed, and when. Item 5 waits for its merge.
 - **Time:** the function reads the switch again after at most 10 seconds. The removal: unknown.
 - **Worked when:** the second command prints `false`, and until the removal the command of step 8 prints the violation
   `run_error:disabled` and 0 model calls. After the removal, step 24 of Brief 11's runbook prints `0 things are left, 0 lookups failed.`

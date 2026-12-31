@@ -128,6 +128,30 @@ def test_deleting_the_recordings_does_not_open_the_exception_again(tmp_path):
     assert rule_1("") == [gate.WARN], "without a base there is nothing to compare with"
 
 
+def test_a_changed_prompt_is_seen_as_soon_as_the_base_has_tasks(tmp_path):
+    git, root = partial(git_in, tmp_path), tmp_path / "brief-15"
+    prompt, task = root / "triage_agent/prompt.md", root / "evals/data_incident/tasks/t001/label.yaml"
+
+    def commit(path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        git("add", ".")
+        git("commit", "--quiet", "-m", path.name)
+        return git("rev-parse", "HEAD")
+
+    git("init", "--quiet")
+    commit(task.parents[1] / "README.md", "no task yet\n")
+    without_tasks = commit(prompt, "one\n")
+    with_tasks = commit(task, "diagnosis: late_data\n")
+    assert gate.configuration_changes(with_tasks, root) == [], "the prompt is the one of the base"
+    prompt.write_text("two\n", encoding="utf-8")
+    assert gate.configuration_changes(with_tasks, root) == ["brief-15/triage_agent/prompt.md"]
+    assert gate.configuration_changes(without_tasks, root) == [], "nothing to record it with"
+    assert gate.configuration_changes("", root) == [], "a run without a base"
+    prompt.unlink()
+    assert gate.configuration_changes(with_tasks, root) == ["brief-15/triage_agent/prompt.md"], "a file that is gone is a change"
+
+
 # --- gate.ruler_changes ---------------------------------------------------------------------------------------
 
 

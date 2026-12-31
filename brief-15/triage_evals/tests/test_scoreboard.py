@@ -113,3 +113,12 @@ def test_check_and_write_agree(tmp_path, monkeypatch, capsys, whole):
     assert b"\r" not in paths.readme.read_bytes()
     monkeypatch.setattr(runs, "current_report", lambda paths: None)
     assert scoreboard.main(["--check"], paths) == 1, "old numbers do not stay when the configuration changed"
+
+
+def test_a_write_says_whether_the_readme_has_a_table_now(tmp_path, monkeypatch, capsys, whole):
+    """Without a result for this configuration the command takes an old table out of the README."""
+    paths = runs.Paths(tmp_path)
+    paths.readme.write_text(f"{scoreboard.START}\n{scoreboard.END}\n", encoding="utf-8")
+    for result, said in ((whole, "with the table"), (None, f"without a table. {scoreboard.NO_RESULT}")):
+        monkeypatch.setattr(runs, "current_report", lambda paths, result=result: result)
+        assert scoreboard.main(["--write"], paths) == 0 and capsys.readouterr().out == f"written: README.md, {said}\n"

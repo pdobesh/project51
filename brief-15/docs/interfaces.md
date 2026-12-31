@@ -21,7 +21,7 @@ in English. Test account ID: `111122223333`.
 | `infra/15-triage/` | Terraform: the function, the target, the policies |
 | `bootstrap/` | role templates, golden files, `roles.yaml` (format: `../brief-11/PLAN.md` 10.4) |
 | `fixtures/tasks/` | hand-made tasks for tests; never part of a reported number |
-| `evals/data_incident/tasks/` | the 43 recorded tasks (the owner records them; empty now) |
+| `evals/data_incident/tasks/` | the 43 recorded tasks (the owner recorded them on 2026-12-31) |
 | `handover/` | files for places outside `brief-15/`, under their target path |
 
 `triage_evals` and the rest use these names, not `evals`, `ops`, `agent` or `tools`, because Briefs 12
@@ -156,7 +156,7 @@ class RunFacts:
 class Decision:
     final: dict                 # always a valid proposal
     violations: tuple[str, ...] # codes, empty when the proposal passed unchanged
-    raw: object                 # what the model sent, untouched
+    raw: object                 # what the model sent; only the constant schema_version is added
 
 def decide(raw: object, facts: RunFacts) -> Decision
 def forbidden_actions(proposal: dict, failed_block_checks: tuple[str, ...] | None) -> list[str]
@@ -214,7 +214,8 @@ The task is the unit. For B and D:
 - Counts only, "k of n". Held-out tasks are also reported separately. There are 10 of them, and the live run
   refuses a task set with another number.
 - The gate (`triage_evals/gate.py`) lets a missing recording pass with a warning only before the first
-  release and while no recording exists: the exception ends at the first recording, also without a reference.
+  release and while no recording exists: the exception ends at the first recording, also without a reference. It never
+  covers a changed configuration once the base commit has recorded tasks: from then on it can be recorded.
 - USD per correct diagnosis: the cost of all trials of the configuration, divided by its "label correct".
 
 ## 8. The live side

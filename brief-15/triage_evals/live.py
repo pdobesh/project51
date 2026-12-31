@@ -1,6 +1,6 @@
 """The live run of configuration B: the only program of the evaluation that calls a model. The owner starts it.
 
-    python -m triage_evals.live --plan                        what would run, and the most it can cost; no call
+    python -m triage_evals.live --plan [--run 2]              what would run, the most it can cost, and why a start would be refused; no call
     python -m triage_evals.live --profile NAME [--run 2]      record three trials of every task
 
 It calls Amazon Bedrock and nothing else: the evidence comes from the recorded snapshots, so no gateway, no Athena
@@ -62,14 +62,15 @@ def _done(recording: Path, task: Task, trial: int) -> bool:
     return (runs.trial_dir(recording, task.task_id, trial) / "trial.json").is_file()
 
 
-def _open(recording: Path, full: str, run: int, ids: list[str]) -> str:
-    """The start time of the recording: a new one, or the one that is continued."""
+def _open(recording: Path, full: str, run: int, ids: list[str], write: bool = True) -> str:
+    """The start time of the recording: a new one, or the one that is continued. Without `write` it only checks."""
     path = recording / "manifest.json"
     if not path.is_file():
         if recording.exists() and any(recording.iterdir()):
             raise RecordingError(f"{recording.name} has files and no manifest; look at it before you delete it")
         started = _now()
-        runs.write_json(path, runs.new_manifest(full, run, ids, "running", started))
+        if write:
+            runs.write_json(path, runs.new_manifest(full, run, ids, "running", started))
         return started
     manifest = runs.read_json(path)
     if manifest.get("status") == "complete":
@@ -141,10 +142,10 @@ def record_trial(client, recording: Path, task: Task, trial: int) -> dict:
     return record
 
 
-def record_all(client, run: int = 1, paths: Paths = Paths(), hasher: Callable[[], str] = config_hash.config_hash,
-               say: Callable[[str], None] = print) -> Path:
-    """Every trial that is missing, then the manifest with `complete`."""
-    full, task_list = hasher(), whole_set(paths)
+@contextmanager
+def may_start(paths: Paths, full: str, run: int, task_list: list[Task]) -> Iterator[None]:
+    """RecordingError when the run may not start or go on; otherwise the recording is ours alone during the block. The start and --plan
+    both ask here, so the plan knows every reason of the start. Nothing of the recording is written."""
     ids = [task.task_id for task in task_list]
     recording = paths.recording(full, run)
     others = unfinished(paths, full)
@@ -157,14 +158,23 @@ def record_all(client, run: int = 1, paths: Paths = Paths(), hasher: Callable[[]
         if first:
             raise RecordingError(f"run {run} needs a complete run 1 of the same configuration, {config_hash.short(full)}: {first[0]}")
     with alone(recording):
-        return _record_missing(client, recording, full, run, task_list, hasher, say)
+        _open(recording, full, run, ids, write=False)
+        check_finished(recording, task_list)
+        yield
+
+
+def record_all(client, run: int = 1, paths: Paths = Paths(), hasher: Callable[[], str] = config_hash.config_hash,
+               say: Callable[[str], None] = print) -> Path:
+    """Every trial that is missing, then the manifest with `complete`."""
+    full, task_list = hasher(), whole_set(paths)
+    with may_start(paths, full, run, task_list):
+        return _record_missing(client, paths.recording(full, run), full, run, task_list, hasher, say)
 
 
 def _record_missing(client, recording: Path, full: str, run: int, task_list: list[Task], hasher: Callable[[], str],
                     say: Callable[[str], None]) -> Path:
     ids = [task.task_id for task in task_list]
     started = _open(recording, full, run, ids)
-    check_finished(recording, task_list)
     todo = [(task, n) for n in range(1, TRIALS + 1) for task in task_list if not _done(recording, task, n)]
     say(f"{recording.name}: {len(todo)} of {len(ids) * TRIALS} trials to do")
     for count, (task, n) in enumerate(todo, start=1):
@@ -196,6 +206,15 @@ def plan(run: int, paths: Paths = Paths(), hasher: Callable[[], str] = config_ha
             "not in these numbers: calls whose answer the network lost, and a trial that an interruption cut off; both are made again")
 
 
+def refusal(run: int, paths: Paths = Paths(), hasher: Callable[[], str] = config_hash.config_hash) -> str | None:
+    """Why a start would be refused now, in the words of the start, or None."""
+    try:
+        with may_start(paths, hasher(), run, whole_set(paths)):
+            return None
+    except RecordingError as error:
+        return str(error)
+
+
 def stopped_by(error: Exception) -> str:
     """The class of an error, with the code of AWS. The text only when it is ours: one of AWS can hold an ARN."""
     from triage_agent.bedrock import Throttled, Unreachable
@@ -215,7 +234,10 @@ def main(argv: list[str] | None = None, paths: Paths = Paths()) -> int:
     try:
         print(plan(args.run, paths))
         if args.plan:
-            return 0
+            refused = refusal(args.run, paths)
+            if refused:
+                print(f"a start would be refused now: {refused}")
+            return 1 if refused else 0
         from triage_agent import bedrock, data_triage
 
         recording = record_all(bedrock.LiveClient(args.profile, data_triage.model()["region"]), args.run, paths)
@@ -226,9 +248,11 @@ def main(argv: list[str] | None = None, paths: Paths = Paths()) -> int:
         print("interrupted; the same command continues", file=sys.stderr)
         return 1
     except Exception as error:  # noqa: BLE001 - AWS refused or stayed busy, or the network is gone
-        print(f"stopped by {stopped_by(error)}; the same command continues", file=sys.stderr)
+        print(f"stopped by {stopped_by(error)}. No finished trial is lost. When the reason is gone (sign in again, the right profile name, the "
+              "network, a Python with boto3), the command goes on where it stopped", file=sys.stderr)
         return 1
-    print(f"complete: {recording.name}. Next: python -m triage_evals.runs --results --run {args.run}")
+    print(f"complete: {recording.name}. Next: " + ("the same command with --run 2; the reference of the gate needs both runs" if args.run == 1
+                                                   else "python -m triage_evals.runs --results, then again with --run 2"))
     return 0
 
 

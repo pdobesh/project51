@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -171,6 +172,49 @@ def test_rounds_that_differ_are_settled_from_both_answers(root, capsys):
     found = snapshot.load_label(folder)
     assert found["diagnosis"] == "unit_change" and [entry["diagnosis"] for entry in found["rounds"]] == ["unknown", "unit_change"]
     assert (root.parent / "labelling" / "settle.json").exists()
+
+
+def test_a_final_answer_that_the_evidence_contradicts_is_settled_again(root, capsys):
+    """`late_data` for a source that stopped: label.py saves it without a word, and the task stays open."""
+    folder, wrong = add(root, "t903"), {"diagnosis": "late_data", "culprit_column": "occurred_at"}
+    for step, day in (("1", DAY_1), ("2", DAY_2), ("settle", DAY_3)):
+        assert run(root, step, day, {"t903": answer("t903", short=step == "2", **wrong)}, capsys)[0] == 0
+    first = (root.parent / "labelling" / "settle.json").read_bytes()
+    code, printed = run(root, "settle", dt.date(2027, 1, 7), {"t903": answer("t903")}, capsys)
+    assert (code, printed) == (0, "1 answers saved, the record is settle-2.json\n")
+    assert snapshot.load_label(folder)["diagnosis"] == "upstream_outage" and (root.parent / "labelling" / "settle.json").read_bytes() == first
+
+
+@pytest.mark.parametrize("closed", ["tasks/t904/label.yaml", "labelling/round1.json"])
+def test_a_file_that_cannot_be_written_takes_the_whole_round_back(root, capsys, monkeypatch, closed):
+    """Windows refuses it while another program has the file open."""
+    before = {folder / "label.yaml": (folder / "label.yaml").read_bytes() for folder in (add(root, "t902"), add(root, "t904"))}
+    given = {model: answer(model) for model in ("t902", "t904")}
+
+    def refusing(write):
+        def refuse(self, *args, **more):
+            if root.parent / closed in (self, *args):
+                raise PermissionError
+            return write(self, *args, **more)
+        return refuse
+
+    for name in ("write_bytes", "write_text", "replace"):
+        monkeypatch.setattr(Path, name, refusing(getattr(Path, name)))
+    code, printed = run(root, "1", DAY_1, given, capsys)
+    assert code == 1 and printed.endswith("nothing was saved\n")
+    assert {path: path.read_bytes() for path in before} == before
+    monkeypatch.undo()
+    assert run(root, "1", DAY_1, given, capsys)[0] == 0  # the same command again
+
+
+def test_the_record_names_the_instructions_that_were_read(root, capsys, tmp_path, monkeypatch):
+    before = (add(root, "t904") / "label.yaml").read_bytes()
+    sheets = root.parent / f"sheets-1-{DAY_1}"
+    blind_labels.write_sheets([root / "t904"], "1", sheets, 1)
+    (tmp_path / "LABELLING.md").write_text("changed after the sheets", encoding="utf-8")
+    monkeypatch.setattr(blind_labels, "INSTRUCTIONS", tmp_path / "LABELLING.md")
+    code, printed = run(root, "1", DAY_1, {"t904": answer("t904")}, capsys)
+    assert code == 1 and "1/LABELLING.md: is not the text" in printed and (root / "t904" / "label.yaml").read_bytes() == before
 
 
 def test_the_allowed_actions_are_those_of_the_rules():

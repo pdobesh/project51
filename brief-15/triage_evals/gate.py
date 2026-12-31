@@ -21,7 +21,9 @@
 
 One exception, as in Brief 10: before the first recording is committed (no recording and no reference.json, now or at
 the base commit) a hash without a recording is a warning in rule 1, because the gate cannot ask for a live run that was
-never made. A recording that was started and is not complete fails also then. Deleting the recordings does not open the
+never made. The exception does not cover a changed configuration once the base commit has recorded tasks: whoever changes
+the prompt then can record it, so the change fails until its recording is committed, also when that is the first one.
+A recording that was started and is not complete fails also then. Deleting the recordings does not open the
 exception again, because the base commit has them; deleting the reference fails rule 2.
 
 Rules 6 and 7 compare with the reference of the base commit, when there is one: a new reference counts from the
@@ -112,6 +114,20 @@ def ruler_changes(base: str | None, root: Path = runs.ROOT) -> list[str]:
     return _changed(base, root, "a", f"{tasks.TASK_SET}/t*", *RULER_CODE)
 
 
+def configuration_changes(base: str | None, root: Path = runs.ROOT) -> list[str]:
+    """The files of the configuration hash that are not those of the base commit. None as long as that commit has no recorded task:
+    then there is nothing to record a changed configuration with."""
+    if not _has_folders(at_base(base, Path(root) / tasks.TASK_SET, root)):
+        return []
+    listed = [file for files in config_hash.load_inputs().values() for file in files]
+    return _changed(base, root, "ADMT", "triage_evals/config_inputs.yaml", *listed)
+
+
+def _has_folders(listed: bytes | None) -> bool:
+    """Of a folder, `git show` prints the names in it. Those of folders end with "/"."""
+    return any(line.endswith(b"/") for line in (listed or b"").splitlines())
+
+
 def rewritten_files(base: str | None, root: Path = runs.ROOT) -> list[str]:
     """The files of recorded trials that the base commit has with another content, of every configuration: a later change may go back
     to an old one. A file that is gone does not count: the recordings of an old release may go, and rule 1 finds a missing trial. Nor
@@ -189,7 +205,8 @@ def check_reference(report: Report, paths: Paths, base: str | None) -> tuple[dic
         reference, problems = None, [str(error)]
     report.check(2, problems, "the reference can be read")
     if before is not None and before.replace(b"\r\n", b"\n") != paths.reference.read_bytes().replace(b"\r\n", b"\n"):
-        report.add(WARN, 2, "reference.json changed since the base commit: rules 6 and 7 compare with the one at the base commit")
+        report.add(WARN, 2, "reference.json changed since the base commit: rules 6 and 7 compare with the one at the base commit, "
+                            "unless tasks, labels or graders changed too")
         try:  # the limits are those of the last release: a change must not be judged by numbers it wrote itself
             reference = json.loads(before.decode("utf-8"))
             problems = reference_problems(reference) if isinstance(reference, dict) else ["not an object"]
@@ -208,19 +225,25 @@ def check_recording(report: Report, paths: Paths, base: str | None, before_relea
     # Once a recording is in the repository the exception is over: a changed prompt must not pass just
     # because the reference is not written yet, or because the same change deletes the recording.
     before_release = before_release and not _any_recording(paths) and not _recording_at_base(paths, base)
-    missing = WARN if before_release else FAIL
-    note = " (allowed before the first release)" if before_release else ""
+
+    def missing(problem: str) -> None:
+        changed = configuration_changes(base, paths.root) if before_release else []
+        if changed:
+            report.add(FAIL, 1, f"{problem} (changed since the base commit, which has the tasks to record it with: {', '.join(changed)})")
+        else:
+            report.add(*(WARN, 1, f"{problem} (allowed before the first release)") if before_release else (FAIL, 1, problem))
+
     try:
         full = hasher()
     except config_hash.NotReady as error:
-        report.add(missing, 1, f"{error}{note}")
+        missing(str(error))
         return None
     except config_hash.ConfigInputError as error:
         report.add(FAIL, 1, str(error))
         return None
     recording = paths.recording(full)
     if not recording.exists():
-        report.add(missing, 1, f"no recording for the current configuration {recording.name}: the owner makes a live run{note}")
+        missing(f"no recording for the current configuration {recording.name}: the owner makes a live run")
         return None
     task_ids = sorted(p.name for p in paths.tasks.iterdir() if p.is_dir()) if paths.tasks.is_dir() else []
     problems = _recording_problems(recording, paths, full, task_ids)
@@ -239,7 +262,7 @@ def _recording_at_base(paths: Paths, base: str | None) -> bool:
         listed = at_base(base, paths.recording("0" * 64).parent, paths.root)
     except BaseUnknown:
         return True
-    return any(line.endswith(b"/") for line in (listed or b"").splitlines())  # `git show` of a folder: folders end with "/"
+    return _has_folders(listed)
 
 
 def _recording_problems(recording: Path, paths: Paths, full: str, task_ids: list[str]) -> list[str]:
@@ -436,6 +459,7 @@ def main(argv: list[str] | None = None, paths: Paths = Paths()) -> int:
             print(f"no reference written: {error}", file=sys.stderr)
             return 1
         runs.write_json(paths.reference, reference)
+        print(f"written: {paths.reference.relative_to(paths.root).as_posix()}")
         print(json.dumps(reference["configs"], indent=2, sort_keys=True))
         return 0
     report = check(paths, args.base, recordings_only=args.recordings_exist)
