@@ -88,6 +88,13 @@ the catalog entry of a core table and a query on it. The fifth is attempt 5 of t
 The question set (a draft of 30 from `tools/draft_questions.py`; the 10 held-out ones are the owner's), the scoreboard, an agent run, a service level page from live data and the final ADR 0004. The model has only been called by
 `probe.yaml`.
 
+## Not done, by the owner's decision of 2026-12-31
+
+| Part | State | Reason |
+|---|---|---|
+| Lake Formation, one hidden column (SHOULD) | code and offline tests only, never deployed | It needs two more roles, changes in the shared bootstrap and a temporary administrator of the data lake. No other part uses its result |
+| Arm F, free SQL (SHOULD) | code and offline tests only, no live run | It needs two more pull requests and approvals and about an hour of paid runs. The arms T, R and H are complete without it, so there is no measured comparison with free SQL |
+
 ## Run the tests
 
 No AWS account is needed. The scripts stop when the environment holds AWS variables, and the first two also

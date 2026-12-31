@@ -474,6 +474,8 @@ changes these parts of Brief 14. The commands were not run in this form yet.
 
 ## 11a. Optional: arm F, free SQL
 
+**Skipped by the owner's decision of 2026-12-31** ([README.md](../README.md)). The text stays for a later run.
+
 Arm F asks the same 40 questions with one tool, `run_sql`, instead of the metric tool. **Skip this step and nothing is
 missing:** the arms T, R and H do not need it. But as soon as one recording of arm F exists, the evaluation and the gate
 want all 120.
@@ -611,7 +613,8 @@ want all 120.
 - **Commit** `results/data-agent/service-level/` and `demo/` (and `matrix/` if you did step 11a), after `public-repo-security`. The file of step 13 is in
   `demo/`, so it comes after step 12's commit.
 - **Approved already** (2026-12-31): [reference-agentcore.md](reference-agentcore.md) and the latency of one day in
-  `contracts/serve/`. If you skip the injection check, Lake Formation or arm F, write "not done" with your reason in README.md.
+  `contracts/serve/`. Lake Formation and arm F are in README.md as not done. If you skip the injection check, add it
+  there with your reason.
 - **Finish** [ADR 0004](adr/0004-metric-tool-not-sql.md) (its section "Before this can be accepted") and the state in
   [README.md](../README.md).
 - **Merge:** push on your word, open a pull request to `main`, wait until the check `ci` is green, then merge by rebase
