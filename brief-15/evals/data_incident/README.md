@@ -12,6 +12,23 @@ tests.
 
 10 of them are held out (`split: held_out` in `task.json`).
 
+## Who labelled
+
+**Claude, not the owner.** `BRIEF.md` gives this work to the owner. The owner decided on 2026-12-31, before the first label, that Claude does it:
+the model `claude-opus-5-6` with the effort `max` ([ADR 0005](../../docs/adr/0005-data-agent-proposes.md), point 14, also for what that costs).
+
+- **Two rounds, on two different days.** In each the tasks are divided among several sessions, in other groups. None of them has seen a drill or an
+  answer of the other round.
+- **Each session gets one folder and reads nothing else:** the [instructions](LABELLING.md) and one sheet for each of its tasks. A sheet has no batch
+  ID, and it does not say whether the task is held out. The session that starts them checks in their transcripts afterwards that they opened no
+  other file. The transcripts are not in this repository.
+- **What every session has without asking,** because the program that runs it adds it: the project's `CLAUDE.md`, the titles of the notes about the
+  briefs, and a list of changed files. None of it names the cause of a task.
+- **The answers go through the questions and checks of the label tool** (`triage_tools/blind_labels.py`). The folder `labelling/` gets them as they were
+  given, with a reason for each.
+- **Not judged:** the culprit table and the allowed actions. They follow from the diagnosis and the state of the batch (point 4 of the ADR).
+- **Where the rounds differ,** another session gives the final answer, from the evidence and both answers.
+
 **How to record and label them:** [`docs/runbook.md`](../../docs/runbook.md), steps 5 and 6. It has the commands, the order
 of the drills and what to do when a recording is refused. How far the set is:
 

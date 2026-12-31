@@ -2,7 +2,7 @@
 
     python -m triage_tools.task_status    exit 0 when the set is complete, 1 otherwise
 
-For the owner, between recording and labelling. triage_evals.live only says that a set is not complete, and
+For the time between recording and labelling. triage_evals.live only says that a set is not complete, and
 triage_evals.tasks stops at the first label that is not finished; here every task is counted, finished or not.
 
 A task counts for its diagnosis as soon as its label names one that fits the kind. So the table shows after the first

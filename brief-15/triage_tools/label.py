@@ -4,7 +4,8 @@
     python -m triage_tools.label --round 2    on another day, every task without a second round
     python -m triage_tools.label --settle     after round 2: the final answer where the label is not settled yet
 
-For the owner only. The agent is measured against these labels, so the tool shows and asks, and has no opinion:
+For a person. The owner decided on 2026-12-31 that Claude labels; its answers come through triage_tools/blind_labels.py, which types them
+in here. The agent is measured against these labels, so the tool shows and asks, and has no opinion:
 
 - It shows what the evidence tools return for the task (service.EvidenceService), the same as the agent can read.
   Times are distances, and earlier batches come only with `a`: the drills ran class by class, so a time of day or the
@@ -472,7 +473,7 @@ def label_one(folder: Path, step: str, read: Callable[[str], str], today: Callab
                 questions.ask("Enter = try again", str)
 
 
-def _waiting(folders: dict[Path, dict], step: str, root: Path, day: str) -> tuple[list[Path], bool]:
+def to_do(folders: dict[Path, dict], step: str, root: Path, day: str) -> tuple[list[Path], bool]:
     """The tasks of this session, and whether that is all that is left of the step. It prints why others have to wait."""
     if step == "1":
         return [folder for folder, label in folders.items() if not label["rounds"]], True
@@ -511,7 +512,7 @@ def main(argv: list[str] | None = None, read: Callable[[str], str] = input, toda
     except snapshot.TaskError as error:
         print(*error.problems, sep="\n")
         return 1
-    waiting, all_there = _waiting(folders, step, args.tasks, today().isoformat())
+    waiting, all_there = to_do(folders, step, args.tasks, today().isoformat())
     all_there = all_there and not broken
     print(f"{'settle' if step == 'settle' else f'round {step}'}: {len(waiting)} to do now, {len(folders) + broken} tasks in the set")
     left = len(waiting)

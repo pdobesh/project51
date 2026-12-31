@@ -13,7 +13,7 @@ The recording itself is triage_tools/record_task.py, with the batch ID and t_fin
 - A run whose recording is refused for good goes into evals/data_incident/left-out.yaml, with the reason and in Git, and
   the next run of its kind takes its place. So nobody can drop a run without a trace. New entries go to the end.
 
-The owner labels the tasks from the evidence, so the output should not tell the class. Nothing is recorded before all 43
+The tasks are labelled from the evidence, so the output should not tell the class. Nothing is recorded before all 43
 runs are there, and then in the order of a hash. When AWS does not answer or a query fails, the command stops, and the same
 command goes on with the rest. Four things can still tell it, all when something is wrong: a run that was too slow, which is named, a refusal by
 the leak check, which names the class it found, the report of an age on the wrong side of the window, and a run that is

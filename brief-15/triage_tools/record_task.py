@@ -9,7 +9,7 @@ workgroup rl-data-agent. The second one reads rows that lie in a folder (readers
 contracts/event-fields.json; --contract and --window-seconds replace them.
 
 Writes evidence.json (the full snapshot: every contract column of the event types in the batch, 14 days of
-batches, every check, the schema comparison), task.json, and an empty label.yaml for the owner. Nothing is written when anything is wrong:
+batches, every check, the schema comparison), task.json, and an empty label.yaml. Nothing is written when anything is wrong:
 
 - the batch has no final status (published or quarantined);
 - a row lacks a column or a value has the wrong type: no row is invented and no value is guessed;
@@ -146,7 +146,7 @@ def label_template(name: str, evidence: dict) -> str:
             what = f"{tool} {arguments['column']}" if "column" in arguments else tool
             listed += [f"#   {what}: {evidence_id}" for evidence_id in service.evidence_ids(result)]
     return "\n".join([
-        "# Filled in by the owner, twice, on two different days. Keys and values: docs/interfaces.md, section 3.",
+        "# Filled in twice, on two different days. By whom: evals/data_incident/README.md. Keys and values: docs/interfaces.md, section 3.",
         "# The harness reads this file. No run may see it.",
         "# IDs for proof_evidence:",
         *dict.fromkeys(listed),
