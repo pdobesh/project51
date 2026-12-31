@@ -91,3 +91,33 @@ def test_no_base_is_none(base):
 def test_a_base_that_git_does_not_know_is_an_error_and_not_a_missing_file(base, head):
     with pytest.raises(gate.BaseUnknown):
         gate.at_base(base, runs.Paths().reference)
+
+
+def test_deleting_the_recordings_does_not_open_the_exception_again(tmp_path):
+    """Before the reference is written: a pull request that changes the prompt and deletes the old recording."""
+    def git(*arguments):
+        done = subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", *arguments],
+                              cwd=tmp_path, capture_output=True, text=True, check=True)
+        return done.stdout.strip()
+
+    def rule_1(base):
+        report = gate.check(paths, base, hasher=lambda: "d" * 64, recordings_only=True)
+        return [status for status, rule, _ in report.lines if rule == 1]
+
+    paths = runs.Paths(tmp_path / "brief-15")
+    folder = paths.recording("c" * 64)
+    folder.parent.mkdir(parents=True)
+    (folder.parent / "README.md").write_text("no recording yet\n", encoding="utf-8")
+    git("init", "--quiet")
+    git("add", ".")
+    git("commit", "--quiet", "-m", "before")
+    assert rule_1(git("rev-parse", "HEAD")) == [gate.WARN], "nothing was ever recorded"
+
+    runs.write_json(folder / "manifest.json", {"status": "complete"})
+    git("add", ".")
+    git("commit", "--quiet", "-m", "recorded")
+    recorded = git("rev-parse", "HEAD")
+    (folder / "manifest.json").unlink()
+    folder.rmdir()
+    assert rule_1(recorded) == [gate.FAIL], "the base commit has a recording"
+    assert rule_1("") == [gate.WARN], "without a base there is nothing to compare with"

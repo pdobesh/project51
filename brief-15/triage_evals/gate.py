@@ -15,10 +15,10 @@
 | 7 | fewer tasks with a correct label than in the reference minus the tolerance, for A, B or D           |
 | 8 | the scoreboard in README.md is not the one that the replayed trials give                            |
 
-One exception, as in Brief 10: before the first recording is committed (and with no reference.json now or at the
-base commit) a hash without a recording is a warning in rule 1, because the gate cannot ask for a live run that was never
-made. A recording that was started and is not complete fails also then. Once the reference exists, deleting it
-fails rule 2, so the exception cannot be opened again.
+One exception, as in Brief 10: before the first recording is committed (no recording and no reference.json, now or at
+the base commit) a hash without a recording is a warning in rule 1, because the gate cannot ask for a live run that was
+never made. A recording that was started and is not complete fails also then. Deleting the recordings does not open the
+exception again, because the base commit has them; deleting the reference fails rule 2.
 
 Rules 6 and 7 compare with the reference of the base commit, when there is one: a new reference counts from the
 next change on.
@@ -169,11 +169,11 @@ def check_reference(report: Report, paths: Paths, base: str | None) -> tuple[dic
 # --- the rules --------------------------------------------------------------------------------------------
 
 
-def check_recording(report: Report, paths: Paths, before_release: bool, hasher: Callable[[], str]) -> str | None:
+def check_recording(report: Report, paths: Paths, base: str | None, before_release: bool, hasher: Callable[[], str]) -> str | None:
     """Rule 1. Returns the full hash when its recording is complete."""
     # Once a recording is in the repository the exception is over: a changed prompt must not pass just
-    # because the reference is not written yet.
-    before_release = before_release and not _any_recording(paths)
+    # because the reference is not written yet, or because the same change deletes the recording.
+    before_release = before_release and not _any_recording(paths) and not _recording_at_base(paths, base)
     missing = WARN if before_release else FAIL
     note = " (allowed before the first release)" if before_release else ""
     try:
@@ -197,6 +197,15 @@ def check_recording(report: Report, paths: Paths, before_release: bool, hasher: 
 def _any_recording(paths: Paths) -> bool:
     folder = paths.recording("0" * 64).parent
     return folder.is_dir() and any(p.is_dir() for p in folder.iterdir())
+
+
+def _recording_at_base(paths: Paths, base: str | None) -> bool:
+    """Whether the base commit has a recording. When that cannot be known, the exception stays closed."""
+    try:
+        listed = at_base(base, paths.recording("0" * 64).parent, paths.root)
+    except BaseUnknown:
+        return True
+    return any(line.endswith(b"/") for line in (listed or b"").splitlines())  # `git show` of a folder: folders end with "/"
 
 
 def _recording_problems(recording: Path, paths: Paths, full: str, task_ids: list[str]) -> list[str]:
@@ -278,7 +287,7 @@ def check(paths: Paths = Paths(), base: str | None = None, replay: runs.Replay =
     """Every rule, or rules 1 and 2. A rule that cannot run is a line of its own, never silence."""
     report = Report()
     reference, before_release = check_reference(report, paths, base)
-    full = check_recording(report, paths, before_release, hasher)
+    full = check_recording(report, paths, base, before_release, hasher)
     if recordings_only:
         return report
     try:
