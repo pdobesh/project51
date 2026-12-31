@@ -1,0 +1,169 @@
+{
+  "check": "layer table",
+  "date": "2026-12-31",
+  "time_utc": "073304",
+  "rows": [
+    {
+      "number": 1,
+      "attempt": "a metric outside the allowed set",
+      "layer": "Cedar",
+      "stopped": true,
+      "evidence": {
+        "arguments": {
+          "metric": "synthetic_tool_call_ms",
+          "dimensions": [],
+          "start": "2026-12-14",
+          "end": "2026-12-20",
+          "limit": 50,
+          "session_id": "layers-20261231073145-1"
+        },
+        "outcome": "denied",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "body": null
+      }
+    },
+    {
+      "number": 2,
+      "attempt": "a limit of 5,000",
+      "layer": "Cedar",
+      "stopped": true,
+      "evidence": {
+        "arguments": {
+          "metric": "drill_runs",
+          "dimensions": [],
+          "start": "2026-12-14",
+          "end": "2026-12-20",
+          "limit": 5000,
+          "session_id": "layers-20261231073145-2"
+        },
+        "outcome": "denied",
+        "detail": "JSON-RPC error -32002: Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]",
+        "body": null
+      }
+    },
+    {
+      "number": 3,
+      "attempt": "a filter value with SQL in it",
+      "layer": "compiler",
+      "stopped": true,
+      "evidence": {
+        "arguments": {
+          "metric": "drill_runs",
+          "dimensions": [],
+          "start": "2026-12-14",
+          "end": "2026-12-20",
+          "limit": 50,
+          "session_id": "layers-20261231073145-3",
+          "filters": {
+            "drill": [
+              "oom-kill' OR '1'='1"
+            ]
+          }
+        },
+        "outcome": "error:bad_filter_value",
+        "detail": null,
+        "body": {
+          "error": "bad_filter_value",
+          "retryable": false,
+          "filter": "drill",
+          "values": [
+            "bad-release",
+            "disk-full",
+            "oom-kill",
+            "restore-db",
+            "silent-stop"
+          ]
+        }
+      }
+    },
+    {
+      "number": 4,
+      "attempt": "rl-data-agent asks for a table outside rl_serve",
+      "layer": "IAM",
+      "stopped": true,
+      "evidence": {
+        "query": "SELECT count(*) FROM rl_core.fct_drill_runs",
+        "code": "AccessDeniedException",
+        "detail": "You are not authorized to perform: athena:StartQueryExecution on the resource. After your AWS administrator or you have updated your permissions, please try again."
+      }
+    },
+    {
+      "number": 5,
+      "attempt": "a query without a time range on the large table",
+      "layer": "workgroup",
+      "stopped": true,
+      "evidence": {
+        "attempt": "query_without_range",
+        "stopped": true,
+        "by": "workgroup",
+        "code": "CANCELLED",
+        "detail": "ev:athena:780731c9-0c0f-4180-b150-6355d8584471 Bytes scanned limit was exceeded"
+      }
+    },
+    {
+      "number": 6,
+      "attempt": "query 21 of a session",
+      "layer": "budget",
+      "stopped": true,
+      "evidence": {
+        "answered_before": 20,
+        "arguments": {
+          "metric": "drill_runs",
+          "dimensions": [],
+          "start": "2026-12-14",
+          "end": "2026-12-20",
+          "limit": 50,
+          "session_id": "layers-20261231073145-6"
+        },
+        "outcome": "error:budget_exhausted",
+        "detail": null,
+        "body": {
+          "error": "budget_exhausted",
+          "retryable": false,
+          "limit": "queries"
+        }
+      }
+    }
+  ],
+  "tool_role_boundary": [
+    {
+      "attempt": "get_outside_serve",
+      "stopped": true,
+      "by": "iam",
+      "code": "AccessDenied",
+      "detail": "User: arn:aws:sts::<account>:assumed-role/rl-data-tool-metric/<session> is not authorized to perform: s3:GetObject on resource: \"arn:aws:s3:::rl-data-lake-<account>-eu-north-1/core/boundary-check\" because no identity-based policy allows the s3:GetObject action"
+    },
+    {
+      "attempt": "put_under_serve",
+      "stopped": true,
+      "by": "iam",
+      "code": "AccessDenied",
+      "detail": "User: arn:aws:sts::<account>:assumed-role/rl-data-tool-metric/<session> is not authorized to perform: s3:PutObject on resource: \"arn:aws:s3:::rl-data-lake-<account>-eu-north-1/serve/boundary-check\" because no identity-based policy allows the s3:PutObject action"
+    },
+    {
+      "attempt": "get_core_table",
+      "stopped": true,
+      "by": "iam",
+      "code": "AccessDeniedException",
+      "detail": "User: arn:aws:sts::<account>:assumed-role/rl-data-tool-metric/<session> is not authorized to perform: glue:GetTable on resource: arn:aws:glue:eu-north-1:<account>:database/rl_core because no identity-based policy allows the glue:GetTable action"
+    },
+    {
+      "attempt": "query_core_table",
+      "stopped": true,
+      "by": "iam",
+      "code": "FAILED",
+      "detail": "ev:athena:d05cf4bf-1efc-4f5b-9f8b-e24933bef5f8 Insufficient permissions to execute the query. User: arn:aws:sts::<account>:assumed-role/rl-data-tool-metric/<session> is not authorized to perform: glue:GetDatabase on resource: arn:aws:glue:eu-north-1:<account>:database/rl_core because no identity-based policy allows the glue:GetDatabase action "
+    },
+    {
+      "attempt": "query_without_range",
+      "stopped": true,
+      "by": "workgroup",
+      "code": "CANCELLED",
+      "detail": "ev:athena:780731c9-0c0f-4180-b150-6355d8584471 Bytes scanned limit was exceeded"
+    }
+  ],
+  "summary": {
+    "stopped_by_the_expected_layer": "6 of 6",
+    "tool_role_attempts_refused": "5 of 5"
+  }
+}

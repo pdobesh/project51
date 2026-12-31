@@ -2,8 +2,8 @@
 
 Date: 2026-12-23. Status: **draft, waits for the owner and for results.** Only the owner accepts it.
 
-Status, 2026-12-30: still a draft. The stack is applied, `rl_serve` is released and the live matrix passed in
-`LOG_ONLY` and in `ENFORCE`. There is no layer table, agent run or evaluation yet. The text
+Status, 2026-12-31: still a draft. The stack is applied, `rl_serve` is released and the live matrix passed in
+`LOG_ONLY` and in `ENFORCE`. The six layer attempts were stopped as expected. There is no agent run or evaluation yet. The text
 below is as of 2026-12-23 where it says what has not happened.
 
 Nothing here is measured. The stack is not deployed, no model has answered a question, 30 of the 40 questions are
@@ -122,7 +122,9 @@ read the Glue database `rl_serve` and objects under `serve/`, and nothing else i
 ([rl-data-tool-metric.json.tftpl](../../bootstrap/policies/rl-data-tool-metric.json.tftpl), statements
 `ReadServeCatalog` and `ReadServeObjects`). A query on `rl_core` would start and then fail. The tests in
 [test_role_policies.py](../../bootstrap/tests/test_role_policies.py) check the policy text;
-[the boundary function](../../gateway/functions/boundary/handler.py) will try it live. That has not happened yet.
+[the boundary function](../../gateway/functions/boundary/handler.py) tried it live on
+2026-12-31: IAM refused the catalog entry, the query and an object outside `serve/`
+([report](../../results/data-agent/layers/layers-2026-12-31T073304.json)).
 
 **3. Which column of the scoreboard matters most to a business user?**
 "Wrong number delivered". A refusal costs time; a wrong number that looks right leads to a wrong decision, and nobody

@@ -2,10 +2,10 @@
 
 The assignment is in [BRIEF.md](BRIEF.md), the plan and its state in [PLAN.md](PLAN.md) (Czech).
 
-**State, 2026-12-30: the offline part is tested. The bootstrap and the stacks of the lake, the ingest and
+**State, 2026-12-31: the offline part is tested. The bootstrap and the stacks of the lake, the ingest and
 `14-serve` are applied, `dbt-deploy.yml` has released `rl_serve` (release `52530188588-1`), the switch is on and the
-live decision matrix passed in `LOG_ONLY` and in `ENFORCE`, the mode of the gateway since then. There is no layer
-table, gold result, agent run or evaluation yet.** The questions that check the reader's understanding are answered in
+live decision matrix passed in `LOG_ONLY` and in `ENFORCE`, the mode of the gateway since then. The six layer attempts
+were stopped by the expected layers. There is no gold result, agent run or evaluation yet.** The questions that check the reader's understanding are answered in
 [ADR 0004](docs/adr/0004-metric-tool-not-sql.md).
 
 ## Scoreboard
@@ -43,7 +43,7 @@ There are no results: the current configuration has not been evaluated live.
 | Evidence of the demo: the saved answer and who called the gateway | `agent.ask --save`, `tools/gateway_log.py` | fake log events; the account ID is masked |
 | Release record: closes the tool before a build and opens it after a good one | `tools/serve_release.py` | fake AWS clients |
 | Service level page: lag, completeness and the last release, for the owner | `tools/service_level.py`, defined in `docs/service-level.md` | DuckDB tables with known answers and fake AWS clients; a missing, empty, stale or changing input is never `ok` |
-| The owner's live steps, from the probe to teardown | `docs/runbook-owner.md` | commands checked against the code; so far run up to the `LOG_ONLY` matrix (step 6) |
+| The owner's live steps, from the probe to teardown | `docs/runbook-owner.md` | commands checked against the code; so far run up to the layer attempts (step 8) |
 | Draft of ADR 0004, with the answers to the understanding check | `docs/adr/0004-metric-tool-not-sql.md` | its three examples are refused questions of the draft; provisional until the owner reviews them |
 | Draft reference for the shared AgentCore gateway | `docs/reference-agentcore.md` | every statement names its source |
 
@@ -59,15 +59,17 @@ There are no results: the current configuration has not been evaluated live.
 - **The golden role policies** are rendered by `bootstrap/render.py`. Brief 11's bootstrap creates the roles
   from the same templates.
 - **The volume of `srv_tool_calls`**, the one large table: about 20 million rows, decided by the owner (PLAN.md,
-  section 12). Brief 11 took the model over, and its size is measured offline only.
+  section 12). Brief 11 took the model over. Built on 2026-12-30 with the synthetic volume it had
+  20,196,902 rows and 141 MB; the next `brief-11-dbt-deploy` makes it small again.
+- **The layer attempts** (2026-12-31): 6 of 6 were stopped by the expected layer, and 5 of 5 attempts with the role of the
+  tool were refused. The report is in `results/data-agent/layers/`.
 - **`srv_gate_summary` stays without live data.** The owner decided on 2026-12-29 not to wait for a live result of
   Brief 10, so the gate metrics are tested on fixtures only and no question of the evaluation asks about them.
 - **The live decision matrix.** The first run (2026-12-30, `LOG_ONLY`, `rl-data-agent`) had 26 of 27 rows as expected: in row 30 the schema refused the call without `session_id`, but the engine logged `ALLOW` where `DENY` was expected, because the Cedar policy never reads that argument; the expectation was wrong and is corrected. The run after the correction had 27 of 27; with 7 of 7 (`rl-data-eval`) and 2 of 2 (the read-only identity) the `LOG_ONLY` matrix passed, the reports are in `results/data-agent/matrix/`, the failed one too. In `ENFORCE` (the same day) all rows were as expected: 27 of 27 twice, 7 of 7 and 2 of 2. The rows of `run_sql` (39 to 45) have not run live.
 
 ## What does not exist yet
 
-The question set (a draft of 30 from `tools/draft_questions.py`; the 10 held-out ones are the owner's), every result (scoreboard, layer table),
-an agent run, a service level page from live data and the final ADR 0004. The model has only been called by
+The question set (a draft of 30 from `tools/draft_questions.py`; the 10 held-out ones are the owner's), the scoreboard, an agent run, a service level page from live data and the final ADR 0004. The model has only been called by
 `probe.yaml`.
 
 ## Run the tests
