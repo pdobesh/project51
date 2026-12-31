@@ -216,8 +216,9 @@ The task is the unit. For B and D:
 
 ## 8. The live side
 
-Written offline, run by nobody yet. The rule: **a live call and a task go through the same code.** A reader returns
-rows, `triage_tools/assemble.py` turns them into the sections of section 3, `EvidenceService` answers.
+Deployed on 2026-12-30. The live decision matrix called every tool through the gateway, but with a batch and a source that
+have no rows; the agent has not used the live side yet. The rule: **a live call and a task go through the same code.** A
+reader returns rows, `triage_tools/assemble.py` turns them into the sections of section 3, `EvidenceService` answers.
 
 | Part | Contract |
 |---|---|
@@ -252,7 +253,10 @@ only, the same bytes on every computer. Target `evidence` on the gateway `rl-dat
 `{"error": "denied", "retryable": false}`; anything else, such as a
 refusal by IAM or a lost connection, is a `GatewayError` and ends the run. The record of a live run has `task_id: null`.
 
-## 9. The approved action (SHOULD, prepared offline)
+## 9. The approved action (SHOULD)
+
+State on 2026-12-31: the stack `infra/15-action`, the table and the two roles are deployed. The workflow is only in `handover/`,
+and no action has run.
 
 The agent proposes one of six actions, the owner starts one of the actions below. They are two lists on purpose: the
 brief's three fixed actions are not all words of the proposal. One table, `triage_ops/actions.py`, joins them:
@@ -290,5 +294,5 @@ writes `succeeded`, `refused` or `failed`. `unpublish_batch` starts Brief 12's `
 **The table** `rl_ops.ops_actions`: append-only, one row per transition: `proposal_id`, `proposal_sha256`, `batch_id`, `action`,
 `status`, `proposed_at`, `requested_at`, `recorded_at` (timestamps), `approved_run`, `requested_by`, `execution_name`, `detail` (a code).
 
-**The workflow** `data-action.yml`, prepared in `handover/`, inputs `proposal_id`, `sha256`, `action`; environment `data-ops`;
+**The workflow** `data-action.yml`, still only in `handover/`, inputs `proposal_id`, `sha256`, `action`; environment `data-ops`;
 role `rl-data-ci-action`, which may read the proposals prefix, read the switch and start this one state machine.

@@ -4,7 +4,9 @@ The evidence tools of the data incident triage: one function behind a new target
 Cedar policies that let the agent call it. Plan: `brief-15/PLAN.md`, A1 and A2. Contract: `brief-15/docs/interfaces.md`,
 section 8. Settings: `docs/lab-settings.md`.
 
-Nothing has been deployed yet. What is below was checked with a mocked provider only.
+State, 2026-12-31: deployed on 2026-12-30, eight resources, and the next plan was empty. The live decision matrix passed in
+`ENFORCE`: 19 of 19 rows as `rl-data-agent`, 3 of 3 as `rl-data-eval` (`brief-15/results/gateway/`). It asked for a batch and a
+source that have no rows, so no tool has returned evidence live yet.
 
 ## What it creates
 
@@ -47,7 +49,7 @@ The IDs of the gateway and the policy engine are not inputs. `ids.tf` reads them
 | `/rl/data/gateway/id` | `rl-data-tools-` and 10 random characters |
 | `/rl/data/gateway/policy-engine-id` | `rl_data_tools-` and 10 random characters |
 
-`14-serve` writes both. It is not deployed yet (2026-12-24); until then the plan of this stack fails.
+`14-serve` writes both, and it is deployed. Without them the plan of this stack fails.
 
 An ARN or the ID of another gateway stops the plan, and so does a missing parameter. The gateway's ARN is built from the ID,
 the account and the Region, so it cannot name another gateway. The plan shows both IDs, so its public comment has to mask
@@ -67,15 +69,13 @@ terraform test
 The tests read Brief 14's module, its test helper `tests/grants` and its golden fragments, so they need the whole
 repository.
 On Windows `-filter` needs a backslash (`-filter='tests\policies.tftest.hcl'`). With a slash Terraform runs nothing and
-still ends with exit code 0, so read the number of passed runs: 17 in all.
+still ends with exit code 0, so read the number of passed runs: 18 in all.
 
 ## Deploy
 
-The shared `terraform.yml` of Brief 11 is to deploy it, after the owner's approval in the environment `data`. That
-workflow is **planned, not present**: only a draft in `brief-11/docs/drafts/root/.github/workflows/`. In the draft
-`apply-15-triage` follows `apply-14-serve` and `apply-15-action` follows `apply-15-triage`. The owner rejects
-`apply-15-triage` until brief-14's `ENFORCE` step is done, checks that the gateway mode is `ENFORCE` before approving it,
-and later uses "Re-run all jobs" (`brief-15/docs/runbook.md`, step 3).
+The shared `terraform.yml` of Brief 11 deploys it, after the owner's approval in the environment `data`. There
+`apply-15-triage` follows `apply-14-serve`, and `apply-15-action` follows `apply-15-triage`. Before each approval the owner checks
+that the gateway mode is `ENFORCE` (`brief-15/docs/runbook.md`, step 3). The first deployment, or one after a removal:
 
 1. The zip, in `brief-15/`: `python -m gateway.package_lambda evidence`. The plan job and the apply job each build it before
    Terraform starts; the bytes must be the same, or the saved plan does not apply. Without the zip the plan stops.
@@ -112,15 +112,17 @@ Nothing here runs all the time. An estimate for one tool call, with the prices t
   60 seconds.
 - The query budget of Brief 14 (`rl-data-agent-budget`) does not count these calls. What limits them is the 8 calls per run
   and the switch.
-- The 10 seconds and the size of the queries are guesses until the first live call.
+- The 10 seconds and the size of the queries are guesses until the first live call that finds rows.
 
-## What only the first apply will show
+## What the first apply showed
 
-- Whether the analyzer accepts the five policies with `FAIL_ON_ANY_FINDINGS`. It judges a new policy together with those
-  already in the engine.
-- Whether the service accepts the target from this root while the gateway is in `ENFORCE`, and whether a second plan is
-  then empty.
-- Whether the fragments for the CI roles miss an action, and which form of the log group's ARN IAM checks
-  (`bootstrap/policies/README.md`). The tests compare names with golden files, not with what AWS asks for.
+- The analyzer accepts the five policies with `FAIL_ON_ANY_FINDINGS`, together with those already in the engine.
+- The service accepts the target from this root. It answers with the gateway in `ENFORCE` (the live matrix), and the next plan
+  was empty.
+- The fragments for the CI roles miss no action for creating the stack. A change or a removal has not been tried.
+
+Still open:
+
+- Which form of the log group's ARN IAM checks (`bootstrap/policies/README.md`): the fragment names both.
 - Whether the gateway waits the full 60 seconds for the function.
-- Whether 512 MB is enough for a cold start and the answers of Athena.
+- Whether 512 MB is enough for the answers of Athena. In the matrix the function answered, but every query was empty.
