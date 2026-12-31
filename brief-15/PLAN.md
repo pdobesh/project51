@@ -289,8 +289,8 @@ s diffem kontraktu. ~~Druhý model přes EU inference profile~~ — **koliduje s
 v ADR.
 
 ## Cena a čas (U10)
-Odhad pod 5 USD. Živě se nahrává jen B, dvakrát: nejvýš 1 290 volání modelu na běh (43 úloh × 3 pokusy × 10),
-při rozestupu 6,5 s až 2 h 20 min a asi 2 USD na běh (`python -m triage_evals.live --plan`):
+Odhad 6 až 7 USD jako strop (upřesněno 2026-12-31: dva živé běhy po 2 USD, nahrání úloh 2 až 2,5 USD za čtení Atheny; původně pod 5 USD). Živě se nahrává jen B, dvakrát: nejvýš 1 290 volání modelu na běh (43 úloh × 3 pokusy × 10),
+při rozestupu 6,5 s nejvýš asi 2 h 55 min a asi 2 USD na běh (`python -m triage_evals.live --plan`):
 běžet mezi sessions, sekvenčně, nahrávky jako cache. Živou evaluaci startuje owner.
 
 ## Mapování na akceptační checky

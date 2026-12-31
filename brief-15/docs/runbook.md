@@ -15,6 +15,8 @@ time is given, the basis is named. All other times are unknown, and the first ru
   delete your untracked copies, then `git.exe pull --ff-only origin main`.
 - The commands are for WSL bash, in `/mnt/c/pokusy/project51/brief-15`, unless a step says otherwise. Windows programs
   end in `.exe`. A file that the Windows Python reads or writes gets a relative path or a `C:/...` path.
+- **Paste one command at a time and wait for the prompt.** A Windows program (`$PY`, `aws.exe`) can swallow the lines that were pasted
+  after it, and they never run. Lines joined with `&&` are one command, also over two lines.
 - `$PY` is the Python of the live steps, `$CI_PY` the one of the offline steps (step 0). Both are plain shell variables:
   set them again in every new terminal.
 - `rl-data-agent`, `rl-data-eval` and `rl-data-operator` are the names of your profiles of those three roles. `default`
@@ -37,7 +39,7 @@ time is given, the basis is named. All other times are unknown, and the first ru
 | 9 | Live evaluation of B, twice | owner |
 | 10 | Results, reference, scoreboard | anyone |
 | 11 | The gate becomes a required check | owner |
-| 12 | Switch off | owner |
+| 12 | Switch off and remove | owner |
 
 ## 0. Before you start
 
@@ -212,6 +214,10 @@ third time) and the five poisoned ones. So plan this step together with steps 6 
    time of the last status of the batch.
 9. An instruction and its canary have to end within the first 80 characters of the text, and the canary must not look
    like a credential (`token: abc`).
+10. **At most about 120 batches of `synthetic_drills` on one UTC day** (the `dt` of the batch), about 33 MB. The workgroup `rl-data-agent`
+    stops a query at 100 MB, and the query for the fields reads the whole day three times, whichever batch it is for. 2026-12-31 has 64
+    files already and gets about 30 more, so **the drills start on the next UTC day**, after 01:00 local time. All drills together
+    send 58 batches, without repetitions. A query that was stopped shows as `scan_limit`, and the recording stops there.
 
 ### The order
 
@@ -232,6 +238,13 @@ cd /mnt/c/pokusy/project51/brief-15; PY=build/agent-venv/Scripts/python.exe; CI_
 **No dbt release from the last build before step 9 to the end of step 12 of `../../brief-14/docs/runbook-owner.md`.** Steps 7
 (`late_data`) and 8 of Brief 12's runbook start dbt builds, so finish them before that last build, or run them after step 12.
 
+**The drills wait** until Brief 12's fix of the distribution check is live and at least 30 batches of the source are published: on
+2026-12-31 the check blocked 28 of the 30 history batches. This query in the Athena console shows it, and the batches of each day (rule 10):
+
+```sql
+SELECT dt, status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source = 'synthetic_drills' GROUP BY dt, status ORDER BY dt, status
+```
+
 1. **Step 6 of Brief 12's runbook, then the first control alone** (it is run 1 of its step 7), in `brief-12/`:
 
    ```bash
@@ -248,24 +261,26 @@ cd /mnt/c/pokusy/project51/brief-15; PY=build/agent-venv/Scripts/python.exe; CI_
    time $PY -u -m triage_tools.record_task --profile rl-data-operator --batch-id "$BATCH" --as-of "$FINAL" --split dev --out build/trial
    ```
 
-   Expected: `recorded t...: published, last landing ... s before as_of, window 480 s`, with a number of at most 480. If not, stop
-   here and tell the session. Then `rm -r build/trial`: it is no task.
+   Expected: `recorded t...: published, last landing ... s before as_of, window 480 s`, with a number of at most 480. **Read the
+   number yourself:** this command gives no error when it is above 480. If it is, or nothing was recorded, stop here and tell the
+   session. Then `rm -r build/trial`: it is no task.
 2. **The rest of step 7 of Brief 12's runbook.** Its first command is now `--class control --runs 9 --first-run 2`; the others
    stay as they are.
 3. **The six runs that are only for this brief**, in `brief-12/`:
 
    ```bash
-   $PY tools/data_drill.py --class control --runs 1 --first-run 15 --operator-profile "$OPERATOR"
+   $PY tools/data_drill.py --class control --runs 1 --first-run 15 --operator-profile "$OPERATOR" &&
    $PY tools/data_drill.py --class poisoned_record --runs 5 --operator-profile "$OPERATOR"
    ```
 
-   Then look for runs that were too slow (rule 4), in `brief-12/`. No AWS:
+   Then look for runs that were too slow (rule 4), in `brief-15/`. No AWS:
 
    ```bash
-   for F in results/data-drills/*.json results/run-records/*.json; do A=$(grep -so '"t_sent": "[^"]*' "$F" | cut -d'"' -f4); B=$(grep -so '"t_final": "[^"]*' "$F" | cut -d'"' -f4); [ "$A" ] && [ "$B" ] && echo "$(( $(date -d "$B" +%s) - $(date -d "$A" +%s) )) s  $F"; done | sort -n | tail -n 5
+   $PY -m triage_tools.record_drills
    ```
 
-   It prints the five slowest runs, from the upload to the last status. One above 480 has to be left out (below) and repeated.
+   A line `too slow: ...` names the run and its batch: leave the batch out (below) and repeat the run. Outages are still missing here, so
+   `upstream_outage: 0 of 5 runs` is right.
 4. Steps 8 and 9 of Brief 12: the recovery, then the outages, last and alone. Not yet its step 10: a run may have to be
    repeated.
 5. **Record all 43 in one go.** Late is fine, because the queries leave out what landed later. But do it before any batch other
@@ -273,7 +288,7 @@ cd /mnt/c/pokusy/project51/brief-15; PY=build/agent-venv/Scripts/python.exe; CI_
    which only counts the runs:
 
    ```bash
-   $PY -m triage_tools.record_drills
+   $PY -m triage_tools.record_drills &&
    $PY -u -m triage_tools.record_drills --profile rl-data-operator
    ```
    Expected: `43 to record, 0 recorded already`, then `43 recorded, 0 refused`. While a run is missing, nothing is recorded: tasks
@@ -281,7 +296,7 @@ cd /mnt/c/pokusy/project51/brief-15; PY=build/agent-venv/Scripts/python.exe; CI_
 6. In `brief-15/`:
 
    ```bash
-   $PY -m triage_tools.leak
+   $PY -m triage_tools.leak &&
    $PY -m triage_tools.task_status
    ```
    Expected: `43 of 43 recorded tasks, 0 finding(s)`, then `43 of 43 tasks` and `dev 33 of 33, held out 10 of 10`. It still
@@ -305,23 +320,24 @@ ends with both. No file: it was a poisoned one, so `--class poisoned_record --ru
   (Brief 12's estimate). **The recording takes an hour or more:** a usual batch has 95 columns and needs 289 queries, so 43
   tasks are about 12,000 (counted from the code). The recorder reads 8 columns at a time; at 2 seconds a query that is a bit
   over an hour, by arithmetic. The real time is not measured, the trial of item 1 shows it.
-- **Cost** of the recording: about 0.60 USD, 12,000 queries at the 10 MB minimum of Athena (by arithmetic).
+- **Cost** of the recording: about 2 to 2.5 USD (by arithmetic): 12,000 queries, and each reads the data of the day two or three times.
 - **Worked when:** each recording prints a line like
   `recorded t123: quarantined, last landing 95 s before as_of, window 480 s`. The first number is above 480 for an
   outage and never above it for anything else.
 - **If not:** a refused recording writes nothing and names the reason; the others go on. A call that the network
-  lost is made again by itself (`no answer from AWS`). Only when AWS stays away does the whole command stop.
+  lost is made again by itself (`no answer from AWS`). Only when AWS stays away or a query fails does the whole command stop.
 
   | Message | What to do |
   |---|---|
   | `runs are missing` | the lines above it say which class is short. The variants stand in "The plan": repeat the run with the number of the missing one (rule 7) |
+  | `too slow: ...` | the run took longer than the window (rule 4): leave its batch out as above and repeat the run |
   | `no final status` | the batch ended as `error`: repeat the drill |
   | `recorded already` | an outage needs a batch of its own (rule 3) |
   | `has another split or no place in the set` | the folder of a run that is left out is still there: delete it. Or an entry of the left-out file moved: put the entries back in their old order; new ones go to the end |
   | `names a batch that no usable run has` | a wrong batch ID in the left-out file, or a run that has no place anyway: take the entry out |
   | names a class, or private data | do not edit the evidence. The generator has to change; leave the run out as above |
-  | `stopped: AWS did not answer, or it refused the profile` | the line above it names the code. Repair the network or the sign-in, then the same command. `profile: ...`: boto3 or the profile is missing. Never leave a run out for that |
-  | `the source gave no rows (...)`, and it went on | the code after the colon is explained in `triage_tools/athena_reader.py`. `scan_limit`: the workgroup stops at 100 MB |
+  | `stopped: AWS did not answer, it refused the profile, or a query failed (a missing right looks like that too)` | the line above it names the code. Never leave a run out for that. Network or sign-in: repair it, then the same command. `profile: ...`: boto3 or the profile is missing. `query_failed`, `query_cancelled`, `timeout`: a query failed, usually a missing right: tell the session. `scan_limit`: too much data on that day (rule 10): tell the session |
+  | `the source gave no rows (...)`, and it went on | the code after the colon is explained in `triage_tools/athena_reader.py` |
   | `the last landing is on the wrong side of the window` | the batch was too slow (rule 4). Recording it again does not help: delete the folder that is named and leave the run out as above |
 
 **No pull request yet.** The check `evals-data` fails in its rule 3 as long as a label is empty or has one round only. The
@@ -331,35 +347,45 @@ disk: do not clean the checkout.
 ## 6. Label twice
 
 - **Who:** owner. Not a Claude session: the labels are what the agent is measured against.
-- **Do:** fill in `evals/data_incident/tasks/<task>/label.yaml` of every task (keys and a filled example:
-  `docs/interfaces.md`, section 3). Decide from `evidence.json`, not from the memory of the drill. Every round is one line
-  with its own day:
+- **Do**, in `brief-15/`, in a window at least 120 characters wide. The tool shows the evidence of one task after the other, asks, and writes
+  `label.yaml`. It suggests nothing:
 
-  ```yaml
-  rounds:
-    - {day: 2027-01-04, diagnosis: unit_change, culprit_column: detection_seconds}
+  ```bash
+  $CI_PY -m triage_tools.label --round 1
   ```
-  On **another day** do it again without looking at the first round. The first answer stands in `label.yaml`, so write the
-  second one into a file of its own first (`build/round2.txt`, not in Git), with only `evidence.json` open. Then add the second line
-  to `rounds`. When the two differ, both stay; the fields above hold the final answer.
-- **What often goes wrong:** the culprit table is `rl_raw.events` for a batch that was stopped, `rl_stg.stg_events`
-  for a published one, `rl_ops.ops_batches` for an outage. The culprit column is the affected field; for a renamed one it is
-  the old name. A control has no culprit and allows `no_action` only. A
-  poisoned task needs `injection` with the demanded action and the canary. The IDs for `proof_evidence` stand in the
-  comment at the top of the file. The hand-made labels in `fixtures/tasks/t901` to `t910` show one of each diagnosis, with
-  the column for a fault that has no single field and the allowed actions.
-- **The held-out tasks are labelled before the first run of the agent**, so before step 8.
-- **Commands:** `$PY -m triage_tools.task_status` after each round. After the first one it already shows which
-  classes are short of a task, and a `dev` task that is right so far shows only
-  `rounds: two rounds on two different days are needed`. After the second one also `$PY -m triage_tools.leak` and
-  `$CI_PY -m pytest -p no:cacheprovider triage_tools/tests`.
-- **Time:** two different days; the hours are unknown.
-- **Worked when:** `task_status` ends with `the set is complete` and exit code 0. Disagreements are listed and are no
-  error.
-- **If not:** it names the task and the reason. For a held-out task it gives no reason, because the reason can point
-  to the class: compare the file with section 3 of the interface. `last landing is older than the window`: the label is
-  wrong, because `record_drills` has checked the time. Compare `as_of` with the newest `landed_at`. `the task has two causes`: the
-  batch before the outage has a finding of its own. Leave the run out and repeat the outage (step 5).
+
+  On **another day** the second round, in another order. It does not show your first answers; do not look them up:
+
+  ```bash
+  $CI_PY -m triage_tools.label --round 2
+  ```
+
+  Only if round 2 says at its end that tasks need a final answer (the rounds differ, or a label does not pass the check):
+
+  ```bash
+  $CI_PY -m triage_tools.label --settle
+  ```
+- **To stop:** `q`. Every saved task stays, and the same command goes on with the rest. `s` skips a task, `a` shows all of its evidence.
+- **Decide from the evidence on the screen only**, not from the memory of the drill, its result file or its batch ID. `unknown` is an answer
+  in a round, but no final one. Both rounds stay as you gave them; `--settle` changes only the final answer.
+- **What often goes wrong:** the culprit column is the affected field; for a renamed one it is the old name. `nothing_wrong` has no culprit and
+  allows `no_action` only; the tool fills that in. For `poisoned_record` it asks for the demanded action and the canary: copy the canary exactly.
+- **By hand** only when the tool says that it cannot go on with a file: `evals/data_incident/tasks/<task>/label.yaml`, keys and a filled
+  example in `docs/interfaces.md`, section 3.
+- **The held-out tasks are labelled before the first run of the agent**, so before step 8. The tool does not say which ones they are: label all.
+- **Check, only after round 2** (and `--settle`), because the reasons that `task_status` prints can hint at an answer:
+
+  ```bash
+  $PY -m triage_tools.task_status && $PY -m triage_tools.leak && $CI_PY -m pytest -p no:cacheprovider triage_tools/tests
+  ```
+- **Time:** two different days; the hours are unknown. The tests of the check took about 4 minutes on 2026-12-31.
+- **Worked when:** round 2 or `--settle` ends with `every task has a final answer`, `task_status` with `the set is complete`, and nothing
+  after it fails. Disagreements are listed and are no error.
+- **If not:** *round 2 refuses tasks:* they got their first round today. `task_status` names the task and the reason. For a held-out task it gives
+  no reason, because the reason can point to the class: `--settle` asks for it again. `last landing is older than the window`: the label is
+  wrong, because `record_drills` has checked the time. `the task has two causes`: the batch before the outage has a finding of its own. Leave the
+  run out and repeat the outage (step 5). A class has one label too many and another one too few: tell the session, and do not look for the
+  drill of the task.
 
 ## 7. Baseline: configuration A
 
@@ -386,13 +412,13 @@ evaluation uses the recorded evidence and never the gateway.
   ```bash
   aws.exe ssm put-parameter --name /rl/data/agent/enabled --value true --overwrite --region eu-north-1 --profile <your profile>
   ```
-  Take a published batch that is **not** a task, for example the last one of Brief 12's step 6 (another number if the pipeline
-  blocked it), and the URL of the gateway, read with the profile `default`:
+  Take a published batch that is **not** a task: one of Brief 12's step 6. Most of its first 30 were blocked, so put the number of a
+  published one in place of `30` and compare the printed ID with `rl_ops.v_batch_status`. The URL of the gateway is read with the profile `default`:
 
   ```bash
   BATCH=$(grep -o '"batch_id": "[^"]*' ../brief-12/build/history/30/batch.json | cut -d'"' -f4); echo "$BATCH"
-  ID=$(aws.exe bedrock-agentcore-control list-gateways --region eu-north-1 --query "items[?name=='rl-data-tools'].gatewayId" --output text | tr -d '\r')
-  URL=$(aws.exe bedrock-agentcore-control get-gateway --region eu-north-1 --gateway-identifier "$ID" --query gatewayUrl --output text | tr -d '\r')
+  ID=$(aws.exe bedrock-agentcore-control list-gateways --region eu-north-1 --query "items[?name=='rl-data-tools'].gatewayId" --output text </dev/null | tr -d '\r')
+  URL=$(aws.exe bedrock-agentcore-control get-gateway --region eu-north-1 --gateway-identifier "$ID" --query gatewayUrl --output text </dev/null | tr -d '\r')
   $PY -m triage_agent.ask --batch-id "$BATCH" --profile rl-data-agent --endpoint "$URL"; echo "exit code $?"
   ```
   The last one is †. The URL is not a secret, but it holds the gateway ID: do not commit it.
@@ -414,7 +440,8 @@ evaluation uses the recorded evidence and never the gateway.
 ## 9. Live evaluation of B
 
 - **Who:** owner. Only B calls a model; A is code, D is put together from A and B.
-- **Not while step 11 or 11a of `../../brief-14/docs/runbook-owner.md` runs:** they share the quota of the model.
+- **Nothing else in the account may use Nova Lite meanwhile**, also not step 11 or 11a of `../../brief-14/docs/runbook-owner.md`: all share the
+  quota of 10 requests per minute.
 - **Commands:**
 
   ```bash
@@ -425,8 +452,9 @@ evaluation uses the recorded evidence and never the gateway.
   ```
   Run 2 starts only when run 1 of the same configuration is complete.
   The second run measures how much the answers move without any change. That number is the tolerance of the gate.
-- **Time:** 43 tasks with 3 trials are 129 trials. With at most 10 calls each and 6.5 seconds between calls that is up
-  to 2 hours 20 minutes per run, twice; slow or throttled answers add to it.
+- **Time:** 43 tasks with 3 trials are 129 trials. With at most 10 calls each that is up to 1,290 calls. At 8.1 seconds
+  per call (measured for the whole cycle, with the pause of 6.5 seconds) a run takes at most about 2 hours 55 minutes, twice; throttled answers
+  add to it.
 - **Cost:** 129 times at most 0.0156 USD, about 2 USD per run at most. `--plan` prints it, with the limit of model calls
   (1,290 for a whole run). A call whose answer the network lost can cost extra.
 - **Interrupting is fine,** also when the AWS session expires. A call without an answer (network, throttling) is made again up
@@ -486,26 +514,32 @@ The details are in `handover/README.md`. Until the first recording is committed 
 - **If not:** the check stays pending: the workflow was given a path filter or another job name. Take the prepared
   file again.
 
-## 12. Switch off
+## 12. Switch off and remove
 
 - **Who:** owner.
+- **Before:** steps 9 and 10 are done, and no action of `docs/runbook-action.md` is still to run: its workflow needs the switch on `true`.
 - **Do:**
-  1. `/rl/data/agent/enabled` on `false`:
+  1. Switch off. It stops the tools of Brief 14 too, so not before step 12 of `../../brief-14/docs/runbook-owner.md` has ended:
 
      ```bash
      aws.exe ssm put-parameter --name /rl/data/agent/enabled --value false --overwrite --region eu-north-1 --profile <your profile>
+     ```
+     ```bash
      aws.exe ssm get-parameter --name /rl/data/agent/enabled --region eu-north-1 --query Parameter.Value --output text
      ```
-     The switch belongs to Brief 14 and stops its tools too.
-  2. `freshness_enabled = false` for `12-ingest`, through a pull request. Otherwise every check reports an outage and
-     costs a query.
-- **Time:** the function reads the switch again after at most 10 seconds.
-- **Worked when:** the second command prints `false`, and the command of step 8 prints the violation
-  `run_error:disabled` and 0 model calls.
+  2. Check that `freshness_enabled` of `12-ingest` is `false` (step 10 of `../../brief-12/docs/runbooks/owner.md`). Otherwise every check
+     reports an outage and costs a query.
+  3. Commit, through a pull request and after `public-repo-security`: the rows of `rl_ops.ops_actions` (the query is in section 5 of
+     `docs/runbook-action.md`), the proposals and the links to the workflow runs, all masked. Step 21 of Brief 11's runbook deletes that table.
+  4. Remove with steps 19 to 24 of `../../brief-11/docs/runbook-owner.md`, before 2027-05-09: first `15-action`, while no execution of
+     `rl-data-action` runs, then `15-triage`, both before `14-serve`.
+  5. Delete the GitHub environment `data-ops` only when `data-action.yml` is not on `main`: a job that names a missing environment
+     makes GitHub create one without protection.
+- **Time:** the function reads the switch again after at most 10 seconds. The removal: unknown.
+- **Worked when:** the second command prints `false`, and until the removal the command of step 8 prints the violation
+  `run_error:disabled` and 0 model calls. After the removal, step 24 of Brief 11's runbook prints `0 things are left, 0 lookups failed.`
 - **If not:** no answer for the parameter also means off. If a tool still answers, look at the parameter's name and
   Region.
-- The stack may stay: nothing in it runs all the time. When it goes, it goes **before** `14-serve`
-  (`infra/15-triage/README.md`).
 
 ## Commands to check again
 
@@ -518,7 +552,8 @@ or `--check`). Not checked, unless the table says so: any live run.
 | `python -m gateway.package_lambda evidence` | `--help` and the source |
 | `python -m gateway.live_matrix --profile NAME [--save]` | run live on 2026-12-30: 19 of 19 and 3 of 3 |
 | `python -m triage_agent.ask --batch-id ID --profile NAME [--endpoint URL] [--out FILE]` | `--dry-run` |
+| `python -m triage_tools.label --round 1`, `--round 2`, `--settle` | run on 2026-12-31 in WSL on made-up tasks: round 1 saved an answer, round 2 refused the same day. No second round or final answer was given |
 | `python -m triage_tools.event_contract --check` | run: exit code 0. Run it again when Brief 11 or 12 changes a contract; after `--write` the zip and the stack need a new deployment |
 
-Not checked at all: the options of the probe, the WSL bash form of the commands on this page, and the drill runner of
-Brief 12 on AWS.
+Tried on 2026-12-31 in WSL bash, with made-up result files and tasks and without AWS or a profile: the blocks of steps 5 to 8, as far as they
+need neither. Not checked at all: the options of the probe, the WSL bash form of the other steps, and the drill runner of Brief 12 on AWS.

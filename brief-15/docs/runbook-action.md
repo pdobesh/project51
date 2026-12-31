@@ -2,8 +2,9 @@
 
 State on 2026-12-31: **no action has run.** The two roles, the table, the environment `data-ops` and the stack `15-action`
 exist (the state machine `rl-data-action` has 0 executions), and the gateway is in `ENFORCE`. The workflow is not in the root
-yet. No proposal is stored and no time is measured. The commands below were compared with the code on that day; none of
-them has run. The contract is `docs/interfaces.md`, section 9.
+yet. No proposal is stored and no time is measured. On that day the chain from the proposal (2.2) to the report (section 5) ran
+offline: the bash commands from 2.2 on, every script step of the workflow and the definition of the machine, against stand-ins
+for AWS, GitHub and the model. Nothing of it has run on AWS or GitHub. The contract is `docs/interfaces.md`, section 9.
 
 **What it is.** The agent proposes, a person reads the proposal, starts the workflow `data-action.yml` and approves it. The
 job compares the hash of the stored proposal, checks the table of allowed actions and the switch, and starts one fixed
@@ -33,7 +34,7 @@ baseline (step 7). The actions may come before the live evaluation (step 9), whi
 | 1 | ADR 0005 accepted and naming the job `data-action` | `id-token: write` is allowed only on a job that an accepted ADR names (`../docs/lab-settings.md`). Done: accepted on 2026-12-23 |
 | 2 | Everything that `docs/runbook.md` needs for one live triage (its steps 0 to 4 and 8) | also the drill tools of Brief 12, which have made the 43 recorded runs by then |
 | 3 | `../tools/oidc_env.sh` | done: Brief 11's script is in the root, and its list of roles has `rl-data-ci-action` |
-| 4 | `requirements-action.txt` | done: `boto3`, `jsonschema` and what they need, with hashes. Never installed on the runner yet |
+| 4 | `requirements-action.txt` | done: `boto3`, `jsonschema` and what they need, with hashes. Installed on Linux with Python 3.12 on 2026-12-31, never on the runner |
 | 5 | Roles through the shared bootstrap: `rl-data-ci-action` for the job, `rl-data-action` for the state machine | done. The first one trusts only `data-action.yml` on `main` in the environment `data-ops` |
 | 6 | The table `rl_ops.ops_actions` | done, not by hand: the `migrate` step of `dbt-deploy.yml` (`../brief-11/ci/dbt_deploy.sh`) ran the migration in `ops/migrations/` |
 | 7 | The stack `infra/15-action`, after `11-lake` and `12-ingest` | done on 2026-12-31. Deploying starts nothing: no rule or schedule points at the machine, and of the lab's roles only `rl-data-ci-action` may start it, which trusts only the workflow of row 10. A change of the machine waits in the shared `terraform.yml` as `apply-15-action`: read its plan and approve it before the first action |
@@ -218,7 +219,7 @@ The switch has to be `true` when the job checks it. The summary of the run shows
 | `proposal_replaced_by_policy` | `violations` is not empty: the proposal is not the model's own |
 | `action_not_allowed_for_proposal` | the table does not allow this action for this action and diagnosis of the proposal |
 | `switch_off` | the switch is not exactly `true`, or cannot be read |
-| `already_started` | this proposal has started this action before |
+| `already_started` | this proposal has started this action before. In a rare case it was this very run: the answer of AWS was lost, and the second try found the execution ended. Look at the rows (2.6): `approved_run` names the run that started it |
 | `internal_error` | something unexpected; nothing was started |
 | `start_not_confirmed` | no clear answer. Look for the execution first (2.7); a new try cannot start it twice |
 
@@ -233,10 +234,14 @@ A run can also stop before that step. Then there is no such line, and nothing wa
 After `switch_off`, `proposal_not_read`, `invalid_environment` or `internal_error` nothing was started either. Remove the cause
 and start the workflow again with the same three inputs.
 
-"Started" is not "done". The end is in the table.
+"Started" is not "done". The end is in the table, and the run on GitHub stays green also when the action is then refused or fails.
 
 An approval can start its action once, also when that action failed. For another try store the proposal again (2.3): it gets
 a new ID, and needs a new reading and a new approval.
+
+**A proposal does not expire.** The job starts one that is months old as well, and Step Functions forgets the name of an execution
+90 days after its end: then the same three inputs could start the action a second time. So approve only a proposal that you
+stored for this run.
 
 ### 2.6 Verification
 
@@ -255,7 +260,8 @@ you approved. How long it takes is not known.
 | `succeeded` | `unpublished` | `unpublish_batch`: the rows are gone | check it, below |
 | `refused` | `not_published` | the batch was no longer `published`. Nothing was changed: a correct end, not an error | look at `rl_ops.v_batch_status` |
 | `refused` | `unknown_action` | the machine and `triage_ops/actions.py` disagree. Nothing was changed | tell the session |
-| `failed` | `start_not_recorded`, `status_not_read` | Athena did not answer. Nothing was changed | store again (2.3), new approval |
+| `failed` | `start_not_recorded` | Athena did not write the first row, so this row is the only one. Nothing was changed. The report (section 5) lists the run as incomplete, "no row started" | store again (2.3), new approval |
+| `failed` | `status_not_read` | Athena did not answer. Nothing was changed | store again (2.3), new approval |
 | `failed` | `unpublish_failed`, `unpublish_not_confirmed` | the removal failed, or its end is not known | 2.7 |
 
 Only the state machine writes this table, one row for each transition, and no row is ever changed. Do not correct or delete a row by
@@ -415,7 +421,7 @@ Only a `late_data` proposal can reach `rebuild_marts`: the policy replaces a `ba
 
 ## 5. The measurement
 
-`triage_ops.action_report` needs the rows of `rl_ops.ops_actions` as a JSON list of objects (this query has never run):
+`triage_ops.action_report` needs the rows of `rl_ops.ops_actions` as a JSON list of objects (this query ran offline on DuckDB, never in Athena):
 
 ```sql
 SELECT json_format(CAST(array_agg(MAP(

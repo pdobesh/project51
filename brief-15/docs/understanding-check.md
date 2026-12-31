@@ -1,7 +1,7 @@
 # Understanding check
 
-The five questions of `BRIEF.md`, answered from the code. Nothing is deployed and nothing is measured yet, so no
-answer holds a result. Paths are relative to `brief-15/`.
+The five questions of `BRIEF.md`, answered from the code. On 2026-12-31 both stacks are deployed, but no task is recorded
+and no model has been called, so no answer holds a result. Paths are relative to `brief-15/`.
 
 ## 1. Why can the agent not release a bad batch, even if it wants to? Name the two layers.
 
@@ -16,7 +16,8 @@ reaches a person: the output policy replaces the whole proposal by a fixed escal
 checks itself. When it cannot read them, the release is refused too.
 Where: `triage_ops/policy.py` (`forbidden_actions`, `decide`), `triage_agent/data_triage.py` (`record`).
 
-Do not name the approval bound to a hash as one of the two. It is written and has never run (ADR 0005).
+Do not name the approval bound to a hash as one of the two. Its state machine is deployed, but no approval has ever run
+(ADR 0005).
 
 *If somebody asks further:* the Cedar policies are a third fence, but they limit **who** calls the reading tools and
 with which arguments. There is no release tool for them to forbid.
@@ -82,7 +83,7 @@ It also sees a change that nobody would call a prompt change, such as a shorter 
 What it does not do: it does not judge whether the 43 tasks are the right ones, and a change of the rules of Brief 12
 is only a warning as long as the results stay the same.
 
-**State today:** the gate exists and is tested. It is not yet in the root of the repository and not a required check.
-Until the first recording is committed a missing recording is a warning.
+**State on 2026-12-31:** the gate runs on every pull request and on `main`. It is not a required check yet, so it cannot
+stop a merge. Until the first recording is committed a missing recording is a warning.
 
 Where: `triage_evals/config_inputs.yaml`, `triage_evals/config_hash.py`, `triage_evals/gate.py`, `handover/README.md`.
