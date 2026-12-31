@@ -447,7 +447,7 @@ def test_a_batch_without_a_final_status(bench, outcome, reason, seen):
     [run] = bench.read()
     assert run["final_status"] == "aborted" and reason in run["abort_reason"] and len(bench.world.puts) == 1
     assert run["batch_id"] and run["t_sent"] and run["label_correct"] is None and (run["t_landed"] is not None) == seen
-    assert "--first-run 2" in bench.text()
+    assert "--first-run 1 --runs 5" in bench.text()
 
 
 def test_a_failed_execution_with_an_error_row(bench):
@@ -455,6 +455,21 @@ def test_a_failed_execution_with_an_error_row(bench):
     assert bench.series("schema_drift", 5) == 1
     [run] = bench.read()
     assert (run["final_status"], run["label"], run["bad_rows_published"]) == ("error", None, 0)
+
+
+def test_a_stopped_run_is_repeated_under_its_number(bench):
+    """The variant follows the number. The files of the failed run stay as they are."""
+    assert bench.series("schema_drift", 2) == 0
+    usual, bench.world.outcome = bench.world.outcome, lambda body, number: "error"
+    assert bench.series("schema_drift", 3, first=3) == 1
+    assert "--first-run 3 --runs 3" in bench.text()
+    before = {p: p.read_bytes() for p in bench.results.rglob("*") if p.is_file()}
+    bench.world.outcome = usual
+    assert bench.series("schema_drift", 3, first=3) == 0
+    assert all(p.read_bytes() == content for p, content in before.items())
+    runs = bench.read()
+    assert sorted(r["variant"] for r in runs) == [1, 2, 3, 3, 4, 5]
+    assert sorted(r["variant"] for r in runs if r["final_status"] == "published" or r["final_status"] == "quarantined") == [1, 2, 3, 4, 5]
 
 
 @pytest.mark.parametrize("seconds", [15, 60, 95])

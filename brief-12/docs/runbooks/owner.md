@@ -202,9 +202,11 @@ SELECT status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source = 'sy
 
 ## Step 7: Drills with a batch
 
-A run is expected to take about two minutes (not measured). The tool stops after an aborted run or a pipeline error: tell the session, then go on with
-`--first-run <number>` and make `--runs` the number of runs still missing: `--runs` is a count, not the last number. A stop also ends
-the loop over the four classes; start the classes after it by hand. Never delete a result file, whatever it says.
+A run is expected to take about two minutes (not measured). The tool stops after an aborted run or a pipeline error: tell the session, then
+**repeat the run that stopped with the same number**, because the variant follows the number and every variant is needed. The tool prints the
+two options: `--first-run <number of that run>` and `--runs <count>`, that run and the ones after it (`--runs` is a count, not the last
+number). When run 3 of 5 stopped: `--first-run 3 --runs 3`. The repeat writes new files next to the old ones. A stop also ends the loop over
+the four classes; start the classes after it by hand. Never delete a result file, whatever it says.
 
 ```bash
 $PY tools/data_drill.py --class control --runs 10 --operator-profile "$OPERATOR"
@@ -227,6 +229,9 @@ $PY tools/data_drill.py --class late_data --runs 5 --operator-profile "$OPERATOR
 
 ## Step 8: Recovery drill
 
+- **Before:** step 8 may come after step 9 (on 2026-12-31 it did); then switch the freshness check off first (step 10). Every run makes a new dbt
+  release, so do not start between the last build before step 9 and the end of step 12 of Brief 14's runbook.
+
 Three runs. In each, the tool publishes a batch with wrong values and then waits for you:
 
 1. Press Enter at the moment you decide to remove the batch. The time to correct data counts from here.
@@ -239,6 +244,8 @@ $PY tools/data_drill.py recover --runs 3 --operator-profile "$OPERATOR"
 ```
 
 - **Good result:** three files in `results/data-drills/recovery/`.
+- **If a step after `remove the batch` fails:** the batch is gone, but the marts are not rebuilt. Do not re-run the job, it would end in
+  `NotRemovable`: run the workflow with the action `build` instead.
 
 ## Step 9: Outage drill
 

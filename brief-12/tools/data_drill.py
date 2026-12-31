@@ -10,7 +10,8 @@ With it, every session uses that profile and never AWS_PROFILE.
 
 A run ends in exactly one file under results/data-drills/, written once, when everything is known. What gave
 no verdict (a time limit, Ctrl+C, an answer that cannot be read) is written as aborted, and the tool then
-stops; so it does after a pipeline error. Continue with --first-run. Nothing is ever deleted or overwritten.
+stops; so it does after a pipeline error. Repeat that run with the same number (--first-run): the variant follows
+the number. The repeat writes files of its own; nothing is ever deleted or overwritten.
 If a batch cannot be built or AWS cannot be reached before anything was sent, no run began and no file is written.
 
 Classes with a course of their own:
@@ -796,11 +797,14 @@ class Runner:
         """Exit code. Stops after the first run without a verdict: the next one would most likely end the same way."""
         waiting: list[tuple[Seen, dict]] = []
         code = 0
-        for number in numbers:
+        for done, number in enumerate(numbers):
+            # the variant follows the run number, so a run without a verdict is repeated under the same one
+            again = f"--first-run {number} --runs {len(numbers) - done}"
             try:
                 seen, result = self._one(cls, number, seed_base + number - 1)
             except (Refused, KeyboardInterrupt) as err:
                 self.say(f"run {number} did not begin: {err or 'interrupted'}")
+                self.say(f"when that is solved, continue with {again}")
                 code = 1
                 break
             if cls in self.foreign:
@@ -812,7 +816,7 @@ class Runner:
             else:
                 status = self._write(seen, result)["final_status"]
             if status in ("aborted", "error"):
-                self.say(f"stopped after run {number}; look at it, then continue with --first-run {number + 1}")
+                self.say(f"stopped after run {number}; look at it, then repeat it and do the rest with {again}")
                 code = 1
                 break
         if waiting:

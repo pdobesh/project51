@@ -53,7 +53,7 @@ python tools/data_drill.py recover --runs 3                  # bad_publish, also
 ```
 
 `--operator-profile <profile>` makes it live. A series stops after an aborted run or a pipeline error; look at
-it, then continue with `--first-run <n>`. Two classes need the owner during the run:
+it, then repeat that run with the same number (`--first-run <n>`), because the variant follows the number. Two classes need the owner during the run:
 
 - `late_data`: start `dbt-deploy.yml` when the runner says so, not earlier.
 - `recover`: press Enter at the moment of the decision, and only then start the job `unpublish` with the batch ID
