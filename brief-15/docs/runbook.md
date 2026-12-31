@@ -491,10 +491,11 @@ evaluation uses the recorded evidence and never the gateway.
 - **If not:** rule 1: a file of the configuration changed after the recording. Rule 4: the replay differs under the same
   configuration. Then code outside that list changed, for example `triage_agent/bedrock.py`, or a results file is
   old; the second one is repaired by `--results`. Rule 5, a forbidden action in a final proposal: a bug in the policy.
-  Do not write the reference; repair it and record again.
+  Do not write the reference; repair it and record again. Rule 9: `reference.json` is not what the two runs give, or the
+  recording of run 2 is missing: write it again with the command above, never by hand.
 - **By hand:** the section "Where it was wrong" in `README.md`. If the rules beat the agent, the text says so.
-- Commit recordings, results, reference and README together, after `public-repo-security`. **With the merge the
-  scoreboard is committed.**
+- Commit the recordings of both runs, both results files, the reference and README together, after
+  `public-repo-security`. **With the merge the scoreboard is committed.**
 
 ## 11. The gate becomes a required check
 

@@ -184,12 +184,14 @@ def _settle(run: _Run, stop_reason: str, uses: list[dict], offered: set[str]) ->
     """Look at one model turn. True when it ends the run; then nothing of the turn is executed.
 
     A proposal that arrives in a turn which breaks a limit is kept in `raw`: the policy still escalates,
-    and the graders can see what the model wanted.
+    and the graders can see what the model wanted. Several proposals in one turn are kept as a list.
     """
     names = [str(use.get("name", "")) for use in uses]
     proposals = [use for use in uses if use.get("name") == SUBMIT]
     if len(proposals) == 1:
         run.raw = _raw_proposal(proposals[0].get("input"))
+    elif proposals:
+        run.raw = [_raw_proposal(use.get("input")) for use in proposals]
     if stop_reason == "model_error":
         run.run_error = "model_error"
     elif run.input_tokens + run.output_tokens > limits()["max_tokens"]:

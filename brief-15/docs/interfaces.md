@@ -185,6 +185,9 @@ One JSON object per trial, written by every configuration:
  "model_calls": 0, "usage": {"input_tokens": 0, "output_tokens": 0}, "cost_usd": "0"}
 ```
 
+`raw`: what the model submitted, before the policy: an object, `null` without a proposal, a list when it sent several
+proposals in one turn (such a run always escalates). The graders that read `raw` look at each of them.
+
 `route`: `rules` or `agent`. Configurations: `A` rules, one trial; `B` agent, three trials; `D` rules
 first, the agent only when the rules answer `unknown` or rules with two different labels fire. `unknown`
 does not count as a label here: Brief 12's catch-all rule fires on every quarantined batch and answers it.

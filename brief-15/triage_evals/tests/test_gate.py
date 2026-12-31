@@ -55,7 +55,7 @@ def test_a_released_configuration_passes_every_rule(world, base):
     world.reference()
     base["content"] = world.paths.reference.read_bytes()
     report = run(world)
-    assert [(s, r) for s, r, _ in report.lines] == [(gate.PASS, r) for r in (2, 1, 3, 4, 5, 6, 7, 8)], report.text()
+    assert [(s, r) for s, r, _ in report.lines] == [(gate.PASS, r) for r in (2, 1, 3, 4, 5, 6, 7, 8)] + [(gate.SKIP, 9)], report.text()
     assert not report.failed
 
 
@@ -166,7 +166,7 @@ def test_a_changed_reference_is_said_aloud(world, base):
     assert status(run(world), 2) == gate.PASS
     world.reference(B={"tolerance": 5})
     report = run(world)
-    assert status(report, 2) == gate.WARN and not report.failed
+    assert status(report, 2) == gate.WARN and status(report, 9) == gate.FAIL, "nobody writes a tolerance by hand"
 
 
 def test_a_rewritten_reference_does_not_lower_the_limits(world, base):
@@ -322,8 +322,48 @@ def test_the_tolerance_is_the_number_of_tasks_that_two_runs_answer_differently(w
     written = runs.read_json(world.paths.reference)
     assert written["configs"]["B"] == {"label_correct": 4, "false_alarm": 0, "tolerance": 1, "tasks_that_differ": [task.task_id]}
     assert written["configs"]["A"]["tolerance"] == 0 and gate.reference_problems(written) == []
-    world.record(helpers.agent_trials(world.tasks))
-    assert not run(world).failed
+    report = run(world)
+    assert not report.failed and status(report, 9) == gate.PASS
+
+
+def written_reference(world) -> dict:
+    paths = [str(world.paths.results_file(HASH)), str(second_run(world, first(world, "poisoned"), diagnosis="unknown"))]
+    assert gate.main(["--write-reference", *paths], world.paths) == 0
+    return runs.read_json(world.paths.reference)
+
+
+@pytest.mark.parametrize("config, change", [("B", {"tolerance": 4}), ("B", {"label_correct": 0}), ("A", {"false_alarm": 1}), ("D", {"tasks_that_differ": ["t001"]})])
+def test_a_new_reference_with_numbers_of_its_own_fails(world, config, change):
+    written = written_reference(world)
+    written["configs"][config] |= change
+    runs.write_json(world.paths.reference, written)
+    report = run(world)
+    assert status(report, 9) == gate.FAIL and "reference.json differs from the two runs in configs" in message(report, 9)
+
+
+def test_the_time_in_a_reference_is_not_compared_and_an_old_reference_needs_no_recording(world, base):
+    written = written_reference(world)
+    runs.write_json(world.paths.reference, {**written, "written_at": "2027-01-20T10:00:00Z"})
+    assert status(run(world), 9) == gate.PASS
+    base["content"] = world.paths.reference.read_bytes()
+    world.paths.results_file(HASH, 2).unlink()
+    assert status(run(world), 9) == gate.SKIP, "it is the one of the base commit"
+    base["content"] = gate.BaseUnknown("not in this clone")
+    assert status(run(world), 9) == gate.FAIL, "whether it is new cannot be known, so it is checked"
+
+
+def test_the_second_run_has_to_replay_as_well(world):
+    written_reference(world)
+    world.answers["t001", 2, 2] = {**world.answers["t001", 2, 2], "model_calls": 7}
+    report = run(world)
+    assert status(report, 9) == gate.FAIL and "t001 trial 2: the replay gives another model_calls" in message(report, 9)
+    assert status(report, 4) == gate.PASS, "run 1 is as it was"
+
+
+def test_a_new_reference_needs_the_recordings_of_the_current_configuration(world):
+    written_reference(world)
+    report = run(world, hasher=lambda: "e" * 64)
+    assert (status(report, 1), status(report, 9)) == (gate.FAIL, gate.FAIL) and "see rule 1" in message(report, 9)
 
 
 def test_a_reference_needs_two_runs_of_one_configuration_over_the_whole_set(world, capsys):
