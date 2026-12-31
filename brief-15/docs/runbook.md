@@ -122,15 +122,15 @@ $CI_PY -m pip install --require-hashes --no-deps -r requirements-ci.txt
 
 - **Before:** step 2, and `14-serve` deployed with the gateway in `ENFORCE` (step 7 of
   `../../brief-14/docs/runbook-owner.md`).
+- **Done on 2026-12-30**: eight resources, and the next plan was empty. The rest of this step is for a later change.
 - **Who:** a pull request by a session, the approval in the environment `data` by the owner. The workflow is the
-  shared `terraform.yml` of Brief 11. It is **planned, not present**: only a draft in
-  `../../brief-11/docs/drafts/root/.github/workflows/`, so nothing can be deployed with it yet.
-- **What the draft does:** after the merge it goes through the stacks in a fixed order, with one approval for each
+  shared `terraform.yml` of Brief 11.
+- **What the workflow does:** after the merge it goes through the stacks in a fixed order, with one approval for each
   stack that has changes. `apply-15-triage` comes after `apply-14-serve`, also in the run that first deploys `14-serve`
   in `LOG_ONLY`: reject it there.
 - **Do:** open the newest run of `brief-11-terraform` on `main`. If `apply-15-triage` was rejected there, choose "Re-run
   all jobs". Read the plan in `plan-15-triage`. **Before you approve, check that the gateway is in `ENFORCE`** (the two
-  commands of step 0). Reject `apply-15-action`: that stack belongs to `docs/runbook-action.md`. When `apply-15-triage` waits, check the name of the job, then "Review deployments", `data`,
+  commands of step 0). `apply-15-action` is another stack: row 7 in section 1 of `docs/runbook-action.md`. When `apply-15-triage` waits, check the name of the job, then "Review deployments", `data`,
   "Approve and deploy". "Deploy" in `infra/15-triage/README.md` says where the two IDs come from. Before a change of
   the stack is pushed, the agent `public-repo-security` checks it.
 - **The zip:** the workflow builds it in the plan job and again in the apply job
