@@ -14,7 +14,8 @@ The recording itself is triage_tools/record_task.py, with the batch ID and t_fin
   the next run of its kind takes its place. So nobody can drop a run without a trace. New entries go to the end.
 
 The owner labels the tasks from the evidence, so the output should not tell the class. Nothing is recorded before all 43
-runs are there, and then in the order of a hash. Three things can still tell it, all when something is wrong: a refusal by
+runs are there, and then in the order of a hash. When AWS does not answer, the command stops, and the same command goes on
+with the rest. Three things can still tell it, all when something is wrong: a refusal by
 the leak check, which names the class it found, the report of an age on the wrong side of the window, and a run that is
 recorded alone later.
 """
@@ -160,6 +161,13 @@ def _on_the_right_side(folder: Path, cls: str) -> bool:
     return (service.epoch(evidence["as_of"]) - last > recent["window_seconds"]) is (cls == OUTAGE)
 
 
+def _wrong_side(folder: Path, cls: str) -> bool:
+    wrong = not _on_the_right_side(folder, cls)
+    if wrong:
+        print(f"  {folder.name}: the last landing is on the wrong side of the window. Delete this folder and find out why")
+    return wrong
+
+
 def main(argv: list[str] | None = None, athena: Callable = record_task._athena) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", help="record live from Athena with this AWS profile of the owner; without it nothing is recorded")
@@ -172,13 +180,14 @@ def main(argv: list[str] | None = None, athena: Callable = record_task._athena) 
     try:
         runs, left_out = read_runs(args.drills)
         without = read_left_out(args.left_out)
-        recorded = {task.batch_id: task.split for task in map(snapshot.load_task, snapshot.task_folders(args.out))}
+        folders = {folder: snapshot.load_task(folder) for folder in snapshot.task_folders(args.out)}
     except (Unreadable, snapshot.TaskError) as error:
         print(f"nothing was recorded: {error}")
         return 1
     if set(without) - {run.batch_id for run in runs}:
         print(f"nothing was recorded: {args.left_out.name} names a batch that no usable run has")
         return 1
+    recorded = {task.batch_id: task.split for task in folders.values()}
     chosen = choose(runs, without)
     for cls, mine in chosen.items():
         print(f"{cls}: {len(mine)} of {len(_places(cls))} runs")
@@ -189,28 +198,30 @@ def main(argv: list[str] | None = None, athena: Callable = record_task._athena) 
         return 1
     waiting = sorted((item for item in ready if item[0].batch_id not in recorded), key=lambda item: _order(item[0].batch_id))
     print(f"{len(waiting)} to record, {len(ready) - len(waiting)} recorded already")
+    # Again for every task: whoever did not delete such a folder, or stopped before it was looked at, would keep it unseen.
+    outcome, classes = Counter(), {run.batch_id: run.cls for run, _ in ready}
+    outcome["refused"] = sum([_wrong_side(folder, classes[task.batch_id]) for folder, task in folders.items()])
     if args.profile is None:
-        return 0
+        return 1 if outcome["refused"] else 0
     if len(ready) < sum(len(_places(cls)) for cls in PLAN):
         print("nothing was recorded: runs are missing. The set is recorded in one go, or the order would tell the class")
         return 1
-    outcome = Counter()
     for run, split in waiting:
         before = set(snapshot.task_folders(args.out))
         code = record_task.main(["--profile", args.profile, "--batch-id", run.batch_id, "--as-of", run.as_of, "--split", split,
                                  "--out", str(args.out)], athena=athena)
+        if code == record_task.SOURCE_DOWN:  # the next runs would only wait for the same
+            print("stopped: AWS did not answer, or it refused the profile. No run is to be left out for that: the same command goes on")
+            outcome["stopped"] = 1
+            break
         if code:
             print(f"  batch {run.batch_id}")
             outcome["refused"] += 1
             continue
         [folder] = set(snapshot.task_folders(args.out)) - before
-        if not _on_the_right_side(folder, run.cls):
-            print(f"  {folder.name}: the last landing is on the wrong side of the window. Delete this folder and find out why")
-            outcome["refused"] += 1
-            continue
-        outcome["recorded"] += 1
+        outcome["refused" if _wrong_side(folder, run.cls) else "recorded"] += 1
     print(f"{outcome['recorded']} recorded, {outcome['refused']} refused")
-    return 1 if outcome["refused"] else 0
+    return 1 if outcome["refused"] or outcome["stopped"] else 0
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ class FakeAthena:
         if operation in self.fail:
             raise self.fail[operation]
 
-    def start_query_execution(self, *, QueryString, WorkGroup, ExecutionParameters):  # noqa: N803 - no output location, no database
+    def start_query_execution(self, *, QueryString, WorkGroup, ExecutionParameters, ClientRequestToken=None):  # noqa: N803 - no output location, no database
         self._may("start")
         assert QueryString.count("?") == len(ExecutionParameters)
         self.started.append({"sql": QueryString, "workgroup": WorkGroup, "parameters": ExecutionParameters})

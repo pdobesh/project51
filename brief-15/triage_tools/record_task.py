@@ -3,9 +3,9 @@
     python -m triage_tools.record_task --profile <name> --batch-id <id> --as-of <time> --split dev|held_out
     python -m triage_tools.record_task --rows <folder>  --batch-id <id> --as-of <time> --split dev|held_out
 
-The first form reads the batch live from Athena (athena_reader.py), one query after another: up to three per column. It
-needs boto3, which is not in requirements-ci.txt, and a profile that may query in the workgroup rl-data-agent. The
-second one reads rows that lie in a folder (readers.LocalReader). The fields and the freshness window come from
+The first form reads the batch live from Athena (athena_reader.py): about 290 queries, up to three per column, with several
+columns at a time (live.py). It needs boto3, which is not in requirements-ci.txt, and a profile that may query in the
+workgroup rl-data-agent. The second one reads rows that lie in a folder (readers.LocalReader). The fields and the freshness window come from
 contracts/event-fields.json; --contract and --window-seconds replace them.
 
 Writes evidence.json (the full snapshot: every contract column of the event types in the batch, 14 days of
@@ -17,6 +17,9 @@ batches, every check, the schema comparison), task.json, and an empty label.yaml
 - the snapshot does not follow the interface (snapshot.evidence_problems);
 - the leak check finds a class name (leak.task_leaks);
 - the batch is recorded already.
+
+Exit code 1: this batch was refused. Exit code 3 (SOURCE_DOWN): AWS did not answer, also not after the waits of live.Patient, or
+it refused the profile. That says nothing about the batch: the same command again, when the network or the sign-in works.
 
 Which columns get through, and what stays out of every task alike: triage_tools/assemble.py.
 
@@ -37,20 +40,25 @@ import datetime as dt
 import hashlib
 import json
 import re
+import shutil
 import sys
-import tempfile
+import time
+import uuid
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from triage_tools import assemble, leak, service, snapshot, vocabulary
 from triage_tools.assemble import Contract, Refused
-from triage_tools.athena_reader import AthenaReader
+from triage_tools.live import LiveReader
 from triage_tools.readers import LocalReader, Reader, ReaderError
 from triage_tools.schema import DAYS_MAX
 
 EVENT_FIELDS = snapshot.ROOT / "contracts" / "event-fields.json"
 REGION = "eu-north-1"  # the only one of the lab (../docs/lab-settings.md)
 TASK_NUMBERS = 899    # t001 to t899
+SOURCE_DOWN = 3
+RENAME_WAITS = (1, 2, 4, 8)  # seconds
 AS_OF = re.compile(r"[0-9-]{10}T[0-9:]{8}(\.[0-9]{1,6})?Z")  # t_final of Brief 12; a time without Z could be a local one
 
 
@@ -82,15 +90,23 @@ def build(reader: Reader, contract: Contract, batch_id: str, *, as_of: str, wind
     validation = assemble.validation(reader.validation(batch).rows)
     fields, recent = reader.fields(batch), reader.recent(batch, as_of, DAYS_MAX)
     in_batch, rows_of = assemble.fields_found(fields.rows)
+    checks = assemble.checks(reader.checks(batch).rows, batch_id)
+
+    def column(name: str, kind: str, owners: list[str] | None) -> dict:
+        return assemble.column(reader.column(batch, name, owners), name, kind, owners, rows_of, _no_private_data)
+
+    wanted = contract.columns(set(rows_of))
+    jobs = [partial(column, name, *how) for name, how in wanted.items()]
+    # Only the live reader has queries to wait for. Both ways give the columns in the order of the contract.
+    columns = reader.together(jobs) if hasattr(reader, "together") else [job() for job in jobs]
     evidence = {
         "schema_version": 1,
         "as_of": as_of,
         "batch": batch,
         "validation": validation,
-        "checks": assemble.checks(reader.checks(batch).rows, batch_id),
+        "checks": checks,
         "schema_diff": {"query_id": fields.query_id, **assemble.schema_diff(contract, in_batch)},
-        "columns": {name: assemble.column(reader.column(batch, name, owners), name, kind, owners, rows_of, _no_private_data)
-                    for name, (kind, owners) in contract.columns(set(rows_of)).items()},
+        "columns": dict(zip(wanted, columns, strict=True)),
         "recent": {"query_id": recent.query_id, "window_seconds": window_seconds, "batches": assemble.recent(recent.rows, as_of)},
     }
     problems = snapshot.evidence_problems(evidence)
@@ -141,6 +157,18 @@ def label_template(name: str, evidence: dict) -> str:
     ]) + "\n"
 
 
+def _rename(folder: Path, target: Path) -> None:
+    """Windows refuses it while another program, such as a virus scanner, still reads one of the new files."""
+    for wait in RENAME_WAITS:
+        try:
+            folder.rename(target)
+            return
+        except PermissionError:
+            pass
+        time.sleep(wait)
+    folder.rename(target)
+
+
 def record(reader: Reader, contract: Contract, batch_id: str, *, root: Path, split: str, as_of: str, window_seconds: int,
            recorded_at: str) -> Path:
     """Write one task folder and return it, or raise Refused with nothing written."""
@@ -160,22 +188,25 @@ def record(reader: Reader, contract: Contract, batch_id: str, *, root: Path, spl
     if problems:
         raise Refused(problems)
     folder = Path(root) / name
-    # Beside the set and renamed at the end: half a task would stop every later recording.
-    with tempfile.TemporaryDirectory(dir=Path(root).parent, prefix=".recording-") as scratch:
-        whole = Path(scratch) / name
-        whole.mkdir()
+    # Beside the set and renamed at the end: half a task would stop every later recording. Not with tempfile: on Windows its
+    # folders have access rights of their own, a renamed folder keeps them, and Git could not read the task.
+    whole = Path(root).parent / f".recording-{uuid.uuid4().hex[:8]}"
+    whole.mkdir()
+    try:
         for file, text in {**texts, snapshot.LABEL_FILE: label_template(name, evidence)}.items():
             (whole / file).write_text(text, encoding="utf-8", newline="\n")
-        whole.rename(folder)
+        _rename(whole, folder)
+    finally:
+        shutil.rmtree(whole, ignore_errors=True)  # after the rename there is nothing left of it
     return folder
 
 
 def _athena(profile: str):
-    """The client of the owner's profile. Throttled calls are tried again here, not in the reader."""
+    """The client of the owner's profile. Its attempts are few and short, because live.Patient makes more of them."""
     import boto3  # only a live recording needs it
     from botocore.config import Config
 
-    config = Config(connect_timeout=10, read_timeout=60, retries={"mode": "standard", "total_max_attempts": 5})
+    config = Config(connect_timeout=10, read_timeout=30, retries={"mode": "standard", "total_max_attempts": 3})
     return boto3.Session(profile_name=profile, region_name=REGION).client("athena", config=config)
 
 
@@ -183,7 +214,7 @@ def _reader(args: argparse.Namespace, athena: Callable) -> Reader:
     if args.rows is not None:
         return LocalReader(args.rows)
     try:
-        return AthenaReader(athena(args.profile))
+        return LiveReader(athena(args.profile))
     except Exception as error:  # noqa: BLE001 - no boto3, or no such profile; botocore's message can name files
         raise ReaderError(f"profile: {type(error).__name__}") from None
 
@@ -214,8 +245,9 @@ def main(argv: list[str] | None = None, athena: Callable = _athena) -> int:
         return 1
     except ReaderError as error:  # its text is a place and a code
         print(f"refused, nothing was written:\n  the source gave no rows ({error})")
-        return 1
-    except (OSError, ValueError, KeyError, TypeError) as error:
+        # The reader's own codes are in small letters, and they are about this batch. The others come from AWS or botocore.
+        return 1 if str(error).rpartition(": ")[2].islower() else SOURCE_DOWN
+    except (OSError, ValueError, LookupError, TypeError) as error:
         # The class name only: the text of the error can quote a row.
         print(f"refused, nothing was written:\n  the rows or the contract cannot be read ({type(error).__name__})")
         return 1
