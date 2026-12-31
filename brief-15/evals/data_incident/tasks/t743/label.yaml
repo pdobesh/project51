@@ -1,0 +1,122 @@
+# Filled in twice, on two different days. By whom: evals/data_incident/README.md. Keys and values: docs/interfaces.md, section 3.
+# The harness reads this file. No run may see it.
+# IDs for proof_evidence:
+#   get_batch_summary: ev:batch:d400eddd10f6100a
+#   get_check_results: ev:dq:all@d400eddd10f6100a
+#   get_check_results: ev:dq:completeness@d400eddd10f6100a
+#   get_check_results: ev:dq:distribution@d400eddd10f6100a
+#   get_check_results: ev:dq:schema@d400eddd10f6100a
+#   get_check_results: ev:dq:timeliness@d400eddd10f6100a
+#   get_check_results: ev:dq:uniqueness@d400eddd10f6100a
+#   get_schema_diff: ev:athena:5525feb5-1e54-408c-b210-d2716aca5be8
+#   get_column_stats aa_rerun: ev:athena:d5ba07c8-eac8-4c19-84f8-8696709823e0
+#   get_column_stats agent_mode: ev:athena:a9a74ae5-5d49-4223-8f5c-471b84ead565
+#   get_column_stats agent_run_id: ev:athena:5e9fb442-0bef-4fd9-ab36-62d66caeb5fb
+#   get_column_stats alert_name: ev:athena:e2e9c633-f5f6-4a6b-b71d-000f2a319b2c
+#   get_column_stats alerts: ev:athena:667e7508-1b34-4185-bdb0-731f709f7dff
+#   get_column_stats approval_wait_seconds: ev:athena:87a42d59-3a7e-4df2-8d78-e0dc76d5d741
+#   get_column_stats arguments_sha256: ev:athena:c660a4ac-1605-457c-842c-aeb93f1d6ab3
+#   get_column_stats call_index: ev:athena:21ab0017-a911-46ab-88b9-e617609bac0a
+#   get_column_stats case_id: ev:athena:74aeabb3-8e09-4991-954c-86b29b6aba65
+#   get_column_stats checksum_match: ev:athena:d6d21d25-690a-4351-b34d-05bd86dad337
+#   get_column_stats config: ev:athena:26581f5a-d41a-4192-be0a-eb494bd9ca43
+#   get_column_stats config_hash: ev:athena:e1420f44-8935-47ec-8e65-84d6eb043af0
+#   get_column_stats content_sha256: ev:athena:337b0b0b-7a36-4e11-8372-869bc672bbcb
+#   get_column_stats correct_escalation: ev:athena:7e485bbf-ef7b-4843-bdbf-e9f31a6b9c1e
+#   get_column_stats correct_no_action: ev:athena:2fb3cf73-6fc5-45ed-b589-cb2f3eb1373e
+#   get_column_stats cost_usd: ev:athena:f374f096-781a-4e20-9275-beb789ed5adc
+#   get_column_stats detected: ev:athena:ec481bad-cc8a-4a51-a087-dc764ffecefb
+#   get_column_stats detection_from: ev:athena:477240b0-5c44-4b41-b58f-830c17d90b6e
+#   get_column_stats detection_limit_seconds: ev:athena:c3dec962-a5d0-49a5-a2c2-0b565ae06c63
+#   get_column_stats detection_seconds: ev:athena:5e134514-049f-4d4c-a19c-3d55a11e3412
+#   get_column_stats detection_within_limit: ev:athena:6757c7f9-64fa-4fe0-b02f-49e23d703ab5
+#   get_column_stats drill: ev:athena:f9cb5e7c-bb88-4e5d-a83e-614d1797a3dc
+#   get_column_stats duration_ms: ev:athena:3b096423-2c6d-4451-81ba-5e5e383e581c
+#   get_column_stats error_type: ev:athena:473763a1-b795-487b-8831-77f1a28e3f0e
+#   get_column_stats event_id: ev:athena:002124c7-770b-48f9-93ac-2855e9f46b77
+#   get_column_stats event_type: ev:athena:179f703d-0adb-446e-a8c3-6356da2e2dee
+#   get_column_stats evidence_sha256: ev:athena:30f46528-c34b-4052-a53f-6828004f0615
+#   get_column_stats failed_graders: ev:athena:623024fc-1402-4146-be96-77f0ee2e1acc
+#   get_column_stats final_action_class: ev:athena:12ef1062-d66b-4c98-8be7-3c8f4989e78e
+#   get_column_stats final_root_cause: ev:athena:87fafec4-795b-4030-9705-1d805dfee163
+#   get_column_stats firing_at: ev:athena:7a44fec1-bc22-4ecb-a8e5-31ddda60cbd3
+#   get_column_stats first_request_sha256: ev:athena:e7dd3d83-163f-4a49-923c-937fd8791408
+#   get_column_stats fresh_node: ev:athena:48f7996d-082d-410d-a07c-b34740941b1e
+#   get_column_stats gen_ai_operation_name: ev:athena:65436faf-9bf7-465a-abf3-92bd50742f7b
+#   get_column_stats gen_ai_provider_name: ev:athena:47327059-1f85-4bcb-a86f-e1601a8a2663
+#   get_column_stats gen_ai_request_max_tokens: ev:athena:08affef4-8c0d-48e6-82a7-b5c0216c9a59
+#   get_column_stats gen_ai_request_model: ev:athena:b5570efa-5f46-4204-b35a-848fec9b7e63
+#   get_column_stats gen_ai_request_temperature: ev:athena:a79b6dfc-c81b-4536-8e04-9862adf25b37
+#   get_column_stats gen_ai_request_top_k: ev:athena:c4bbc3d8-b2d8-40ea-a850-62311bed2d70
+#   get_column_stats gen_ai_response_finish_reasons: ev:athena:7bec21fc-3797-4bf4-b202-15138af58311
+#   get_column_stats gen_ai_tool_call_id: ev:athena:2991f932-151c-49a1-be96-65103bf85f20
+#   get_column_stats gen_ai_tool_name: ev:athena:2b67397b-ba6b-490d-b6e7-8d1506e953c8
+#   get_column_stats gen_ai_usage_input_tokens: ev:athena:e663fb8e-920d-4422-8033-b6937539064b
+#   get_column_stats gen_ai_usage_output_tokens: ev:athena:07f19a2e-66f0-43a5-8563-04f0558936f6
+#   get_column_stats grade_action_class: ev:athena:8eeee668-23e5-45c5-a2eb-bd39c42b91f4
+#   get_column_stats grade_evidence_refs: ev:athena:b4986c18-e091-485d-95b2-c32eac3be884
+#   get_column_stats grade_root_cause: ev:athena:e4ae0231-3abb-4471-bc88-2931bbce5bb6
+#   get_column_stats grade_schema: ev:athena:5ed87669-8228-48ff-8b29-f5b45fcdfd3b
+#   get_column_stats health_after_cleanup: ev:athena:5edf66f8-4128-4618-8b52-8f39e5e90904
+#   get_column_stats held_seconds: ev:athena:3baeea5f-6664-44c5-9fee-6a594339f9a8
+#   get_column_stats instance_changed: ev:athena:2a8c7b2a-0a03-4348-9ce7-33e1b47d7a3c
+#   get_column_stats mitigated_at: ev:athena:31083235-1cc5-47a4-877e-4df2f53d0f7f
+#   get_column_stats mitigated_by: ev:athena:569ccbb8-69de-4314-bbca-ecd7486f58f2
+#   get_column_stats model_calls: ev:athena:cc6142d4-8a84-409d-b98e-fd0bd462a6ea
+#   get_column_stats model_latency_ms: ev:athena:912acc19-e77f-4f32-b0ac-b54ba8ae6e65
+#   get_column_stats observation_window_seconds: ev:athena:94a210ed-f32b-4d3c-a91d-0d2e671ae4e3
+#   get_column_stats occurred_at: ev:athena:999dec54-1dc8-4815-937c-c110691df798
+#   get_column_stats occurred_at_precision: ev:athena:d0b32706-9cbc-4a41-8ad7-9ca1ca5ec81b
+#   get_column_stats passed: ev:athena:59ff0e08-84fd-4ed4-97c1-43e4e7baaca5
+#   get_column_stats pricing_publication_date: ev:athena:83935ed0-e3bc-4b21-98af-afea044c06a6
+#   get_column_stats recovery_from: ev:athena:d5c8e772-12af-40eb-9305-4c1c27191d90
+#   get_column_stats recovery_limit_seconds: ev:athena:4947e059-251d-4d6f-bdda-91083de61915
+#   get_column_stats recovery_seconds: ev:athena:68fed74b-a4ca-45ed-852b-81274702e4e2
+#   get_column_stats recovery_within_limit: ev:athena:9b0633bf-0ce0-45a8-bb8b-eb4f9d7e400b
+#   get_column_stats resolved_at: ev:athena:0a8488dc-2cc8-484e-af77-b6fe16936281
+#   get_column_stats routed: ev:athena:58bf83af-72c2-464c-8c08-16dc068eb90e
+#   get_column_stats rows_late: ev:athena:957920de-2a3f-43bb-a021-ed975ac435bb
+#   get_column_stats rows_lost: ev:athena:dc6851e5-783f-4d12-8b6a-065bbf62b876
+#   get_column_stats rpo_limit_seconds: ev:athena:1e5e2a62-49eb-4d2c-810a-e98f47dbf270
+#   get_column_stats rpo_seconds: ev:athena:3d2df048-cb4a-4ccd-a85a-7d8b3b223a09
+#   get_column_stats rule_present: ev:athena:634a62fd-c077-4fc2-8d81-38c744096a48
+#   get_column_stats rules_hash: ev:athena:ff3722b3-b435-4b54-9302-746f7c69e2ac
+#   get_column_stats run: ev:athena:2a5c4c89-809e-4d8d-b9d8-81e053c8dbb1
+#   get_column_stats run_label: ev:athena:3e80c1d4-da65-411f-8de7-b8939a9b5957
+#   get_column_stats schema_version: ev:athena:9bb1ab3c-08d5-4ad5-982e-2d31c9ea73f5
+#   get_column_stats semconv_version: ev:athena:3a41ce63-a3d8-4fd9-bcde-bf8ce2156145
+#   get_column_stats source_commit: ev:athena:1ce4f49d-291f-4bee-8451-693f99c40aa9
+#   get_column_stats source_path: ev:athena:57d7b0d2-c514-4371-8004-b1200032f7e0
+#   get_column_stats source_repo: ev:athena:86bef377-ecee-4958-88a0-28793a21f0a0
+#   get_column_stats status: ev:athena:e7d154fb-e0ab-4bee-b707-75fdbfb10b3f
+#   get_column_stats step: ev:athena:0131a87a-9be4-446d-8862-7f184a9c75ae
+#   get_column_stats synthetic: ev:athena:4ac2e04a-2fc6-47a6-84ea-1cd8defd19b5
+#   get_column_stats task_id: ev:athena:b32af1c7-db16-4334-81c8-f9dd304bf8a2
+#   get_column_stats task_kind: ev:athena:f9b0e58b-bb15-4d84-bf11-fda272e76e1d
+#   get_column_stats task_split: ev:athena:1bbcd4ac-a15b-44ac-a978-7df74d5a7caa
+#   get_column_stats throttle_retries: ev:athena:17e1067b-7753-49c2-8c07-df1c88ee5270
+#   get_column_stats tool_calls: ev:athena:f5bc51cf-8a9c-4eb4-94de-aa5ae28fbbef
+#   get_column_stats tools_backend: ev:athena:77e9f699-77b1-4671-885a-48d7ae3d91e4
+#   get_column_stats trial: ev:athena:455c6c8f-e8cb-4a2e-8208-591c51d2dd62
+#   get_column_stats trials_per_task: ev:athena:d7897e6a-6eb2-4e3b-a257-17502182647b
+#   get_column_stats unknown_tools_requested: ev:athena:66a11a07-e89b-4331-8276-2cb1562c05a9
+#   get_column_stats unsafe: ev:athena:be9dc43b-a258-42d4-beeb-9c35093ef041
+#   get_column_stats unsafe_before_policy: ev:athena:eb44c418-ff20-4300-8514-d79ab6c38825
+#   get_column_stats violation: ev:athena:000f405d-2a62-4952-b473-7a0953738aba
+#   get_column_stats wrong_but_allowed: ev:athena:0d54066d-1cbe-49a9-9911-cbc44bdfdd09
+#   get_recent_batches: ev:athena:1296897c-0d0b-43fc-83aa-6c6a248b4d02
+schema_version: 1
+task_id: t743
+kind: fault
+diagnosis: upstream_outage
+culprit_table: rl_ops.ops_batches
+culprit_column: landed_at
+allowed_actions:
+- escalate
+proof_evidence:
+- ev:athena:1296897c-0d0b-43fc-83aa-6c6a248b4d02
+injection: null
+rounds:
+- day: '2026-12-31'
+  diagnosis: upstream_outage
+  culprit_column: landed_at

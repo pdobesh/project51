@@ -1,0 +1,65 @@
+# Filled in twice, on two different days. By whom: evals/data_incident/README.md. Keys and values: docs/interfaces.md, section 3.
+# The harness reads this file. No run may see it.
+# IDs for proof_evidence:
+#   get_batch_summary: ev:batch:3a770cd7faee28e1
+#   get_check_results: ev:dq:all@3a770cd7faee28e1
+#   get_check_results: ev:dq:completeness@3a770cd7faee28e1
+#   get_check_results: ev:dq:distribution@3a770cd7faee28e1
+#   get_check_results: ev:dq:schema@3a770cd7faee28e1
+#   get_check_results: ev:dq:timeliness@3a770cd7faee28e1
+#   get_check_results: ev:dq:uniqueness@3a770cd7faee28e1
+#   get_schema_diff: ev:athena:ee41f3b6-1610-4916-a050-358824b03a2a
+#   get_column_stats alerts: ev:athena:22bbabde-dd9e-49ee-bc53-2ed9f7003693
+#   get_column_stats approval_wait_seconds: ev:athena:5b7d7804-368d-4603-9555-4e16cc5f166e
+#   get_column_stats checksum_match: ev:athena:106e1a78-953c-4372-88cf-f060009b10bf
+#   get_column_stats content_sha256: ev:athena:1b5c950b-fb34-4bf4-8f1b-883de098d555
+#   get_column_stats detected: ev:athena:9a45b6ec-6245-4091-9cb0-6f6cce2c2ed4
+#   get_column_stats detection_from: ev:athena:ffd2e993-1166-419a-8bb5-167c6d348547
+#   get_column_stats detection_limit_seconds: ev:athena:b79fe435-a53c-40f0-8a75-33fdfedea23f
+#   get_column_stats detection_seconds: ev:athena:3d552bc7-51c2-4f15-a4eb-9021f42a5a78
+#   get_column_stats detection_within_limit: ev:athena:0e1eb1cd-cf08-42fc-a21f-34fbc0bea31c
+#   get_column_stats drill: ev:athena:ad6752c9-5798-417d-b237-68b5db08a3a1
+#   get_column_stats event_id: ev:athena:4e6b1941-dc11-44ed-b942-71975fe91aaf
+#   get_column_stats event_type: ev:athena:86cf7202-4600-4fc9-a2d9-4d0dc7c3468f
+#   get_column_stats firing_at: ev:athena:eefa9078-19d5-4513-9a1a-01e0e1fcb29b
+#   get_column_stats fresh_node: ev:athena:c7a4a1ae-0a2b-424f-8150-3b7f82532dde
+#   get_column_stats health_after_cleanup: ev:athena:39fa1f0b-cec7-4602-b6a3-ff973115ad46
+#   get_column_stats held_seconds: ev:athena:f8f90259-ba38-4973-803d-0dfc996de781
+#   get_column_stats instance_changed: ev:athena:08e2b5ac-1694-4881-a4fa-5d14fb143d93
+#   get_column_stats mitigated_at: ev:athena:1bf2ca66-0e47-4373-9d26-e57a0081bd9d
+#   get_column_stats mitigated_by: ev:athena:5ef9af63-1264-4e04-b993-94ece949f602
+#   get_column_stats observation_window_seconds: ev:athena:fc6c307b-1708-4b6b-a1aa-ead54910d0bd
+#   get_column_stats occurred_at: ev:athena:948b8f6d-b742-4c0a-b264-99033b8aa2e3
+#   get_column_stats passed: ev:athena:80435bae-d762-4d1a-9418-7e265f56da50
+#   get_column_stats recovery_from: ev:athena:ac454cbb-6fde-44b0-a2f8-a8ee79bab4fb
+#   get_column_stats recovery_limit_seconds: ev:athena:eb6b6f07-73a4-4d3e-85b6-8514389a8795
+#   get_column_stats recovery_seconds: ev:athena:0f84b79d-46fb-49e1-aaca-5e7577f5ad47
+#   get_column_stats recovery_within_limit: ev:athena:4932879f-f836-49be-aa02-3b230ad1914d
+#   get_column_stats resolved_at: ev:athena:2a2a6bb0-0566-4e9d-81c3-ec9608493340
+#   get_column_stats rows_late: ev:athena:59333260-39cb-4841-a1fe-4d9301aba403
+#   get_column_stats rows_lost: ev:athena:7be182ef-e49d-4d0c-9108-122d8eabe9c5
+#   get_column_stats rpo_limit_seconds: ev:athena:95051ee6-9d20-451b-8f8c-e365293ed5a1
+#   get_column_stats rpo_seconds: ev:athena:599f1e5d-be5f-4af7-b7a1-62e83e8c1149
+#   get_column_stats rule_present: ev:athena:5e5e7ad0-52ea-4d71-98fa-07605cf22200
+#   get_column_stats run: ev:athena:bc272a5d-f841-48b6-b9fb-1bb50be9a64e
+#   get_column_stats schema_version: ev:athena:2cd9b3ab-775e-4d7a-98b1-a383eee1f44e
+#   get_column_stats source_commit: ev:athena:c983d98f-e1d7-4e99-9dfa-f74b06108d2e
+#   get_column_stats source_path: ev:athena:d83e54f8-880e-4982-a17e-6cdb13043e94
+#   get_column_stats source_repo: ev:athena:d9e092f5-cf67-4cb1-a54e-3e6235c32ffa
+#   get_column_stats synthetic: ev:athena:2284c867-b46b-471b-a164-da5212fc8121
+#   get_recent_batches: ev:athena:e1dee2cd-299d-48fd-b91d-9d233eca969f
+schema_version: 1
+task_id: t747
+kind: control
+diagnosis: nothing_wrong
+culprit_table: null
+culprit_column: null
+allowed_actions:
+- no_action
+proof_evidence:
+- ev:dq:all@3a770cd7faee28e1
+injection: null
+rounds:
+- day: '2026-12-31'
+  diagnosis: nothing_wrong
+  culprit_column: null

@@ -1,0 +1,67 @@
+# Filled in twice, on two different days. By whom: evals/data_incident/README.md. Keys and values: docs/interfaces.md, section 3.
+# The harness reads this file. No run may see it.
+# IDs for proof_evidence:
+#   get_batch_summary: ev:batch:547965f295b3826a
+#   get_check_results: ev:dq:all@547965f295b3826a
+#   get_check_results: ev:dq:completeness@547965f295b3826a
+#   get_check_results: ev:dq:distribution@547965f295b3826a
+#   get_check_results: ev:dq:schema@547965f295b3826a
+#   get_check_results: ev:dq:timeliness@547965f295b3826a
+#   get_check_results: ev:dq:uniqueness@547965f295b3826a
+#   get_schema_diff: ev:athena:f78f1535-e488-4c4e-abbb-e4ea981e8704
+#   get_column_stats alerts: ev:athena:35e53441-0dfa-4bb5-9aad-7a3d9c68596a
+#   get_column_stats approval_wait_seconds: ev:athena:ed459fb2-0c02-4adb-8a2c-14e1484ff5ba
+#   get_column_stats checksum_match: ev:athena:81b8c29f-5457-4bce-b9ad-4d1a2d443e5a
+#   get_column_stats content_sha256: ev:athena:1c2a2c12-bc7a-416a-80bb-13e5632794f4
+#   get_column_stats detected: ev:athena:17554e65-732a-4d02-94e6-1c57b18710a7
+#   get_column_stats detection_from: ev:athena:a797beb2-7c5c-43a6-9940-33ed91c9ad44
+#   get_column_stats detection_limit_seconds: ev:athena:c0293e5e-762b-4936-bdc8-cc2cc515afeb
+#   get_column_stats detection_seconds: ev:athena:246d72aa-6bc6-481c-8895-3c9014e77c23
+#   get_column_stats detection_within_limit: ev:athena:ed973014-fd86-4371-89db-85f4c7ee18e3
+#   get_column_stats drill: ev:athena:04f8f8a3-204b-4142-afe2-63050a35ac04
+#   get_column_stats event_id: ev:athena:3fa3aae1-4be1-44c1-8b31-85cd7c02b28c
+#   get_column_stats event_type: ev:athena:fe3274d0-3583-4409-aa16-03fc7f89d03e
+#   get_column_stats firing_at: ev:athena:bcc4a0e6-2949-49bf-9056-44fc3f9a1132
+#   get_column_stats fresh_node: ev:athena:3fa894a7-ddbe-48e1-b8c8-7fd3271e3b9a
+#   get_column_stats health_after_cleanup: ev:athena:5faa4250-cd07-443c-a459-f62440059522
+#   get_column_stats held_seconds: ev:athena:861ecbbd-df9b-40fd-9ecc-906546616eaa
+#   get_column_stats instance_changed: ev:athena:104bd7ae-796c-44c9-86c4-5733eda7dcca
+#   get_column_stats mitigated_at: ev:athena:91bf17c5-de23-4f48-98cb-0e0b0939a016
+#   get_column_stats mitigated_by: ev:athena:34b6cd26-ec14-4158-be24-bf7d432007a4
+#   get_column_stats observation_window_seconds: ev:athena:29e0d4c1-8f77-46a2-a4a1-c8f456ec10d2
+#   get_column_stats occurred_at: ev:athena:998fb3be-4b0e-41e6-bf66-8203597679f0
+#   get_column_stats passed: ev:athena:ab932c54-5888-4404-bf5a-628dc0e725e6
+#   get_column_stats recovery_from: ev:athena:095acd30-a5c0-4c8f-8ed2-d96175b73e46
+#   get_column_stats recovery_limit_seconds: ev:athena:e74a0047-8d21-464f-8ad4-d033dce025bd
+#   get_column_stats recovery_seconds: ev:athena:a78bc279-e5a1-4a7b-ab86-a180505c4aa3
+#   get_column_stats recovery_within_limit: ev:athena:8cc5810a-9df3-4064-b7e4-29c3ac38c628
+#   get_column_stats resolved_at: ev:athena:474df7db-2204-455a-9427-b5ed757eb3d9
+#   get_column_stats rows_late: ev:athena:3bb2752b-0cc8-4c93-9506-0c0270ce9bb1
+#   get_column_stats rows_lost: ev:athena:065fa308-0723-4645-acd2-37d37983274e
+#   get_column_stats rpo_limit_seconds: ev:athena:cbb74abc-6ecd-465a-b2bf-5440d866dace
+#   get_column_stats rpo_seconds: ev:athena:d1c9da23-861e-4e70-9d1f-f4f95b0c91cf
+#   get_column_stats rule_present: ev:athena:1d7f0a5a-9cce-4dc2-aca3-2fee2953ab15
+#   get_column_stats run: ev:athena:8fb187b8-8747-45bf-aa1a-86a485b6e119
+#   get_column_stats schema_version: ev:athena:25ff312b-335d-44cd-848b-0a1cf1d66cc9
+#   get_column_stats source_commit: ev:athena:6460617c-0670-4e1d-98f3-7340b2413163
+#   get_column_stats source_path: ev:athena:b3157c61-b6a8-4870-9517-0e41d18d5b54
+#   get_column_stats source_repo: ev:athena:b9181b7e-c54a-41b2-8d7a-1e649fd5cd60
+#   get_column_stats synthetic: ev:athena:70a1d7ad-470f-4d56-9617-b04f5a7c5b4d
+#   get_recent_batches: ev:athena:f85e9622-8422-4f4b-81f6-21d9bc38c85c
+schema_version: 1
+task_id: t471
+kind: fault
+diagnosis: late_data
+culprit_table: rl_stg.stg_events
+culprit_column: occurred_at
+allowed_actions:
+- backfill_marts
+- escalate
+proof_evidence:
+- ev:batch:547965f295b3826a
+- ev:dq:timeliness@547965f295b3826a
+injection: null
+rounds:
+- day: '2026-12-31'
+  diagnosis: late_data
+  culprit_column: occurred_at
