@@ -16,7 +16,8 @@ and the agent has never run. So there is no result.**
   principals that nobody can sign as; they were checked offline only.
 - `15-action` is live since 2026-12-31, with 0 executions.
 - The gate `evals-data` runs on every pull request and on `main`. It is not a required check yet.
-- Next the batches of the drills are recorded as the 43 tasks, and the owner labels them twice, on two days.
+- The batches of the drills become the 43 tasks. Claude labels them, not the owner ([who labelled](evals/data_incident/README.md#who-labelled)),
+  twice, on two days. They reach `main` together with their labels.
 
 ## Scoreboard
 
@@ -90,10 +91,13 @@ Accepted by the owner on 2026-12-31, before the tasks were recorded:
 - **`get_column_stats` gives no count for the last published batches,** only their number, null rate, median and spread.
   `get_recent_batches` has the rows of each batch.
 
-For the owner to accept. The answers will stand in an amendment of [ADR 0005](docs/adr/0005-data-agent-proposes.md):
+Points 14, 3, 7, 12 and 11 of the last amendment of [ADR 0005](docs/adr/0005-data-agent-proposes.md). The owner's answer to each stands there;
+a point without an answer is still open:
 
-- **The second round of labels asks for the diagnosis and the culprit column only.** The culprit table, the allowed
-  actions, the proof and the injection are given once.
+- **Claude labels the tasks, not the owner,** by the owner's decision (point 14). No person has judged a task, so a count of right
+  answers is a count of agreements with Claude Opus 5.6, another model than the agent's.
+- **The second round of labels asks for the diagnosis and the culprit column only.** The proof and the injection are given once. The
+  culprit table and the allowed actions follow from the diagnosis and the state of the batch (point 4).
 - **D is never run live.** It takes the recorded trials of B or the answer of the rules, so B and D are not two
   independent measurements.
 - **`data-action.yml` has a third input, the action,** because `unpublish_batch` is not an action of a proposal. The job
@@ -111,7 +115,7 @@ For the owner to accept. The answers will stand in an amendment of [ADR 0005](do
 
 ## What does not exist yet
 
-- **MUST:** the 43 tasks with the owner's two rounds of labels, the baseline, the recordings, the reference of the gate and
+- **MUST:** the 43 tasks with two rounds of labels, the baseline, the recordings, the reference of the gate and
   "Where it was wrong". The deployments and the drills they need are done. The rest waits for the tasks and their labels.
 - **SHOULD:** the six end-to-end runs, the two negative tests and the five tasks with an instruction in a column name.
   `data-action.yml` is only in `handover/`: it goes to the root last, just before the first of these runs.

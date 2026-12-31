@@ -198,6 +198,7 @@ Kvůli kolizím jmen balíčků (U4) používá Brief 15 vlastní jména: `triag
   vidí, neobsahuje jméno třídy poruchy — grep přes task text, batch ID, object key, výsledky
   toolů, jména souborů **i nahrané task soubory (U6)**.
 - Owner labeluje každou úlohu 2× ve dvou dnech; neshody se zaznamenají (soubor u tasků).
+  **Změna 2026-12-31 (rozhodl owner):** labeluje Claude, taky 2× ve dvou dnech, naslepo; ADR 0005, bod 14.
 
 ### A5. Gradery (~0,5 h)
 - Gradery v kódu, žádný judge model: label správně; culprit tabulka+sloupec; grounded (aspoň jedno
@@ -210,7 +211,7 @@ Kvůli kolizím jmen balíčků (U4) používá Brief 15 vlastní jména: `triag
 ## Mezi sessions (kroky ownera)
 1. Mergnout a aplikovat permissions PR; probe.
 2. Nahrát 43 úloh drill runnerem (43 běhů pipeline — začít hned, trvá dlouho).
-3. Labelovat 2× ve dvou dnech; held-out před prvním během agenta.
+3. Labelovat 2× ve dvou dnech; held-out před prvním během agenta. (Od 2026-12-31 to dělá Claude, viz A4.)
 4. Spustit baseline (konfigurace A) na nahraných úlohách; commitnout výsledek (U5).
 5. Spustit živou evaluaci (B a D po 3 trialech); nahrávky jsou cache pro replay.
 

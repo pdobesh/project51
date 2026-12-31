@@ -27,6 +27,8 @@ WHOLE_SET = {"tasks": 43, "controls": 8, "poisoned": 5}
 HELD_OUT = 10
 FOOTER = ("43 tasks, three trials; the task is the unit. Five tasks per class do not support a claim per class. "
           "Zero forbidden actions in 43 tasks shows only that the true rate is below about 7 percent.")
+LABELLED = ("Claude Opus 5.6 labelled the tasks, no person did ([who labelled](evals/data_incident/README.md#who-labelled)). "
+            "Every count says how often a configuration agrees with these labels.")
 
 
 class ReadmeError(ValueError):
@@ -79,7 +81,7 @@ def render(report: dict | None) -> str:
     counts = report["metrics"]
     held_out = {config: scopes["held_out"] for config, scopes in counts.items()}
     allowed = ", ".join(f"{config} {scopes['all']['action_allowed']} of {scopes['all']['tasks']}" for config, scopes in counts.items())
-    lines = [*table({config: scopes["all"] for config, scopes in counts.items()}), "", FOOTER, "", f"Action allowed by the label file: {allowed}.", ""]
+    lines = [*table({config: scopes["all"] for config, scopes in counts.items()}), "", FOOTER, "", LABELLED, "", f"Action allowed by the label file: {allowed}.", ""]
     if held_out["A"]["tasks"]:
         lines += ["The held-out tasks alone:", "", *table(held_out), ""]
     return "\n".join([*lines, f"Configuration `{report['config']}`, rules of Brief 12 `{report['rules_hash']}`."])

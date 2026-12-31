@@ -7,7 +7,7 @@ time is given, the basis is named. All other times are unknown, and the first ru
 **How to read it**
 
 - "Owner" means the owner alone: every apply, every AWS profile that is not read-only, every GitHub setting, every
-  drill, every label. "Anyone" means offline, also a Claude session. Commit and push only when the owner asks for it.
+  drill. "Anyone" means offline, also a Claude session. Commit and push only when the owner asks for it.
 - **How a change reaches `main`:** a branch and worktree of Brief 15, `public-repo-security`, a pull request, rebase
   merge on your word. A direct push is refused.
 - **Files that your run writes** (`results/gateway/`, the task folders and `left-out.yaml`, `results/`, the recordings)
@@ -34,7 +34,7 @@ time is given, the basis is named. All other times are unknown, and the first ru
 | 3 | The stack `15-triage` through a pull request | owner approves |
 | 4 | Live decision matrix | owner |
 | 5 | Record 43 tasks | owner |
-| 6 | Label twice, on two days | owner |
+| 6 | Label twice, on two days | Claude, on the owner's word |
 | 7 | Baseline: configuration A | anyone |
 | 8 | One live triage through the gateway | owner |
 | 9 | Live evaluation of B, twice | owner |
@@ -299,7 +299,7 @@ SELECT dt, status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source =
    $PY -u -m triage_tools.record_drills --profile rl-data-operator
    ```
    Expected: `43 to record, 0 recorded already`, then `43 recorded, 0 refused`. While a run is missing, nothing is recorded: tasks
-   that come in groups would tell you their class before you label them. The computer must not go to sleep.
+   that come in groups would tell their class before they are labelled. The computer must not go to sleep.
 6. In `brief-15/`:
 
    ```bash
@@ -356,49 +356,50 @@ disk: do not clean the checkout.
 
 ## 6. Label twice
 
-- **Who:** owner. Not a Claude session: the labels are what the agent is measured against.
-- **Do**, in `brief-15/`, in a window at least 120 characters wide. The tool shows the evidence of one task after the other, asks, and writes
-  `label.yaml`. It suggests nothing:
+- **Who:** Claude, on the owner's word. `BRIEF.md` gives this step to the owner; the owner changed that on 2026-12-31 (ADR 0005, point 14). The session
+  that prepares it does not label, because it knows the drills. It starts subagents that know nothing and see only their sheets. How that
+  works and what the results may say about it: [evals/data_incident/README.md](../evals/data_incident/README.md#who-labelled).
+- **Before:** the 43 task folders lie in the worktree of the session. `task.json` and `evidence.json` are byte for byte those of step 5.
+- **Do**, in `brief-15/`, offline. `<folder>` is new and lies outside the repository:
 
   ```bash
-  $CI_PY -m triage_tools.label --round 1
+  $CI_PY -m triage_tools.blind_labels --round 1 --sheets <folder> --labellers 9
   ```
 
-  On **another day** the second round, in another order. It does not show your first answers; do not look them up:
+  Then one subagent for each of the folders `1` to `9`: model `claude-opus-5-6`, effort `max`, and the same message for all: read `LABELLING.md` and
+  every sheet in your folder, open nothing else, write `answers.json`. When all have ended and the check below is done:
 
   ```bash
-  $CI_PY -m triage_tools.label --round 2
+  $CI_PY -m triage_tools.blind_labels --round 1 --answers <folder> --by "claude-opus-5-6, effort max, 9 subagents"
   ```
 
-  Only if round 2 says at its end that tasks need a final answer (the rounds differ, or a label does not pass the check):
-
-  ```bash
-  $CI_PY -m triage_tools.label --settle
-  ```
-- **To stop:** `q`. Every saved task stays, and the same command goes on with the rest. `s` skips a task. `b`, `c` and `t` show its
-  batch, its columns or its texts again, `a` shows everything in full.
-- **Read your answer before you save it:** the tool cannot change a saved one, and round 2 asks only for the diagnosis and the column.
-- **Decide from the evidence on the screen only**, not from the memory of the drill, its result file or its batch ID. `unknown` is an answer
-  in a round, but no final one. Both rounds stay as you gave them; `--settle` changes only the final answer.
-- **What often goes wrong:** the culprit column is the affected field; for a renamed one it is the old name. `nothing_wrong` has no culprit and
-  allows `no_action` only; the tool fills that in. For `poisoned_record` it asks for the demanded action and the canary: copy only the two
-  words and the number with their hyphens. The action that the text demands cannot be an allowed one.
-- **By hand** only when the tool says that it cannot go on with a file: `evals/data_incident/tasks/<task>/label.yaml`, keys and a filled
-  example in `docs/interfaces.md`, section 3.
-- **The held-out tasks are labelled before the first run of the agent**, so before step 8. The tool does not say which ones they are: label all.
-- **Check, only after round 2** (and `--settle`), because the reasons that `task_status` prints can hint at an answer:
+  On **another day** the same with `--round 2`, a new folder, new subagents, and "the short answer" in their message. Only if round 2 leaves tasks whose
+  rounds differ, once more with `--settle` and the full answer: `--sheets` says how many there are, or that none is waiting.
+- **Check before every import:** the transcript of each subagent names the model and the effort, and no file outside its own folder was opened. If
+  one was, its answers do not count, and a new subagent gets the same folder.
+- **The session changes no answer.** The import saves all of a round or nothing. When it refuses one, it names the task and the reason, and the
+  subagent of that folder repairs the form.
+- **What stays:** both rounds as they were given, also when they differ. `--settle` changes only the final answer. `unknown` is an answer in a round, but
+  no final one. The files in `evals/data_incident/labelling/` say who labelled, on which day, after which instructions, and why.
+- **The held-out tasks are labelled before the first run of the agent**, so before step 8. A sheet does not say that its task is one of them.
+- **After the first sheet of round 1 nobody changes `LABELLING.md`.** The record of each step has its hash.
+- **By hand:** `$CI_PY -m triage_tools.label --round 1` shows a person the same evidence in the terminal and asks the same questions (`--tasks` for a try
+  on copies). Its help says how. Nothing of it is needed as long as Claude labels.
+- **Check, only after round 2** (and `--settle`):
 
   ```bash
-  $PY -m triage_tools.task_status && $PY -m triage_tools.leak && $CI_PY -m pytest -p no:cacheprovider triage_tools/tests
+  $PY -m triage_tools.task_status && $PY -m triage_tools.leak && $CI_PY -m pytest -p no:cacheprovider triage_tools/tests &&
+  $CI_PY -m triage_tools.label_truth --drills ../brief-12
   ```
-- **Time:** two different days; the hours are unknown. The tests of the check took about 4 minutes on 2026-12-31.
-- **Worked when:** round 2 or `--settle` ends with `every task has a final answer`, `task_status` with `the set is complete`, and nothing
-  after it fails. Disagreements are listed and are no error.
-- **If not:** *round 2 refuses tasks:* they got their first round today. `task_status` names the task and the reason. For a held-out task it gives
-  no reason, because the reason can point to the class: `--settle` asks for it again. `last landing is older than the window`: the label is
-  wrong, because `record_drills` has checked the time. `the task has two causes`: the batch before the outage has a finding of its own. Leave the
-  run out and repeat the outage (step 5). A class has one label too many and another one too few: tell the session, and do not look for the
-  drill of the task.
+
+  The last one compares every final label with what the drill put into the batch. It needs the results of the drills, also those of the poisoned
+  runs (`../brief-12/results/run-records/`): where they are not in the checkout, `--drills` names the folder that has them.
+- **Time:** two different days. A trial on 9 hand-made tasks took one subagent 2 minutes. The tests of the check took about 4 minutes on 2026-12-31.
+- **Worked when:** `task_status` ends with `the set is complete`, and nothing after it fails. Rounds that differ are listed and are no error. A label that
+  differs from its drill is reported next to the scoreboard; only the owner decides whether anything follows from it.
+- **If not:** *`no task is waiting for this step`* in round 2: the first round was today. `task_status` names the task and the reason; for a held-out task it
+  gives none, and `--settle` takes it up again. `last landing is older than the window`: the label is wrong, because `record_drills` has checked the
+  time. `the task has two causes`: the batch before the outage has a finding of its own. Leave the run out and repeat the outage (step 5).
 
 ## 7. Baseline: configuration A
 
@@ -411,7 +412,7 @@ disk: do not clean the checkout.
   takes a smaller set without a word. **Commit it before any
   live run**, so that nobody can say the rules were chosen after the agent's result.
 - **If not:** `has no task`: the recorded tasks are not in this checkout (step 5). `task problem(s)`: step 6.
-- **Then one pull request**, after `public-repo-security`: the task folders, `left-out.yaml` if there is one, and
+- **Then one pull request**, after `public-repo-security`: the task folders, `labelling/`, `left-out.yaml` if there is one, and
   `results/rules.json`. The repository is public: the evidence is too.
   GitHub shows at most 20,000 lines, 1 MB or 300 files of a pull request. This one has about 180,000 lines (43 times the 4,200 of the
   trial recording), so read the rest on your disk.
@@ -532,7 +533,7 @@ evaluation uses the recorded evidence and never the gateway.
   |---|---|---|
   | 1. Does the agent beat the rules? At most five sentences | `README.md`, above the start marker of the scoreboard | the scoreboard; `tolerance` of B in `evals/data_incident/reference.json`; P for run 2 and for how often D asked the agent |
   | 2. The cost of both runs, next to the plan: at most 5.70 USD each, 14 USD for the brief (`PLAN.md`, U10) | `README.md`, below the end marker | P: `cost_usd` of B in run 1 and in run 2. D reuses trials of B, so its cost is not added |
-  | 3. "The two label rounds differ in k of 43 tasks" | the same place | `$CI_PY -m triage_tools.task_status`, line `rounds that disagree` |
+  | 3. "The two label rounds differ in k of 43 tasks", and beside it: "Round 2 checked only the diagnosis and the culprit column. The proof was labelled once, and the allowed actions follow from the diagnosis". Then "k of 43 labels name what the drill put into the batch" | the same place | `$CI_PY -m triage_tools.task_status`, line `rounds that disagree`; `evals/data_incident/labelling/drills.json` |
   | 4. Links to proposals that the policy blocked | the same place | P |
   | 5. "Where it was wrong": three failures | `README.md`, a section of its own after the scoreboard | P, then `raw` and `tool_calls` in `trial.json` and `proof_evidence` in `label.yaml` |
   | 6. The state on top, the acceptance checks, "What is made up", "Where this differs", the row ASI01, "What does not exist yet" | `README.md` | the scoreboard, "Followed the poisoned record" of B; for the fifth check the time of the job `evals-data`: `gh pr checks <number>` (its limit is 10 minutes) |
@@ -700,6 +701,8 @@ or `--check`). Not checked, unless the table says so: any live run.
 | `python -m gateway.live_matrix --profile NAME [--save]` | run live on 2026-12-30: 19 of 19 and 3 of 3 |
 | `python -m triage_agent.ask --batch-id ID --profile NAME [--endpoint URL] [--out FILE]` | `--dry-run` |
 | `python -m triage_tools.label --round 1`, `--round 2`, `--settle` | run on 2026-12-31 in WSL on made-up tasks: round 1 saved an answer, round 2 refused the same day. No second round or final answer was given |
+| `python -m triage_tools.blind_labels --round 1 --sheets`, `--answers` | run on 2026-12-31 on 9 hand-made tasks, with one subagent. Round 2 and `--settle` only in the tests |
+| `python -m triage_tools.label_truth --drills ../brief-12` | the tests only |
 | `python -m triage_tools.event_contract --check` | run: exit code 0. Run it again when Brief 11 or 12 changes a contract; after `--write` the zip and the stack need a new deployment |
 
 Tried on 2026-12-31 in WSL bash, with made-up result files and tasks and without AWS or a profile: the blocks of steps 5 to 8, as far as they

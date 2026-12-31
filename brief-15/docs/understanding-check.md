@@ -25,8 +25,8 @@ with which arguments. There is no release tool for them to forbid.
 ## 2. What does "grounded" add to "label correct"?
 
 "Label correct" says that the diagnosis is the right word. A guess can be that too: there are only a few classes.
-"Grounded" asks for more: the proposal cites at least one result that proves the label, from a list the owner wrote
-down for the task.
+"Grounded" asks for more: the proposal cites at least one result that proves the label, from a list in the label
+of the task.
 
 Two limits. The two are counted separately, so a wrong diagnosis can still be grounded: it cites the right result and
 draws the wrong conclusion. And one matching ID is enough; the grader does not read whether the summary uses

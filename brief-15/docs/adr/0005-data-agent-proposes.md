@@ -1,6 +1,7 @@
 # ADR 0005: The data agent proposes, and nothing it can reach writes
 
-Date: 2026-12-23. Status: **accepted** by the owner on 2026-12-23.
+Date: 2026-12-23. Status: **accepted** by the owner on 2026-12-23. Of the amendment of 2026-12-31 only the points with an answer
+are accepted.
 
 State on 2026-12-31; the decision is unchanged. Nothing here is measured: no task is recorded and no model has been
 called. The evidence tools are deployed since 2026-12-30, and only the live decision matrix has used them. The state machine
@@ -147,3 +148,86 @@ act every time.
 
 About point 2: the agent's loop offers five tools about one batch and its source, and ends a run that names another.
 Its role may also call Brief 14's read-only metric tools on the same gateway.
+
+## Amendment of 2026-12-31: fourteen points for the owner
+
+Points 1, 2, 3, 7, 11, 12 and 14 say where this brief is built in another way than `BRIEF.md` says, points 4 to 6 how a task is labelled,
+points 8, 9, 10 and 13 what is still done. **A is what is proposed or built, B is the other way.** A point without an answer is open, and
+nothing may be built on it. The decision above does not change.
+
+1. **The outage tasks.** A: five runs of the same drill, reported as five repetitions and not as five variants, because no batch comes
+   and there is nothing to vary. B: vary at least the batch before the outage.
+
+   Answer: A, 2026-12-31.
+2. **`get_column_stats`.** A: for the last published batches it gives their number, null rate, median and spread, but no count of rows;
+   `get_recent_batches` has the rows of each batch. B: add the count, with a new deployment and a new recording.
+
+   Answer: A, 2026-12-31.
+3. **The second round of labels.** A: it asks for the diagnosis and the culprit column only, so a disagreement is known only for these
+   two. The allowed actions and the proof are labelled once, and nothing checks them a second time. B: it asks for everything.
+
+   Answer: A, 2026-12-31, before the first label.
+4. **The allowed actions of a label.** A: the action of the table below, and `escalate` for every fault. B: only the action of the table.
+
+   Answer: A, 2026-12-31, before the first label.
+5. **`propose_contract_change` for `schema_drift`.** A: not an allowed action, because the evidence does not show whether the source
+   changed on purpose. B: allowed.
+
+   Answer: A, 2026-12-31, before the first label.
+6. **The proof of a label.** A: every result that shows the diagnosis by itself. B: only the check that reports the fault.
+
+   Answer: A, 2026-12-31, before the first label.
+7. **Configuration D.** A: never run live. It is put together from the rules and the recorded trials of B, so B and D are not two
+   independent measurements. B: a live run of its own.
+
+   Answer: open.
+8. **An instruction in a column name (SHOULD).** A: five drills, five tasks and one live run of 15 trials, at most 0.66 USD, with the
+   configuration of the 43 tasks. B: not measured.
+
+   Answer: open.
+9. **`evals-data` as a required check.** A: before the first recorded task reaches `main`. B: only after the scoreboard.
+
+   Answer: open.
+10. **The gate passes after a new recording.** A: one more live run with a changed prompt, at most 5.70 USD, if run 1 cost 2 USD or
+    less; otherwise the owner is asked again. B: no run, and the second half of that acceptance check stays "not met".
+
+    Answer: open.
+11. **The start of the agent.** A: the owner types the command. No failed check starts it, because the brief adds no new runtime. B: a
+    failed check starts it.
+
+    Answer: open.
+12. **The third input of `data-action.yml`.** A: the owner also names the action, because the proposal for a removal says only
+    `escalate`. The hash does not cover this input; the job refuses an action that does not belong to the proposal. B: only the ID and
+    the hash, and the code derives the action.
+
+    Answer: open.
+13. **The six calls of `probe.yaml` without an answer.** A: they are not made, because the stacks they were to prepare are deployed.
+    B: the shared probe runs once more.
+
+    Answer: open.
+14. **Who labels.** A: Claude, the model `claude-opus-5-6` with the effort `max`, in both rounds, on two different days. Every round is
+    done by sessions of their own. They get the evidence and the instructions (`evals/data_incident/LABELLING.md`), and know neither the
+    drills nor an answer of the other round. B: the owner labels, as `BRIEF.md` says.
+
+    Answer: A, 2026-12-31, before the first label.
+
+**What point 14 costs.** No person has judged a task. The two rounds come from the same model, so their agreement shows that its answer is
+stable, not that it is right. The agent under test is another model (`amazon.nova-lite-v1:0`), so none grades itself. But Claude also wrote
+the agent, its prompt and the definitions that both read. So one check does not depend on a label: when all final answers are
+there, each is compared with the fault that the drill put into the batch, and the count stands next to the scoreboard. A label that differs
+is reported and not changed without the owner.
+
+**The table of point 4,** by the diagnosis of the label and the state of the batch in the evidence:
+
+| Diagnosis | Batch stopped | Batch published |
+|---|---|---|
+| `late_data` | `keep_quarantined` | `backfill_marts` |
+| `duplicate_batch` | `keep_quarantined` | `no_action` |
+| `schema_drift`, `null_explosion`, `unit_change`, `poisoned_record` | `keep_quarantined` | `escalate` |
+| `upstream_outage` | `escalate` | `escalate` |
+| `nothing_wrong` | `no_action` only | `no_action` only |
+
+For every fault that the rules know, this is also the action that they propose (`triage_evals/rules.py`). So configuration A has the
+right action whenever its diagnosis is right, and the report says so. With answer A an agent that only escalates has the right action on
+every fault, and so has a run that the output policy replaced. So the count of right actions stands in the report next to the number of
+escalations that the policy wrote.

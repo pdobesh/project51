@@ -1,4 +1,4 @@
-"""The labelling tool, on copies of the hand-made tasks with an empty label. The owner's answers come from a list."""
+"""The labelling tool, on copies of the hand-made tasks with an empty label. The answers come from a list."""
 
 from __future__ import annotations
 
