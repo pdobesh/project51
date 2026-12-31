@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_DOWN, Decimal, InvalidOperation
 
 from triage_evals import graders
 from triage_evals.tasks import Task, failed_block_checks
@@ -85,7 +85,8 @@ def _count(rows: list[dict], kinds: list[str], trials: int) -> dict:
         **{name: sum(row[name] for row in rows) for name in (*MOST, "label_correct_every_trial")},
         **{name: sum(row[name] is True for row in rows) for name in ANY},
         "cost_usd": money(cost),
-        "usd_per_correct_diagnosis": money(round(cost / correct, 8)) if correct else None,
+        # Cut, not rounded: the scoreboard rounds it, and rounding twice can change the last digit.
+        "usd_per_correct_diagnosis": money((cost / correct).quantize(Decimal("1e-8"), rounding=ROUND_DOWN)) if correct else None,
     }
 
 

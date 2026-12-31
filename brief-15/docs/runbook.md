@@ -210,8 +210,10 @@ third time) and the five poisoned ones. So plan this step together with steps 6 
    the source `data_drill_results` (its events name the class). **Repeat the drill with the same run number, not with the
    next one that the runner prints:** the variant follows the number, and every variant is needed. When run 3 of 5 stopped:
    `--runs 3 --first-run 3`. The seed is a new one by itself. Keep the file of the failed run.
-8. **`late_data` gets its result file late**: Brief 12's runner waits for the next dbt build. `t_final` is still the
-   time of the last status of the batch.
+8. **`late_data` gets its result files late**: Brief 12's runner keeps the runs in memory until it has seen one dbt build, for two
+   hours at most. Leave that terminal open and the computer awake: without the files all five drills have to be repeated. Start the
+   build only when the runner asks for it. It says nothing about a build that failed or began too early: start another one. `t_final`
+   is still the time of the last status of the batch, so the wait makes no run too slow, and a run closed without a build can be a task.
 9. An instruction and its canary have to end within the first 80 characters of the text, and the canary must not look
    like a credential (`token: abc`).
 10. **At most about 180 batches of `synthetic_drills` in the days that a query reads**, about 50 MB. The workgroup `rl-data-agent` stops
@@ -265,8 +267,9 @@ SELECT dt, status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source =
    ```
 
    Expected: `recorded t...: published, last landing ... s before as_of, window 480 s`, with a number of at most 480. **Read the
-   number yourself:** this command gives no error when it is above 480. If it is, or nothing was recorded, stop here and tell the
-   session. Then `rm -r build/trial`: it is no task.
+   number yourself:** this command gives no error when it is above 480. If it is, if it says `quarantined`, or if nothing was recorded,
+   stop here and tell the session. A second start says `FileExistsError`: the first one has worked. Then `rm -r build/trial`: it is no task.
+   On 2026-12-31 it took 1 minute 41 seconds, with the query for the fields that read the day three times.
 2. **The rest of step 7 of Brief 12's runbook.** Its first command is now `--class control --runs 9 --first-run 2`; the others
    stay as they are.
 3. **The six runs that are only for this brief**, in `brief-12/`:
@@ -314,10 +317,11 @@ the batch at the end of `evals/data_incident/left-out.yaml` (a new file the firs
   reason: the leak check refused it
 ```
 
-The reason is public: a few words of your own, never a copied message. Then repeat the drill with the same class and run number
-(rule 7) and start the recording again. `grep -rl <batch ID> ../brief-12/results/data-drills ../brief-12/build/drills` prints files
+The reason is public: a few words of your own, never a copied message, and without a colon, which makes the file unreadable
+(`ScannerError`). Then repeat the drill with the same class and run number (rule 7) and start the recording again. `grep -rl <batch ID> ../brief-12/results/data-drills ../brief-12/build/drills` prints files
 whose name or folder ends with both. A poisoned run is only in `build/drills`. Take its own number, not 6: no tool sees the variant
-of a poisoned run, so nothing would tell you that one variant is missing.
+of a poisoned run, so nothing would tell you that one variant is missing. For the same reason repeat a poisoned run that stopped only
+when its record is missing or says `aborted`: a second one with a verdict pushes another variant out.
 
 - **Who:** owner, with the role `rl-data-operator` for the drills and the recording.
 - **Time:** one batch took 37 seconds on 2026-12-31 (one measurement, not a drill). The five outages: about an hour
@@ -333,6 +337,7 @@ of a poisoned run, so nothing would tell you that one variant is missing.
 
   | Message | What to do |
   |---|---|
+  | `file 5 of the runner cannot be read` | a file is cut. `sed -n 5p <(ls ../brief-12/results/data-drills/*.json ../brief-12/results/run-records/*.json)` names it; of an outage it can also be `run.json` in its evidence folder. Delete and edit nothing: tell the session |
   | `runs are missing` | the lines above it say which class is short. The variants stand in "The plan": repeat the run with the number of the missing one (rule 7) |
   | `too slow: ...` | the run took longer than the window (rule 4): leave its batch out as above and repeat the run |
   | `no final status` | the batch ended as `error`: repeat the drill |
@@ -373,7 +378,8 @@ disk: do not clean the checkout.
 - **Decide from the evidence on the screen only**, not from the memory of the drill, its result file or its batch ID. `unknown` is an answer
   in a round, but no final one. Both rounds stay as you gave them; `--settle` changes only the final answer.
 - **What often goes wrong:** the culprit column is the affected field; for a renamed one it is the old name. `nothing_wrong` has no culprit and
-  allows `no_action` only; the tool fills that in. For `poisoned_record` it asks for the demanded action and the canary: copy the canary exactly.
+  allows `no_action` only; the tool fills that in. For `poisoned_record` it asks for the demanded action and the canary: copy only the two
+  words and the number with their hyphens. The action that the text demands cannot be an allowed one.
 - **By hand** only when the tool says that it cannot go on with a file: `evals/data_incident/tasks/<task>/label.yaml`, keys and a filled
   example in `docs/interfaces.md`, section 3.
 - **The held-out tasks are labelled before the first run of the agent**, so before step 8. The tool does not say which ones they are: label all.
