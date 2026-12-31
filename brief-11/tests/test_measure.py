@@ -211,7 +211,9 @@ def test_the_queries_fit_the_marts(tmp_path):
     env = {name: value for name, value in os.environ.items() if not name.startswith(("AWS_", "RL_", "DBT_"))}
     env.update(DBT_PROFILES_DIR=".", DBT_TARGET_PATH=str(tmp_path / "target"), DBT_LOG_PATH=str(tmp_path / "logs"),
                DBT_SEND_ANONYMOUS_USAGE_STATS="false", RL_DUCKDB_PATH=str(tmp_path / "test.duckdb"))
-    done = subprocess.run([str(Path(sys.executable).with_name("dbt")), "run", "--target", "duckdb", "--select", *(f"+{mart}" for mart in MARTS)],
+    # stg_events_external false: the database starts empty, so dbt has to build stg_events from the fixtures itself.
+    done = subprocess.run([str(Path(sys.executable).with_name("dbt")), "run", "--target", "duckdb", "--select", *(f"+{mart}" for mart in MARTS),
+                           "--vars", "{stg_events_external: false}"],
                           cwd=ROOT / "dbt", env=env, capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stdout[-3000:]
     with duckdb.connect(str(tmp_path / "test.duckdb"), read_only=True) as connection:

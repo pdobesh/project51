@@ -70,7 +70,9 @@ def compile_project(work: Path = WORK) -> Path:
                DBT_LOG_PATH=str(work / "logs"), DBT_SEND_ANONYMOUS_USAGE_STATS="false", NO_COLOR="1")
     # Unit tests are left out: they run on DuckDB only and are written for it.
     command = [str(Path(sys.executable).with_name("dbt")), "compile", "--target", "duckdb",
-               "--select", "resource_type:model", "resource_type:test", "--vars", json.dumps({"xdb_engine": "athena", **RELEASE_VARS})]
+               "--select", "resource_type:model", "resource_type:test",
+               # false: stg_events is compiled too. With the project's own value dbt has no such model to check.
+               "--vars", json.dumps({"xdb_engine": "athena", "stg_events_external": False, **RELEASE_VARS})]
     done = subprocess.run(command, cwd=ROOT / "dbt", env=env, capture_output=True, text=True, encoding="utf-8")
     if done.returncode:
         raise SystemExit("dbt compile failed:\n" + done.stdout[-4000:] + done.stderr[-2000:])
