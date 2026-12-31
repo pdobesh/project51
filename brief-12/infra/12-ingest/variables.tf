@@ -9,7 +9,7 @@ variable "ingest_rule_enabled" {
 variable "freshness_enabled" {
   description = "Run rl-data-freshness every five minutes. On for a drill session only: outside a session nothing lands, so every check would report an outage."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "freshness_trigger" {

@@ -192,7 +192,9 @@ settled or found:
     **2026-12-31, on AWS:** in step 6 of the runbook the check blocked 28 of 30 plain batches. A blocked batch never
     enters the history, and the first five published batches had near-equal medians (the demo batch, the same rows
     sent again, one batch that measured the speed, the first two of the series), so the history stayed narrow. The
-    owner opted `synthetic_drills` in the same day. The blocked batches stay quarantined; new ones make up the history.
+    owner opted `synthetic_drills` in the same day. The blocked batches stay quarantined. No second history of 30 was sent (the owner's decision of the same
+    day, a deviation from D11): the drills started with 5 published batches and their own published ones joined the
+    history. An offline simulation with the project's SQL in DuckDB had passed every control and blocked all five variants of `unit_change`.
 17. Brief 11 has taken the dbt files over into `brief-11/dbt/` and changed two of them (timestamps for Iceberg, an
    exact percentile). Its copy is the valid one. A batch that dbt loaded before `stg_events_external` is switched
    on has no `published` row, so `rl-data-unpublish` refuses it: corrections of such batches have to come first.
