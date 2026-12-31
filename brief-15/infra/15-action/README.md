@@ -4,7 +4,7 @@ The approved action of the data incident triage: the state machine `rl-data-acti
 section 9. Plan: `brief-15/PLAN.md`, B5. Settings: `docs/lab-settings.md`.
 
 What is below was checked with a mocked provider and an interpreter in Python. On 2026-12-30 the first real plan passed: one
-resource to add. No execution has run yet.
+resource to add. No execution has run yet. The way it waits for Athena changed on 2026-12-31; that version has had no plan yet.
 
 ## What it creates
 
@@ -40,7 +40,19 @@ know: the other execution has the same name, and `rl_ops.v_batch_status` has the
 that job may start the machine. The switch stops the agent. A removal that the owner approved should not depend on it a
 second time, and the machine would need one more right.
 
-**Not `.sync`:** see `bootstrap/policies/ACTION_ROLES.md`.
+**Not `.sync`, for the other machine:** see `bootstrap/policies/ACTION_ROLES.md`.
+
+**Not `.sync`, for Athena:** with it Step Functions noticed the end of a query of 1 to 3 seconds only after about a minute
+(measured in Brief 12 on 2026-12-31). Each of the three queries is a `Parallel` state with one branch, as in the machines of
+Brief 12: start the query, wait 2 seconds, ask for its state, and again while it is `QUEUED` or `RUNNING`.
+
+- `FAILED` or `CANCELLED`: the query is submitted again after 10, 20 and 40 seconds (the read of the status after 10 and 20).
+  Then the machine goes on as the table says.
+- Not ended after 150 questions, about five minutes: the machine stops the query and does not repeat it. Brief 12 has no such
+  limit.
+- A start that gives no answer is repeated after 10 seconds and not after 2 as in Brief 12. By then a write whose answer was
+  lost has normally ended, and the repeat finds its row.
+- If somebody stops the execution, its query goes on. It is one short statement: wait until it has ended.
 
 ## What it needs first
 
@@ -90,14 +102,18 @@ Nothing runs all the time. Prices as in `brief-12/PLAN.md` (US East, 2026-12-23;
 
 | Part | Per action | USD |
 |---|---|---|
-| Step Functions, 0.000025 USD per transition, 4,000 free each month | about 45 for a removal of 2 minutes | 0.001 |
+| Step Functions, 0.000025 USD per transition, 4,000 free each month | about 70 for a removal of 2 minutes | 0.002 |
 | Athena, 5 USD per TB, at least 10 MB per query | 3 queries | 0.00015 |
 
-Brief 12's own machine comes on top. The most one action can cost is about 0.025 USD: an hour of asking (about 900
-transitions) and three queries at the workgroup's limit of 200 MB each.
+The 70 are 56 when each query has ended at the first question, and 4 for each further question. Brief 12's own machine comes
+on top. The most one action can cost is about 0.20 USD: an hour of asking (about 900 transitions), and three queries that use
+every retry, so 11 attempts, each failing just before its limit (about 600 transitions and the workgroup's 200 MB). That is
+about 21,000 events in the execution history, where AWS allows 25,000.
 
 ## What only a live run will show
 
 - Whether Athena accepts the insert with parameters as it is written: DuckDB ran a translation of it.
 - Whether the role misses a right (`ACTION_ROLES.md`, last section).
 - How long an action takes, and whether 20 seconds is a good interval.
+- Whether `Retry` sees the error of a branch under its own name (`Athena.QueryFailed`, `Athena.QueryTimeout`). `Catch` takes
+  any error.

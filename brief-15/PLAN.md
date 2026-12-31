@@ -74,7 +74,7 @@ Nic z toho nebrání pushi. Další kolo kontrol se na pokyn ownera nespouští.
 - **Zkontrolované dodatečně (26. 12. 2026):** seznamy závislostí bez nálezu; workflow v `handover/` a bash
   runbooky, nálezy opravené; `fmt`, `init`, `validate` a `test` obou stacků prošly (18 a 5 testů). Neověřeno,
   že sdílený probe z Briefu 11 čte `brief-15/probe.yaml`.
-- **Ověří až první běh:** `ExecutionParameters` v `athena:startQueryExecution.sync` stavového stroje (všechny tři
+- **Ověří až první běh:** `ExecutionParameters` v `athena:startQueryExecution` stavového stroje (všechny tři
   dotazy akce na tom stojí) a `?` v seznamu SELECT u `INSERT ... SELECT`.
 - `get_recent_batches` (`omitted_batches`) a `history.batches` u `note_text` prozrazují pořadí drillů. Zneužít to jde
   jen se znalostí pořadí; to v promptu není a nemá tam být.
