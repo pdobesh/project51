@@ -6,7 +6,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: rl_serve.srv_drill_runs
 name: Platform failure drills
-status: draft
+status: active
 description:
   purpose: >-
     One row per run of a platform failure drill of Briefs 3 and 4, for the metric tool of Brief 14. The table
@@ -97,6 +97,6 @@ slaProperties:
     unit: d
     element: srv_drill_runs.run_date
     description: >-
-      A proposal to the owner, not approved yet. A run is in this table at most one day after its event is
+      Approved by the owner on 2026-12-31. A run is in this table at most one day after its event is
       published in rl_stg.stg_events, not one day after run_date. It holds only while the lab runs: only
       dbt-deploy.yml rebuilds the table, a person starts it, and there is no schedule.

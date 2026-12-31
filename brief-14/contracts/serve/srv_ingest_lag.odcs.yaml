@@ -6,7 +6,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: rl_serve.srv_ingest_lag
 name: Published event batches and their lag
-status: draft
+status: active
 description:
   purpose: >-
     One row per batch of events that the pipeline of Brief 12 published, for the metric tool of Brief 14. The table
@@ -78,6 +78,6 @@ slaProperties:
     unit: d
     element: srv_ingest_lag.published_date
     description: >-
-      A proposal to the owner, not approved yet. A batch is in this table at most one day after it is published in
+      Approved by the owner on 2026-12-31. A batch is in this table at most one day after it is published in
       rl_stg.stg_events. It holds only while the lab runs: only dbt-deploy.yml rebuilds the table, a person starts
       it, and there is no schedule. This is the lag of the table; lag_seconds is the lag of the batch.
