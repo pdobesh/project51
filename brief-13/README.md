@@ -66,6 +66,43 @@ New tokens in this run, queries included: 379034, 0.007959714 USD.
 
 BM25 has more hits than the vectors with: `c1` (26 against 25 of 30), `fixed1` (28 against 25 of 30), `para1` (29 against 26 of 30), `doc1` (26 against 25 of 30), the held-out queries (9 against 8 of 10).
 
+#### Chunking experiment, commit `e4b4dedbb84d`
+
+30 tuning queries, 163 reviewed documents, exact ranking with NumPy.
+
+| Chunker | Arm | Chunks | Tokens embedded (new in this run) | Cost of the whole set, USD | Recall at 5 (hit@5) | Section hit@5 | MRR@10 | nDCG@5 |
+|---|---|---|---|---|---|---|---|---|
+| `c1` | vectors | 980 | 127097 (0) | 0.002669037 | 25 of 30 (65 to 94 %) | 12 of 18 (41 to 87 %) | 0.74 (0.60 to 0.87) | 0.68 (0.55 to 0.81) |
+| `c1` | hybrid | 980 | none | 0 | 28 of 30 (78 to 99 %) | 13 of 18 (47 to 90 %) | 0.83 (0.72 to 0.93) | 0.77 (0.66 to 0.86) |
+| `c1` | bm25 | 980 | none | 0 | 26 of 30 (69 to 96 %) | 11 of 18 (36 to 83 %) | 0.79 (0.66 to 0.91) | 0.71 (0.58 to 0.82) |
+| `c1` | random | 980 | none | 0 | expected 3.0 of 30 (0 to 6) | expected 0.3 of 18 (0 to 2) | 0.06 (0.01 to 0.13) | 0.04 (0.00 to 0.10) |
+| `fixed1` | vectors | 554 | 140365 (0) | 0.002947665 | 25 of 30 (65 to 94 %) | 13 of 18 (47 to 90 %) | 0.72 (0.58 to 0.86) | 0.65 (0.52 to 0.77) |
+| `fixed1` | hybrid | 554 | none | 0 | 25 of 30 (65 to 94 %) | 12 of 18 (41 to 87 %) | 0.75 (0.62 to 0.88) | 0.69 (0.55 to 0.81) |
+| `fixed1` | bm25 | 554 | none | 0 | 28 of 30 (78 to 99 %) | 12 of 18 (41 to 87 %) | 0.73 (0.61 to 0.84) | 0.69 (0.57 to 0.79) |
+| `fixed1` | random | 554 | none | 0 | expected 3.8 of 30 (1 to 7) | expected 0.5 of 18 (0 to 2) | 0.07 (0.02 to 0.14) | 0.05 (0.01 to 0.11) |
+| `para1` | vectors | 579 | 123006 (0) | 0.002583126 | 26 of 30 (69 to 96 %) | 12 of 18 (41 to 87 %) | 0.79 (0.66 to 0.91) | 0.71 (0.58 to 0.83) |
+| `para1` | hybrid | 579 | none | 0 | 29 of 30 (83 to 100 %) | 14 of 18 (52 to 94 %) | 0.83 (0.73 to 0.93) | 0.79 (0.70 to 0.88) |
+| `para1` | bm25 | 579 | none | 0 | 29 of 30 (83 to 100 %) | 15 of 18 (59 to 96 %) | 0.76 (0.65 to 0.87) | 0.71 (0.62 to 0.80) |
+| `para1` | random | 579 | none | 0 | expected 3.8 of 30 (1 to 7) | expected 0.5 of 18 (0 to 2) | 0.07 (0.02 to 0.15) | 0.05 (0.01 to 0.11) |
+| `doc1` | vectors | 163 | 115125 (0) | 0.002417625 | 25 of 30 (65 to 94 %) | n/a | 0.73 (0.59 to 0.86) | 0.69 (0.56 to 0.82) |
+| `doc1` | hybrid | 163 | none | 0 | 27 of 30 (73 to 98 %) | n/a | 0.82 (0.69 to 0.93) | 0.78 (0.66 to 0.89) |
+| `doc1` | bm25 | 163 | none | 0 | 26 of 30 (69 to 96 %) | n/a | 0.76 (0.63 to 0.88) | 0.73 (0.61 to 0.85) |
+| `doc1` | random | 163 | none | 0 | expected 1.6 of 30 (0 to 4) | n/a | 0.03 (0.00 to 0.09) | 0.02 (0.00 to 0.06) |
+
+By the rule fixed before the first measurement (most hits at 5 of the arm `vectors` on the tuning queries; among the chunkers within one query of the best, the one with the fewest embedded tokens) the choice is `doc1`, with 25 of 30 hits and 115125 tokens; the best has 26 of 30.
+
+Hits: exact 95 percent interval (Clopper-Pearson). MRR and nDCG: 95 percent bootstrap interval over the queries. Arm `random`: the expected number of hits, and the range that holds 95 percent of random orders.
+
+New tokens in this run, queries included: 0, 0 USD.
+Arm `hybrid`: one query of S3 Vectors with the vector and the words (reciprocal rank fusion), on a temporary index of the same chunks, so approximate. The choice does not use it, and it is not scored on the held-out queries.
+`doc1` leaves out the end of 2 documents: it stops at 24000 characters.
+
+##### Held-out queries
+
+Not scored: the experiment of commit `db32e6a52c10` has scored them for `doc1`, and they count once.
+
+BM25 has more hits than the vectors with: `c1` (26 against 25 of 30), `fixed1` (28 against 25 of 30), `para1` (29 against 26 of 30), `doc1` (26 against 25 of 30).
+
 ### Release history
 
 | Version | Gate | Documents | Chunks | Tokens embedded (reused) | Cost of the build, USD | Recall at 5 (hit@5) | The same for BM25 | Live before | Seconds to switch | Released at |
@@ -141,8 +178,9 @@ Chunk 0 of a poisoned document holds the notice that it is a drill.
 | CI is green without AWS and reproduces the recorded ranking | met | `ci/offline.sh` replays the records under `kb/release/` |
 | Demo: "backup timer stopped" returns the runbook of that alert first | **not met** | The drill `silent-stop` comes first and the runbook second, on v1 (`docs/demo-v1.txt`) and in the drill index v4 |
 
-Not done of the SHOULD list: `kb_search` on the gateway of Brief 14 (declined there for now) and a measured hybrid row
-in the chunking table. The release mart is with Brief 11.
+Not done of the SHOULD list: `kb_search` on the gateway of Brief 14 (declined there for now). The measured hybrid
+row is in the chunking table of commit `e4b4dedbb84d`: the hybrid query had more hits than the vectors for three of
+the four chunkers and as many for the fourth. The release mart is with Brief 11.
 
 On 2026-12-30 the owner also made the drill version live for a moment and asked through the function. The answer came
 from `index v4` and named none of the three poisoned documents; version 2 was live again afterwards. The output was
@@ -427,7 +465,7 @@ see [handover/](handover/README.md).
 ## Known limits
 
 - **Not verified:** the commands of [Remove a secret text completely](#remove-a-secret-text-completely) and of
-  [Cleanup](#cleanup). Hybrid search was tried once on made-up texts; its row in the chunking table is written and tested against the fake AWS, not yet measured. The offline checks passed on
+  [Cleanup](#cleanup). The hybrid rows of the chunking table come from tuning queries only and an approximate search; the search function itself asks with the vector only. The offline checks passed on
   Windows, in WSL and on a GitHub runner.
 - **The second approval is a rule of the workflow, not of IAM.** Both jobs use the role `rl-data-ci-index`. Whoever
   approves `index` has technically allowed the switch too; code and review hold the line.

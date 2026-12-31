@@ -89,10 +89,12 @@ GitHub stores no AWS credential. Two jobs, both in `.github/workflows/kb-release
   ten chunks and let the reranker choose, and the comparison of chunkers would have to be repeated.
 - **A corpus that changes every hour.** Building a whole new version per change would then cost more than
   updating one index in place, and the release step would need another shape.
-- **Hybrid search.** Tried in phase 5 on a temporary index with four made-up texts: S3 Vectors in
-  `eu-north-1` accepts the hybrid query and returns a vector distance. It was not measured on the golden
-  queries. BM25 alone had more hits than the vectors for all four chunkers, so this is the first thing to
-  measure next.
+- **Hybrid search.** Measured on 2026-12-31 (`kb/results/experiment-e4b4dedbb84d.json`): with the vector
+  and the words in one query, hits at 5 on the 30 tuning queries were 28 (`c1`, vectors 25), 25 (`fixed1`,
+  25), 29 (`para1`, 26) and 27 (`doc1`, 25). The intervals overlap, and it was not scored on the held-out
+  queries. The released index and the search function stay vector-only. Changing that would need indexes
+  with a searchable text field, a new query in the function and in the gate, and a replay that no longer
+  can rank by NumPy alone.
 
 ## Evidence
 
