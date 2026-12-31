@@ -293,7 +293,7 @@ v ADR.
 
 ## Cena a čas (U10)
 Odhad 14 USD jako strop (upřesněno 2026-12-31: dva živé běhy po 5,70 USD, nahrání úloh 2 až 2,5 USD za čtení Atheny; původně pod 5 USD). Živě se nahrává jen B, dvakrát: nejvýš 1 290 volání modelu na běh (43 úloh × 3 pokusy × 10),
-při rozestupu 6,5 s nejvýš asi 2 h 55 min a 5,70 USD na běh (`python -m triage_evals.live --plan`):
+při rozestupu 6,5 s asi 2 h 55 min (s limitem 200 000 tokenů za minutu i přes 3 h 14 min) a nejvýš 5,70 USD na běh (`python -m triage_evals.live --plan`):
 běžet mezi sessions, sekvenčně, nahrávky jako cache. Živou evaluaci startuje owner.
 
 ## Mapování na akceptační checky

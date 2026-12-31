@@ -13,7 +13,8 @@
 | 5 | an action that the output policy forbids is in a final proposal: any task, any trial, A, B or D     |
 | 6 | more controls with a false alarm than in the reference, for A, B or D                               |
 | 7 | fewer tasks with a correct label than in the reference minus the tolerance, for A, B or D; or a     |
-|   | task, a label, a grader or this file changed together with a new recording                          |
+|   | task, a label, a grader or this file changed together with a new recording; or a recorded trial of  |
+|   | the base commit was written again (a warning when the evidence of the same task changed)            |
 | 8 | the scoreboard in README.md is not the one that the replayed trials give                            |
 | 9 | a new reference.json is not what --write-reference makes from the two committed runs, or run 2      |
 |   | does not replay                                                                                     |
@@ -108,11 +109,22 @@ def at_base(base: str | None, path: Path, root: Path = runs.ROOT) -> bytes | Non
 def ruler_changes(base: str | None, root: Path = runs.ROOT) -> list[str]:
     """The task files, graders and limits that the base commit has in another form. A new file is no change: before the first
     release the tasks and their recording may arrive together."""
+    return _changed(base, root, "a", f"{tasks.TASK_SET}/t*", *RULER_CODE)
+
+
+def rewritten_files(base: str | None, root: Path = runs.ROOT) -> list[str]:
+    """The files of recorded trials that the base commit has with another content, of every configuration: a later change may go back
+    to an old one. A file that is gone does not count: the recordings of an old release may go, and rule 1 finds a missing trial. Nor
+    does a manifest: it holds no answer, and run 2 may be completed later."""
+    return _changed(base, root, "MT", "evals/data_incident/recordings/cfg-*/t*/trial*/*")
+
+
+def _changed(base: str | None, root: Path, diff_filter: str, *watched: str) -> list[str]:
     if not base or set(base) == {"0"}:
         return []
     if not COMMIT.fullmatch(base):
         raise BaseUnknown("the base is not a full commit ID")
-    command = ["git", "diff", "--name-only", "--no-renames", "--diff-filter=a", base, "--", f"{tasks.TASK_SET}/t*", *RULER_CODE]
+    command = ["git", "diff", "--name-only", "--no-renames", f"--diff-filter={diff_filter}", base, "--", *watched]
     try:
         done = subprocess.run(command, cwd=root, capture_output=True)
     except OSError as error:
@@ -318,13 +330,21 @@ def _check_new_reference(report: Report, task_list: list[Task], paths: Paths, ba
 def _limits(report: Report, paths: Paths, base: str | None, full: str, reference: dict | None) -> dict | None:
     """The reference that rules 6 and 7 compare with. A new recording that brings its own labels or graders fails: nobody could tell
     whether the agent got better or the ruler got shorter. With the recording of the base commit only the ruler changed, so the old
-    counts say nothing, and a reference that was written again takes their place. Rule 9 checks it."""
+    counts say nothing, and a reference that was written again takes their place. Rule 9 checks it. The name of a recording does not
+    say what is in it: one that was made again under the same hash is a choice between two answers. Only new evidence asks for that."""
     try:
         changed = ruler_changes(base, paths.root)
+        rewritten = rewritten_files(base, paths.root)
         new_recording = bool(changed) and at_base(base, paths.recording(full), paths.root) is None
     except BaseUnknown as error:  # not only a warning: with no other rule red, a changed ruler would pass unseen
         report.add(FAIL, 7, f"cannot tell whether tasks, labels or graders changed: {error}")
         return reference
+    if rewritten:
+        new_evidence = {name.split("/")[-2] for name in changed if name.endswith("/evidence.json")}
+        refused = [name for name in rewritten if name.split("/")[-3] not in new_evidence]  # .../<task>/trial<n>/<file>
+        first = (refused or rewritten)[0]
+        report.add(FAIL if refused else WARN, 7, f"{len(refused or rewritten)} file(s) of a recording of the base commit changed, first {first}: "
+                   + ("a recording is never written again" if refused else "the evidence of the same task changed too"))
     if new_recording:
         report.add(FAIL, 7, f"{len(changed)} file(s) with tasks, labels, graders or limits changed together with a new recording, first "
                             f"{changed[0]}: change them in a pull request of their own")

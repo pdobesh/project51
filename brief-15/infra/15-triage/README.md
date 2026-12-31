@@ -119,7 +119,8 @@ Nothing here runs all the time. An estimate for one tool call, with the prices t
 - The analyzer accepts the five policies with `FAIL_ON_ANY_FINDINGS`, together with those already in the engine.
 - The service accepts the target from this root. It answers with the gateway in `ENFORCE` (the live matrix), and the next plan
   was empty.
-- The fragments for the CI roles miss no action for creating the stack. A change or a removal has not been tried.
+- The fragments for the CI roles miss no action for creating the stack. The code of the function was changed on 2026-12-31 and is
+  the code of the repository; the live matrix ran before that. Any other change and a removal have not been tried.
 
 Still open:
 
