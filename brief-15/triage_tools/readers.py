@@ -166,35 +166,33 @@ CROSS JOIN UNNEST(CAST(json_parse(q.failed_checks) AS ARRAY(JSON))) WITH ORDINAL
 WHERE json_extract_scalar(f.item, '$.rule') IS NOT NULL
 ORDER BY f.place"""
 
-# One row per event type, field and JSON type. The first half reads the payload; one that is not an object has no
-# fields. The second half reads the envelope, where a missing field and a null are the same: the table shows NULL. The last
-# part has one row per event type, without a field: a line that is empty would be in neither half, and the batch would look
-# as if it had fewer rows and no missing field.
+# One row per event type, field and JSON type, and one per event type without a field: a line that is empty has no field at
+# all, and without that row the batch would look as if it had fewer rows and no missing field. A payload that is not an object has no fields. In
+# the envelope a missing field and a null are the same: the table shows NULL.
+# The table is read once: Athena reads it again for every mention of a WITH query, and `"$path" LIKE` does not narrow what it
+# reads, so three mentions were three whole days under the workgroup's limit. Each row carries its fields as one list: a character for the type and the
+# name behind it. In the payload that is the first one of the value's JSON text; the envelope has letters that no JSON value
+# starts with, so a payload field with the name of an envelope field stays a row of its own.
+ENVELOPE_START = {"string": "S", "number": "N", "boolean": "B"}
 FIELDS_SQL = f"""WITH batch AS (
-    SELECT {', '.join(name if text == name else f'{text} AS {name}' for name, (text, _) in ENVELOPE.items())},
-           TRY(CAST(json_parse(payload) AS MAP(VARCHAR, JSON))) AS fields, count(*) OVER (PARTITION BY event_type) AS event_rows
+    SELECT event_type, TRY(CAST(json_parse(payload) AS MAP(VARCHAR, JSON))) AS fields, count(*) OVER (PARTITION BY event_type) AS event_rows,
+           ARRAY[{', '.join(f"CASE WHEN {name} IS NOT NULL THEN '{ENVELOPE_START[kind]}{name}' END" for name, (_, kind) in ENVELOPE.items())}, ''] AS envelope
     FROM rl_raw.events
     WHERE source = ? AND dt = ? AND "$path" LIKE ?
 ),
-found AS (
-    SELECT b.event_type, b.event_rows, f.field, coalesce(substr(json_format(b.fields[f.field]), 1, 1), 'n') AS start
-    FROM batch b CROSS JOIN UNNEST(map_keys(b.fields)) AS f (field)
+listed AS (
+    SELECT event_type, event_rows, envelope,
+           transform(map_keys(fields), name -> concat(coalesce(substr(json_format(fields[name]), 1, 1), 'n'), name)) AS found
+    FROM batch
 )
-SELECT event_type, field,
-       CASE start WHEN '"' THEN 'string' WHEN '{{' THEN 'object' WHEN '[' THEN 'array'
-                  WHEN 't' THEN 'boolean' WHEN 'f' THEN 'boolean' WHEN 'n' THEN 'null' ELSE 'number' END AS type,
-       count(*) AS row_count, max(event_rows) AS event_rows
-FROM found
-GROUP BY 1, 2, 3
-UNION ALL
-SELECT b.event_type, v.field, v.type, count(*) AS row_count, max(b.event_rows) AS event_rows
-FROM batch b CROSS JOIN (VALUES {', '.join(f"('{name}', '{kind}')" for name, (_, kind) in ENVELOPE.items())}) AS v (field, type)
-WHERE CASE v.field {' '.join(f"WHEN '{name}' THEN b.{name}" for name in ENVELOPE)} END IS NOT NULL
-GROUP BY 1, 2, 3
-UNION ALL
-SELECT event_type, CAST(NULL AS VARCHAR) AS field, CAST(NULL AS VARCHAR) AS type, count(*) AS row_count, count(*) AS event_rows
-FROM batch
-GROUP BY event_type"""
+SELECT l.event_type, CASE WHEN f.item <> '' THEN substr(f.item, 2) END AS field,
+       CASE substr(f.item, 1, 1) WHEN '"' THEN 'string' WHEN 'S' THEN 'string' WHEN '{{' THEN 'object' WHEN '[' THEN 'array'
+            WHEN 't' THEN 'boolean' WHEN 'f' THEN 'boolean' WHEN 'B' THEN 'boolean' WHEN 'n' THEN 'null' WHEN '' THEN NULL
+            ELSE 'number' END AS type,
+       count(*) AS row_count, max(l.event_rows) AS event_rows
+FROM listed l CROSS JOIN UNNEST(concat(coalesce(l.found, ARRAY[]), l.envelope)) AS f (item)
+WHERE f.item IS NOT NULL
+GROUP BY 1, 2, 3, substr(f.item, 1, 1) IN ('S', 'N', 'B')"""
 
 # The published batches before this one: what the distribution check of Brief 12 compared it with, as long as none
 # of them was removed since. A batch that landed later is no history, also when the recording is made much later.

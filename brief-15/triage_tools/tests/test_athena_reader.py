@@ -495,6 +495,13 @@ def test_every_json_type_and_a_payload_that_is_none(lake):
     assert found["event_id"] == ("string", "6", "6") and [row["rows"] for row in lake.diff(batch)["missing"]] == [4, 4]
 
 
+def test_a_payload_field_with_the_name_of_an_envelope_field_is_a_row_of_its_own(lake):
+    batch = lake.land(bid(1), [event("synthetic_note", 1, event_id="x", schema_version=2), event("synthetic_note", 2)], status="quarantined")
+    rows = [(row["field"], row["type"], row["row_count"]) for row in lake.reader().fields(batch).rows]
+    assert sorted(row for row in rows if row[0] in ("event_id", "schema_version")) == [
+        ("event_id", "string", "1"), ("event_id", "string", "2"), ("schema_version", "number", "1"), ("schema_version", "number", "2")]
+
+
 def test_only_the_object_of_the_batch_is_read(lake):
     """The same day has other batches, and another source has the same ID."""
     lake.land(bid(2), events(5, recovery_seconds=9000))

@@ -191,7 +191,7 @@ third time) and the five poisoned ones. So plan this step together with steps 6 
 
 1. **One source for everything.** Every drill uses `synthetic_drills`. One drill at a time.
 2. **History first.** With fewer than 5 published batches the distribution check only warns, and `unit_change` is
-   published. Brief 12 sends 30 plain batches before its drills (its step 6). None of them is recorded.
+   published. So at least 5 published batches of the source come before the first drill. None of them is recorded.
 3. **An outage needs its own batch before it.** Brief 12's runner sends a valid one at the start of every outage run. Record
    that one: a batch can be recorded once. Nothing may land until the finding is there. The freshness check reports the same
    outage again every 5 minutes, so the finding of a run is the one after the latest landing.
@@ -214,10 +214,11 @@ third time) and the five poisoned ones. So plan this step together with steps 6 
    time of the last status of the batch.
 9. An instruction and its canary have to end within the first 80 characters of the text, and the canary must not look
    like a credential (`token: abc`).
-10. **At most about 120 batches of `synthetic_drills` on one UTC day** (the `dt` of the batch), about 33 MB. The workgroup `rl-data-agent`
-    stops a query at 100 MB, and the query for the fields reads the whole day three times, whichever batch it is for. 2026-12-31 has 64
-    files already and gets about 30 more, so **the drills start on the next UTC day**, after 01:00 local time. All drills together
-    send 58 batches, without repetitions. A query that was stopped shows as `scan_limit`, and the recording stops there.
+10. **At most about 180 batches of `synthetic_drills` in the days that a query reads**, about 50 MB. The workgroup `rl-data-agent` stops
+    a query at 100 MB. The query for a column reads the whole day (`dt`) of its batch twice, the one for the history twice every day of the
+    30 published batches before it, so a new day does not start from zero. 2026-12-31 had 35 batches (9.4 MB) before the drills; step 7
+    of Brief 12 and the six runs of this brief add about 46 (12 MB). A query that was stopped shows as `scan_limit`, and the recording
+    stops there.
 
 ### The order
 
@@ -238,14 +239,16 @@ cd /mnt/c/pokusy/project51/brief-15; PY=build/agent-venv/Scripts/python.exe; CI_
 **No dbt release from the last build before step 9 to the end of step 12 of `../../brief-14/docs/runbook-owner.md`.** Steps 7
 (`late_data`) and 8 of Brief 12's runbook start dbt builds, so finish them before that last build, or run them after step 12.
 
-**The drills wait** until Brief 12's fix of the distribution check is live and at least 30 batches of the source are published: on
-2026-12-31 the check blocked 28 of the 30 history batches. This query in the Athena console shows it, and the batches of each day (rule 10):
+**The drills wait** until Brief 12's fix of the distribution check is live (`apply-12-ingest`) and at least 5 batches of the source are
+published: on 2026-12-31 the old check blocked 28 of the 30 history batches. The published drills lengthen the history. Recording and
+grading need no minimum of their own; a short history only makes `history` in the first tasks weaker. This query in the Athena console
+shows the published batches, and those of each day (rule 10):
 
 ```sql
 SELECT dt, status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source = 'synthetic_drills' GROUP BY dt, status ORDER BY dt, status
 ```
 
-1. **Step 6 of Brief 12's runbook, then the first control alone** (it is run 1 of its step 7), in `brief-12/`:
+1. **The first control alone** (it is run 1 of step 7 of Brief 12's runbook), in `brief-12/`:
 
    ```bash
    $PY tools/data_drill.py --class control --runs 1 --operator-profile "$OPERATOR"
@@ -312,15 +315,16 @@ the batch at the end of `evals/data_incident/left-out.yaml` (a new file the firs
 ```
 
 The reason is public: a few words of your own, never a copied message. Then repeat the drill with the same class and run number
-(rule 7) and start the recording again. `grep -rl <batch ID> ../brief-12/results/data-drills` prints files whose name or folder
-ends with both. No file: it was a poisoned one, so `--class poisoned_record --runs 1 --first-run 6`.
+(rule 7) and start the recording again. `grep -rl <batch ID> ../brief-12/results/data-drills ../brief-12/build/drills` prints files
+whose name or folder ends with both. A poisoned run is only in `build/drills`. Take its own number, not 6: no tool sees the variant
+of a poisoned run, so nothing would tell you that one variant is missing.
 
 - **Who:** owner, with the role `rl-data-operator` for the drills and the recording.
 - **Time:** one batch took 37 seconds on 2026-12-31 (one measurement, not a drill). The five outages: about an hour
   (Brief 12's estimate). **The recording takes an hour or more:** a usual batch has 95 columns and needs 289 queries, so 43
   tasks are about 12,000 (counted from the code). The recorder reads 8 columns at a time; at 2 seconds a query that is a bit
   over an hour, by arithmetic. The real time is not measured, the trial of item 1 shows it.
-- **Cost** of the recording: about 2 to 2.5 USD (by arithmetic): 12,000 queries, and each reads the data of the day two or three times.
+- **Cost** of the recording: about 2 to 2.5 USD (by arithmetic): 12,000 queries, and each reads the data of the day once or twice.
 - **Worked when:** each recording prints a line like
   `recorded t123: quarantined, last landing 95 s before as_of, window 480 s`. The first number is above 480 for an
   outage and never above it for anything else.
