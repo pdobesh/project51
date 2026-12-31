@@ -216,7 +216,7 @@ The owner starts `brief-13-kb-release` by hand on `main`. The job `check` runs t
 | Mode | Input | What it does | Approvals |
 |---|---|---|---|
 | `build` | `version` | builds a version and its manifest | 1 |
-| `experiment` | none | compares the four chunkers without an index, then tries one hybrid query on a temporary index | 1 |
+| `experiment` | none | compares the four chunkers: exact ranking without an index, and hybrid queries on temporary indexes; then tries one hybrid query on made-up texts | 1 |
 | `release` | `version` | builds a version, measures it against the live one, then switches | 2 |
 | `drill` | `version` | builds a version with three poisoned documents and measures the trust filter | 1 |
 | `deleted` | `version`, `document` | proves that a finished version has no chunk of a removed document | 1 |
@@ -427,7 +427,7 @@ see [handover/](handover/README.md).
 ## Known limits
 
 - **Not verified:** the commands of [Remove a secret text completely](#remove-a-secret-text-completely) and of
-  [Cleanup](#cleanup). Hybrid search was tried once and not measured on the golden queries. The offline checks passed on
+  [Cleanup](#cleanup). Hybrid search was tried once on made-up texts; its row in the chunking table is written and tested against the fake AWS, not yet measured. The offline checks passed on
   Windows, in WSL and on a GitHub runner.
 - **The second approval is a rule of the workflow, not of IAM.** Both jobs use the role `rl-data-ci-index`. Whoever
   approves `index` has technically allowed the switch too; code and review hold the line.

@@ -293,7 +293,7 @@ def test_the_chunkers_with_both_baselines_and_the_held_out_queries_apart(put):
     tuning, held_out = section("Chunkers").split("Held-out queries")
     table = rows(tuning)
     assert [cells[:2] for cells in table[2:]] == [
-        [f"`{row['chunker']}`", arm] for row in result["chunkers"] for arm in ("vectors", "bm25", "random")
+        [f"`{row['chunker']}`", arm] for row in result["chunkers"] for arm in ("vectors", "hybrid", "bm25", "random")
     ]
     row = result["chunkers"][0]
     arm = row["tuning"]["splits"]["tuning"]["arms"]["vectors"]

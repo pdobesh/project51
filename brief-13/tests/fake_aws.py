@@ -111,6 +111,8 @@ class FakeAws:
         self._call("get_index", request)
         if request["indexName"] not in self.indexes:
             raise AwsError("NotFoundException")
+        settings = self.settings.get(request["indexName"], {})
+        return {"index": {"indexMode": "ENHANCED", "metadataConfiguration": settings.get("metadataConfiguration", {})}}
 
     def create_index(self, **request):
         self._call("create_index", request)

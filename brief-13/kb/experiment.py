@@ -12,7 +12,8 @@ Order, so that no number is seen before it may be and no text leaves before it i
 2. Look for a result of this commit. If there is one, show it again and measure nothing.
 3. Split the reviewed documents with every chunker and check all four chunk sets like the build does.
    Print the size of the experiment.
-4. Embed through the cache of the build, rank exactly with NumPy, score the tuning queries only.
+4. Embed through the cache of the build, rank exactly with NumPy, score the tuning queries only. The arm
+   `hybrid` asks S3 Vectors with the vector and the words of the query, on a temporary index per chunker.
 5. Choose by the rule in `choose`, which was fixed before the first measurement (PLAN.md, phase 5 item 1).
 6. Score the held-out queries for the chosen chunker, unless an earlier experiment has scored them: a set
    that is looked at after every change is one more tuning set.
@@ -35,7 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
-from kb import build_index, contract, evaluate, measure
+from kb import build_index, contract, evaluate, manifest, measure
 from kb.build_index import Aws, BuildError, Embedding
 from kb.chunk import CHUNKERS, DOC_LIMIT, chunk_document, doc_chars_cut
 from kb.evaluate import Query
@@ -43,6 +44,8 @@ from kb.evaluate import Query
 EXPERIMENTS = f"{build_index.MANIFESTS}experiments/"
 RESULT_FILE = "experiment.json"  # in build/kb/
 ARM = "vectors"
+HYBRID_ARM = "hybrid"  # its own row of the table; the rule does not look at it
+QUERY_TEXT_LIMIT = 1024  # characters of one entry of `queryTexts`
 RULE = (
     "most hits at 5 of the arm `vectors` on the tuning queries; among the chunkers within one query of the best, "
     "the one with the fewest embedded tokens"
@@ -117,6 +120,43 @@ def rank(
     )
 
 
+def rank_hybrid(
+    aws: Aws,
+    chunks: Sequence[dict],
+    found: Sequence[Embedding],
+    queries: Sequence[Query],
+    embedded: Mapping[str, Embedding],
+) -> dict[str, list[str]]:
+    """One hybrid query of S3 Vectors per golden query, on a temporary index of these chunks, deleted after."""
+    name = measure.temporary_index("hybrid")
+    target = {"vectorBucketName": aws.vector_bucket, "indexName": name}
+    drop_index(aws, name)  # what a killed run or the chunker before left behind
+    try:
+        create_text_index(aws, name, contract.DIMENSION, list(contract.NON_FILTERABLE_METADATA))
+        wait_until_searchable(aws, name)
+        vectors = [
+            {"key": chunk["chunk_id"], "data": {"float32": one.vector}, "metadata": manifest.metadata(chunk)}
+            for chunk, one in zip(chunks, found, strict=True)
+        ]
+        for start in range(0, len(vectors), build_index.BATCH):
+            batch = vectors[start : start + build_index.BATCH]
+            build_index.patiently(aws, lambda: aws.vectors.put_vectors(**target, vectors=batch))
+        ranking = {}
+        for query in queries:
+            request = {
+                **target,
+                "topK": measure.DEPTH,
+                "queryVector": {"float32": list(embedded[query.id].vector)},
+                "queryTexts": [{"text": query.text[:QUERY_TEXT_LIMIT], "metadataKey": "text"}],
+                "filter": measure.TRUSTED_ONLY,
+            }
+            answer = build_index.patiently(aws, lambda: aws.vectors.query_vectors(**request))
+            ranking[query.id] = [one["key"] for one in answer["vectors"]]
+        return ranking
+    finally:
+        drop_index(aws, name)
+
+
 def choose(results: Mapping[str, tuple[int, int]]) -> str:
     """The released chunker. `results` maps a chunker to its hits and to its embedded tokens.
 
@@ -182,15 +222,17 @@ def experiment(aws: Aws, commit: str, documents: Sequence[dict], folder: Path, q
         found = [build_index.embedding(aws, chunk) for chunk in chunks]
         vectors[chunker] = np.asarray([one.vector for one in found])
         tokens = sum(one.tokens for one in found)
+        arms = {
+            ARM: rank(chunks, vectors[chunker], tuning, embedded),
+            HYBRID_ARM: rank_hybrid(aws, chunks, found, tuning, embedded),
+        }
         rows[chunker] = {
             "chunker": chunker,
             "chunks": len(chunks),
             "tokens": tokens,
             "tokens_new": new_tokens(found),
             "cost_usd": build_index.usd(tokens),
-            "tuning": evaluate.evaluate(
-                chunks, queries, {ARM: rank(chunks, vectors[chunker], tuning, embedded)}, held_out=False
-            ),
+            "tuning": evaluate.evaluate(chunks, queries, arms, held_out=False),
         }
     chosen = choose({chunker: (tuning_hits(row), row["tokens"]) for chunker, row in rows.items()})
 
@@ -254,7 +296,8 @@ def report(result: Mapping) -> str:
     ]
     for chunker, row in rows.items():
         paid = {ARM: (f"{row['tokens']} ({row['tokens_new']})", row["cost_usd"])}
-        for arm in (ARM, "bm25", "random"):
+        measured = [HYBRID_ARM] if HYBRID_ARM in tuning[chunker]["arms"] else []
+        for arm in (ARM, *measured, "bm25", "random"):
             tokens, cost = paid.get(arm, ("none", "0"))
             lines.append(
                 f"| `{chunker}` | {arm} | {row['chunks']} | {tokens} | {cost} "
@@ -273,6 +316,12 @@ def report(result: Mapping) -> str:
         "",
         f"New tokens in this run, queries included: {spent}, {build_index.usd(spent)} USD.",
     ]
+    if any(HYBRID_ARM in split["arms"] for split in tuning.values()):
+        lines.append(
+            "Arm `hybrid`: one query of S3 Vectors with the vector and the words (reciprocal rank fusion), on a "
+            "temporary index of the same chunks, so approximate. The choice does not use it, and it is not "
+            "scored on the held-out queries."
+        )
     if result["documents_cut_by_doc1"]:
         lines.append(
             f"`doc1` leaves out the end of {result['documents_cut_by_doc1']} documents: it stops at "
@@ -304,6 +353,24 @@ def drop_index(aws: Aws, name: str) -> None:
         build_index.delete_index(aws, name)
 
 
+def create_text_index(aws: Aws, name: str, dimension: int, non_filterable: list[str]) -> None:
+    """A temporary index whose key `text` can be searched by words too."""
+    request = {
+        "vectorBucketName": aws.vector_bucket,
+        "indexName": name,
+        "dataType": "float32",
+        "dimension": dimension,
+        "distanceMetric": "cosine",
+        "metadataConfiguration": {
+            "nonFilterableMetadataKeys": non_filterable,
+            "textSearchConfigurations": [{"metadataKey": "text"}],
+        },
+        "tags": build_index.TAGS,
+    }
+    # The name may stay taken for a moment after a delete.
+    build_index.patiently(aws, lambda: aws.vectors.create_index(**request), build_index.BUSY | {"ConflictException"})
+
+
 def wait_until_searchable(aws: Aws, name: str) -> dict:
     """The attributes of the index once its text search serves queries. Until then a hybrid query is refused."""
     for _ in range(READY_CHECKS):
@@ -327,21 +394,7 @@ def try_hybrid(aws: Aws) -> dict:
     drop_index(aws, name)  # what a killed run left behind
     step = "CreateIndex"
     try:
-        request = {
-            **target,
-            "dataType": "float32",
-            "dimension": len(vector),
-            "distanceMetric": "cosine",
-            "metadataConfiguration": {
-                "nonFilterableMetadataKeys": ["text"],
-                "textSearchConfigurations": [{"metadataKey": "text"}],
-            },
-            "tags": build_index.TAGS,
-        }
-        # The name may stay taken for a moment after a delete.
-        build_index.patiently(
-            aws, lambda: aws.vectors.create_index(**request), build_index.BUSY | {"ConflictException"}
-        )
+        create_text_index(aws, name, len(vector), ["text"])
         step = "GetIndex"
         index = wait_until_searchable(aws, name)
         step = "PutVectors"

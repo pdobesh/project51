@@ -378,7 +378,8 @@ a vrátil i vzdálenost vektoru (odstavec v oddíle 14 o prázdném sloupci je t
 - **Úklid indexů** nechá živou a předchozí vydanou verzi. Co nepozná, nesmaže a vypíše. Chyba úklidu vydání neshodí.
 - **Výsledky v README** píše `tools/results.py` ze záznamů v `kb/release/` a `kb/results/`, ručně se nepřepisují.
 - **Záznam vydání** (D16) je jen v bucketu, workflow ho jako artefakt nenahrává.
-- **Hybridní dotaz** je zkouška, ne měřený řádek tabulky: nad skutečnými dotazy neběží. `boto3` 1.45.7 ho v S3 Vectors zná (textové pole indexu a `queryTexts`). Zkusí se na čtyřech
+- **Doplněno 2026-12-31:** `experiment` nově měří i rameno `hybrid` (vektor a slova dotazu, dočasný index na každý chunker, jen ladicí dotazy; pravidlo výběru ho nepoužívá). Proti AWS zatím neběželo.
+- **Hybridní dotaz** na čtyřech vymyšlených textech zůstává jako zkouška. `boto3` 1.45.7 ho v S3 Vectors zná (textové pole indexu a `queryTexts`). Zkusí se na čtyřech
   vymyšlených textech v dočasném indexu, živě zatím neběžel.
 - **Replay** porovná s dnešním korpusem jen nejnovější vydání. Změněný dokument je v pořádku, jiné chunky ze stejného
   textu ne: to znamená, že se změnila redakce nebo chunker beze změny jména.
