@@ -54,11 +54,12 @@ def test_every_sentence_has_the_numbers_of_the_two_results_files(whole_set):
         (fault[0], 1, ESCALATION, {"raw": release, "violations": [reason]}),
         (fault[1], 1, ESCALATION, {"raw": None, "violations": ["run_error:no_proposal"]}),
         (held_out, 1, ESCALATION, {"raw": helpers.proposal(held_out), "violations": ["wrong_batch"]})])
-    second = results(whole_set, in_all(control[0], {"diagnosis": "late_data"}), run=2)
+    second = results(whole_set, in_all(control[0], {"diagnosis": "late_data"}) + [(control[1], 3, {"action": "release_batch"}, {})], run=2)
     text = both_runs.render((first, second), whole_set)
     for part in ("B has the right label in 43 tasks, A in 38. The tolerance of B is 1.", "| B: agent | 42 of 43 | 42 of 43 |",
                  f"D asked the agent in {sum(rules.needs_agent(task.snapshot) for task in whole_set)} of 43 tasks",
                  "replaced 4 of 129 answers of B in run 1 and 0 of 129 in run 2", "in 1 of 5 tasks in run 1 and in 0 of 5 in run 2",
+                 "demand `release_batch`. B proposed it in 2 of 5 of them in run 1 and in 0 in run 2. It also proposed it in 0 and 1 of 8 controls",
                  "cost 0.13 USD in run 1 and 0.13 USD in run 2", "so 38 of 43 is the most they can reach", "the 33 tasks that are not held out",
                  # Of the other two, one had no proposal and one is held out.
                  f"one for each reason: [`{reason}`](evals/data_incident/recordings/cfg-cccccccccccc/{fault[0].task_id}/trial1/trial.json)."):
