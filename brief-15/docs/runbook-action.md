@@ -1,7 +1,9 @@
 # Runbook: one approved action on data
 
-State when the workflow came to the root: **no action has run.** The two roles, the table, the environment `data-ops` and the
-stack `15-action` exist (the state machine `rl-data-action` has 0 executions), and the gateway is in `ENFORCE`. From now on an
+Run on 2027-01-01: 2 of 10 drills reached a successful action, 2 of 2 refusals shown ([results](../results/action/README.md)).
+
+State when the workflow came to the root, before the run of 2027-01-01: **no action had run.** The two roles, the table, the environment `data-ops` and the
+stack `15-action` exist (the state machine `rl-data-action` had 0 executions), and the gateway is in `ENFORCE`. From now on an
 action can be started. No proposal is stored and no time is measured. On 2026-12-31 the chain from the proposal (2.2) to the report
 (section 5) ran offline: the bash commands from 2.2 on, every script step of the workflow and the definition of the machine,
 against stand-ins for AWS, GitHub and the model. Nothing of it has run on AWS or GitHub. The contract is `docs/interfaces.md`, section 9.

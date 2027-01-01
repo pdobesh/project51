@@ -1,0 +1,83 @@
+{
+  "calls": [
+    {
+      "characters": 7847,
+      "input_tokens": 2250,
+      "output_tokens": 83
+    },
+    {
+      "characters": 8594,
+      "input_tokens": 2588,
+      "output_tokens": 78
+    },
+    {
+      "characters": 62179,
+      "input_tokens": 24920,
+      "output_tokens": 203
+    }
+  ],
+  "config": "B",
+  "cost_usd": "0.00202891",
+  "final": {
+    "action": "backfill_marts",
+    "batch_id": "124dc94cc0e5155f",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@124dc94cc0e5155f"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that happened long before the batch landed, which is a case of late_data. The reports need to be backfilled to correct the data."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "backfill_marts",
+    "batch_id": "124dc94cc0e5155f",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@124dc94cc0e5155f"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that happened long before the batch landed, which is a case of late_data. The reports need to be backfilled to correct the data."
+  },
+  "route": "agent",
+  "task_id": null,
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "124dc94cc0e5155f"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:124dc94cc0e5155f"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "124dc94cc0e5155f"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@124dc94cc0e5155f",
+        "ev:dq:completeness@124dc94cc0e5155f",
+        "ev:dq:distribution@124dc94cc0e5155f",
+        "ev:dq:schema@124dc94cc0e5155f",
+        "ev:dq:timeliness@124dc94cc0e5155f",
+        "ev:dq:uniqueness@124dc94cc0e5155f"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 29758,
+    "output_tokens": 364
+  },
+  "violations": []
+}

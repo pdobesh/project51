@@ -1,11 +1,13 @@
 # ADR 0005: The data agent proposes, and nothing it can reach writes
 
+State on 2027-01-01: the approved action ran 2 times with success in 10 drills; the decision is unchanged ([results](../../results/action/README.md)).
+
 Date: 2026-12-23. Status: **accepted** by the owner on 2026-12-23. Of the amendment of 2026-12-31 only the points with an answer
 are accepted.
 
 State on 2027-01-01; the decision is unchanged. The agent has run twice over the 43 recorded tasks; the result is in `README.md`.
 The evidence tools are deployed since 2026-12-30. The live decision matrix and the live triage of 2027-01-01 have used them. The state
-machine that executes an approved action is deployed since 2026-12-31 and has never run.
+machine that executes an approved action is deployed since 2026-12-31 and first ran on 2027-01-01.
 
 ## Context
 
@@ -68,9 +70,9 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
 
 ## What does not run yet
 
-- **The approved action in use**: the state machine `rl-data-action` is deployed with 0 executions, and the table
-  `rl_ops.ops_actions` exists. The workflow `data-action.yml` is in the root of the repository and has never run. The owner
-  approved `unpublish_batch` for a poisoned record on 2026-12-23.
+- **`unpublish_batch` in use**: `rebuild_marts` ran twice on 2027-01-01 through `data-action.yml` and `rl-data-action`
+  ([results](../../results/action/README.md)). `unpublish_batch`, which the owner approved for a poisoned record on 2026-12-23,
+  has not run: the agent proposed it in no drill.
 
 ## Consequences
 
