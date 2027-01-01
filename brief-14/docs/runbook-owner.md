@@ -623,14 +623,16 @@ want all 120.
 ## 14. Teardown
 
 - **Before:** the results are on `main`. The stack `15-triage` is gone, because its target hangs on this gateway.
-  `11-lake` still exists.
+  `11-lake` still exists. The injection check is saved, or you decided against it: it needs the role `rl-data-agent`.
+  Step 19 of [Brief 11's runbook](../../brief-11/docs/runbook-owner.md) comes first: it disables the
+  workflows, among them `brief-11-terraform` and `brief-11-dbt-deploy`.
 - **Order:** the header of `../brief-11/tools/teardown.py` has the order for the whole lab. For this brief: the tables of
   `rl_serve` and the files under `serve/` go before this stack. If the database goes first, Glue forgets the tables and
   their files stay in the bucket.
 - **Tools of Brief 11:** `tools/teardown.py` deletes nothing, it only lists what is left. `tools/empty_buckets.py` empties
   a bucket or one folder of it, **for good**. Neither of them drops the tables.
-- **From now on approve neither `apply-14-serve` nor a dbt deployment.** `terraform.yml` plans every stack of the
-  repository on each push to `main`, so it would offer to create this one again.
+- **Approve nothing that still waits,** neither `apply-14-serve` nor a dbt deployment: it would create this stack or its
+  tables again.
 
 | # | Step | Command | Expected |
 |---|---|---|---|
@@ -648,7 +650,7 @@ target of step 11a is still on, add `sql` to the first command:
 ```bash
 $PY -m tools.package_lambda metric boundary --download
 cd infra/14-serve
-WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe init -backend-config=backend.hcl
+WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe init -lockfile=readonly -backend-config=backend.hcl
 WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
 ```
 
@@ -660,7 +662,9 @@ WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
   - `DeleteWorkloadIdentity` is refused: the profile needs that right. Whether it is needed at all is not known yet.
   - The state is locked: find out who holds the lock before you touch it.
 - **The check of step 6 does not see everything:** it does not look for the log deliveries of the gateway. Look for them yourself:
-  `aws.exe logs describe-delivery-sources` and `aws.exe logs describe-delivery-destinations`, both with `--region eu-north-1`.
+  `aws.exe logs describe-delivery-sources` and `aws.exe logs describe-delivery-destinations`, both with `--region eu-north-1`. The same for the workload identity with the
+  name of the gateway: `aws.exe bedrock-agentcore-control list-workload-identities --region eu-north-1`. Whether it goes with the
+  gateway is not known.
 - **Afterwards:** `13-kb`, `12-ingest` and `11-lake` may go, in this order. The recordings, the results and the saved
   evidence stay in Git.
 
