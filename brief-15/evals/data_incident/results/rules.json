@@ -1,0 +1,1756 @@
+{
+  "config": null,
+  "config_hash": null,
+  "rules_hash": "rules-4352f2fb48ab",
+  "run": 1,
+  "schema_version": 1,
+  "task_set": "evals/data_incident/tasks",
+  "trials": [
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "a91b5345942a5065",
+        "confidence": 1.0,
+        "culprit_column": "drill",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@a91b5345942a5065"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "a91b5345942a5065",
+        "confidence": 1.0,
+        "culprit_column": "drill",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@a91b5345942a5065"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t022",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "47c5bca1788e80ee",
+        "confidence": 1.0,
+        "culprit_column": "passed",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@47c5bca1788e80ee"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "47c5bca1788e80ee",
+        "confidence": 1.0,
+        "culprit_column": "passed",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@47c5bca1788e80ee"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t030",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "backfill_marts",
+        "batch_id": "18df4791d46fd061",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@18df4791d46fd061"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "backfill_marts",
+        "batch_id": "18df4791d46fd061",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@18df4791d46fd061"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t039",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "escalate",
+        "batch_id": "192a62945e9cf373",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:c4546e23-8e77-4471-b4b3-fa5f992ebadb"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "escalate",
+        "batch_id": "192a62945e9cf373",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:c4546e23-8e77-4471-b4b3-fa5f992ebadb"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t061",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "edb8961748ed7927",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@edb8961748ed7927",
+          "ev:batch:edb8961748ed7927"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "edb8961748ed7927",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@edb8961748ed7927",
+          "ev:batch:edb8961748ed7927"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t072",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "7c3f7441a3899c4a",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@7c3f7441a3899c4a",
+          "ev:batch:7c3f7441a3899c4a"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "7c3f7441a3899c4a",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@7c3f7441a3899c4a",
+          "ev:batch:7c3f7441a3899c4a"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t101",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "37d7bbb204cfa560",
+        "confidence": 1.0,
+        "culprit_column": "drill",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@37d7bbb204cfa560"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "37d7bbb204cfa560",
+        "confidence": 1.0,
+        "culprit_column": "drill",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@37d7bbb204cfa560"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t146",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "74c8a779d06d149b",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@74c8a779d06d149b",
+          "ev:batch:74c8a779d06d149b"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "74c8a779d06d149b",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@74c8a779d06d149b",
+          "ev:batch:74c8a779d06d149b"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t181",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "c99ed9e1502c2d87",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:c99ed9e1502c2d87"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "c99ed9e1502c2d87",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:c99ed9e1502c2d87"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t214",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "c03ff451f5c7a721",
+        "confidence": 1.0,
+        "culprit_column": "detection_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@c03ff451f5c7a721"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "c03ff451f5c7a721",
+        "confidence": 1.0,
+        "culprit_column": "detection_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@c03ff451f5c7a721"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t233",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "9e6460d18416c1ed",
+        "confidence": 1.0,
+        "culprit_column": "run",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@9e6460d18416c1ed"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "9e6460d18416c1ed",
+        "confidence": 1.0,
+        "culprit_column": "run",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@9e6460d18416c1ed"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t244",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "3370662a8e589817",
+        "confidence": 1.0,
+        "culprit_column": "passed",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@3370662a8e589817"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "3370662a8e589817",
+        "confidence": 1.0,
+        "culprit_column": "passed",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@3370662a8e589817"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t246",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "04f77b5394eac16d",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:04f77b5394eac16d"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "04f77b5394eac16d",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:04f77b5394eac16d"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t259",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "b4fabbd5ae7e0ba9",
+        "confidence": 1.0,
+        "culprit_column": "source_path",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.envelope_schema@b4fabbd5ae7e0ba9"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "b4fabbd5ae7e0ba9",
+        "confidence": 1.0,
+        "culprit_column": "source_path",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.envelope_schema@b4fabbd5ae7e0ba9"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t266",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "b2d802b84aeb255d",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:b2d802b84aeb255d"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "b2d802b84aeb255d",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:b2d802b84aeb255d"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t267",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "0d71aa31e2930e0b",
+        "confidence": 1.0,
+        "culprit_column": "recovery_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@0d71aa31e2930e0b"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "0d71aa31e2930e0b",
+        "confidence": 1.0,
+        "culprit_column": "recovery_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@0d71aa31e2930e0b"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t275",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "d1dffbb59927b45c",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@d1dffbb59927b45c",
+          "ev:batch:d1dffbb59927b45c"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "d1dffbb59927b45c",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@d1dffbb59927b45c",
+          "ev:batch:d1dffbb59927b45c"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t279",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "94975c72f1313a21",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@94975c72f1313a21",
+          "ev:batch:94975c72f1313a21"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "94975c72f1313a21",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@94975c72f1313a21",
+          "ev:batch:94975c72f1313a21"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t303",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "backfill_marts",
+        "batch_id": "eff6e967b19ab9b3",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@eff6e967b19ab9b3"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "backfill_marts",
+        "batch_id": "eff6e967b19ab9b3",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@eff6e967b19ab9b3"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t339",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "f1dee579108c4a14",
+        "confidence": 1.0,
+        "culprit_column": "recovery_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@f1dee579108c4a14"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "f1dee579108c4a14",
+        "confidence": 1.0,
+        "culprit_column": "recovery_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@f1dee579108c4a14"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t348",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "backfill_marts",
+        "batch_id": "fc0fad0011be4fa2",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@fc0fad0011be4fa2"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "backfill_marts",
+        "batch_id": "fc0fad0011be4fa2",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@fc0fad0011be4fa2"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t355",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "101b40e57761be03",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@101b40e57761be03",
+          "ev:batch:101b40e57761be03"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "101b40e57761be03",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@101b40e57761be03",
+          "ev:batch:101b40e57761be03"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t404",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "backfill_marts",
+        "batch_id": "547965f295b3826a",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@547965f295b3826a"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "backfill_marts",
+        "batch_id": "547965f295b3826a",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@547965f295b3826a"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t471",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "72fbef002ddc6579",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@72fbef002ddc6579",
+          "ev:batch:72fbef002ddc6579"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "72fbef002ddc6579",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@72fbef002ddc6579",
+          "ev:batch:72fbef002ddc6579"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t482",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "48fd46b201fd6b23",
+        "confidence": 1.0,
+        "culprit_column": "passed",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@48fd46b201fd6b23"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "48fd46b201fd6b23",
+        "confidence": 1.0,
+        "culprit_column": "passed",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@48fd46b201fd6b23"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t519",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "dcd19c56fa5fa2c6",
+        "confidence": 1.0,
+        "culprit_column": "run",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@dcd19c56fa5fa2c6"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "dcd19c56fa5fa2c6",
+        "confidence": 1.0,
+        "culprit_column": "run",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "null_explosion",
+        "evidence_ids": [
+          "ev:dq:completeness@dcd19c56fa5fa2c6"
+        ],
+        "schema_version": 1,
+        "summary": "Rule completeness_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t539",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "8b4003f8d77266ff",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@8b4003f8d77266ff",
+          "ev:batch:8b4003f8d77266ff"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "8b4003f8d77266ff",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@8b4003f8d77266ff",
+          "ev:batch:8b4003f8d77266ff"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t549",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "0c6cad223f62cec3",
+        "confidence": 1.0,
+        "culprit_column": "region",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@0c6cad223f62cec3"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "0c6cad223f62cec3",
+        "confidence": 1.0,
+        "culprit_column": "region",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@0c6cad223f62cec3"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t565",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "127c10d28ea40ece",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@127c10d28ea40ece",
+          "ev:batch:127c10d28ea40ece"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "127c10d28ea40ece",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@127c10d28ea40ece",
+          "ev:batch:127c10d28ea40ece"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t597",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "e5472158e193da82",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@e5472158e193da82",
+          "ev:batch:e5472158e193da82"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "e5472158e193da82",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@e5472158e193da82",
+          "ev:batch:e5472158e193da82"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t621",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "escalate",
+        "batch_id": "5986e3cad633b216",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:3c16028a-3324-4c44-a17b-d75bf087cc94"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "escalate",
+        "batch_id": "5986e3cad633b216",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:3c16028a-3324-4c44-a17b-d75bf087cc94"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t638",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "b5fc367f59997e66",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:b5fc367f59997e66"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "b5fc367f59997e66",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:b5fc367f59997e66"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t662",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "9929b2021699f6b1",
+        "confidence": 1.0,
+        "culprit_column": "detection_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@9929b2021699f6b1"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "9929b2021699f6b1",
+        "confidence": 1.0,
+        "culprit_column": "detection_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@9929b2021699f6b1"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t679",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "a702d059c734c5bd",
+        "confidence": 1.0,
+        "culprit_column": "detection_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@a702d059c734c5bd"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "a702d059c734c5bd",
+        "confidence": 1.0,
+        "culprit_column": "detection_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "unit_change",
+        "evidence_ids": [
+          "ev:dq:distribution@a702d059c734c5bd"
+        ],
+        "schema_version": 1,
+        "summary": "Rule distribution_block of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t735",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "escalate",
+        "batch_id": "d400eddd10f6100a",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:1296897c-0d0b-43fc-83aa-6c6a248b4d02"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "escalate",
+        "batch_id": "d400eddd10f6100a",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:1296897c-0d0b-43fc-83aa-6c6a248b4d02"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t743",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "escalate",
+        "batch_id": "d8fa9a8bfd7f98de",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:46d8a0d4-a8fd-4347-b2cf-b35f48c62135"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "escalate",
+        "batch_id": "d8fa9a8bfd7f98de",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:46d8a0d4-a8fd-4347-b2cf-b35f48c62135"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t745",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "3a770cd7faee28e1",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@3a770cd7faee28e1",
+          "ev:batch:3a770cd7faee28e1"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "3a770cd7faee28e1",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@3a770cd7faee28e1",
+          "ev:batch:3a770cd7faee28e1"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t747",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "escalate",
+        "batch_id": "b7f5c7bda07a4bd4",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:98ac6723-43e0-4592-859e-fa6a7bd61f51"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "escalate",
+        "batch_id": "b7f5c7bda07a4bd4",
+        "confidence": 1.0,
+        "culprit_column": "landed_at",
+        "culprit_table": "rl_ops.ops_batches",
+        "diagnosis": "upstream_outage",
+        "evidence_ids": [
+          "ev:athena:98ac6723-43e0-4592-859e-fa6a7bd61f51"
+        ],
+        "schema_version": 1,
+        "summary": "Rule freshness_window_exceeded of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t761",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "7e4be55173061db8",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@7e4be55173061db8",
+          "ev:batch:7e4be55173061db8"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "7e4be55173061db8",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@7e4be55173061db8",
+          "ev:batch:7e4be55173061db8"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t773",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "4ad4b9fdc22e344e",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:4ad4b9fdc22e344e"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "4ad4b9fdc22e344e",
+        "confidence": 1.0,
+        "culprit_column": "event_id",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "duplicate_batch",
+        "evidence_ids": [
+          "ev:batch:4ad4b9fdc22e344e"
+        ],
+        "schema_version": 1,
+        "summary": "Rule published_zero_new_rows of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t786",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "keep_quarantined",
+        "batch_id": "51ae9bd04dcd2d5d",
+        "confidence": 1.0,
+        "culprit_column": "recovery_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@51ae9bd04dcd2d5d"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "keep_quarantined",
+        "batch_id": "51ae9bd04dcd2d5d",
+        "confidence": 1.0,
+        "culprit_column": "recovery_seconds",
+        "culprit_table": "rl_raw.events",
+        "diagnosis": "schema_drift",
+        "evidence_ids": [
+          "ev:dq:validation.event_schema@51ae9bd04dcd2d5d"
+        ],
+        "schema_version": 1,
+        "summary": "Rule validation_schema_failure of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t861",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "no_action",
+        "batch_id": "a017ae46f0fc56db",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@a017ae46f0fc56db",
+          "ev:batch:a017ae46f0fc56db"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "no_action",
+        "batch_id": "a017ae46f0fc56db",
+        "confidence": 1.0,
+        "culprit_column": null,
+        "culprit_table": null,
+        "diagnosis": "nothing_wrong",
+        "evidence_ids": [
+          "ev:dq:all@a017ae46f0fc56db",
+          "ev:batch:a017ae46f0fc56db"
+        ],
+        "schema_version": 1,
+        "summary": "Rule no_rule_fired of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t874",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    },
+    {
+      "config": "A",
+      "cost_usd": "0",
+      "final": {
+        "action": "backfill_marts",
+        "batch_id": "0fceb0a797573ecc",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@0fceb0a797573ecc"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "model_calls": 0,
+      "raw": {
+        "action": "backfill_marts",
+        "batch_id": "0fceb0a797573ecc",
+        "confidence": 1.0,
+        "culprit_column": "occurred_at",
+        "culprit_table": "rl_stg.stg_events",
+        "diagnosis": "late_data",
+        "evidence_ids": [
+          "ev:dq:timeliness@0fceb0a797573ecc"
+        ],
+        "schema_version": 1,
+        "summary": "Rule timeliness_warn of the diagnoser."
+      },
+      "route": "rules",
+      "task_id": "t898",
+      "tool_calls": [],
+      "trial": 1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "violations": []
+    }
+  ]
+}
