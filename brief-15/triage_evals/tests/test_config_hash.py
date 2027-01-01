@@ -155,6 +155,17 @@ def test_a_list_that_is_not_the_named_files_is_an_error(tree, change):
     assert not isinstance(refused.value, config_hash.NotReady)
 
 
+@pytest.mark.parametrize("content", [b"prompt: [\n", b"\xff\xfe", None], ids=["no YAML", "no UTF-8", "missing"])
+def test_a_list_that_cannot_be_read_is_an_error_with_its_name(tree, content):
+    """The gate prints a ConfigInputError as a line of rule 1. Anything else would be a traceback."""
+    (tree / "inputs.yaml").unlink()
+    if content is not None:
+        (tree / "inputs.yaml").write_bytes(content)
+    with pytest.raises(config_hash.ConfigInputError, match="inputs.yaml is missing or cannot be read") as refused:
+        hashed(tree)
+    assert not isinstance(refused.value, config_hash.NotReady)
+
+
 def test_the_command_prints_the_hash_or_what_is_missing(tree, capsys):
     assert config_hash.main([], tree / "inputs.yaml", tree) == 0
     assert capsys.readouterr().out == f"cfg-{hashed(tree)[:12]} {hashed(tree)}\n"

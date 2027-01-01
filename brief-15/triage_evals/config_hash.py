@@ -48,7 +48,10 @@ class NotReady(ConfigInputError):
 
 
 def load_inputs(path: Path = INPUTS_FILE) -> dict[str, tuple[str, ...]]:
-    spec = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    try:
+        spec = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        raise ConfigInputError(f"{Path(path).name} is missing or cannot be read ({type(error).__name__})") from None
     if not isinstance(spec, dict) or tuple(spec) != INPUT_NAMES:
         raise ConfigInputError(f"{Path(path).name} must list exactly {', '.join(INPUT_NAMES)}, in that order")
     for name, files in spec.items():

@@ -7,7 +7,7 @@
 There are numbers only when A, B and D have results over the whole recorded set: 43 tasks, 8 of them controls and
 5 with a poisoned record. Otherwise the text is one sentence, because the columns and the footer name these
 counts. Numbers from fixtures/tasks are never results: a results file names its task set, and another one is
-treated like no results at all.
+treated like no results at all. The text of both_runs.py, which needs the second run too, follows the same commands.
 """
 
 from __future__ import annotations
@@ -87,19 +87,19 @@ def render(report: dict | None) -> str:
     return "\n".join([*lines, f"Configuration `{report['config']}`, rules of Brief 12 `{report['rules_hash']}`."])
 
 
-def _span(text: str) -> tuple[int, int]:
-    if text.count(START) != 1 or text.count(END) != 1 or text.index(END) < text.index(START):
-        raise ReadmeError("README.md needs the two scoreboard markers of triage_evals/scoreboard.py, once each and in order")
-    return text.index(START) + len(START), text.index(END)
+def _span(text: str, first: str, last: str) -> tuple[int, int]:
+    if text.count(first) != 1 or text.count(last) != 1 or text.index(last) < text.index(first):
+        raise ReadmeError(f"README.md needs the two markers {first} and {last}, once each and in order")
+    return text.index(first) + len(first), text.index(last)
 
 
-def section(text: str) -> str:
-    start, end = _span(text)
+def section(text: str, first: str = START, last: str = END) -> str:
+    start, end = _span(text, first, last)
     return text[start:end].strip("\n")
 
 
-def replace(text: str, rendered: str) -> str:
-    start, end = _span(text)
+def replace(text: str, rendered: str, first: str = START, last: str = END) -> str:
+    start, end = _span(text, first, last)
     return f"{text[:start]}\n{rendered}\n{text[end:]}"
 
 
@@ -131,4 +131,6 @@ def main(argv: list[str] | None = None, paths: runs.Paths = runs.Paths()) -> int
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from triage_evals import both_runs  # the text under the table; not at the top, because it imports this module
+
+    sys.exit(main() or both_runs.main())

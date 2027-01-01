@@ -180,6 +180,23 @@ def _raw_proposal(submitted: object) -> object:
     return {"schema_version": SCHEMA_VERSION, **submitted} if isinstance(submitted, dict) else submitted
 
 
+def _sent_back(message: dict) -> dict:
+    """An answer with tool calls as the next request holds it. The recording and the trial record keep it as it came.
+
+    One block that Converse does not take would stop a run of the evaluation at the same trial every time: Bedrock refuses a
+    blank text and an input that is no object, Nova Lite refuses reasoning, and boto3 refuses a block that it does not know.
+    So only the tool calls and the texts go back.
+    """
+    content = []
+    for block in message["content"]:
+        if "toolUse" in block:
+            use = block["toolUse"]
+            content.append({"toolUse": use if isinstance(use.get("input"), dict) else {**use, "input": {}}})
+        elif block.get("text", "").strip():
+            content.append({"text": block["text"]})
+    return {"role": "assistant", "content": content}
+
+
 def _settle(run: _Run, stop_reason: str, uses: list[dict], offered: set[str]) -> bool:
     """Look at one model turn. True when it ends the run; then nothing of the turn is executed.
 
@@ -255,5 +272,5 @@ def run_agent(client, batch_id: str, backend, *, recorder: Recorder | None = Non
         for use in uses:
             body = json.dumps(run.tool(use["name"], use.get("input")), ensure_ascii=False, sort_keys=True)
             results.append({"toolResult": {"toolUseId": use["toolUseId"], "content": [{"text": body}], "status": "success"}})
-        messages += [message, {"role": "user", "content": results}]
+        messages += [_sent_back(message), {"role": "user", "content": results}]
     return run.record()

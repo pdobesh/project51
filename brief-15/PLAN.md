@@ -83,8 +83,6 @@ Nic z toho nebrání pushi. Další kolo kontrol se na pokyn ownera nespouští.
 - Vypršení času a přerušené spojení s Bedrockem se od 31. 12. 2026 opakují, nejvýš šestkrát (`triage_agent/bedrock.py`);
   ztracená odpověď se může platit dvakrát.
 - `write_action.sql` uloží vadný čas jako NULL a report pak odmítne celý soubor; nastane jen u ručně spuštěné akce.
-- `evals/column_injection/README.md`, krok 1: příkaz drillu je ještě pro PowerShell. Úpravu zastavilo pravidlo
-  `*data_drill*--operator-profile*` v `.claude/settings.json`; o zúžení rozhodne owner a Brief 11.
 
 ## Předpoklady a co se znovu použije
 

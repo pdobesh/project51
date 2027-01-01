@@ -66,7 +66,8 @@ def _open(recording: Path, full: str, run: int, ids: list[str], write: bool = Tr
     """The start time of the recording: a new one, or the one that is continued. Without `write` it only checks."""
     path = recording / "manifest.json"
     if not path.is_file():
-        if recording.exists() and any(recording.iterdir()):
+        left = f"{path.name}.part"  # of a start that was cut off before the first call; writing the manifest replaces it
+        if recording.exists() and any(file.name != left for file in recording.iterdir()):
             raise RecordingError(f"{recording.name} has files and no manifest; look at it before you delete it")
         started = _now()
         if write:

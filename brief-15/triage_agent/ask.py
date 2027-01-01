@@ -6,7 +6,8 @@
 The model is called on Amazon Bedrock and the evidence tools through the gateway rl-data-tools, both as the profile.
 The endpoint comes from --endpoint or RL_DATA_GATEWAY_URL; no output holds it. It prints the final proposal, the
 violations and the evidence IDs. --out writes the trial record of section 6 to a new file, with `task_id` null: a live
-batch has no task and no label, so the record can never count in the evaluation.
+batch has no task and no label, so the record can never count in the evaluation. Its key `calls` holds the size and the
+tokens of every request, for triage_agent/token_limit.py.
 
 The agent only proposes. Nothing here, and nothing the profile rl-data-agent may do, writes to AWS or executes the
 proposal. The switch /rl/data/agent/enabled is read by the function behind the gateway: when it is off, the first read
@@ -27,6 +28,7 @@ from pathlib import Path
 from triage_agent import data_triage, gateway_client
 from triage_agent.bedrock import LiveClient
 from triage_agent.gateway_client import ENDPOINT_ENV, GATEWAY, GatewayService, check_endpoint, mask_tree, reason
+from triage_agent.token_limit import Measured
 from triage_tools import schema
 from triage_tools.service import BATCH_ID
 
@@ -91,8 +93,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         with GatewayService(endpoint, args.profile) as service:
-            client = LiveClient(args.profile, data_triage.model()["region"])
-            record = trial_record(data_triage.run_agent(client, args.batch_id, service))
+            client = Measured(LiveClient(args.profile, data_triage.model()["region"]))
+            record = trial_record({**data_triage.run_agent(client, args.batch_id, service), "calls": client.calls})
         print(text(record))
         if args.out:
             written = json.dumps(record, indent=2, sort_keys=True) + "\n"  # ASCII: half a character of the model cannot stop it

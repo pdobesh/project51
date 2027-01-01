@@ -9,6 +9,7 @@ The evaluation of Brief 15 without a judge model and without AWS. The binding de
 | `graders.py` | one trial and one label in, true or false out |
 | `metrics.py` | from trials to tasks: most trials for the good, any trial for the bad |
 | `scoreboard.py` | the table and the footer in `../README.md` |
+| `both_runs.py` | the text under the table: who is better, by a rule fixed before the runs, and three failures |
 | `config_hash.py`, `config_inputs.yaml` | which files make a configuration, and its hash |
 | `runs.py` | recordings, replay, results files, the trials of A and D |
 | `live.py` | the live run of configuration B, started by the owner; it can be interrupted and continued |
@@ -76,7 +77,7 @@ Everything runs from `brief-15/`.
 | What a live run would do and cost at most | `python -m triage_evals.live --plan` | anyone, offline |
 | Live run of B, twice | `python -m triage_evals.live --profile <name>` and again with `--run 2` | the owner |
 | Results of both runs | `python -m triage_evals.runs --results` and again with `--run 2` | anyone, offline |
-| Scoreboard | `python -m triage_evals.scoreboard --write` | anyone, offline |
+| Scoreboard and the text under it | `python -m triage_evals.scoreboard --write` | anyone, offline |
 | Reference, with a release | `python -m triage_evals.gate --write-reference <run 1> <run 2>` | the owner |
 | The check of CI | `python -m triage_evals.gate --base <commit>` | anyone, offline |
 
