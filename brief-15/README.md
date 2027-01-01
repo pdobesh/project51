@@ -88,9 +88,8 @@ The checks of [BRIEF.md](BRIEF.md) on 2027-01-01: 2 of 5 are met.
   only a full set of 43 from `evals/data_incident/tasks/`.
 - **The evaluation does not use the gateway:** it reads the recorded tasks. Through the gateway the agent has read evidence once, in the
   live triage of 2027-01-01. The state machine and `data-action.yml` have never run.
-- **Briefs 12 and 14 are not finished,** and `BRIEF.md` wants both done first. What this brief needs from them is deployed: the pipeline with
-  its drills, the gateway in `ENFORCE`, the switch. Open on 2027-01-01: the drill results of Brief 12 are not on `main`, and Brief 14 has no
-  evaluation yet.
+- **`BRIEF.md` wants Briefs 12 and 14 done first.** What this brief needs from them is deployed: the pipeline with its drills, the gateway in
+  `ENFORCE`, the switch. The drill results of Brief 12 are on `main` since 2027-01-01. Brief 14 had no evaluation yet on that day.
 
 ## Where this differs from the brief
 
