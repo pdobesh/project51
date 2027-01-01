@@ -1,7 +1,8 @@
 """Label the recorded tasks in the terminal instead of reading evidence.json and editing YAML (docs/runbook.md, step 6).
 
     python -m triage_tools.label --round 1    every task without a first round
-    python -m triage_tools.label --round 2    on another day, every task without a second round
+    python -m triage_tools.label --round 2    on another day, every task without a second round (the five of evals/column_injection/ also
+                                              on the same day: snapshot.one_day_is_enough)
     python -m triage_tools.label --settle     after round 2: the final answer where the label is not settled yet
 
 For a person. The owner decided on 2026-12-31 that Claude labels; its answers come through triage_tools/blind_labels.py, which types them
@@ -376,6 +377,14 @@ def _picked(text: str, options: list[str], most: int) -> list[str]:
 # --- label.yaml --------------------------------------------------------------------------------------------
 
 
+def one_day_is_enough(folder: Path) -> bool:
+    """The one of snapshot, for a folder. A task that cannot be read needs two days like every other."""
+    try:
+        return snapshot.one_day_is_enough(snapshot.load_task(folder).snapshot)
+    except snapshot.TaskError:
+        return False
+
+
 def read_label(folder: Path) -> tuple[str, dict]:
     """The text and the content of a label that this tool can continue, with the days as text. Otherwise ValueError."""
     try:
@@ -390,7 +399,8 @@ def read_label(folder: Path) -> tuple[str, dict]:
         raise ValueError("has rounds in another form")
     label["rounds"] = [{**entry, "day": str(entry["day"])} for entry in rounds]
     days = [entry["day"] for entry in label["rounds"]]
-    if len(days) > 2 or days != sorted(set(days)) or not all(service.DAY.fullmatch(day) for day in days):
+    if len(days) > 2 or days != sorted(days) or not all(service.DAY.fullmatch(day) for day in days) \
+            or (len(set(days)) < len(days) and not one_day_is_enough(folder)):
         raise ValueError("needs at most two rounds, on two different days, the first one first")
     if not rounds and any(label[key] for key in ANSWER):
         raise ValueError("has answers without a round")  # begun by hand: not ours to overwrite
@@ -495,12 +505,16 @@ def to_do(folders: dict[Path, dict], step: str, root: Path, day: str) -> tuple[l
         if missing:  # the first answers may not be seen before the second round is over
             print(f"{missing} tasks have no second round yet. First: {COMMAND} --round {1 if unlabelled else 2}")
         return ([], False) if missing else (unsettled(root, list(folders)), True)
-    ready = [folder for folder, label in folders.items() if len(label["rounds"]) == 1 and label["rounds"][0]["day"] < day]
-    early = sum(len(label["rounds"]) == 1 for label in folders.values()) - len(ready)
+    first = {folder: label["rounds"][0]["day"] for folder, label in folders.items() if len(label["rounds"]) == 1}
+    same_day = [folder for folder, given in first.items() if given == day and one_day_is_enough(folder)]
+    ready = [folder for folder, given in first.items() if given < day or folder in same_day]
+    early = len(first) - len(ready)
     if unlabelled:
         print(f"{unlabelled} tasks have no first round yet: {COMMAND} --round 1")
     if early:
         print(f"{early} tasks got their first round today (or their day is later than the clock): refused, round 2 needs another day")
+    if same_day:
+        print(f"{len(same_day)} tasks got their first round today: for them one day is enough (snapshot.one_day_is_enough)")
     return ready, not (unlabelled or early)
 
 

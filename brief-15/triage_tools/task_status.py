@@ -66,20 +66,20 @@ def read(root: Path) -> Status:
     status.recorded = len(folders)
     for folder in folders:
         try:
-            split = snapshot.load_task(folder).split
+            task = snapshot.load_task(folder)
         except snapshot.TaskError as error:
             status.errors += error.problems
             continue
-        status.splits[split] += 1
+        status.splits[task.split] += 1
         label, problems = _label(folder)
         if problems:
-            status.not_complete[folder.name] = "; ".join(problems) if split == "dev" else "held out: the reasons are not printed"
+            status.not_complete[folder.name] = "; ".join(problems) if task.split == "dev" else "held out: the reasons are not printed"
         answer = (label.get("kind"), label.get("diagnosis"))
         if answer in list(PLAN):  # a list compares; a draft can hold values that have no hash
             status.labelled[answer] += 1
         listed = label.get("rounds")
         rounds = [entry for entry in listed if isinstance(entry, dict)] if isinstance(listed, list) else []
-        if len({str(entry.get("day")) for entry in rounds}) == 1:
+        if len({str(entry.get("day")) for entry in rounds}) == 1 and not (len(rounds) > 1 and snapshot.one_day_is_enough(task.snapshot)):
             status.one_round.append(folder.name)
         answers = [(entry.get("diagnosis"), entry.get("culprit_column")) for entry in rounds]
         if any(given != answers[0] for given in answers):

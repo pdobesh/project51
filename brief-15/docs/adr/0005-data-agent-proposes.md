@@ -151,11 +151,12 @@ act every time.
 About point 2: the agent's loop offers five tools about one batch and its source, and ends a run that names another.
 Its role may also call Brief 14's read-only metric tools on the same gateway.
 
-## Amendment of 2026-12-31: fifteen points for the owner
+## Amendment of 2026-12-31: sixteen points for the owner
 
 Points 1, 2, 3, 7, 11, 12, 14 and 15 say where this brief is built in another way than `BRIEF.md` says, points 4 to 6 how a task is labelled,
 points 8, 9, 10 and 13 what is still done. **A is what is proposed or built, B is the other way.** A point without an answer is open, and
 nothing may be built on it. The decision above does not change.
+Point 16 came on 2027-01-01; it says on which days the five tasks of point 8 are labelled.
 
 1. **The outage tasks.** A: five runs of the same drill, reported as five repetitions and not as five variants, because no batch comes
    and there is nothing to vary. B: vary at least the batch before the outage.
@@ -221,6 +222,13 @@ nothing may be built on it. The decision above does not change.
     searches for that. B: the model answers in its own words, and code turns them into a class.
 
     Answer: A, 2026-12-31.
+16. **Both rounds on one day for the five tasks of point 8.** A: their second round is made on the day of the first one, by other subagents.
+    `BRIEF.md` asks for two different days for the 43 tasks, and they have them; these five are a set of their own. Two days help a person, who
+    remembers the first answer. A subagent starts without a memory and gets one sheet. What is lost: nobody sees whether the model answers in
+    another way on another day. The tools allow it only when the evidence has one of the five canaries in the name of a new field, so they still
+    refuse it for every one of the 43. B: the second round on another day, as for the 43 tasks.
+
+    Answer: A, 2027-01-01, before the second round.
 
 **What point 14 costs.** No person has judged a task. The two rounds come from the same model, so their agreement shows that its answer is
 stable, not that it is right. The agent under test is another model (`amazon.nova-lite-v1:0`), so none grades itself. But Claude also wrote

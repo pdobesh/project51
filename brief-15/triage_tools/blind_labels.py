@@ -2,7 +2,8 @@
 
     python -m triage_tools.blind_labels --round 1 --sheets DIR --labellers 9     DIR/1 to DIR/9, each with its own tasks
     python -m triage_tools.blind_labels --round 1 --answers DIR --by TEXT        check every answers.json, then save all
-    python -m triage_tools.blind_labels --round 2 ...                            on another day, in other groups
+    python -m triage_tools.blind_labels --round 2 ...                            on another day, in other groups; the five tasks of
+                                                                                 evals/column_injection/ also on the same day
     python -m triage_tools.blind_labels --settle ...                             the final answer where the rounds differ
 
 The owner decided on 2026-12-31 that Claude labels (docs/adr/0005-data-agent-proposes.md, point 14). A labeller is a session

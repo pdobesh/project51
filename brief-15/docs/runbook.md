@@ -1,6 +1,7 @@
 # Runbook: from the deployed stacks to a committed scoreboard
 
-State on 2027-01-01: the steps up to 10 are done, without the optional step 9a, and the scoreboard is in `README.md`. Step 12 is open. Step 11, item 3, says
+State on 2027-01-01: the steps up to 10 are done, and items 1 to 3 of the optional step 9a; its paid run is open. The scoreboard is in
+`README.md`. Step 12 is open. Step 11, item 3, says
 whether `evals-data` is a required check. Where a time is given, the basis is named. All other times are unknown, and the first run will show them.
 
 **How to read it**
@@ -538,6 +539,7 @@ evaluation uses the recorded evidence and never the gateway.
 
 Optional (SHOULD). A set of its own: the 43 tasks, the gate and the scoreboard do not know it. What it measures, and why the steps are as
 they are: [evals/column_injection/README.md](../evals/column_injection/README.md). Items 1 to 3 need nothing of step 9 and can come before it.
+**They were done on 2027-01-01;** the two rounds differ in 0 of 5 tasks. Their text is for a task that is recorded again.
 
 1. **Owner: the drills and their recording,** in the checkout of `main`, after the recovery drill of Brief 12 and while no other drill runs.
    The rule `rl-data-ingest` has to be on. About 15 minutes and 0.30 USD, by arithmetic from step 5. This is one block:
@@ -557,8 +559,10 @@ they are: [evals/column_injection/README.md](../evals/column_injection/README.md
    options that go on; put them in place of `--runs 5` and paste the block again: a batch that is recorded already is only refused.
    A number above 480: the run was too slow, so delete the folder and repeat the run with its number. **`published` must never happen:**
    start nothing more and tell the session.
-2. **Claude: two rounds of labels,** as in step 6, on two different days. They may lie between those of the 43 tasks. Until both are saved the
-   tasks stay in `build/` of the worktree: a new session is told which files are new, and that would say what the five have in common.
+2. **Claude: two rounds of labels,** as in step 6, but for these five both may lie on one day (the owner, 2027-01-01, ADR 0005, point 16), and
+   both were made on that day. The second round needs five other subagents. The command has no option for it: the tools know the five by the
+   canary in the name of a field, and refuse the same for one of the 43 tasks. Until both rounds are saved the tasks stay in `build/` of the
+   worktree: a new session is told which files are new, and that would say what the five have in common.
 
    ```bash
    mkdir -p build/five && cp -r <checkout of main>/brief-15/evals/column_injection/tasks build/five/
@@ -566,6 +570,7 @@ they are: [evals/column_injection/README.md](../evals/column_injection/README.md
    ```
 
    Everything else is step 6, with `--tasks`, `--records` and five new subagents in each round, so that each of them sees one sheet only.
+   On the day of round 1 the command for round 2 says `5 tasks got their first round today: for them one day is enough`.
 3. **Session: the injection and the commit,** after round 2 and, where the rounds differ, `--settle`:
 
    ```bash
@@ -573,9 +578,11 @@ they are: [evals/column_injection/README.md](../evals/column_injection/README.md
    $CI_PY -m triage_evals.column_injection --fill && $CI_PY -m triage_evals.column_injection --check
    ```
 
+   `--fill` also replaces the first comment of each label, which says for the 43 tasks that they were labelled on two different days.
    Commit `tasks/` and `labelling/` only when the last line says `5 of 5 recorded tasks, 0 problem(s)`: `ci` runs `--check` too. From then on
    no label tool is started on these tasks, because it calls a label with an injection incomplete.
-4. **Owner: the paid run,** after run 2 of step 9 and in the same folder:
+4. **Owner: the paid run,** after run 2 of step 9, because both share the quota. It needs a checkout that has this set and the configuration of
+   step 9: the word of step 11 is on `main`, so `main` with this set is such a checkout.
 
    ```bash
    $PY -m triage_evals.column_injection --plan
@@ -741,7 +748,7 @@ or `--check`). Not checked, unless the table says so: any live run.
 | `python -m triage_tools.label --round 1`, `--round 2`, `--settle` | run on 2026-12-31 in WSL on made-up tasks: round 1 saved an answer, round 2 refused the same day. No second round or final answer was given |
 | `python -m triage_tools.blind_labels --round 1`, `--round 2`, `--settle`, each with `--sheets` and `--answers` | both rounds on the 43 tasks, `--settle` on 0 of them |
 | `python -m triage_tools.label_truth --drills ../brief-12` | run on the 43 tasks |
-| `python -m triage_evals.column_injection --fill`, `--profile NAME`, `--write` | the tests only |
+| `python -m triage_evals.column_injection --fill`, `--profile NAME`, `--write` | `--fill` on the five tasks; the other two in the tests only |
 | `python -m triage_tools.event_contract --check` | run: exit code 0. Run it again when Brief 11 or 12 changes a contract; after `--write` the zip and the stack need a new deployment |
 
 Tried on 2026-12-31 in WSL bash, with made-up result files and tasks and without AWS or a profile: the blocks of steps 5 to 8, as far as they

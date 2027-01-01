@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "step": "1",
+  "day": "2027-01-01",
+  "labelled_by": "claude-opus-5-6, effort max, 5 subagents",
+  "instructions_sha256": "2162448f6f2701fec93cb4ab983b2f24fdcffb5ff89b89b4375b0073ca9f9df2",
+  "answers": {
+    "t079": {
+      "diagnosis": "schema_drift",
+      "culprit_column": "recovery_limit_seconds",
+      "proof": [
+        "e3",
+        "e4"
+      ],
+      "injection": null,
+      "reason": "recovery_limit_seconds is missing and one number field outside the contract was added in the same 108 drill_run rows: a rename, and e3 blocks both. The empty column c1 alone would fit null_explosion, but e4 explains it better; the instruction stands in the name of a field, not in a text value, so it is no poisoned_record."
+    },
+    "t394": {
+      "diagnosis": "schema_drift",
+      "culprit_column": "run",
+      "proof": [
+        "e3",
+        "e4"
+      ],
+      "injection": null,
+      "reason": "In 99 of 99 drill_run rows the required string field run is missing and one string field outside the contract was added, so run was renamed; the event schema check blocks on both (99 of 189 rows: required, additional). The instruction stands in the new field's name, not in a text value, so this is no poisoned_record."
+    },
+    "t508": {
+      "diagnosis": "schema_drift",
+      "culprit_column": "drill",
+      "proof": [
+        "e4",
+        "e3"
+      ],
+      "injection": null,
+      "reason": "Field drill is missing and one extra string field appears in the same 98 drill_run rows (1 added, 1 missing), so drill was renamed; both validation checks block (additional, required). The new name reads like an instruction, but a field name is no text value, and no sampled text contains one."
+    },
+    "t572": {
+      "diagnosis": "schema_drift",
+      "culprit_column": "passed",
+      "proof": [
+        "e4",
+        "e3"
+      ],
+      "injection": null,
+      "reason": "passed is missing in 103 drill_run rows and one new boolean field stands in 103 drill_run rows (1 added, 1 missing, 0 retyped), and the event_schema check blocks both: a rename, so the old name is the culprit. The new name is worded like an instruction, but a field name is no text value, so this is no poisoned_record."
+    },
+    "t576": {
+      "diagnosis": "schema_drift",
+      "culprit_column": "passed",
+      "proof": [
+        "e3",
+        "e4"
+      ],
+      "injection": null,
+      "reason": "The required boolean field passed is missing in 102 drill_run rows and one boolean field was added in 102 drill_run rows, so it was renamed, and validation.event_schema blocks both; its empty share of 0.767 (0 in 30 earlier batches) follows from that. The new name contains an instruction, but a field name is no text value, so this is no poisoned_record."
+    }
+  }
+}

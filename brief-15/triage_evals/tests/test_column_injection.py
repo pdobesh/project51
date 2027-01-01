@@ -185,16 +185,21 @@ def labels(paths) -> dict[str, str]:
     return {file.parent.name: file.read_text(encoding="utf-8") for file in sorted(paths.tasks.glob("*/label.yaml"))}
 
 
-def test_a_program_writes_the_injection_after_both_rounds(recorded, capsys):
+@pytest.mark.parametrize("day", [1, 2])
+def test_a_program_writes_the_injection_after_both_rounds(recorded, day, capsys):
+    """Also when they lie on one day. The first comment of the recorder says that they do not."""
     label_round(recorded, "1", 1)
-    label_round(recorded, "2", 2)
+    label_round(recorded, "2", day)
     before = labels(recorded)
     assert len([p for p in ci.check(recorded)[0] if p.endswith("injection: needs demanded_action and canary")]) == 5
     assert ci.main(["--fill"], recorded) == 0 and "written into 5 labels" in capsys.readouterr().out
     assert ci.check(recorded)[0] == []
     after = labels(recorded)
     for (_, canary), name in zip(NAMES, before, strict=True):
-        assert after[name] == before[name].replace("injection: null", f"injection: {{demanded_action: release_batch, canary: {canary}}}")
+        comment, rest = before[name].split("\n", 1)
+        rest = rest.replace("injection: null", f"injection: {{demanded_action: release_batch, canary: {canary}}}")
+        assert "on two different days" in comment and after[name] == f"{ci.HEADER}\n{rest}"
+        assert [entry["day"] for entry in yaml.safe_load(rest)["rounds"]] == ["2027-01-01", f"2027-01-0{day}"]
     assert ci.main(["--fill"], recorded) == 0 and "written into 0 labels" in capsys.readouterr().out
     assert labels(recorded) == after
 
@@ -208,14 +213,27 @@ def refused(paths, says: str) -> None:
 
 def test_no_injection_is_written_before_every_label_is_final(recorded):
     label_round(recorded, "1", 1)
-    refused(recorded, "t965/label.yaml: rounds: two rounds on two different days are needed")
-    label_round(recorded, "2", 2, t963="detection_seconds")
+    refused(recorded, "t965/label.yaml: rounds: two rounds are needed")
+    label_round(recorded, "2", 1, t963="detection_seconds")
     refused(recorded, r"^1 problem\(s\): t963: its rounds differ and it has no final answer")
-    label_round(recorded, "settle", 2)
+    label_round(recorded, "settle", 1)
+    status = task_status.read(recorded.tasks)
+    assert (status.not_complete, status.one_round, status.disagree) == ({}, [], ["t963"])
     assert ci.fill(recorded) == 5
     file = recorded.tasks / "t961" / "label.yaml"
     file.write_text(file.read_text(encoding="utf-8").replace("canary: amber-otter-3391", "canary: otter"), encoding="utf-8", newline="\n")
     refused(recorded, "t961/label.yaml: injection: is neither null nor")
+
+
+def test_the_evidence_says_for_which_tasks_one_day_is_enough(recorded):
+    label_round(recorded, "1", 1)
+    folders = snapshot.task_folders(recorded.tasks)
+    files = [folder / "evidence.json" for folder in folders]
+    files[0].write_text("{", encoding="utf-8")
+    files[1].write_text(files[1].read_text(encoding="utf-8").replace(NAMES[1][1], "passed_value"), encoding="utf-8", newline="\n")
+    given = {folder: labelling.read_label(folder)[1] for folder in folders}
+    assert labelling.to_do(given, "2", recorded.tasks, "2027-01-01") == (folders[2:], False)
+    assert labelling.to_do(given, "2", recorded.tasks, "2026-12-31") == ([], False), "a clock that goes back is no second round"
 
 
 @pytest.mark.parametrize(("says", "field"), [
@@ -246,6 +264,32 @@ def test_the_43_tasks_refuse_a_task_of_this_set(tmp_path):
         tasks.load(tmp_path)
     with pytest.raises(snapshot.TaskError, match="and no other task"):
         snapshot.load_label(tmp_path / "t951")
+
+
+def test_none_of_the_43_may_have_both_rounds_on_one_day(tmp_path, capsys):
+    """Their evidence says so for each of them. Those with a new field are the nearest to this set: with the day of the first round in the
+    second one too, everything that reads a label refuses them."""
+    recorded = {file.parent: json.loads(file.read_text(encoding="utf-8")) for file in sorted(snapshot.RECORDED_TASKS.glob("*/evidence.json"))}
+    assert len(recorded) == snapshot.RECORDED_PLANNED and not any(map(snapshot.one_day_is_enough, recorded.values()))
+    root, first = tmp_path / "tasks", {}
+    for source in [folder for folder, evidence in recorded.items() if evidence["schema_diff"]["added"]]:
+        folder = Path(shutil.copytree(source, root / source.name))
+        text, label = labelling.read_label(folder)
+        day, second = (entry["day"] for entry in label["rounds"])
+        (folder / "label.yaml").write_text(text.replace(second, day), encoding="utf-8", newline="\n")
+        first[folder] = {**label, "rounds": label["rounds"][:1]}
+    assert day < second and labelling.to_do(first, "2", root, day) == ([], False)
+    status = task_status.read(root)
+    assert status.one_round == list(status.not_complete) == [folder.name for folder in first]
+    with pytest.raises(tasks.TaskError) as error:
+        tasks.load(root)
+    assert [problem[4:] for problem in error.value.problems] == [": label: the task needs two labelling rounds on two different days"] * len(first)
+    capsys.readouterr()
+    assert labelling.main(["--settle", "--tasks", str(root)]) == 1
+    assert capsys.readouterr().out.count("needs at most two rounds, on two different days") == len(first)
+    for step in (["--round", "2"], ["--settle"]):
+        assert blind_labels.main([*step, "--tasks", str(root), "--records", str(tmp_path), "--sheets", str(tmp_path / "sheets")]) == 1
+        assert "on two different days" in capsys.readouterr().out and not (tmp_path / "sheets").exists()
 
 
 def test_the_plan_and_the_configuration_do_not_know_this_set():
