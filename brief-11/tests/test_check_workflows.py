@@ -178,22 +178,59 @@ def test_a_proposal_equals_the_file_in_the_root():
         assert not copy_in_root.is_file() or copy_in_root.read_bytes() == draft.read_bytes(), draft.name
 
 
+def base_step(job):
+    return next(s for s in yaml.safe_load(TEXT["ci.yml"])["jobs"][job]["steps"] if s.get("name") == "the commit to compare with")
+
+
 def test_the_contract_jobs_compare_with_the_commit_before():
     jobs = yaml.safe_load(TEXT["ci.yml"])["jobs"]
     for name in ("contracts-12", "contracts-14"):
         steps = jobs[name]["steps"]
-        assert jobs[name]["env"] == {"BASE": "${{ github.event.pull_request.base.sha || github.event.before }}"}
-        assert steps[1]["with"]["fetch-depth"] == 0 and steps[-1]["run"] == f"bash brief-{name[-2:]}/ci/contracts.sh"
+        assert "env" not in jobs[name]
+        assert base_step(name)["env"] == {
+            "BEFORE": "${{ github.event.before }}",
+            "PULL_REQUEST_HEAD": "${{ github.event.pull_request.head.sha }}",
+        }
+        assert steps[1]["with"]["fetch-depth"] == 0 and steps[-2] == base_step(name)
+        assert steps[-1]["run"] == f"bash brief-{name[-2:]}/ci/contracts.sh"
         assert name in jobs["ci"]["needs"]
 
 
+def run_base_step(folder, **env):
+    (folder / "env").write_text("")
+    env = {"PATH": os.environ["PATH"], "GITHUB_ENV": str(folder / "env"), **env}
+    result = subprocess.run(["bash", "-e", "-c", base_step("contracts-14")["run"]], env=env, cwd=folder)
+    return result.returncode, (folder / "env").read_text()
+
+
 @pytest.mark.skipif(os.name != "posix", reason="a shell step of the Linux runner")
-@pytest.mark.parametrize(("base", "expected"), [("0" * 40, "BASE=\n"), ("0" * 39 + "a", ""), ("", "")])
-def test_only_the_first_push_has_no_commit_before(tmp_path, base, expected):
-    script = yaml.safe_load(TEXT["ci.yml"])["jobs"]["contracts-14"]["steps"][-2]["run"]
-    (tmp_path / "env").write_text("")
-    subprocess.run(["bash", "-e", "-c", script], env={"BASE": base, "GITHUB_ENV": str(tmp_path / "env")}, check=True)
-    assert (tmp_path / "env").read_text() == expected
+@pytest.mark.parametrize(
+    ("before", "expected"),
+    [("0" * 40, (0, "BASE=\n")), ("0" * 39 + "a", (0, "BASE=" + "0" * 39 + "a\n")), ("", (1, ""))],
+)
+def test_a_push_compares_with_the_commit_before(tmp_path, before, expected):
+    assert run_base_step(tmp_path, GITHUB_EVENT_NAME="push", BEFORE=before) == expected
+
+
+@pytest.mark.skipif(os.name != "posix", reason="a shell step of the Linux runner")
+def test_a_pull_request_compares_with_the_newest_main(tmp_path):
+    def git(*args):
+        command = ["git", "-c", "user.name=test", "-c", "user.email=test@example.com", *args]
+        return subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "first")
+    git("switch", "-q", "-c", "topic")
+    git("commit", "-q", "--allow-empty", "-m", "of the pull request")
+    head = git("rev-parse", "HEAD")
+    git("switch", "-q", "main")
+    git("commit", "-q", "--allow-empty", "-m", "merged by others")
+    newest = git("rev-parse", "HEAD")
+    git("merge", "-q", "--no-ff", "-m", "the merge commit of GitHub", "topic")
+
+    event = {"GITHUB_EVENT_NAME": "pull_request", "BEFORE": ""}
+    assert run_base_step(tmp_path, PULL_REQUEST_HEAD=head, **event) == (0, f"BASE={newest}\n")
+    assert run_base_step(tmp_path, PULL_REQUEST_HEAD=newest, **event) == (1, "")
 
 
 def summary(results: dict) -> int:

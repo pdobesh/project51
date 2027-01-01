@@ -848,7 +848,7 @@ for STACK in brief-15/infra/15-action brief-15/infra/15-triage brief-14/infra/14
 ```
 
 ```bash
-(cd ../brief-14 && py.exe -3.12 -m tools.package_lambda metric boundary --download)
+(cd ../brief-14 && build/agent-venv/Scripts/python.exe -m tools.package_lambda metric boundary --download)
 ```
 
   For each stack: set the name, `init`, then `destroy`. Change the first line for the next row. Read the plan before you type `yes`: it
