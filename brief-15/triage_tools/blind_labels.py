@@ -16,7 +16,8 @@ A labeller names the diagnosis, the culprit column, the proof and the injection.
 the diagnosis and the state of the batch (point 4 of the ADR), so they are derived here and not asked.
 
 The answers are typed into label.py, so they pass the checks that a person's would. Nothing is saved while one of them fails. Then
-every label.yaml gets its round, and evals/data_incident/labelling/ the answers as they were given, with a reason for each.
+every label.yaml gets its round, and evals/data_incident/labelling/ the answers as they were given, with a reason for each. An import that
+stops before its record is there is taken back, at once or by the next start.
 """
 
 from __future__ import annotations
@@ -30,9 +31,12 @@ import json
 import shutil
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 
+from triage_evals.live import alone
+from triage_evals.runs import FILE_BUSY_S, RecordingError
 from triage_tools import label, leak, snapshot, vocabulary
 
 INSTRUCTIONS = snapshot.ROOT / "evals" / "data_incident" / "LABELLING.md"
@@ -196,35 +200,54 @@ def give(folder: Path, step: str, answer: dict, today: Callable[[], dt.date]) ->
         raise Refused([f"{folder.name}: {'not saved' if not saved else 'more answers than questions'}"])
 
 
-def save(folders: list[Path], step: str, answers: dict[str, dict], today: Callable[[], dt.date], record: Callable[[], None]) -> None:
+def save(folders: list[Path], step: str, answers: dict[str, dict], today: Callable[[], dt.date], record: Path, by: str) -> None:
     """All or nothing. The answers are typed on copies. When all of them fit, the labels of the copies replace those of the tasks, and the
-    record is written. When one of these files cannot be written, every label gets its old text back: half a round cannot be continued."""
-    wrong, labels, done = [], {}, []
+    record is written last. Until it is there, <record>.part holds the old and the new text of every label, and undo() takes the round back:
+    here after an error or Ctrl+C, and at the next start after the process was killed. That needs no answers, so one way serves both."""
+    wrong, labels = [], {}
     with tempfile.TemporaryDirectory() as temporary:
         for folder in folders:
             copy = Path(shutil.copytree(folder, Path(temporary) / "tasks" / folder.name))
-            before = (copy / snapshot.LABEL_FILE).read_bytes()
+            before = (copy / snapshot.LABEL_FILE).read_bytes().decode()
             try:
                 give(copy, step, answers[folder.name], today)
-                labels[folder / snapshot.LABEL_FILE] = before, (copy / snapshot.LABEL_FILE).read_bytes()
+                labels[folder / snapshot.LABEL_FILE] = before, (copy / snapshot.LABEL_FILE).read_bytes().decode()
             except Refused as error:
                 wrong += error.args[0]
     if wrong:
         raise Refused(wrong)
+    part = record.with_name(f"{record.name}.part")
     try:
+        record.parent.mkdir(exist_ok=True)
+        label.write_whole(part, json.dumps({path.parent.name: texts for path, texts in labels.items()}))
         for path, (before, after) in labels.items():
-            if path.read_bytes() != before:
+            if path.read_bytes() != before.encode():
                 raise Refused([f"{path.parent.name}: label.yaml was changed by another program meanwhile"])
-            done.append(path)
-            path.write_bytes(after)
-        record()
-    except BaseException as error:  # also Ctrl+C
-        for path in done:
-            if path.read_bytes() != labels[path][0]:  # the file that refused has its old text still
-                path.write_bytes(labels[path][0])
-        if isinstance(error, OSError):
-            raise Refused([f"{type(error).__name__}: another program may have a label or the record open"]) from None
-        raise
+            label.write_whole(path, after)
+        write_record(record, step, answers, by, today().isoformat())
+    except OSError as error:
+        raise Refused([f"{type(error).__name__}: another program may have a label or the record open, or the disk is full"]) from None
+    finally:
+        undo(part, labels)
+
+
+def undo(part: Path, labels: dict[Path, tuple[str, str]]) -> None:
+    """The end of an import. Without its record every label that has the new text gets the old one back; any other text is not ours. With
+    the record the round is whole. Then <record>.part goes; it stays when a label cannot be written, and the next start tries again."""
+    left = {} if part.with_suffix("").exists() else dict(labels)
+    for wait in (*FILE_BUSY_S, 0):
+        for path, (before, after) in [*left.items()]:
+            with contextlib.suppress(OSError):  # Windows refuses while another program, such as a virus scanner, has the file open
+                if path.is_file() and path.read_bytes() == after.encode():
+                    label.write_whole(path, before)
+                del left[path]
+        if left:
+            time.sleep(wait)
+    if left:
+        raise OSError(f"{', '.join(path.parent.name for path in left)}: label.yaml still has the new text. Close the program that has it open, "
+                      "or make room on the disk")
+    with contextlib.suppress(OSError):  # when it has to stay, it does no harm: the next start deletes it
+        part.unlink()
 
 
 def write_record(path: Path, step: str, answers: dict[str, dict], by: str, day: str) -> None:
@@ -232,8 +255,7 @@ def write_record(path: Path, step: str, answers: dict[str, dict], by: str, day: 
     text = INSTRUCTIONS.read_text(encoding="utf-8")
     record = {"schema_version": 1, "step": step, "day": day, "labelled_by": by,
               "instructions_sha256": hashlib.sha256(text.encode()).hexdigest(), "answers": dict(sorted(answers.items()))}
-    path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps(record, indent=2, ensure_ascii=True) + "\n", encoding="utf-8", newline="\n")
+    label.write_whole(path, json.dumps(record, indent=2, ensure_ascii=True) + "\n")
 
 
 # --- the command -------------------------------------------------------------------------------------------
@@ -258,26 +280,38 @@ def main(argv: list[str] | None = None, today: Callable[[], dt.date] = dt.date.t
         parser.error("--labellers needs 1 or more")
     step = args.round or "settle"
     try:
-        folders = {folder: label.read_label(folder)[1] for folder in snapshot.task_folders(args.tasks)}
-        waiting, _ = label.to_do(folders, step, args.tasks, today().isoformat())
-        if not waiting:
-            raise Refused(["no task is waiting for this step"])
-        if args.sheets:
-            made = write_sheets(waiting, step, args.sheets, args.labellers)
-            print(f"{len(waiting)} sheets for {len(made)} labellers")
-            return 0
-        # The evidence can contradict a final answer too (label.input_problems). Then its task is waiting again, for another record.
-        earlier = len(list(args.records.glob("settle*.json"))) if step == "settle" else 0
-        record = args.records / f"{'settle' if step == 'settle' else f'round{step}'}{f'-{earlier + 1}' if earlier else ''}.json"
-        if record.exists():
-            raise Refused([f"{record.name}: this step has a record already"])
-        answers = read_answers(args.answers, {folder.name for folder in waiting}, step)
-        save(waiting, step, answers, today, lambda: write_record(record, step, answers, args.by, today().isoformat()))
+        with alone(args.records):
+            in_the_set = {folder.name: folder / snapshot.LABEL_FILE for folder in snapshot.task_folders(args.tasks)}
+            for part in sorted(args.records.glob("*.json.part")):
+                texts = json.loads(part.read_text(encoding="utf-8"))
+                if others := sorted(set(texts) - set(in_the_set)):  # names, never paths: this file must not lead to any other file
+                    raise Refused([f"{part.name}: {', '.join(map(ascii, others))}: no task of this set. Is it from an import with other --tasks?"])
+                undo(part, {in_the_set[name]: both for name, both in texts.items()})
+                print(f"{part.name}: an import was cut off;", "its round is whole" if part.with_suffix("").exists() else
+                      "its labels have the old text again, except those that were changed since then")
+            folders = {folder: label.read_label(folder)[1] for folder in snapshot.task_folders(args.tasks)}
+            waiting, _ = label.to_do(folders, step, args.tasks, today().isoformat())
+            if not waiting:
+                raise Refused(["no task is waiting for this step"])
+            if args.sheets:
+                made = write_sheets(waiting, step, args.sheets, args.labellers)
+                print(f"{len(waiting)} sheets for {len(made)} labellers")
+                return 0
+            # The evidence can contradict a final answer too (label.input_problems). Then its task is waiting again, for another record.
+            earlier = len(list(args.records.glob("settle*.json"))) if step == "settle" else 0
+            record = args.records / f"{'settle' if step == 'settle' else f'round{step}'}{f'-{earlier + 1}' if earlier else ''}.json"
+            if record.exists():
+                raise Refused([f"{record.name}: this step has a record already"])
+            answers = read_answers(args.answers, {folder.name for folder in waiting}, step)
+            save(waiting, step, answers, today, record, args.by)
     except (Refused, snapshot.TaskError) as error:
         print(*(error.args[0] if isinstance(error, Refused) else error.problems), "nothing was saved", sep="\n")
         return 1
     except ValueError as error:  # label.read_label; its message says what is wrong with the file
         print(f"a label.yaml {error}", "nothing was saved", sep="\n")
+        return 1
+    except (RecordingError, OSError, KeyboardInterrupt) as error:  # another import is at work, or this one stopped and may not be whole
+        print(str(error) or type(error).__name__, "start the same command again: it first takes back what was saved without a record", sep="\n")
         return 1
     print(f"{len(answers)} answers saved, the record is {record.name}")
     return 0

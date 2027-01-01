@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -333,6 +334,16 @@ def test_a_file_that_is_open_elsewhere_does_not_cost_the_answers(root, capsys, m
     monkeypatch.setattr(Path, "replace", refuse_twice)
     assert run(root, "1", DAY_1, [*answers("t904"), "", ""]) == 0
     assert capsys.readouterr().out.count("not saved (PermissionError)") == 2 and len(stored(root / "t904")["rounds"]) == 1
+
+
+def test_a_label_is_on_the_disk_before_it_replaces_the_old_one(root, monkeypatch):
+    """After a power cut the file has the old text or the new one."""
+    add(root, "t904")
+    done, fsync, replace = [], os.fsync, Path.replace
+    monkeypatch.setattr(os, "fsync", lambda file: done.append("on the disk") or fsync(file))
+    monkeypatch.setattr(Path, "replace", lambda self, target: done.append("renamed") or replace(self, target))
+    assert run(root, "1", DAY_1, answers("t904")) == 0
+    assert done == ["on the disk", "renamed"]
 
 
 def test_an_empty_or_missing_set_is_not_complete(root, capsys):
