@@ -25,6 +25,10 @@ and the agent has never run. So there is no result.**
 There is no result yet: configurations A, B and D have not all run over the whole recorded task set.
 <!-- scoreboard:end -->
 
+<!-- both-runs:start (written by python -m triage_evals.scoreboard --write; do not edit) -->
+Which configuration is better is not said yet: that needs two complete runs of the same configuration.
+<!-- both-runs:end -->
+
 ## Acceptance checks
 
 The checks of [BRIEF.md](BRIEF.md) on 2026-12-31: 1 of 5 is met.

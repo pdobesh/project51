@@ -21,9 +21,9 @@
 
 One exception, as in Brief 10: before the first recording is committed (no recording and no reference.json, now or at
 the base commit) a hash without a recording is a warning in rule 1, because the gate cannot ask for a live run that was
-never made. The exception does not cover a changed configuration once the base commit has recorded tasks: whoever changes
-the prompt then can record it, so the change fails until its recording is committed, also when that is the first one.
-A recording that was started and is not complete fails also then. Deleting the recordings does not open the
+never made. The exception does not cover another hash than the one of the base commit once that commit has recorded tasks:
+whoever changes the prompt then can record it, so the change fails until its recording is committed, also when that is the
+first one. A recording that was started and is not complete fails also then. Deleting the recordings does not open the
 exception again, because the base commit has them; deleting the reference fails rule 2.
 
 Rules 6 and 7 compare with the reference of the base commit, when there is one: a new reference counts from the
@@ -42,6 +42,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
@@ -54,6 +55,7 @@ PASS, WARN, FAIL, SKIP = "PASS", "WARN", "FAIL", "SKIP"
 COMMIT = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
 REFERENCE_COUNTS = ("label_correct", "false_alarm", "tolerance")
 RULER_CODE = ("triage_evals/graders.py", "triage_evals/metrics.py", "triage_evals/gate.py")
+CONFIG_INPUTS = "triage_evals/config_inputs.yaml"
 
 
 class BaseUnknown(RuntimeError):
@@ -116,11 +118,37 @@ def ruler_changes(base: str | None, root: Path = runs.ROOT) -> list[str]:
 
 def configuration_changes(base: str | None, root: Path = runs.ROOT) -> list[str]:
     """The files of the configuration hash that are not those of the base commit. None as long as that commit has no recorded task:
-    then there is nothing to record a changed configuration with."""
+    then there is nothing to record a changed configuration with. None either as long as the hash is the same: a comment in
+    config_inputs.yaml, a BOM or a file mode needs no recording."""
     if not _has_folders(at_base(base, Path(root) / tasks.TASK_SET, root)):
         return []
-    listed = [file for files in config_hash.load_inputs().values() for file in files]
-    return _changed(base, root, "ADMT", "triage_evals/config_inputs.yaml", *listed)
+    changed = _changed(base, root, "ADMT", CONFIG_INPUTS, *_listed(root))
+    return [] if changed and _same_hash(base, root) else changed
+
+
+def _listed(root: Path) -> list[str]:
+    return [file for files in config_hash.load_inputs(root / CONFIG_INPUTS).values() for file in files]
+
+
+def _same_hash(base: str | None, root: Path) -> bool:
+    """Whether the files of the base commit give the same configuration hash as the files here. Its own list, and the files that the
+    list names, come from Git into a folder of their own. No, when one of the two gives no hash."""
+    with tempfile.TemporaryDirectory() as folder:
+        there = Path(folder)
+
+        def fetch(names: list[str]) -> None:
+            for name in names:
+                content = at_base(base, root / name, root)
+                if content is not None:
+                    (there / name).parent.mkdir(parents=True, exist_ok=True)
+                    (there / name).write_bytes(content)
+
+        try:
+            fetch([CONFIG_INPUTS])
+            fetch(_listed(there))
+            return config_hash.config_hash(there / CONFIG_INPUTS, there) == config_hash.config_hash(root / CONFIG_INPUTS, root)
+        except config_hash.ConfigInputError:
+            return False
 
 
 def _has_folders(listed: bytes | None) -> bool:

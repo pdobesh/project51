@@ -255,7 +255,8 @@ only, the same bytes on every computer. Target `evidence` on the gateway `rl-dat
 `triage_agent.gateway_client.GatewayService(endpoint, profile)` has `call(tool, arguments) -> dict` like
 `EvidenceService`, so `run_agent` takes either. It holds one connection and is used in a `with` block. A refusal by Cedar or by the gateway's schema check becomes
 `{"error": "denied", "retryable": false}`; anything else, such as a
-refusal by IAM or a lost connection, is a `GatewayError` and ends the run. The record of a live run has `task_id: null`.
+refusal by IAM or a lost connection, is a `GatewayError` and ends the run. The record of a live run has `task_id: null` and one key more,
+`calls`: `{"characters": 0, "input_tokens": 0, "output_tokens": 0}` for each model call (`triage_agent/token_limit.py`).
 
 ## 9. The approved action (SHOULD)
 

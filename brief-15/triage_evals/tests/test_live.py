@@ -134,6 +134,27 @@ def test_a_trial_file_is_whole_or_not_there(world, monkeypatch):
     assert model.calls == len(world.tasks) * 3 * 2 and list(folder.rglob("*.part")) == []
 
 
+def test_a_first_manifest_that_was_cut_off_does_not_block_the_run(world, monkeypatch):
+    """The window is closed while the first manifest.json is written. The message says that the same command continues."""
+    def interrupted(source, target):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        patch.setattr(runs.os, "replace", interrupted)
+        record(world, Model())
+    folder = world.paths.recording(HASH)
+    assert [path.name for path in folder.iterdir()] == ["manifest.json.part"]
+    assert live.refusal(1, world.paths, lambda: HASH) is None
+    record(world, Model())
+    assert manifest(world)["status"] == "complete" and list(folder.rglob("*.part")) == []
+
+    (folder / "manifest.json").unlink()
+    model = Model()
+    with pytest.raises(runs.RecordingError, match="has files and no manifest"):
+        record(world, model)
+    assert model.calls == 0, "trials without a manifest are not continued"
+
+
 def test_a_file_that_is_open_elsewhere_is_waited_for(tmp_path, monkeypatch):
     real, slept, busy = os.replace, [], [PermissionError, PermissionError]
 

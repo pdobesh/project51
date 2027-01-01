@@ -8,7 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from triage_evals import changed, gate, runs
+import yaml
+
+from triage_evals import changed, config_hash, gate, runs
 
 
 @pytest.fixture(scope="module")
@@ -128,28 +130,61 @@ def test_deleting_the_recordings_does_not_open_the_exception_again(tmp_path):
     assert rule_1("") == [gate.WARN], "without a base there is nothing to compare with"
 
 
-def test_a_changed_prompt_is_seen_as_soon_as_the_base_has_tasks(tmp_path):
-    git, root = partial(git_in, tmp_path), tmp_path / "brief-15"
-    prompt, task = root / "triage_agent/prompt.md", root / "evals/data_incident/tasks/t001/label.yaml"
+PROMPT, LIST = "triage_agent/prompt.md", "triage_evals/config_inputs.yaml"
+LISTED = {name: [f"{name}.txt"] for name in config_hash.INPUT_NAMES} | {"prompt": [PROMPT], "tools": ["one.txt", "two.txt"]}
 
-    def commit(path, text):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+
+@pytest.fixture
+def configured(tmp_path):
+    """A repository with a small configuration: its folder, and a function that commits a file and gives the commit."""
+    git, root = partial(git_in, tmp_path), tmp_path / "brief-15"
+
+    def commit(name, text):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8", newline="\n")
         git("add", ".")
-        git("commit", "--quiet", "-m", path.name)
+        git("commit", "--quiet", "-m", name)
         return git("rev-parse", "HEAD")
 
     git("init", "--quiet")
-    commit(task.parents[1] / "README.md", "no task yet\n")
-    without_tasks = commit(prompt, "one\n")
-    with_tasks = commit(task, "diagnosis: late_data\n")
+    for name in (name for names in LISTED.values() for name in names):
+        commit(name, "one\n")
+    commit(LIST, yaml.safe_dump(LISTED, sort_keys=False))
+    return root, commit
+
+
+def test_a_changed_prompt_is_seen_as_soon_as_the_base_has_tasks(configured):
+    root, commit = configured
+    prompt, inputs = root / PROMPT, root / LIST
+    without_tasks = commit("evals/data_incident/tasks/README.md", "no task yet\n")
+    with_tasks = commit("evals/data_incident/tasks/t001/label.yaml", "diagnosis: late_data\n")
     assert gate.configuration_changes(with_tasks, root) == [], "the prompt is the one of the base"
     prompt.write_text("two\n", encoding="utf-8")
-    assert gate.configuration_changes(with_tasks, root) == ["brief-15/triage_agent/prompt.md"]
+    assert gate.configuration_changes(with_tasks, root) == [f"brief-15/{PROMPT}"]
     assert gate.configuration_changes(without_tasks, root) == [], "nothing to record it with"
     assert gate.configuration_changes("", root) == [], "a run without a base"
     prompt.unlink()
-    assert gate.configuration_changes(with_tasks, root) == ["brief-15/triage_agent/prompt.md"], "a file that is gone is a change"
+    assert gate.configuration_changes(with_tasks, root) == [f"brief-15/{PROMPT}"], "a file that is gone is a change"
+    prompt.write_text("one\n", encoding="utf-8", newline="\n")
+    listed = inputs.read_bytes()
+    inputs.write_bytes(listed.replace(b"- two.txt\n", b""))
+    assert gate.configuration_changes(with_tasks, root) == [f"brief-15/{LIST}"], "a shorter list: the base is hashed with its own one"
+    broken = commit(LIST, "prompt: [\n")
+    inputs.write_bytes(listed)
+    assert gate.configuration_changes(broken, root) == [f"brief-15/{LIST}"], "a base without a hash"
+
+
+@pytest.mark.parametrize("name, change", [
+    (LIST, lambda path: path.write_bytes(path.read_bytes() + b"# a comment\n")),
+    (PROMPT, lambda path: path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())),
+    (PROMPT, lambda path: path.chmod(0o755)),
+], ids=["a comment in the list", "a BOM", "a file mode"])
+def test_the_same_hash_is_no_changed_configuration(configured, name, change):
+    """Nobody has to pay for a recording of the configuration that the base commit has already."""
+    root, commit = configured
+    base = commit("evals/data_incident/tasks/t001/label.yaml", "diagnosis: late_data\n")
+    change(root / name)
+    assert gate.configuration_changes(base, root) == []
 
 
 # --- gate.ruler_changes ---------------------------------------------------------------------------------------

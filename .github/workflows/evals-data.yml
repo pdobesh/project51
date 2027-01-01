@@ -31,15 +31,34 @@ jobs:
       run:
         shell: bash
         working-directory: brief-15
-    env:
-      # The base of the pull request, or the previous commit on main (all zeros for a new branch: then
-      # everything counts as changed).
-      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the gate diffs against the base and reads the reference there
           persist-credentials: false
+
+      # Sets BASE_SHA, the commit that the gate compares with.
+      # - Pull request: the checkout is the merge commit that GitHub made. Its first parent is the newest commit of the base
+      #   branch, its second one the head of the pull request. Not github.event.pull_request.base.sha: that can still be the
+      #   base branch of the day when the pull request was opened, and the gate would also judge what others merged since.
+      # - Push: the commit before it (all zeros for a new branch: then everything counts as changed).
+      # Anything else stops here: without a base the gate takes a missing recording for the time before the first release.
+      - name: the commit to compare with
+        env:
+          BEFORE: ${{ github.event.before }}
+          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base=""
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            base="$BEFORE"
+          elif [ "$(git rev-parse --verify --quiet HEAD^2)" = "${PULL_REQUEST_HEAD:-none}" ]; then
+            base="$(git rev-parse HEAD^1)"
+          fi
+          if [ -z "$base" ]; then
+            echo "::error::no commit to compare with: the checkout is not the merge commit of this pull request; a new push makes a new one"
+            exit 1
+          fi
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

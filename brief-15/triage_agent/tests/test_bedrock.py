@@ -80,6 +80,18 @@ def test_the_text_of_a_model_error_is_recorded_without_an_arn():
     assert live.ask().response == {"error": {"code": bedrock.MODEL_ERROR, "message": "<arn> is not reachable"}} and live.slept == []
 
 
+def test_a_refusal_is_recorded_only_when_the_request_holds_an_answer_of_the_model():
+    """It would be refused every time, so a run of the evaluation would never get past this trial."""
+    question, answer = {"role": "user", "content": [{"text": "x"}]}, {"role": "assistant", "content": [{"text": "yes"}]}
+    first, later = {"messages": [question]}, {"messages": [question, answer, question]}
+    live = Live(AwsError("ValidationException"))
+    assert live.client.converse(later).response == {"error": {"code": "ValidationException", "message": "<arn> is not reachable"}}
+    assert live.slept == [] and len(live.said) == 1 and "arn:" not in live.said[0]
+    for request, code in ((first, "ValidationException"), (later, "AccessDeniedException")):
+        with pytest.raises(AwsError):
+            Live(AwsError(code)).client.converse(request)
+
+
 def test_the_service_gets_exactly_the_request_that_is_recorded():
     """bedrock.py is not in the configuration hash, and a replay sees only the hash of the request."""
     live, messages = Live(AwsError("ThrottlingException"), ANSWER), [{"role": "user", "content": [{"text": "x"}]}]

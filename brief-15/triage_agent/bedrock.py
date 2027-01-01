@@ -10,6 +10,10 @@ LiveClient makes a request again after 1, 2, 4, 8, 16 and 32 s when no answer of
 RETRYABLE, a network error, or a reply of a proxy on the way. None of these is an answer, so a retry chooses between no
 two answers. Amazon may still bill the tokens of an attempt whose answer the network lost; they are in no count of ours.
 After the last attempt it raises, so the trial has no record. ModelErrorException is an answer and is recorded.
+
+A ValidationException is recorded too when the request sends answers of the model back. Another attempt would be refused again,
+so without a record a run of the evaluation would stop at the same trial every time. The first request of a trial holds no
+answer: its refusal is about the account, the model or our own files, and it is raised.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from triage_agent.redact import clean_response
 MIN_INTERVAL_S = 6.5  # the on-demand quota is 10 requests per minute
 BACKOFF_S = (1, 2, 4, 8, 16, 32)
 MODEL_ERROR = "ModelErrorException"  # the model wrote an invalid tool call; an answer, not a failure to retry
+REFUSED = "ValidationException"  # recorded only for a request that holds an answer of the model
 RETRYABLE = ("ThrottlingException", "ServiceUnavailableException", "InternalServerException", "ModelNotReadyException",
              "ModelTimeoutException")
 # botocore's errors without a response of the service, told by their class names: boto3 is optional.
@@ -130,7 +135,10 @@ class LiveClient:
             told = getattr(exc, "response", None) or {}  # botocore's network errors have the attribute, and it is None
             error = told.get("Error", {})
             code, status = error.get("Code"), told.get("ResponseMetadata", {}).get("HTTPStatusCode")
-            if code == MODEL_ERROR:
+            refused = code == REFUSED and any(message["role"] == "assistant" for message in request.get("messages", []))
+            if refused:
+                self._log(f"{code} for a request that holds answers of the model; recorded, and the trial ends as a model error")
+            if code == MODEL_ERROR or refused:
                 return {"error": {"code": code, "message": ARN.sub("<arn>", str(error.get("Message", "")))}}
             if code in RETRYABLE:
                 raise _NoAnswer(code, Throttled) from exc

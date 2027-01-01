@@ -169,6 +169,33 @@ def test_a_recorded_run_replays_to_the_same_result_and_drift_is_found(tmp_path):
         data_triage.run_agent(bedrock.ReplayClient(tmp_path / "run"), BATCH, changed)
 
 
+NO_INPUT = {"toolUseId": "use-0", "name": "get_check_results"}
+USE = {"toolUse": {**NO_INPUT, "input": {"batch_id": BATCH}}}
+SECOND = {"toolUse": {"toolUseId": "use-1", "name": "get_batch_summary", "input": {"batch_id": BATCH}}}
+
+
+@pytest.mark.parametrize(
+    ("came", "sent_back"),
+    [
+        ([{"text": "I read the checks."}, {"text": ""}, USE], [{"text": "I read the checks."}, USE]),
+        ([{"text": " \n"}, USE, SECOND], [USE, SECOND]),
+        ([{"reasoningContent": {"reasoningText": {"text": "[REDACTED]"}}}, USE], [USE]),
+        ([{"SDK_UNKNOWN_MEMBER": {"name": "newKind"}}, USE], [USE]),
+        ([{"toolUse": {**NO_INPUT, "input": "the batch"}}], [{"toolUse": {**NO_INPUT, "input": {}}}]),
+        ([{"toolUse": NO_INPUT}], [{"toolUse": {**NO_INPUT, "input": {}}}]),
+    ],
+    ids=["an empty text", "a blank text and two calls", "reasoning", "a block that boto3 does not know", "an input that is no object", "no input"],
+)
+def test_a_block_that_bedrock_refuses_is_recorded_as_it_came_and_not_sent_back(came, sent_back, tmp_path):
+    """Sent back as it came, it would stop a run of the evaluation at the same trial every time."""
+    first = {**turn(CHECKS), "output": {"message": {"role": "assistant", "content": came}}}
+    live, client = run(first, turn(submit()), recorder=bedrock.Recorder(tmp_path))
+    assert client.requests[1]["messages"][1] == {"role": "assistant", "content": sent_back}
+    assert json.loads((tmp_path / "step1.json").read_text(encoding="utf-8"))["response"] == first
+    assert [call["arguments"] for call in live["tool_calls"]] == [block["toolUse"].get("input") for block in came if "toolUse" in block]
+    assert live["violations"] == [] and data_triage.run_agent(bedrock.ReplayClient(tmp_path), BATCH, Backend()) == live
+
+
 def test_the_live_client_paces_retries_and_keeps_a_model_error():
     class Refused(Exception):
         def __init__(self, code):

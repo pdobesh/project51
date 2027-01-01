@@ -13,7 +13,7 @@ from triage_agent.tests.test_gateway_client import ENDPOINT, IAM_TEXT, POLICY_TE
 
 CHECKS = ("get_check_results", {"batch_id": BATCH})
 LIVE = ["--batch-id", BATCH, "--profile", "owner", "--endpoint", ENDPOINT]
-RECORD_KEYS = {"task_id", "config", "trial", "route", "raw", "final", "violations", "tool_calls", "model_calls", "usage", "cost_usd"}
+RECORD_KEYS = {"task_id", "config", "trial", "route", "raw", "final", "violations", "tool_calls", "model_calls", "usage", "cost_usd", "calls"}
 
 
 @pytest.fixture(autouse=True)
@@ -56,6 +56,8 @@ def test_one_triage_prints_the_proposal_and_writes_the_record(live, capsys, tmp_
     record = json.loads(out.read_text(encoding="utf-8"))
     assert set(record) == RECORD_KEYS and record["task_id"] is None and (record["config"], record["trial"]) == ("B", 1)
     assert record["final"] == {"schema_version": 1, **proposal()}
+    assert [(call["input_tokens"], call["output_tokens"]) for call in record["calls"]] == [(1000, 100), (1000, 100)]
+    assert 0 < record["calls"][0]["characters"] < record["calls"][1]["characters"]
 
 
 def test_neither_the_output_nor_the_file_names_the_gateway_or_the_account(live, capsys, tmp_path):
