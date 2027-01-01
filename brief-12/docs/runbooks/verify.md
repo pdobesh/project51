@@ -1,8 +1,8 @@
 # Checks after each step of the owner's runbook
 
 For the Claude session: what to read after the owner reports a step of [owner.md](owner.md), and what answer to expect.
-None of these commands has been run; nothing of this brief is deployed. The expected answers come from the `.tf`,
-`.asl.json` and Python files. Correct this file after the first real run.
+The brief is deployed since 2026-12-31. Which of these commands were run is not recorded. The expected answers come from the `.tf`,
+`.asl.json` and Python files. Correct a line that turns out wrong.
 
 ## Rules
 
@@ -15,8 +15,8 @@ None of these commands has been run; nothing of this brief is deployed. The expe
 An `AccessDenied` message carries the caller's ARN with the account ID: mask it before quoting or saving it.
 - The blocks are for Git Bash, run from `brief-12/` of the checkout where the owner ran the drills (`build/` and
   `results/` are read there). A shell does not keep variables between calls: start every call with "Setup".
-- The workflows `brief-11-terraform` and `brief-11-dbt-deploy` are planned by Brief 11 and are not in the repository
-  yet. Check their workflow and job names against the files before the first use.
+- The workflows `brief-11-terraform` and `brief-11-dbt-deploy` belong to Brief 11 (`.github/workflows/`). Check their
+  workflow and job names against the files before you use them.
 
 ## Setup
 

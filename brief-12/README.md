@@ -151,8 +151,9 @@ quarantined. The drill runs are not in it. **No file in this repository holds th
   (USD 0.025 per 1,000 transitions, USD 5 per TB, 10 MiB minimum per scanning query), not a bill. Lambda, S3, Glue, events and
   logs are not included.
 - The data scanned grew by about 2 MB with each batch, up to 75 MB.
-- In the drills (this comes from the result files), landing to final status took 31 to 38 seconds for the 21 published batches (median 33) and 9.5 to 28 seconds for the
-  15 quarantined ones (median 23).
+- In the drills outside the recovery drill (this comes from the result files), landing to final status took 31 to 38 seconds for the
+  21 published batches (median 33) and 9.5 to 28 seconds for the 15 quarantined ones (median 23). The three batches of the recovery
+  drill, published and later removed, took 35 to 40 seconds.
 
 ## What it does
 
