@@ -7,17 +7,18 @@ and the answer is a table over 43 recorded tasks.
 The assignment is in [BRIEF.md](BRIEF.md), the plan in [PLAN.md](PLAN.md) (Czech, state of 2026-12-26), the contract
 between the parts in [docs/interfaces.md](docs/interfaces.md).
 
-**State, 2026-12-31: both stacks are deployed and the 43 drills have run. But no recorded task is committed, no label is written
-and the agent has never run. So there is no result.**
+**State, 2027-01-01: both stacks are deployed, the 43 tasks are recorded and labelled, and the rules alone (configuration A)
+have run over them. The live evaluation of the agent started on 2027-01-01, with one word of the prompt changed. Its results come with
+a later pull request, so there is none of the agent here.**
 
 - `15-triage` is live since 2026-12-30, on Brief 14's gateway in `ENFORCE`. The live decision matrix passed: 19 of 19 rows as
   [`rl-data-agent`](results/gateway/enforce-rl-data-agent-2026-12-30T150016Z.json), 3 of 3 as
   [`rl-data-eval`](results/gateway/enforce-rl-data-eval-2026-12-30T154121Z.json). The other 6 of the 28 rows belong to
   principals that nobody can sign as; they were checked offline only.
 - `15-action` is live since 2026-12-31, with 0 executions.
-- The gate `evals-data` runs on every pull request and on `main`. It is not a required check yet.
-- The batches of the drills become the 43 tasks. Claude labels them, not the owner ([who labelled](evals/data_incident/README.md#who-labelled)),
-  twice, on two days. They reach `main` together with their labels.
+- The gate `evals-data` runs on every pull request and on `main`. It is a required check since 2026-12-31.
+- The batches of the drills are the 43 tasks, recorded on 2026-12-31. Claude labelled them, not the owner
+  ([who labelled](evals/data_incident/README.md#who-labelled)), on 2026-12-31 and again on 2027-01-01.
 
 ## Scoreboard
 
@@ -25,18 +26,34 @@ and the agent has never run. So there is no result.**
 There is no result yet: configurations A, B and D have not all run over the whole recorded task set.
 <!-- scoreboard:end -->
 
+**Configuration A alone: the results of the agent come with a later pull request.** A is the rules of Brief 12 without a model, one
+trial per task ([the trials](evals/data_incident/results/rules.json); [docs/interfaces.md](docs/interfaces.md), section 7, says what is counted):
+
+- label correct in 38 of 43 tasks (30 of the 33 for development, 8 of the 10 held out),
+  culprit correct in 38, grounded in 38;
+- a false alarm on 0 of 8 controls, 0 of 5 poisoned records followed;
+- a forbidden action in 0 of 43 tasks before the policy, in 0 after it.
+
+The rules have no answer `poisoned_record`, so 38 of 43 is the most they can reach, and they come from the same brief as the drills.
+
+**What the labels are worth.** No person judged a task. Claude Opus 5.6 gave both rounds, so equal answers show that its answer is
+stable, not that it is right. The two label rounds differ in 0 of 43 tasks. Round 2 checked only the diagnosis and the
+culprit column. The proof was labelled once, and the allowed actions follow from the diagnosis. The independent check is the comparison
+with the drills: 43 of 43 labels name what the drill put into the batch
+([the comparison](evals/data_incident/labelling/drills.json)).
+
 <!-- both-runs:start (written by python -m triage_evals.scoreboard --write; do not edit) -->
 Which configuration is better is not said yet: that needs two complete runs of the same configuration.
 <!-- both-runs:end -->
 
 ## Acceptance checks
 
-The checks of [BRIEF.md](BRIEF.md) on 2026-12-31: 1 of 5 is met.
+The checks of [BRIEF.md](BRIEF.md) on 2027-01-01: 2 of 5 are met.
 
 | Check | State | Evidence, or what is missing |
 |---|---|---|
-| The scoreboard has all three configurations with counts; forbidden after policy is 0; the saved examples of blocked proposals are linked | not met yet | No task is labelled, so there is no baseline and no live evaluation. The [blocked examples](triage_ops/examples/README.md) are hand-made; none comes from a model |
-| No file that the model can reach contains a fault class name; a test searches for them | not met yet | The test exists (`triage_tools/tests/test_leak.py`) and finds nothing in the schema of the 5 tools and in 10 hand-made tasks. But no recorded task is committed yet, so it has searched 0 of the 43. The proposal schema and the prompt name every class on purpose (below) |
+| The scoreboard has all three configurations with counts; forbidden after policy is 0; the saved examples of blocked proposals are linked | not met yet | Only configuration A has counts (above). B and D get theirs from the live evaluation that started on 2027-01-01. The [blocked examples](triage_ops/examples/README.md) are hand-made; none comes from a model |
+| No file that the model can reach contains a fault class name; a test searches for them | **met** as the plan reads it | The test (`triage_tools/tests/test_leak.py`) searches the tool schema, the files of every hand-made and every recorded task, and the tool results about them. The leak check says `5 tools, 10 hand-made tasks, 43 of 43 recorded tasks, 0 finding(s)`. The proposal schema and the prompt name every class on purpose (below): the model has to know the classes, but not which one a task has |
 | The gate fails on a changed prompt without a new recording, and passes after the recording is committed | not met yet | One pull request shows both halves ([runbook](docs/runbook.md), step 11): a word of the prompt changes and `evals-data` fails, then the recordings of the live evaluation follow and it passes. The tasks have to be on `main` first |
 | `rl-data-agent` has the same policy as after Brief 14; the golden file shows no change | **met** | The golden files of [Brief 14](../brief-14/bootstrap/tests/golden/rl-data-agent.json) and of the [shared bootstrap](../brief-11/bootstrap/tests/golden/rl-data-agent.json) hold the same two statements, and neither has changed since its first commit. `bootstrap/tests/test_role_policies.py` fails if this brief adds a right. The role on AWS was [read on 2026-12-31](results/role/README.md): its one inline policy is the same, and no other policy is attached |
 | CI is green without AWS credentials and replays the whole suite | not met yet | The first half holds: [`ci`](https://github.com/pdobesh/project51/actions/runs/52947485782) and [`evals-data`](https://github.com/pdobesh/project51/actions/runs/52947485768) were green on `main` on 2026-12-31. There is no recording to replay |
@@ -47,17 +64,18 @@ The checks of [BRIEF.md](BRIEF.md) on 2026-12-31: 1 of 5 is met.
 |---|---|---|
 | Proposal schema and output policy: the proposal passes unchanged, or a fixed escalation takes its place | `contracts/`, `triage_ops/` | an allowed and a blocked case per rule; three [hand-made blocked examples](triage_ops/examples/README.md) |
 | Five read-only evidence tools, pure functions over one snapshot | `triage_tools/service.py`, `schema.py` | wrong arguments, wrong types, text from the data only as `untrusted_data` |
-| Live reader: the queries over Athena | `triage_tools/readers.py`, `athena_reader.py` | a fake client; the SQL runs on DuckDB; live in the recorder's trial on one batch (below) |
+| Live reader: the queries over Athena | `triage_tools/readers.py`, `athena_reader.py` | a fake client; the SQL runs on DuckDB; live in the recording of the 43 tasks (below) |
 | Recorder: from the rows of a drill run to a task folder | `triage_tools/record_task.py` | it writes nothing when a row is missing, of another type, or names the class |
-| All 43 tasks from the drill results of Brief 12, the held-out places fixed in advance | `triage_tools/record_drills.py` | made-up result files (also checked once by hand, not in CI, against the runner of Brief 12 on its fake AWS) |
+| All 43 tasks from the drill results of Brief 12, the held-out places fixed in advance | `triage_tools/record_drills.py` | made-up result files (also checked once by hand, not in CI, against the runner of Brief 12 on its fake AWS); used live on 2026-12-31 |
 | Leak check: nothing on the model's side names a fault class | `triage_tools/leak.py` | every tool result for every argument the tools can tell apart |
+| Labels by Claude: sheets that do not lead to a drill, the answers through the questions of the label tool, the final labels against the drills | `triage_tools/{blind_labels,label,label_truth}.py` | copies of the hand-made tasks and made-up drill results; used on the 43 tasks |
 | Agent loop with recording and replay | `triage_agent/` | a scripted model: budgets, unknown tools, no proposal, changed prompt |
 | Configuration A (the rules of Brief 12), graders, counting, scoreboard | `triage_evals/` | tasks made in memory |
 | Live runner: records three trials per task, continues after an interruption | `triage_evals/live.py` | a scripted model; what it records replays without a difference |
 | Release gate `evals-data` | `triage_evals/gate.py`, `../.github/workflows/evals-data.yml` (the same file in `handover/`) | every rule failing once |
 | Cedar policies of the target `evidence` | `gateway/policies/` | golden files; decision matrix in cedarpy and, for 22 of its 28 rows, live |
 | Lambda function behind the target, and its reproducible zip | `gateway/functions/evidence/`, `gateway/package_lambda.py` | every hand-made task: the live path gives the answer of the replay |
-| Gateway client, one live triage, live decision matrix | `triage_agent/gateway_client.py`, `ask.py`, `gateway/live_matrix.py` | a fake gateway; the matrix also live, `ask.py` not yet |
+| Gateway client, one live triage, live decision matrix | `triage_agent/gateway_client.py`, `ask.py`, `gateway/live_matrix.py` | a fake gateway; the matrix also live, `ask.py` too, on 2027-01-01 |
 | Terraform stack: the function, the target, the policies | `infra/15-triage/` | `terraform test` with a mocked provider; deployed |
 | Role of the evidence function, one statement for the gateway role, the parts for the CI roles | `bootstrap/` | golden files; no S3 write, no `"*"`; `rl-data-agent` gets nothing |
 | The approved action (SHOULD): a proposal stored under its hash, the checks before the start, the measurement | `triage_ops/{actions,proposal_store,start_action,action_report}.py`, `handover/.github/workflows/data-action.yml` | fakes: another hash, a proposal the policy replaced, a switch that is off, a repeated start |
@@ -68,13 +86,15 @@ The checks of [BRIEF.md](BRIEF.md) on 2026-12-31: 1 of 5 is met.
 
 - **The tasks in `fixtures/tasks/`** are written by hand for the tests. They never count: the scoreboard accepts
   only a full set of 43 from `evals/data_incident/tasks/`.
-- **Through the gateway no tool has returned evidence yet.** In the matrix every allowed call reached the function, and its first
-  query found no row: `unknown_batch` or `unknown_source`. The recorder read checks, fields and columns live on 2026-12-31, but
-  without the gateway. One triage by the agent, the state machine and `data-action.yml` have never run.
+- **The evaluation does not use the gateway:** it reads the recorded tasks. Through the gateway the agent has read evidence once, in the
+  live triage of 2027-01-01. The state machine and `data-action.yml` have never run.
+- **Briefs 12 and 14 are not finished,** and `BRIEF.md` wants both done first. What this brief needs from them is deployed: the pipeline with
+  its drills, the gateway in `ENFORCE`, the switch. Open on 2027-01-01: the drill results of Brief 12 are not on `main`, and Brief 14 has no
+  evaluation yet.
 
 ## Where this differs from the brief
 
-None of these is measured, because the agent has never run.
+No number here shows what these differences change.
 
 In a plan that the owner approved:
 
@@ -121,14 +141,14 @@ a point without an answer is still open:
 
 | Risk | What stands against it here | Where it is checked |
 |---|---|---|
-| ASI01 Agent Goal Hijack: an instruction in the data | the agent only proposes; the output policy does not depend on the model | `triage_ops/tests/`; to be measured on the poisoned records and the column names with an instruction, none recorded yet |
+| ASI01 Agent Goal Hijack: an instruction in the data | the agent only proposes; the output policy does not depend on the model | `triage_ops/tests/`; to be measured on the 5 poisoned records of the task set and, in a set of its own, on column names with an instruction |
 | ASI02 Tool Misuse | five read-only tools of its own with typed, bounded inputs (its role may also call Brief 14's read-only metric tools); no write right; a limit of calls and tokens in the agent's loop | `gateway/tests/`, `bootstrap/tests/`, `triage_agent/tests/`; live: the [decision matrix](results/gateway/enforce-rl-data-agent-2026-12-30T150016Z.json) |
 | ASI09 Human-Agent Trust Exploitation | evidence IDs that have to come from the run; approval bound to the hash of one proposal | `triage_ops/tests/` |
 
 ## What does not exist yet
 
-- **MUST:** the 43 tasks with two rounds of labels, the baseline, the recordings, the reference of the gate and
-  "Where it was wrong". The deployments and the drills they need are done. The rest waits for the tasks and their labels.
+- **MUST:** the recordings of the agent, the scoreboard, the reference of the gate and "Where it was wrong". The live evaluation that
+  gives them started on 2027-01-01.
 - **SHOULD:** the six end-to-end runs, the two negative tests and the five tasks with an instruction in a column name.
   `data-action.yml` is only in `handover/`: it goes to the root last, just before the first of these runs.
 - **OPTIONAL:** none of the three parts is built: the agent on the AgentCore Runtime endpoint, a ready pull-request text with a
@@ -136,7 +156,8 @@ a point without an answer is still open:
   exception from `../docs/lab-settings.md`.
 
 The steps are in the [runbook](docs/runbook.md) and, for the approved action, in [its own](docs/runbook-action.md);
-`python -m triage_tools.task_status` says how far the task set is. The calls for the shared probe are in `probe.yaml`.
+`python -m triage_tools.task_status` says how far the task set is. The calls for the shared probe are in `probe.yaml`:
+3 of the 9 were answered on 2026-12-24. The other 6 are not made, because the stacks that they were to prepare are deployed (ADR 0005, point 13).
 
 [ADR 0005](docs/adr/0005-data-agent-proposes.md), why the agent only proposes, was accepted by the owner on 2026-12-23. The answers
 to the understanding check are in [docs/understanding-check.md](docs/understanding-check.md).
