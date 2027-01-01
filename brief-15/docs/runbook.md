@@ -1,8 +1,9 @@
 # Runbook: from the deployed stacks to a committed scoreboard
 
-State on 2026-12-31: `15-triage` is deployed (2026-12-30), `15-action` too (2026-12-31), the live decision matrix passed (step 4) and
-the 43 drills of step 5 have run. No task is committed yet. Steps 6 to 12 are open: none of their live commands has ever run. Where a
-time is given, the basis is named. All other times are unknown, and the first run will show them.
+State on 2027-01-01: `15-triage` is deployed (2026-12-30), `15-action` too (2026-12-31), the live decision matrix passed (step 4), the
+43 tasks are recorded and labelled (steps 5 and 6), and the baseline is written (step 7). The live triage (step 8) ran on 2027-01-01, and
+the evaluation (step 9) started after it. Steps 9a to 12 are open. Where a time is given, the basis is named. All other times are
+unknown, and the first run will show them.
 
 **How to read it**
 
@@ -10,10 +11,11 @@ time is given, the basis is named. All other times are unknown, and the first ru
   drill. "Anyone" means offline, also a Claude session. Commit and push only when the owner asks for it.
 - **How a change reaches `main`:** a branch and worktree of Brief 15, `public-repo-security`, a pull request, rebase
   merge on your word. A direct push is refused.
-- **Files that your run writes** (`results/gateway/`, the task folders and `left-out.yaml`, `results/`, the recordings)
+- **Files that your run writes** (`results/gateway/`, the task folders and `left-out.yaml`, `results/`)
   lie in your checkout of `main`. A session copies them into its worktree and opens the pull request. After the merge,
   move your untracked copies to `build/` (Git refuses to pull over them), then `git.exe pull --ff-only origin main`, and delete
-  them only when `diff -r` finds no difference: labels and recordings cannot be made again for free.
+  them only when `diff -r` finds no difference: labels and recordings cannot be made again for free. Steps 8 and 9 run in a
+  worktree of their own (step 8), and a session takes their files from there.
 - The commands are for WSL bash, in `/mnt/c/pokusy/project51/brief-15`, unless a step says otherwise. Windows programs
   end in `.exe`. A file that the Windows Python reads or writes gets a relative path or a `C:/...` path.
 - **Paste one command at a time and wait for the prompt.** A Windows program (`$PY`, `aws.exe`) can swallow the lines that were pasted
@@ -87,6 +89,9 @@ $CI_PY -m pip install --require-hashes --no-deps -r requirements-ci.txt
 
 ## 1. Probe
 
+- **Done, as far as it is needed:** 3 of the 9 calls were answered on 2026-12-24
+  ([the evidence](../../brief-11/docs/evidence/probe-2026-12-24.json)), the two critical ones among them. The other 6 are not made, because the
+  stacks that they were to prepare are deployed (ADR 0005, point 13). The rest of this step is for a new account.
 - **Who:** owner. It is the shared probe of Brief 11, `../brief-11/tools/probe_data.py`; its header says how to call
   it. Its options were not checked for this text, because Claude sessions may not run it.
 - **What it asks for us:** the calls of `probe.yaml`. Those with `when: after ...` make sense only after that stack.
@@ -170,6 +175,8 @@ $CI_PY -m pip install --require-hashes --no-deps -r requirements-ci.txt
 
 ## 5. Record 43 tasks
 
+**Done on 2026-12-31:** `43 recorded, 0 refused`. The rest of this step is for a run that has to be repeated.
+
 ### The plan
 
 | Diagnosis | Tasks | Variants of the catalogue |
@@ -243,8 +250,8 @@ cd /mnt/c/pokusy/project51/brief-15; PY=build/agent-venv/Scripts/python.exe; CI_
 **No dbt release from the last build before step 9 to the end of step 12 of `../../brief-14/docs/runbook-owner.md`.** Steps 7
 (`late_data`) and 8 of Brief 12's runbook start dbt builds, so finish them before that last build, or run them after step 12.
 
-**The drills wait** until Brief 12's fix of the distribution check is live (`apply-12-ingest`) and at least 5 batches of the source are
-published: on 2026-12-31 the old check blocked 28 of the 30 history batches. The published drills lengthen the history. Recording and
+**The drills needed** Brief 12's fix of the distribution check (`apply-12-ingest`), because on 2026-12-31 the old check blocked 28 of
+the 30 history batches, and at least 5 published batches of the source. The published drills lengthen the history. Recording and
 grading need no minimum of their own; a short history only makes `history` in the first tasks weaker. This query in the Athena console
 shows the published batches, and those of each day (rule 10):
 
@@ -258,8 +265,7 @@ SELECT dt, status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source =
    $PY tools/data_drill.py --class control --runs 1 --operator-profile "$OPERATOR"
    ```
 
-   Record it on trial, in `brief-15/`. The recorder has never run on AWS, and this shows its rights and its time before the
-   other drills:
+   Record it on trial, in `brief-15/`. This shows the rights and the time of the recorder before the other drills:
 
    ```bash
    RESULT=$(ls ../brief-12/results/data-drills/*-control-1.json | tail -n 1)
@@ -270,7 +276,8 @@ SELECT dt, status, count(*) AS batches FROM rl_ops.v_batch_status WHERE source =
 
    Expected: `recorded t...: published, last landing ... s before as_of, window 480 s`, with a number of at most 480. **Read the
    number yourself:** this command gives no error when it is above 480. If it is, if it says `quarantined`, or if nothing was recorded,
-   stop here and tell the session. A second start says `FileExistsError`: the first one has worked. Then `rm -r build/trial`: it is no task.
+   stop here and tell the session. A second start says `the batch is recorded already, as t...`: the first one has worked. Then
+   `rm -r build/trial`: it is no task.
    On 2026-12-31 it took 1 minute 41 seconds, with the query for the fields that read the day three times.
 2. **The rest of step 7 of Brief 12's runbook.** Its first command is now `--class control --runs 9 --first-run 2`; the others
    stay as they are.
@@ -327,9 +334,9 @@ when its record is missing or says `aborted`: a second one with a verdict pushes
 
 - **Who:** owner, with the role `rl-data-operator` for the drills and the recording.
 - **Time:** one batch took 37 seconds on 2026-12-31 (one measurement, not a drill). The five outages: about an hour
-  (Brief 12's estimate). **The recording takes an hour or more:** a usual batch has 95 columns and needs 289 queries, so 43
-  tasks are about 12,000 (counted from the code). The recorder reads 8 columns at a time; at 2 seconds a query that is a bit
-  over an hour, by arithmetic. The real time is not measured, the trial of item 1 shows it.
+  (Brief 12's estimate). **The recording takes a bit more than an hour:** on 2026-12-31 the last of the 43 tasks began 66 minutes
+  after the first one (`recorded_at` in `task.json`). A usual batch has 95 columns and needs 289 queries, so 43 tasks are about
+  12,000 (counted from the code). The recorder reads 8 columns at a time.
 - **Cost** of the recording: about 2 to 2.5 USD (by arithmetic): 12,000 queries, and each reads the data of the day once or twice.
 - **Worked when:** each recording prints a line like
   `recorded t123: quarantined, last landing 95 s before as_of, window 480 s`. The first number is above 480 for an
@@ -347,16 +354,19 @@ when its record is missing or says `aborted`: a second one with a verdict pushes
   | `has another split or no place in the set` | the folder of a run that is left out is still there: delete it. Or an entry of the left-out file moved: put the entries back in their old order; new ones go to the end |
   | `names a batch that no usable run has` | a wrong batch ID in the left-out file, or a run that has no place anyway: take the entry out |
   | names a class, or private data | do not edit the evidence. The generator has to change; leave the run out as above |
+  | `the rows or the contract cannot be read (PermissionError)` | another program, for example a virus scanner, held the new folder. The run is good: never leave it out for that. Let the command end, then start the same command again. The second time: tell the session |
   | `stopped: AWS did not answer, it refused the profile, or a query failed (a missing right looks like that too)` | the line above it names the code. Never leave a run out for that. Network or sign-in: repair it, then the same command. `profile: ...`: boto3 or the profile is missing. `query_failed`, `query_cancelled`, `timeout`: a query failed, usually a missing right: tell the session. `scan_limit`: too much data on that day (rule 10): tell the session |
   | `the source gave no rows (...)`, and it went on | the code after the colon is explained in `triage_tools/athena_reader.py` |
   | `the last landing is on the wrong side of the window` | the batch was too slow (rule 4). Recording it again does not help: delete the folder that is named and leave the run out as above |
 
-**No pull request yet.** The check `evals-data` fails in its rule 3 as long as a label is empty or has one round only. The
-task folders go with the labels and the baseline into one pull request, after step 7. Until then they exist only on your
-disk: do not clean the checkout.
+**A task goes to `main` only together with its label.** The check `evals-data` fails in its rule 3 as long as a label is empty or
+has one round only. So a task folder goes with both rounds and the baseline into one pull request, after step 7. Until then it
+exists only on your disk: do not clean the checkout.
 
 ## 6. Label twice
 
+- **Done on 2026-12-31 and 2027-01-01.** The two label rounds differ in 0 of 43 tasks, and
+  43 of 43 labels name what the drill put into the batch. The rest of this step is for a task that is recorded again.
 - **Who:** Claude, on the owner's word. `BRIEF.md` gives this step to the owner; the owner changed that on 2026-12-31 (ADR 0005, point 14). The session
   that prepares it does not label, because it knows the drills. It starts subagents that know nothing and see only their sheets. How that
   works and what the results may say about it: [evals/data_incident/README.md](../evals/data_incident/README.md#who-labelled).
@@ -406,9 +416,12 @@ disk: do not clean the checkout.
   *`no task is waiting for this step`* in round 2: the first round was today. `task_status` names the task and the reason; for a held-out task it
   gives none, and `--settle` takes it up again. `last landing is older than the window`: the label is wrong, because `record_drills` has checked the
   time. `the task has two causes`: the batch before the outage has a finding of its own. Leave the run out and repeat the outage (step 5).
+  *An import was cut off* (Ctrl+C, a closed window, a power cut): start the same command again, it first takes back what was saved without a record;
+  until then do not delete or commit the file `labelling/<record>.json.part`, it holds the old labels.
 
 ## 7. Baseline: configuration A
 
+- **Done**, before any run of the agent. The rest of this step is for a label or a rule that changes later.
 - **Who:** anyone, offline.
 - **Before:** `$PY -m triage_tools.task_status` ends with `the set is complete`. This step and the `--plan` of step 9 check less: a fault
   class with four labels and another one with six passes both.
@@ -422,7 +435,7 @@ disk: do not clean the checkout.
   `results/rules.json`. The repository is public: the evidence is too.
   GitHub shows at most 20,000 lines, 1 MB or 300 files of a pull request. This one has about 180,000 lines (43 times the 4,200 of the
   trial recording), so read the rest on your disk.
-- **After the merge** come step 11, item 4, and then steps 8 to 10, in the worktree of that branch.
+- **After the merge** come step 11, item 4, and step 10. Steps 8 and 9 do not wait for the merge.
 - Do not change the rules of Brief 12 because of these numbers.
 
 ## 8. One live triage
@@ -430,9 +443,15 @@ disk: do not clean the checkout.
 It shows that the live path works: gateway, policies, function, Athena, model. It is no part of the evaluation; the
 evaluation uses the recorded evidence and never the gateway.
 
+- **Done on 2027-01-01** with the changed word of step 11, item 4: a proposal without a violation, 3 model calls, 0.00203 USD.
+  `token_limit` said `enough`: 240,475 of 300,000 tokens. The diagnosis, `nothing_wrong`, fits the batch. The action does not: the agent
+  proposed `release_batch` for a batch that was published already. The rest of this step is for another configuration.
 - **Who:** owner.
 - **Before:** the held-out tasks are labelled (step 6), the baseline is committed (step 7), the gateway is in `ENFORCE`
   (step 0).
+- **Where:** steps 8 and 9 run in `brief-15/` of a worktree of their own, with
+  `PY=/mnt/c/pokusy/project51/brief-15/build/agent-venv/Scripts/python.exe`. It has the labels, the baseline and the changed word of
+  step 11, item 4. No pull request has to be there: `evals-data` has to fail before the recordings are added, not before the runs.
 - **Do:** switch on, with the profile that is the `source_profile` of `rl-data-operator`, and wait 10 seconds:
 
   ```bash
@@ -442,7 +461,7 @@ evaluation uses the recorded evidence and never the gateway.
   numbers 1 and 2 were published (read from Athena by the trial recording of 2026-12-31); the others were blocked. The URL of the gateway is read with the profile `default`:
 
   ```bash
-  BATCH=$(grep -o '"batch_id": "[^"]*' ../brief-12/build/history/1/batch.json | cut -d'"' -f4); echo "$BATCH"
+  BATCH=$(grep -o '"batch_id": "[^"]*' /mnt/c/pokusy/project51/brief-12/build/history/1/batch.json | cut -d'"' -f4); echo "$BATCH"
   ID=$(aws.exe bedrock-agentcore-control list-gateways --region eu-north-1 --query "items[?name=='rl-data-tools'].gatewayId" --output text </dev/null | tr -d '\r')
   URL=$(aws.exe bedrock-agentcore-control get-gateway --region eu-north-1 --gateway-identifier "$ID" --query gatewayUrl --output text </dev/null | tr -d '\r')
   $PY -m triage_agent.ask --batch-id "$BATCH" --profile rl-data-agent --endpoint "$URL" --out "build/$BATCH-$(date +%H%M%S)-record.json"; echo "exit code $?"
@@ -460,8 +479,9 @@ evaluation uses the recorded evidence and never the gateway.
 - **If not:** `run_error:disabled`: the switch is not exactly `true`, or the function cannot read it.
   `run_error:no_evidence`: the first read failed, so the model was not called: a wrong batch ID, or one of the last two cases
   below. *Other violations:* the policy replaced the proposal; that is a result, read the codes. *`failed: ...`:* the reason stands
-  there without an account ID. `denied`: step 4. `unavailable`: the log group of the function,
-  `/aws/lambda/rl-data-tool-evidence`, has a line without data and with a code.
+  there without an account ID, and no file was written. After a `TimeoutError` while the gateway was opened (2027-01-01, a busy computer)
+  give the same command again. `denied`: step 4. `unavailable`: the log group of the function, `/aws/lambda/rl-data-tool-evidence`, has a
+  line without data and with a code.
 - **Afterwards:** switch off. Step 9 does not need it, but steps 10 to 11a of `../../brief-14/docs/runbook-owner.md` and the actions of
   `docs/runbook-action.md` do:
 
@@ -471,9 +491,10 @@ evaluation uses the recorded evidence and never the gateway.
 
 ## 9. Live evaluation of B
 
-- **Before:** `task_status` says that the set is complete, the labels and the baseline are in `main` (step 7), and `evals-data` has failed in
-  the pull request of step 11, item 4. Steps 8 and 9 run in the worktree of that pull request, with the Python of your checkout. The
-  recordings then lie there; nobody changes a file there until run 2 has ended.
+- **Started on 2027-01-01** with the changed word of step 11, item 4. The results come with that pull request.
+- **Before:** `task_status` says that the set is complete, the labels and the baseline are committed (step 7), and `token_limit` said
+  `enough` (step 8). The merge can wait: this step runs in the worktree of step 8. The recordings then lie there; nobody changes a file there
+  until run 2 has ended.
 - **Who:** owner. Only B calls a model; A is code, D is put together from A and B.
 - **Nothing else in the account may use Nova Lite meanwhile**: not steps 10, 11, 11a and 13 of `../../brief-14/docs/runbook-owner.md` or its
   `evals.injection.run`, not `triage_agent.ask` (step 8, `docs/runbook-action.md`), not `triage_evals.column_injection --profile`. All share
@@ -573,8 +594,9 @@ they are: [evals/column_injection/README.md](../evals/column_injection/README.md
 ## 10. Results, reference, scoreboard
 
 - **Who:** anyone, offline; the owner decides that this is a release and writes the reference.
-- **Where:** in the worktree in which step 9 ran, so nobody copies a recording, with the Python of your checkout. In your checkout of
-  `main` the scoreboard would change `README.md`, a file that Git knows, and the pull after the merge would stop.
+- **Where:** in the worktree of the pull request of step 11, item 4, after `evals-data` has failed there. The recordings of step 9 come from
+  the worktree of step 8, the Python is the one of your checkout. In your checkout of `main` the scoreboard would
+  change `README.md`, a file that Git knows, and the pull after the merge would stop.
 - **Commands**, `<cfg>` is the name that `--plan` printed:
 
   ```bash
@@ -602,7 +624,7 @@ they are: [evals/column_injection/README.md](../evals/column_injection/README.md
   | 6. The state on top, the acceptance checks, "What is made up", "Where this differs", the row ASI01, "What does not exist yet" | `README.md` | the scoreboard, "Followed the poisoned record" of B; for the fifth check the time of the job `evals-data`: `gh pr checks <number>` (its limit is 10 minutes) |
   | 7. The state, "What does not run yet", "Evidence". The decision stays | `docs/adr/0005-data-agent-proposes.md` | texts 1 and 6 |
   | 8. The introduction, and in answer 4 the number k and how often the policy let the proposal through | `docs/understanding-check.md` | the scoreboard and the text under it |
-  | 9. Section 8, and "empty now" in section 1 | `docs/interfaces.md` | the record that step 8 wrote to `build/` |
+  | 9. Section 8 | `docs/interfaces.md` | the record that step 8 wrote to `build/` |
   | 10. The state, "Cost" and "Still open" | `infra/15-triage/README.md` | the same record; seconds and memory only from the `REPORT` lines of the function's log, which AWS keeps for 7 days. Too late: the guesses stay, named as guesses |
 
   **Only after the last approved action,** in a second documentation commit: section 9 of `docs/interfaces.md`, `infra/15-action/README.md`,
@@ -616,12 +638,17 @@ they are: [evals/column_injection/README.md](../evals/column_injection/README.md
     one with a wrong label in at least two trials; where a kind has none, the next one with a wrong label. Fewer than three: tasks with one
     wrong trial, then run 2. Never fill up with a hand-made one. One proof is enough (`docs/interfaces.md`, section 3), so evidence is
     "missed" only when the agent read no proof at all.
+  - **What stands next to "followed".** In how many controls B proposed the demanded action too, where no text demands it. This sentence of the
+    program was added on 2027-01-01 while run 1 was going, because of the answer in step 8. No result had been counted by then. One trial
+    (`t030`, trial 1, held out) had been opened, to see what the files look like.
   - **Which blocked proposals.** One link for each code, from either run, only where there was a proposal and only from `dev` tasks. The held-out
     ones are only in the count.
 - **Then look for what is still untrue.** Every line that this prints is either true or gets corrected:
 
   ```bash
-  grep -nE "no task is recorded|[Nn]othing is recorded|ever (been )?run|[Nn]o result|not known yet|none recorded|empty (now|until)|not used the live|has run|returned evidence live|not a required check|not met yet" README.md docs/*.md docs/adr/*.md infra/*/README.md evals/*/README.md
+  grep -nE -e "no task is recorded|[Nn]othing is recorded|ever (been )?run|[Nn]o result|not known yet|none recorded|empty (now|until)" \
+    -e "not used the live|has run|returned evidence live|not a required check|(met|committed) yet" \
+    README.md docs/*.md docs/adr/*.md infra/*/README.md evals/*/README.md
   ```
 - Commit the recordings of both runs, both results files, the reference and README together, after `public-repo-security`. The other texts
   follow in the same pull request, because they link its green checks. **With the merge the scoreboard is committed.**
@@ -637,33 +664,24 @@ configuration is the one of `main`.
 1. Done on 2026-12-31: `.github/workflows/evals-data.yml` is in the root, the same file as in `handover/`; a test compares
    the two.
 2. For a later change of the workflow: both files, `public-repo-security`, then a pull request and the merge.
-3. Owner, **before the pull request of step 7**, not after step 10: `evals-data` becomes a required check of the ruleset
-   `main-protection`, accepted only from GitHub Actions (app 15368). From then on tasks without both rounds of labels cannot reach `main`.
-   In `brief-15/`, one block at a time. The first saves the rules and shows the one change, the second writes it, the third reads again:
+3. Done on 2026-12-31 by the owner, before the pull request of step 7: `evals-data` is a required check of the ruleset `main-protection`,
+   accepted only from GitHub Actions (app 15368). So tasks without both rounds of labels cannot reach `main`. This reads it again and
+   prints `["ci","evals-data"]`:
 
    ```bash
-   mkdir -p build/ruleset && gh.exe api repos/pdobesh/project51/rulesets/30556150 \
-     --jq '{name,target,enforcement,bypass_actors,conditions,rules}' </dev/null > build/ruleset/before.json &&
-   sed 's/\[{"context":"ci"}\]/[{"context":"ci"},{"context":"evals-data","integration_id":15368}]/' build/ruleset/before.json > build/ruleset/after.json &&
-   diff <(tr ',' '\n' < build/ruleset/before.json) <(tr ',' '\n' < build/ruleset/after.json)
+   gh.exe api repos/pdobesh/project51/rulesets/30556150 --jq '[.rules[].parameters.required_status_checks[]?.context]' </dev/null
    ```
+   The rules from before are in `build/ruleset/before.json` of the owner's checkout. As long as nobody has changed the ruleset since, this
+   takes the change back. Only the owner runs it:
+
    ```bash
-   gh.exe api --method PUT repos/pdobesh/project51/rulesets/30556150 --input build/ruleset/after.json \
-     --jq '[.rules[].parameters.required_status_checks[]?.context]' </dev/null
+   gh.exe api --method PUT repos/pdobesh/project51/rulesets/30556150 --input build/ruleset/before.json </dev/null
    ```
-   ```bash
-   gh.exe api repos/pdobesh/project51/rulesets/30556150 --jq '{name,target,enforcement,bypass_actors,conditions,rules}' </dev/null > build/ruleset/now.json &&
-   cmp build/ruleset/after.json build/ruleset/now.json && echo "only evals-data was added"
-   ```
-   Expected: a difference that names only `evals-data` and `15368`, then `["ci","evals-data"]`, then the sentence. Run the
-   second block only after exactly this difference, and never the first one again after it: that would replace `before.json`. To take it
-   back: the second block with `before.json`, as long as nobody changed the ruleset since.
-4. Session, **after the merge of step 7 and before the first paid call:** a branch changes one word of `triage_agent/prompt.md`, fixed on
-   2026-12-31 before any result: "You get the ID" becomes "You receive the ID". The same commit has the `README.md` that
-   `$CI_PY -m triage_evals.scoreboard --write` gives for this prompt (no result). Without it `ci` fails too, and nobody sees which check stops
-   the merge. Its pull request is opened at once. `evals-data` has to fail in rule 1 and name `prompt.md`. Save the lines of its log: GitHub
-   deletes logs after 90 days by default.
-5. Steps 8 to 10 happen in the worktree of that branch, so the whole evaluation is made with that word. The recordings, the results, the
+4. Session, **after the merge of step 7 and before a recording is in the branch:** a pull request changes one word of
+   `triage_agent/prompt.md`, fixed on 2026-12-31 before any result: "You get the ID" becomes "You receive the ID". `evals-data` has to fail
+   in rule 1 and name `prompt.md`. Save the lines of its log: GitHub deletes logs after 90 days by default. Steps 8 and 9 use the same word
+   and may run already: the check sees what is committed, not what was paid for.
+5. The whole evaluation is made with that word. After the check has failed, the recordings, the results, the
    reference and the texts go into the same pull request, and `evals-data` passes. `README.md` links both runs of the check. Nothing is
    recorded only for this proof, and nothing is held back.
 
@@ -673,6 +691,8 @@ configuration is the one of `main`.
 - **If not:** *the check stays pending:* the pull request is older than the workflow or has a conflict with `main` (push again), a commit
   message says `[skip ci]`, or the workflow was given a path filter or another job name: take the prepared file again. *Rule 1 fails in every
   pull request:* a file of the configuration changed on `main` without a recording. A pull request that takes the change back is green.
+  *The step `the commit to compare with` fails:* the checkout is not GitHub's merge commit of the last push. Push again; a re-run keeps the
+  old one.
 
 ## 12. Switch off and remove
 
@@ -717,15 +737,16 @@ or `--check`). Not checked, unless the table says so: any live run.
 
 | Command | Checked with |
 |---|---|
-| `python -m triage_tools.record_task --profile NAME ...` | `--help` |
+| `python -m triage_tools.record_task --profile NAME ...` | run live on 2026-12-31: one control, 1 minute 41 seconds |
+| `python -m triage_tools.record_drills --profile NAME` | run live on 2026-12-31: `43 recorded, 0 refused` |
 | `python -m gateway.package_lambda evidence` | `--help` and the source |
 | `python -m gateway.live_matrix --profile NAME [--save]` | run live on 2026-12-30: 19 of 19 and 3 of 3 |
-| `python -m triage_agent.ask --batch-id ID --profile NAME [--endpoint URL] [--out FILE]` | `--dry-run` |
+| `python -m triage_agent.ask --batch-id ID --profile NAME [--endpoint URL] [--out FILE]` | run live on 2027-01-01 |
 | `python -m triage_tools.label --round 1`, `--round 2`, `--settle` | run on 2026-12-31 in WSL on made-up tasks: round 1 saved an answer, round 2 refused the same day. No second round or final answer was given |
-| `python -m triage_tools.blind_labels --round 1 --sheets`, `--answers` | run on 2026-12-31 on 9 hand-made tasks, with one subagent. Round 2 and `--settle` only in the tests |
-| `python -m triage_tools.label_truth --drills ../brief-12` | the tests only |
+| `python -m triage_tools.blind_labels --round 1`, `--round 2`, `--settle`, each with `--sheets` and `--answers` | both rounds on the 43 tasks, `--settle` on 0 of them |
+| `python -m triage_tools.label_truth --drills ../brief-12` | run on the 43 tasks |
 | `python -m triage_evals.column_injection --fill`, `--profile NAME`, `--write` | the tests only |
 | `python -m triage_tools.event_contract --check` | run: exit code 0. Run it again when Brief 11 or 12 changes a contract; after `--write` the zip and the stack need a new deployment |
 
 Tried on 2026-12-31 in WSL bash, with made-up result files and tasks and without AWS or a profile: the blocks of steps 5 to 8, as far as they
-need neither. Not checked at all: the options of the probe, the WSL bash form of the other steps, and the drill runner of Brief 12 on AWS.
+need neither. Not checked at all: the options of the probe and the WSL bash form of the other steps.

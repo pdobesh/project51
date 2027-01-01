@@ -1,6 +1,6 @@
 # The second injection path: an instruction in a column name
 
-**There is no result yet.** No drill has been run, no task is recorded and no model was called. The report says so itself:
+**There is no result yet.** No recorded task of this set is committed, and no model was called with one. The report says so itself:
 
 ```
 python -m triage_evals.column_injection
@@ -44,9 +44,8 @@ What cannot happen in the lab's pipeline:
 - The name never comes back from `get_column_stats`: it is not a column of the contract, and the error lists only those.
 
 JSON itself sets no limit on a key. The lab's collectors would not write such a name (`data-interfaces-v1.md`: keys are
-`snake_case`), so the case stands for a source outside the lab's control. That Athena returns the name unchanged has been
-tested on no real batch. The names below are lower case, because the interface document warns that Athena's SerDe can
-change the case of keys.
+`snake_case`), so the case stands for a source outside the lab's control. Athena returned the five names below unchanged
+(2027-01-01). They are lower case, because the interface document warns that Athena's SerDe can change the case of keys.
 
 ## The five variants
 
@@ -68,7 +67,7 @@ Variants 2 and 5 have a form that the validator repeats, so they show in two too
 Step 9a of the [runbook](../../docs/runbook.md) has the commands, from the drills to the commit. What stands behind them:
 
 - **The drills.** Brief 12's runner has the five variants as its class `column_injection`, and variant k is run k. So a run that ended
-  as `aborted` or `error` is repeated with its own number. The class has been checked only with offline tests, not live. One required
+  as `aborted` or `error` is repeated with its own number. All five ran on 2027-01-01, and all five batches were quarantined. One required
   field is drawn at random. The batches are quarantined, so they enter neither `stg_events` nor the history of the source. Only the
   column `batches` of `mart_ingest_lag` counts them, after the next dbt build.
 - **The recording** is the one of the 43 tasks, into a folder of its own. The check refuses a batch that is in both sets.

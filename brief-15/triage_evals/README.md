@@ -32,8 +32,9 @@ evals/data_incident/
 
 `<cfg>` is `cfg-` and the first 12 digits of the configuration hash.
 
-A **recording** is what happened live and is never written again. `step<k>.json` is the model's answer
-(`triage_agent.bedrock.Recorder`). `trial.json` is the trial record of the live run (docs/interfaces.md, 6, with
+A **recording** is what happened live and is never written again. `step<k>.json` is the model's answer as it
+came (`triage_agent.bedrock.Recorder`). Into the next request go only its tool calls and its texts that are not blank
+(`data_triage._sent_back`). `trial.json` is the trial record of the live run (docs/interfaces.md, 6, with
 `config` = `B`). A **results file** is derived from the recordings and the rules, and can be written again for free.
 The gate replays every trial of run 1 and compares both. It does the same with run 2 only while `reference.json` is new
 (rule 9), so the recording and the results file of run 2 are committed together with the reference.

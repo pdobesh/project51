@@ -14,10 +14,9 @@ two are the same: `triage_evals/tests/test_workflow.py` and `triage_ops/tests/te
 What only the owner does:
 
 1. Done on 2026-12-31: the workflow is on `main`, and its first run there was green.
-2. Open: add `evals-data` as a required check to the ruleset `main-protection`. GitHub offers a check by name only when it
-   has run once, which it has now.
+2. Done on 2026-12-31: `evals-data` is a required check of the ruleset `main-protection`, accepted only from GitHub Actions.
 3. Open: make the live recordings. Until the first recording is committed the gate only warns that there is none, except when a change
-   touches the configuration while the recorded tasks are on `main`: that fails at once. After the first recording (and in any case
+   gives another configuration hash while the recorded tasks are on `main`: that fails at once. After the first recording (and in any case
    once there is a `reference.json`) it fails for every configuration without one.
 
 The job `evals-data` needs no role, no environment, no secret and no repository variable. Its steps are the ones of
@@ -26,6 +25,9 @@ The job `evals-data` needs no role, no environment, no secret and no repository 
 ```
 python -m triage_evals.gate --base "$(git merge-base origin/main HEAD)"
 ```
+
+In a pull request the job compares with the first parent of GitHub's merge commit, which is today's `main`. The command above
+compares with the commit where the branch left `main`. Both judge the same when the branch is up to date.
 
 The acceptance check "a changed prompt fails, the new recording passes" needs one pull request: change
 `triage_agent/prompt.md`, see `evals-data` fail in rule 1, add the recording, the results and the new scoreboard in

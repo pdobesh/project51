@@ -3,8 +3,9 @@
 Date: 2026-12-23. Status: **accepted** by the owner on 2026-12-23. Of the amendment of 2026-12-31 only the points with an answer
 are accepted.
 
-State on 2026-12-31; the decision is unchanged. Nothing here is measured: no task is recorded and no model has been
-called. The evidence tools are deployed since 2026-12-30, and only the live decision matrix has used them. The state machine
+State on 2027-01-01; the decision is unchanged. The 43 tasks are recorded and labelled, and the rules have run over them. The live
+evaluation of the agent started on 2027-01-01, and its results come with a later pull request.
+The evidence tools are deployed since 2026-12-30. The live decision matrix and one live triage have used them. The state machine
 that executes an approved action is deployed since 2026-12-31 and has never run.
 
 ## Context
@@ -70,9 +71,8 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
 - **The approved action in use**: the state machine `rl-data-action` is deployed with 0 executions, and the table
   `rl_ops.ops_actions` exists. The workflow `data-action.yml` is only in `handover/`, so no approval can start an action
   yet. The owner approved `unpublish_batch` for a poisoned record on 2026-12-23.
-- **The live path in use**: the gateway target and the function are deployed, and the gateway is in `ENFORCE`. The live
-  command `triage_agent/ask.py` has never run, so no agent has used the tools.
-- **Every measurement**: 43 tasks, the recordings, the scoreboard, the reference of the release gate.
+- **Every measurement of the agent**: the scoreboard and the reference of the release gate. The live evaluation that gives the recordings
+  started on 2027-01-01.
 
 ## Consequences
 
@@ -142,6 +142,10 @@ act every time.
   `gateway/tests/decision_matrix.yaml`; the golden files in `bootstrap/tests/golden/`. `rl-data-agent` keeps the
   policy of Brief 14, and a test fails if this brief adds a template for it.
 - The live decision matrix of 2026-12-30 in `results/gateway/`: 19 of 19 rows as `rl-data-agent`, 3 of 3 as `rl-data-eval`.
+- The 43 recorded tasks in `evals/data_incident/tasks/`, and the rules alone over them in `evals/data_incident/results/rules.json`.
+- The labels in `evals/data_incident/labelling/` (point 14 below): both rounds come from Claude Opus 5.6, and no person judged a task.
+  The rounds differ in 0 of 43 tasks; round 2 checked only the diagnosis and the culprit column. The independent check is
+  the comparison with the drills: 43 of 43 labels name what the drill put into the batch.
 - Missing until the live evaluation: the scoreboard in `README.md`.
 
 ## Amendment of 2026-12-26, accepted by the owner

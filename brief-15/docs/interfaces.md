@@ -21,7 +21,8 @@ in English. Test account ID: `111122223333`.
 | `infra/15-triage/` | Terraform: the function, the target, the policies |
 | `bootstrap/` | role templates, golden files, `roles.yaml` (format: `../brief-11/PLAN.md` 10.4) |
 | `fixtures/tasks/` | hand-made tasks for tests; never part of a reported number |
-| `evals/data_incident/tasks/` | the 43 recorded tasks (the owner recorded them on 2026-12-31) |
+| `evals/data_incident/tasks/` | the 43 recorded tasks with their labels |
+| `evals/data_incident/labelling/` | the answers of both label rounds with their reasons, and the final labels against the drills |
 | `handover/` | files for places outside `brief-15/`, under their target path |
 
 `triage_evals` and the rest use these names, not `evals`, `ops`, `agent` or `tools`, because Briefs 12
@@ -188,6 +189,9 @@ One JSON object per trial, written by every configuration:
 `raw`: what the model submitted, before the policy: an object, `null` without a proposal, a list when it sent several
 proposals in one turn (such a run always escalates). The graders that read `raw` look at each of them.
 
+`violations`: a `run_error:model_error` is an invalid tool call (`ModelErrorException`) or a conversation that Bedrock refused
+(`ValidationException`); the step file has the code.
+
 `route`: `rules` or `agent`. Configurations: `A` rules, one trial; `B` agent, three trials; `D` rules
 first, the agent only when the rules answer `unknown` or rules with two different labels fire. `unknown`
 does not count as a label here: Brief 12's catch-all rule fires on every quarantined batch and answers it.
@@ -215,13 +219,13 @@ The task is the unit. For B and D:
   refuses a task set with another number.
 - The gate (`triage_evals/gate.py`) lets a missing recording pass with a warning only before the first
   release and while no recording exists: the exception ends at the first recording, also without a reference. It never
-  covers a changed configuration once the base commit has recorded tasks: from then on it can be recorded.
+  covers another configuration hash than the one of the base commit once that commit has recorded tasks: from then on it can be recorded.
 - USD per correct diagnosis: the cost of all trials of the configuration, divided by its "label correct".
 
 ## 8. The live side
 
 Deployed on 2026-12-30. The live decision matrix called every tool through the gateway, but with a batch and a source that
-have no rows; the agent has not used the live side yet. The rule: **a live call and a task go through the same code.** A
+have no rows. The agent used the live side on 2027-01-01. The rule: **a live call and a task go through the same code.** A
 reader returns rows, `triage_tools/assemble.py` turns them into the sections of section 3, `EvidenceService` answers.
 
 | Part | Contract |

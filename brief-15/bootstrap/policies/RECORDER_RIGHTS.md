@@ -2,7 +2,7 @@
 
 **Decided by the owner on 2026-12-24: the role `rl-data-operator`** (option A), with the two statements of
 `rl-data-operator.brief-15.json.tftpl`. Deployed with the shared bootstrap on 2026-12-26
-(`../brief-11/docs/runbook-owner.md`, step 6). The recorder has never run, so nothing has used them yet.
+(`../brief-11/docs/runbook-owner.md`, step 6). The recorder has used them since 2026-12-31.
 
 `python -m triage_tools.record_task --profile <name>` reads one batch from Athena and writes the task on the owner's
 computer.
@@ -41,7 +41,7 @@ The reading statements of `rl-data-tool-evidence` without the switch and the log
 and has the `Deny` on `source=data_drill_results`, so it is the narrower one. The price: a new name to approve in
 `reference-data-stack.md`, one more role and one more profile, for a job that the owner runs by hand.
 
-## What only the first run will show
+## What the first run showed
 
-Whether Athena needs one more action for the first query, for example `glue:GetPartitions` on `rl_raw`. The
-table uses partition projection, and `rl-data-tool-evidence` has the same short list. The first run will show it.
+Athena needed no other action, also not `glue:GetPartitions` on `rl_raw`: the table uses partition projection.
+`rl-data-tool-evidence` has the same short list.
