@@ -263,6 +263,8 @@ Brána přehrává nahrávky celé sady, takže potřebuje v gitu `questions.hel
 
 **Vývojové otázky (změna O6 a B1):** vlastník 2026-12-25 rozhodl, že 30 vývojových otázek s dotazy navrhne Claude (`tools/draft_questions.py`), vlastník je zkontroluje a doplní výsledky. 10 odložených píše jen vlastník a žádná session je neotevírá. Claude psal i agenta a šablony, takže čísla vývojové části mají nižší váhu než odložené části; tabulka výsledků to musí říct.
 
+**Šablony ramene T, doladění na `dev` (B3), 2027-01-01:** před doladěním nepoznaly žádnou ze 30 vývojových otázek, takže T by vše odmítlo a H by bylo totéž co R. Přibylo čtení rozsahu dnů ("between 3 and 9 December 2026"), období nebo skupina před začátkem otázky a několik jiných vyjádření metrik. Teď odpoví na 8 z 18 zodpověditelných otázek, podle fixtures správně, a na žádnou z 12 ostatních. Stalo se to před prvním během agenta a beze čtení odložených otázek.
+
 ## 15. Servírovací modely, kontrakty a záznam vydání (2026-12-23)
 
 Modely prošly nezávislou kontrolou proti rozhraním Briefu 11 a kódu Briefu 12, práva role pro nasazení kontrolou proti zdrojovému kódu `dbt-athena` 1.11.3. Co z toho plyne:

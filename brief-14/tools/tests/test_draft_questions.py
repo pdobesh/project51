@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from evals.data_qa import questions
+from evals.data_qa.templates import Matcher
 from semantic import fixture_db
 from semantic.compile import compile_request
 from semantic.model import load
@@ -90,3 +91,20 @@ def test_no_question_needs_the_gate_table_and_the_drill_and_tool_queries_give_va
         if "srv_drill_runs" in query or "srv_tool_calls" in query:
             rows = duck.execute(query).fetchall()
             assert any(row[-1] is not None for row in rows), path
+
+
+def test_arm_t_answers_some_clear_questions_rightly_and_none_of_the_others(draft, duck):
+    """Without one match the arms T and H would compare nothing (that was so until 2027-01-01)."""
+    document, queries = draft
+    matcher, matched = Matcher(MODEL), []
+    for question in document["questions"]:
+        request = matcher.match(question["text"], AS_OF)
+        if question["category"] != "answerable":
+            assert request is None, question["id"]
+        elif request is not None:
+            matched.append(question["id"])
+            compiled = compile_request(MODEL, request, dialect="duckdb")
+            wanted = duck.execute(compiled.sql, list(compiled.parameters)).fetchall()
+            found = duck.execute(queries[question["gold"]["query"]]).fetchall()
+            assert sorted(found, key=repr) == sorted(wanted, key=repr), question["id"]
+    assert matched == ["q001", "q005", "q009", "q010", "q011", "q012", "q014", "q018"]
