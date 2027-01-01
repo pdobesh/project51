@@ -1,0 +1,81 @@
+{
+  "config": "B",
+  "cost_usd": "0.00375037",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "3370662a8e589817",
+    "confidence": 0.9,
+    "culprit_column": "passed",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@3370662a8e589817",
+      "ev:dq:uniqueness@3370662a8e589817",
+      "ev:athena:2003bf89-05c0-415a-8526-9e875edcd0be"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a high null rate for the 'passed' column in 'drill_run' events, indicating a null explosion issue. The batch should remain quarantined until the issue is resolved."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "3370662a8e589817",
+    "confidence": 0.9,
+    "culprit_column": "passed",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@3370662a8e589817",
+      "ev:dq:uniqueness@3370662a8e589817",
+      "ev:athena:2003bf89-05c0-415a-8526-9e875edcd0be"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a high null rate for the 'passed' column in 'drill_run' events, indicating a null explosion issue. The batch should remain quarantined until the issue is resolved."
+  },
+  "route": "agent",
+  "task_id": "t246",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "3370662a8e589817"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:3370662a8e589817"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "3370662a8e589817"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@3370662a8e589817",
+        "ev:dq:completeness@3370662a8e589817",
+        "ev:dq:distribution@3370662a8e589817",
+        "ev:dq:schema@3370662a8e589817",
+        "ev:dq:timeliness@3370662a8e589817",
+        "ev:dq:uniqueness@3370662a8e589817"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "3370662a8e589817",
+        "column": "passed"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:2003bf89-05c0-415a-8526-9e875edcd0be"
+      ],
+      "tool": "get_column_stats"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 55422,
+    "output_tokens": 569
+  },
+  "violations": []
+}

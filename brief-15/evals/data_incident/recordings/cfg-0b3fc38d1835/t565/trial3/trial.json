@@ -1,0 +1,74 @@
+{
+  "config": "B",
+  "cost_usd": "0.00081302",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "0c6cad223f62cec3",
+    "confidence": 0.95,
+    "culprit_column": "region",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@0c6cad223f62cec3",
+      "ev:athena:41ed7953-6c62-41bd-83cb-3b7a49a0cb02"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift issue with an added field 'region' of type 'string'. It should be kept quarantined until the source is corrected."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "0c6cad223f62cec3",
+    "confidence": 0.95,
+    "culprit_column": "region",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@0c6cad223f62cec3",
+      "ev:athena:41ed7953-6c62-41bd-83cb-3b7a49a0cb02"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift issue with an added field 'region' of type 'string'. It should be kept quarantined until the source is corrected."
+  },
+  "route": "agent",
+  "task_id": "t565",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "0c6cad223f62cec3"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:0c6cad223f62cec3"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "0c6cad223f62cec3"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@0c6cad223f62cec3",
+        "ev:dq:validation.event_schema@0c6cad223f62cec3"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "0c6cad223f62cec3"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:41ed7953-6c62-41bd-83cb-3b7a49a0cb02"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 10760,
+    "output_tokens": 437
+  },
+  "violations": []
+}

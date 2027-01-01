@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2216,
+  "redactions": {},
+  "request_sha256": "bb0581480a2606114480d393820f413464b1c814354e16abe111b2fc06eca89a",
+  "response": {
+    "metrics": {
+      "latencyMs": 2216
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks have passed, indicating that there are no issues with the batch. The batch has been published, and no action is required.</thinking>\n\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "no_action",
+                "batch_id": "101b40e57761be03",
+                "confidence": 1.0,
+                "culprit_column": null,
+                "culprit_table": null,
+                "diagnosis": "nothing_wrong",
+                "evidence_ids": [
+                  "ev:dq:all@101b40e57761be03"
+                ],
+                "summary": "All checks have passed, indicating that there are no issues with the batch. The batch has been published, and no action is required."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_QGdmwu9N7AanOeB5qW5elL"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 26123,
+      "outputTokens": 151,
+      "totalTokens": 26274
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:22:50Z"
+}

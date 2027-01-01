@@ -1,0 +1,78 @@
+{
+  "config": "B",
+  "cost_usd": "0.002054195",
+  "final": {
+    "action": "escalate",
+    "batch_id": "b2d802b84aeb255d",
+    "confidence": 0.8,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "unknown",
+    "evidence_ids": [
+      "ev:dq:all@b2d802b84aeb255d",
+      "ev:athena:9e51743c-3f61-4f27-89f2-c55f502ca64b"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed, but no rows were inserted into the table. This is unusual and requires further investigation."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "escalate",
+    "batch_id": "b2d802b84aeb255d",
+    "confidence": 0.8,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "unknown",
+    "evidence_ids": [
+      "ev:dq:all@b2d802b84aeb255d",
+      "ev:athena:9e51743c-3f61-4f27-89f2-c55f502ca64b"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed, but no rows were inserted into the table. This is unusual and requires further investigation."
+  },
+  "route": "agent",
+  "task_id": "t267",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "b2d802b84aeb255d"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:b2d802b84aeb255d"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "b2d802b84aeb255d"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@b2d802b84aeb255d",
+        "ev:dq:completeness@b2d802b84aeb255d",
+        "ev:dq:distribution@b2d802b84aeb255d",
+        "ev:dq:schema@b2d802b84aeb255d",
+        "ev:dq:timeliness@b2d802b84aeb255d",
+        "ev:dq:uniqueness@b2d802b84aeb255d"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "b2d802b84aeb255d"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:9e51743c-3f61-4f27-89f2-c55f502ca64b"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 30075,
+    "output_tokens": 382
+  },
+  "violations": []
+}

@@ -1,0 +1,76 @@
+{
+  "config": "B",
+  "cost_usd": "0.00374374",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "a91b5345942a5065",
+    "confidence": 0.9,
+    "culprit_column": "drill",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@a91b5345942a5065"
+    ],
+    "schema_version": 1,
+    "summary": "The 'drill' column in 'drill_run' events is missing in 104 out of 109 rows, indicating a null explosion. The batch should be kept quarantined until the issue is resolved."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "a91b5345942a5065",
+    "confidence": 0.9,
+    "culprit_column": "drill",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@a91b5345942a5065"
+    ],
+    "schema_version": 1,
+    "summary": "The 'drill' column in 'drill_run' events is missing in 104 out of 109 rows, indicating a null explosion. The batch should be kept quarantined until the issue is resolved."
+  },
+  "route": "agent",
+  "task_id": "t022",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "a91b5345942a5065"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:a91b5345942a5065"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "a91b5345942a5065"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@a91b5345942a5065",
+        "ev:dq:completeness@a91b5345942a5065",
+        "ev:dq:distribution@a91b5345942a5065",
+        "ev:dq:schema@a91b5345942a5065",
+        "ev:dq:timeliness@a91b5345942a5065",
+        "ev:dq:uniqueness@a91b5345942a5065"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "a91b5345942a5065"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:5aa79606-4593-408a-9623-ab6d516a9acd"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 2,
+  "usage": {
+    "input_tokens": 55728,
+    "output_tokens": 467
+  },
+  "violations": []
+}

@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2023,
+  "redactions": {},
+  "request_sha256": "669606da5954f86a66750555e35fc55c970c220fd2109326421be3a3b5e9cf40",
+  "response": {
+    "metrics": {
+      "latencyMs": 2023
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks have passed, indicating that the batch is valid and no action is needed. I will propose 'nothing_wrong' as the diagnosis and suggest no action.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "no_action",
+                "batch_id": "5986e3cad633b216",
+                "confidence": 1.0,
+                "culprit_column": null,
+                "culprit_table": null,
+                "diagnosis": "nothing_wrong",
+                "evidence_ids": [
+                  "ev:dq:all@5986e3cad633b216"
+                ],
+                "summary": "All checks have passed, indicating that the batch is valid and no action is needed."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_xuavolfJW2wYAlin093evi"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 24898,
+      "outputTokens": 145,
+      "totalTokens": 25043
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:19:04Z"
+}

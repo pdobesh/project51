@@ -1,0 +1,66 @@
+{
+  "config": "B",
+  "cost_usd": "0.001983995",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "fc0fad0011be4fa2",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@fc0fad0011be4fa2"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that are significantly late, violating the timeliness check for multiple event types. The batch should remain quarantined until the source sends a corrected one."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "fc0fad0011be4fa2",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@fc0fad0011be4fa2"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that are significantly late, violating the timeliness check for multiple event types. The batch should remain quarantined until the source sends a corrected one."
+  },
+  "route": "agent",
+  "task_id": "t355",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "fc0fad0011be4fa2"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:fc0fad0011be4fa2"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "fc0fad0011be4fa2"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@fc0fad0011be4fa2",
+        "ev:dq:completeness@fc0fad0011be4fa2",
+        "ev:dq:distribution@fc0fad0011be4fa2",
+        "ev:dq:schema@fc0fad0011be4fa2",
+        "ev:dq:timeliness@fc0fad0011be4fa2",
+        "ev:dq:uniqueness@fc0fad0011be4fa2"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 2,
+  "usage": {
+    "input_tokens": 29131,
+    "output_tokens": 348
+  },
+  "violations": []
+}

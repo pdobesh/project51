@@ -1,0 +1,38 @@
+{
+  "latency_ms": 1208,
+  "redactions": {},
+  "request_sha256": "e2f5c9c87ed1fff899a6e3a95d18e9cec3a4e5aed425da89ccc2641130c9de66",
+  "response": {
+    "metrics": {
+      "latencyMs": 1208
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks passed, and there is no schema drift. The batch was published, but no rows were inserted. This suggests that the batch might contain duplicate events that were already in the database. I will check for duplicate events to confirm this hypothesis.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "4ad4b9fdc22e344e"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_QGcekCIZTQI7OYlRvINAIA"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 25086,
+      "outputTokens": 87,
+      "totalTokens": 25173
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:04:29Z"
+}

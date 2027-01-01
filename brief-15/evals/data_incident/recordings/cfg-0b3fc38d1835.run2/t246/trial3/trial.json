@@ -1,0 +1,66 @@
+{
+  "config": "B",
+  "cost_usd": "0.00205881",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "3370662a8e589817",
+    "confidence": 0.95,
+    "culprit_column": "passed",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@3370662a8e589817"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a significant number of missing values in the 'passed' column for 'drill_run' events, which is causing the completeness check to fail with a severity of 'block'. The batch should remain quarantined until the source sends a corrected one."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "3370662a8e589817",
+    "confidence": 0.95,
+    "culprit_column": "passed",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@3370662a8e589817"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a significant number of missing values in the 'passed' column for 'drill_run' events, which is causing the completeness check to fail with a severity of 'block'. The batch should remain quarantined until the source sends a corrected one."
+  },
+  "route": "agent",
+  "task_id": "t246",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "3370662a8e589817"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:3370662a8e589817"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "3370662a8e589817"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@3370662a8e589817",
+        "ev:dq:completeness@3370662a8e589817",
+        "ev:dq:distribution@3370662a8e589817",
+        "ev:dq:schema@3370662a8e589817",
+        "ev:dq:timeliness@3370662a8e589817",
+        "ev:dq:uniqueness@3370662a8e589817"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 29978,
+    "output_tokens": 424
+  },
+  "violations": []
+}

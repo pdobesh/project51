@@ -1,0 +1,38 @@
+{
+  "latency_ms": 497,
+  "redactions": {},
+  "request_sha256": "7246c86e78af17d3397aac1c48aac6adf3aced3fea1f98de1827090b06e13136",
+  "response": {
+    "metrics": {
+      "latencyMs": 497
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has been published, but there are no rows inserted, which is unusual. I should check the results of the data checks to see if there are any issues that could explain this.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "b5fc367f59997e66"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_Qf03kFx5VVGifd7lkgGOUs"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2590,
+      "outputTokens": 77,
+      "totalTokens": 2667
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:19:19Z"
+}

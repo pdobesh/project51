@@ -1,0 +1,38 @@
+{
+  "latency_ms": 450,
+  "redactions": {},
+  "request_sha256": "9130c1e351957950a6a9d9fc965db535fcdfa337003131de7f6bd2b7d027646e",
+  "response": {
+    "metrics": {
+      "latencyMs": 450
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to start by getting a summary of the batch to understand its status, source, and other details. This will help me determine which tools to use next.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "0fceb0a797573ecc"
+              },
+              "name": "get_batch_summary",
+              "toolUseId": "tooluse_OtDcsWlaL2VsAh8bbts7bb"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2248,
+      "outputTokens": 69,
+      "totalTokens": 2317
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:23:56Z"
+}

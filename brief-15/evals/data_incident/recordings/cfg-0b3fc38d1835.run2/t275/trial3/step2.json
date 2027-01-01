@@ -1,0 +1,38 @@
+{
+  "latency_ms": 464,
+  "redactions": {},
+  "request_sha256": "5736b2fa8f45d2d005145d7adfcdecdf9fb342b75e85536ec4fea5b6ca4e2c27",
+  "response": {
+    "metrics": {
+      "latencyMs": 464
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch is quarantined, which means it has not been published yet. I should now check the results of the data checks to determine the cause of the quarantine.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "0d71aa31e2930e0b"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_y93w8yEMJ5w7az1Mzn6KcT"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2570,
+      "outputTokens": 71,
+      "totalTokens": 2641
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:47:01Z"
+}

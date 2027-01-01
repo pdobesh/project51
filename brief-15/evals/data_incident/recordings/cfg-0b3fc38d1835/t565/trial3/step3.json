@@ -1,0 +1,38 @@
+{
+  "latency_ms": 546,
+  "redactions": {},
+  "request_sha256": "75082a005b91da5da556e9a52b15e0b07601d6a3e5537dee5d3263a1c7b26b4c",
+  "response": {
+    "metrics": {
+      "latencyMs": 546
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch failed the 'validation.event_schema' check with a severity of 'block', which means it has a schema drift issue. The evidence_id of this check will be used to support the diagnosis.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "0c6cad223f62cec3"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_beEUv80g68m5nTKuJyb1iq"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2861,
+      "outputTokens": 81,
+      "totalTokens": 2942
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:59:48Z"
+}

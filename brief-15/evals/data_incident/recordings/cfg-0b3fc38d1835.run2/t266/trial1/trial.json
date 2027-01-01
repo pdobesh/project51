@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.000647985",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "b4fabbd5ae7e0ba9",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.envelope_schema@b4fabbd5ae7e0ba9"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the validation.envelope_schema check for multiple event types, indicating a schema drift issue with the 'source_file' and 'source_path' fields. The batch should remain quarantined until the source is corrected."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "b4fabbd5ae7e0ba9",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.envelope_schema@b4fabbd5ae7e0ba9"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the validation.envelope_schema check for multiple event types, indicating a schema drift issue with the 'source_file' and 'source_path' fields. The batch should remain quarantined until the source is corrected."
+  },
+  "route": "agent",
+  "task_id": "t266",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "b4fabbd5ae7e0ba9"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:b4fabbd5ae7e0ba9"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "b4fabbd5ae7e0ba9"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@b4fabbd5ae7e0ba9",
+        "ev:dq:validation.envelope_schema@b4fabbd5ae7e0ba9"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 8565,
+    "output_tokens": 351
+  },
+  "violations": []
+}

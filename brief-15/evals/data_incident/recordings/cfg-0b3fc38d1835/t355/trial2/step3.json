@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2190,
+  "redactions": {},
+  "request_sha256": "12fa5b2ebac4caeb71ff1c8231afeaa2c5bb547d17846362cee350db047accd2",
+  "response": {
+    "metrics": {
+      "latencyMs": 2190
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has passed all schema and completeness checks, but there are warnings for late data in multiple event types. This suggests that the events in the batch happened long before the batch was landed, which is a violation of the expected timeliness. The evidence supports the late_data diagnosis.</thinking>\n\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "keep_quarantined",
+                "batch_id": "fc0fad0011be4fa2",
+                "confidence": 0.9,
+                "culprit_column": "occurred_at",
+                "culprit_table": "rl_stg.stg_events",
+                "diagnosis": "late_data",
+                "evidence_ids": [
+                  "ev:dq:timeliness@fc0fad0011be4fa2"
+                ],
+                "summary": "The batch contains events that are significantly late, violating the timeliness check for multiple event types. The batch should remain quarantined until the source sends a corrected one."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_PRRHBuKXcvYbAcIjyQA6U5"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 24317,
+      "outputTokens": 193,
+      "totalTokens": 24510
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:39:45Z"
+}

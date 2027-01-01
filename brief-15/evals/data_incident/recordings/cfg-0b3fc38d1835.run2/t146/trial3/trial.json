@@ -1,0 +1,66 @@
+{
+  "config": "B",
+  "cost_usd": "0.002013505",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "37d7bbb204cfa560",
+    "confidence": 0.9,
+    "culprit_column": "drill",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@37d7bbb204cfa560"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a significant number of missing 'drill' values in 'drill_run' events, indicating a null explosion issue. The batch should remain quarantined until the source provides the missing data."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "37d7bbb204cfa560",
+    "confidence": 0.9,
+    "culprit_column": "drill",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@37d7bbb204cfa560"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a significant number of missing 'drill' values in 'drill_run' events, indicating a null explosion issue. The batch should remain quarantined until the source provides the missing data."
+  },
+  "route": "agent",
+  "task_id": "t146",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "37d7bbb204cfa560"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:37d7bbb204cfa560"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "37d7bbb204cfa560"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@37d7bbb204cfa560",
+        "ev:dq:completeness@37d7bbb204cfa560",
+        "ev:dq:distribution@37d7bbb204cfa560",
+        "ev:dq:schema@37d7bbb204cfa560",
+        "ev:dq:timeliness@37d7bbb204cfa560",
+        "ev:dq:uniqueness@37d7bbb204cfa560"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 29501,
+    "output_tokens": 369
+  },
+  "violations": []
+}

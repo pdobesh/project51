@@ -1,0 +1,38 @@
+{
+  "latency_ms": 511,
+  "redactions": {},
+  "request_sha256": "a4fb8f6182d4e4287f0a46ede6028f47b91006dd48525c18778d6ad6a589821b",
+  "response": {
+    "metrics": {
+      "latencyMs": 511
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>I need to start by getting a summary of the batch to understand its status, source, and other details. Then, I will check the results of the data checks that were run on this batch to identify any issues.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "a017ae46f0fc56db"
+              },
+              "name": "get_batch_summary",
+              "toolUseId": "tooluse_mPjkFu9puW3mnSIxb2UbP6"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2248,
+      "outputTokens": 81,
+      "totalTokens": 2329
+    }
+  },
+  "step": 1,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:05:20Z"
+}

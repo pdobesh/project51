@@ -1,0 +1,47 @@
+{
+  "latency_ms": 1522,
+  "redactions": {},
+  "request_sha256": "4757d493768e7a3b47a8e664becb9d93f2fc75110c7b0a56d73af874a21c694d",
+  "response": {
+    "metrics": {
+      "latencyMs": 1522
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch failed the validation.envelope_schema check for multiple event types, indicating that there is an issue with the schema of the events in the batch. Specifically, the 'source_file' and 'source_path' fields are either missing or have additional data that is not expected. This suggests a schema drift issue.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "keep_quarantined",
+                "batch_id": "b4fabbd5ae7e0ba9",
+                "confidence": 0.9,
+                "culprit_column": null,
+                "culprit_table": "rl_raw.events",
+                "diagnosis": "schema_drift",
+                "evidence_ids": [
+                  "ev:dq:validation.envelope_schema@b4fabbd5ae7e0ba9"
+                ],
+                "summary": "The batch failed the validation.envelope_schema check for multiple event types, indicating a schema drift issue with the 'source_file' and 'source_path' fields. The batch should remain quarantined until the source is corrected."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_i2joL0d66aB0Vsqg5LkS25"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3780,
+      "outputTokens": 209,
+      "totalTokens": 3989
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:54:20Z"
+}

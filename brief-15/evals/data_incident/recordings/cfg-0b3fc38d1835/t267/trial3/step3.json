@@ -1,0 +1,38 @@
+{
+  "latency_ms": 1200,
+  "redactions": {},
+  "request_sha256": "a2e15acc64ec5d74119aa4e65ff5684844d38d1a9024e2199b0b487da7345586",
+  "response": {
+    "metrics": {
+      "latencyMs": 1200
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks passed, and there are no schema differences. The batch was published but no rows were inserted. This is unusual and requires further investigation. I need to check if the batch contains events that already exist in the database.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "b2d802b84aeb255d"
+              },
+              "name": "get_batch_summary",
+              "toolUseId": "tooluse_2ZCuff2CtM1ZtH0uknwM0j"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 25249,
+      "outputTokens": 84,
+      "totalTokens": 25333
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:54:42Z"
+}

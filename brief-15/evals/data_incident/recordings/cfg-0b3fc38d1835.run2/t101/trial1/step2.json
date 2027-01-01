@@ -1,0 +1,38 @@
+{
+  "latency_ms": 596,
+  "redactions": {},
+  "request_sha256": "36160f844182cec34c0460101448d9c18362b8fd6551c5dedad36c476f059872",
+  "response": {
+    "metrics": {
+      "latencyMs": 596
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has been published, so I need to check the results of the data checks that were run on this batch to determine the cause of the issue. This will help me identify if there are any schema drifts, duplicate events, late data, null values, unit changes, upstream outages, or poisoned records.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "7c3f7441a3899c4a"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_EzyicBLuqLRhD5U1Tb6tbk"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2586,
+      "outputTokens": 103,
+      "totalTokens": 2689
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:09:03Z"
+}

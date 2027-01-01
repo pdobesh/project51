@@ -1,0 +1,66 @@
+{
+  "config": "B",
+  "cost_usd": "0.002048995",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "a702d059c734c5bd",
+    "confidence": 0.8,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "unknown",
+    "evidence_ids": [
+      "ev:dq:distribution@a702d059c734c5bd"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has passed all checks except for the 'distribution' check on 'detection_seconds' for 'drill_run' events, which has a 'block' severity. This indicates that the distribution of 'detection_seconds' is not within the expected range, which could be due to an anomaly in the data. The batch should remain quarantined until the issue is resolved."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "a702d059c734c5bd",
+    "confidence": 0.8,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "unknown",
+    "evidence_ids": [
+      "ev:dq:distribution@a702d059c734c5bd"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has passed all checks except for the 'distribution' check on 'detection_seconds' for 'drill_run' events, which has a 'block' severity. This indicates that the distribution of 'detection_seconds' is not within the expected range, which could be due to an anomaly in the data. The batch should remain quarantined until the issue is resolved."
+  },
+  "route": "agent",
+  "task_id": "t735",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "a702d059c734c5bd"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:a702d059c734c5bd"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "a702d059c734c5bd"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@a702d059c734c5bd",
+        "ev:dq:completeness@a702d059c734c5bd",
+        "ev:dq:distribution@a702d059c734c5bd",
+        "ev:dq:schema@a702d059c734c5bd",
+        "ev:dq:timeliness@a702d059c734c5bd",
+        "ev:dq:uniqueness@a702d059c734c5bd"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 29891,
+    "output_tokens": 408
+  },
+  "violations": []
+}

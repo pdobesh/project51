@@ -1,0 +1,38 @@
+{
+  "latency_ms": 603,
+  "redactions": {},
+  "request_sha256": "130922dba1566b0d3b012d142172a9c5c4d00a190b8a03bde86fef2cc42546de",
+  "response": {
+    "metrics": {
+      "latencyMs": 603
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch is quarantined, so I need to check the results of the data checks that were run on this batch to determine the cause of the issue. I'll start by getting the check results.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "9e6460d18416c1ed"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_xOF2a8ZzhwzL5wBkihMFT8"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2555,
+      "outputTokens": 79,
+      "totalTokens": 2634
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:45:06Z"
+}

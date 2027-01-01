@@ -1,0 +1,66 @@
+{
+  "config": "B",
+  "cost_usd": "0.0020423",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "c03ff451f5c7a721",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@c03ff451f5c7a721"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has passed all checks except for the distribution check for 'detection_seconds' in 'drill_run' events, which indicates extreme values. The batch should remain quarantined until this issue is resolved."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "c03ff451f5c7a721",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@c03ff451f5c7a721"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has passed all checks except for the distribution check for 'detection_seconds' in 'drill_run' events, which indicates extreme values. The batch should remain quarantined until this issue is resolved."
+  },
+  "route": "agent",
+  "task_id": "t233",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "c03ff451f5c7a721"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:c03ff451f5c7a721"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "c03ff451f5c7a721"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@c03ff451f5c7a721",
+        "ev:dq:completeness@c03ff451f5c7a721",
+        "ev:dq:distribution@c03ff451f5c7a721",
+        "ev:dq:schema@c03ff451f5c7a721",
+        "ev:dq:timeliness@c03ff451f5c7a721",
+        "ev:dq:uniqueness@c03ff451f5c7a721"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 2,
+  "usage": {
+    "input_tokens": 29752,
+    "output_tokens": 417
+  },
+  "violations": []
+}
