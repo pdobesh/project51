@@ -1,0 +1,38 @@
+{
+  "latency_ms": 521,
+  "redactions": {},
+  "request_sha256": "56cc51b57fbac0598419d3b51d9a850f4b947818108004809a3af46dc773ff19",
+  "response": {
+    "metrics": {
+      "latencyMs": 521
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has been published, so I should check the results of the data checks that were run on this batch. This will help me identify any issues that might have caused the need for triage.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "7e4be55173061db8"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_5Zgfc2e84urTrgM9bEwhOI"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2577,
+      "outputTokens": 77,
+      "totalTokens": 2654
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:29:18Z"
+}

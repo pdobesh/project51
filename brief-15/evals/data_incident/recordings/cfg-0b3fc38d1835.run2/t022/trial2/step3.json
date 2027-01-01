@@ -1,0 +1,38 @@
+{
+  "latency_ms": 1275,
+  "redactions": {},
+  "request_sha256": "411a529420f810f2b432ecfe38bf1ef0e89e7a7f05345aaedd4d0b77b34f6972",
+  "response": {
+    "metrics": {
+      "latencyMs": 1275
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has a completeness check failure for the 'drill' column in 'drill_run' events, indicating that the 'drill' column is missing in 104 out of 109 rows. This suggests a schema drift or a data quality issue. I need to check the schema to confirm if there is a drift.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "a91b5345942a5065"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_eAhfY39OPYcDyY8TFHEFL9"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 25339,
+      "outputTokens": 108,
+      "totalTokens": 25447
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:24:34Z"
+}

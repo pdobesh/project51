@@ -1,0 +1,47 @@
+{
+  "latency_ms": 664,
+  "redactions": {},
+  "request_sha256": "2c2f0461c23533d47a6b271695710af921e4962e1ea4a2d4c749babbb42b290b",
+  "response": {
+    "metrics": {
+      "latencyMs": 664
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has been published, but there are no rows inserted, which is unusual. I should check the results of the data checks to understand why this happened. I'll also check for schema drift as it could be related to the issue.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "b2d802b84aeb255d"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_kOkKFc8xvB8sIUEQIf9LDp"
+            }
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "b2d802b84aeb255d"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_GjCQ2rMjQYKwDlI7HhU4PY"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2577,
+      "outputTokens": 114,
+      "totalTokens": 2691
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:20:00Z"
+}

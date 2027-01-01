@@ -1,0 +1,79 @@
+{
+  "config": "B",
+  "cost_usd": "0.003673345",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "dcd19c56fa5fa2c6",
+    "confidence": 0.95,
+    "culprit_column": "run",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@dcd19c56fa5fa2c6",
+      "ev:athena:20a2879c-60fd-46e3-bf2c-415d37b1e5cc"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a high null rate for the 'run' column in 'drill_run' events, indicating a null explosion issue. The batch should remain quarantined until the source provides the missing data."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "dcd19c56fa5fa2c6",
+    "confidence": 0.95,
+    "culprit_column": "run",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@dcd19c56fa5fa2c6",
+      "ev:athena:20a2879c-60fd-46e3-bf2c-415d37b1e5cc"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a high null rate for the 'run' column in 'drill_run' events, indicating a null explosion issue. The batch should remain quarantined until the source provides the missing data."
+  },
+  "route": "agent",
+  "task_id": "t539",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "dcd19c56fa5fa2c6"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:dcd19c56fa5fa2c6"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "dcd19c56fa5fa2c6"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@dcd19c56fa5fa2c6",
+        "ev:dq:completeness@dcd19c56fa5fa2c6",
+        "ev:dq:distribution@dcd19c56fa5fa2c6",
+        "ev:dq:schema@dcd19c56fa5fa2c6",
+        "ev:dq:timeliness@dcd19c56fa5fa2c6",
+        "ev:dq:uniqueness@dcd19c56fa5fa2c6"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "dcd19c56fa5fa2c6",
+        "column": "run"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:20a2879c-60fd-46e3-bf2c-415d37b1e5cc"
+      ],
+      "tool": "get_column_stats"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 54593,
+    "output_tokens": 480
+  },
+  "violations": []
+}

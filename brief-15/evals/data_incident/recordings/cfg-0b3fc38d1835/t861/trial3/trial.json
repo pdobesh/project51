@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.000593255",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "51ae9bd04dcd2d5d",
+    "confidence": 0.95,
+    "culprit_column": "recovery_seconds",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@51ae9bd04dcd2d5d"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check due to a schema drift issue in the 'recovery_seconds' field, which contains strings instead of numbers or null values. The batch should remain quarantined until the issue is resolved."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "51ae9bd04dcd2d5d",
+    "confidence": 0.95,
+    "culprit_column": "recovery_seconds",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@51ae9bd04dcd2d5d"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check due to a schema drift issue in the 'recovery_seconds' field, which contains strings instead of numbers or null values. The batch should remain quarantined until the issue is resolved."
+  },
+  "route": "agent",
+  "task_id": "t861",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "51ae9bd04dcd2d5d"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:51ae9bd04dcd2d5d"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "51ae9bd04dcd2d5d"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@51ae9bd04dcd2d5d",
+        "ev:dq:validation.event_schema@51ae9bd04dcd2d5d"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 7671,
+    "output_tokens": 364
+  },
+  "violations": []
+}

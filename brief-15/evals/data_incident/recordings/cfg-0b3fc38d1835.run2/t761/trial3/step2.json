@@ -1,0 +1,38 @@
+{
+  "latency_ms": 486,
+  "redactions": {},
+  "request_sha256": "3216dfd1f459f3cca2582f7e3bb96580b9f7d240001eb6c70c16374fd5776f7f",
+  "response": {
+    "metrics": {
+      "latencyMs": 486
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has been published, but I need to check the results of the data checks to determine if there are any issues. I'll start by getting the check results for this batch.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "b7f5c7bda07a4bd4"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_HHhSH9Nt3eOYydlWRnreum"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2577,
+      "outputTokens": 76,
+      "totalTokens": 2653
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:55:27Z"
+}

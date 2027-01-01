@@ -1,0 +1,39 @@
+{
+  "latency_ms": 1238,
+  "redactions": {},
+  "request_sha256": "b124409a94cbf84abace48762a315781c90d58724053fc07dae128258e52b18a",
+  "response": {
+    "metrics": {
+      "latencyMs": 1238
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks passed, and there is no schema drift. The batch was published, but no rows were inserted. This is unusual and requires further investigation. I will check the batch's timeline to see if the events are too old or if there is a delay in processing.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "days": 7,
+                "source": "synthetic_drills"
+              },
+              "name": "get_recent_batches",
+              "toolUseId": "tooluse_FuNSZLNfvBk6DkphLEIA9y"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 25310,
+      "outputTokens": 87,
+      "totalTokens": 25397
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:36:33Z"
+}

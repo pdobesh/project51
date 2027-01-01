@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2348,
+  "redactions": {},
+  "request_sha256": "313f856b9879f2c862c2d0df4fc55b2fdfa6b3d0126cec66c19530c9db9c08ec",
+  "response": {
+    "metrics": {
+      "latencyMs": 2348
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has passed all schema and completeness checks, but there are warnings for late data in the timeliness check. The batch contains events that happened more than 86400 seconds (24 hours) before the batch landed. This indicates that the data is late, but not so late that it would be considered too old. Therefore, the diagnosis is 'late_data'.</thinking>\n\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "no_action",
+                "batch_id": "eff6e967b19ab9b3",
+                "confidence": 0.9,
+                "culprit_column": "occurred_at",
+                "culprit_table": "rl_stg.stg_events",
+                "diagnosis": "late_data",
+                "evidence_ids": [
+                  "ev:dq:timeliness@eff6e967b19ab9b3"
+                ],
+                "summary": "The batch contains events that happened more than 24 hours before the batch landed, indicating late data. No action is needed as the data is not too old."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_6sxKTFXcUIfdktrGsKkr03"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 24742,
+      "outputTokens": 217,
+      "totalTokens": 24959
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:14:18Z"
+}

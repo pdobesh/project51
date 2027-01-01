@@ -1,0 +1,74 @@
+{
+  "config": "B",
+  "cost_usd": "0.00081549",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "47c5bca1788e80ee",
+    "confidence": 0.9,
+    "culprit_column": "passed",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@47c5bca1788e80ee",
+      "ev:athena:2335b319-cec9-47d9-bacb-27d34d8be826"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift issue with the 'passed' field missing in 104 rows. The batch should remain quarantined until the source is corrected."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "47c5bca1788e80ee",
+    "confidence": 0.9,
+    "culprit_column": "passed",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@47c5bca1788e80ee",
+      "ev:athena:2335b319-cec9-47d9-bacb-27d34d8be826"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift issue with the 'passed' field missing in 104 rows. The batch should remain quarantined until the source is corrected."
+  },
+  "route": "agent",
+  "task_id": "t030",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "47c5bca1788e80ee"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:47c5bca1788e80ee"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "47c5bca1788e80ee"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@47c5bca1788e80ee",
+        "ev:dq:validation.event_schema@47c5bca1788e80ee"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "47c5bca1788e80ee"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:2335b319-cec9-47d9-bacb-27d34d8be826"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 10762,
+    "output_tokens": 446
+  },
+  "violations": []
+}

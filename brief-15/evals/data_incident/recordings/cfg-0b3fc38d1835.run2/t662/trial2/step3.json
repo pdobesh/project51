@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2354,
+  "redactions": {},
+  "request_sha256": "275d290fc56e70f051ae1502d484e9dc4b723c522a8c0315d063067e72839af2",
+  "response": {
+    "metrics": {
+      "latencyMs": 2354
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks have passed, and there are no indications of any issues with the batch. The batch was published successfully, and there are no rows that were already existing, which means all rows were inserted. Since all checks passed and there are no issues, the batch is valid and no action is needed.</thinking>\n\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "no_action",
+                "batch_id": "b5fc367f59997e66",
+                "confidence": 1.0,
+                "culprit_column": null,
+                "culprit_table": null,
+                "diagnosis": "nothing_wrong",
+                "evidence_ids": [
+                  "ev:dq:all@b5fc367f59997e66"
+                ],
+                "summary": "All checks have passed, and there are no indications of any issues with the batch. The batch was published successfully, and there are no rows that were already existing, which means all rows were inserted."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_wde8sprxGSZfLrMlfqjmtp"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 25100,
+      "outputTokens": 197,
+      "totalTokens": 25297
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:36:44Z"
+}

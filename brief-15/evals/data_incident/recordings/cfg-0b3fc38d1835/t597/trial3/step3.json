@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2100,
+  "redactions": {},
+  "request_sha256": "e282b1b30f04591539bff412a39c296495efd1069bd8573bd3ade616d82f12b9",
+  "response": {
+    "metrics": {
+      "latencyMs": 2100
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks passed, and there are no indications of any issues with the batch. Therefore, the batch is valid and no action is needed.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "no_action",
+                "batch_id": "127c10d28ea40ece",
+                "confidence": 1.0,
+                "culprit_column": null,
+                "culprit_table": null,
+                "diagnosis": "nothing_wrong",
+                "evidence_ids": [
+                  "ev:dq:all@127c10d28ea40ece"
+                ],
+                "summary": "All checks passed, and there are no indications of any issues with the batch. The batch is valid and no action is needed."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_hdoWdePdt2mJd9ZHZbrNL5"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 24689,
+      "outputTokens": 147,
+      "totalTokens": 24836
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:00:19Z"
+}

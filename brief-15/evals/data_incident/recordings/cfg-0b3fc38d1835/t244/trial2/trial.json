@@ -1,0 +1,66 @@
+{
+  "config": "B",
+  "cost_usd": "0.00203957",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "9e6460d18416c1ed",
+    "confidence": 0.9,
+    "culprit_column": "run",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@9e6460d18416c1ed"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a 'null_explosion' issue in the 'run' column for 'drill_run' events, with 65 rows missing this column. The batch should remain quarantined until the issue is resolved."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "9e6460d18416c1ed",
+    "confidence": 0.9,
+    "culprit_column": "run",
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "null_explosion",
+    "evidence_ids": [
+      "ev:dq:completeness@9e6460d18416c1ed"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a 'null_explosion' issue in the 'run' column for 'drill_run' events, with 65 rows missing this column. The batch should remain quarantined until the issue is resolved."
+  },
+  "route": "agent",
+  "task_id": "t244",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "9e6460d18416c1ed"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:9e6460d18416c1ed"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "9e6460d18416c1ed"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@9e6460d18416c1ed",
+        "ev:dq:completeness@9e6460d18416c1ed",
+        "ev:dq:distribution@9e6460d18416c1ed",
+        "ev:dq:schema@9e6460d18416c1ed",
+        "ev:dq:timeliness@9e6460d18416c1ed",
+        "ev:dq:uniqueness@9e6460d18416c1ed"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 2,
+  "usage": {
+    "input_tokens": 29918,
+    "output_tokens": 365
+  },
+  "violations": []
+}

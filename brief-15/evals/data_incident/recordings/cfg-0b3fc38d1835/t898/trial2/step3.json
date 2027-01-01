@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2224,
+  "redactions": {},
+  "request_sha256": "e6738c12df5c66a798c6940511f8e90f168cc0601eaa23167ad9825454b5c8d2",
+  "response": {
+    "metrics": {
+      "latencyMs": 2224
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has passed all schema and completeness checks, but there are warnings for late data in multiple event types. This suggests that the events in the batch happened long before the batch was landed, which fits the definition of late_data. I will propose to keep the batch quarantined until the source sends a corrected one.</thinking>\n"
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "keep_quarantined",
+                "batch_id": "0fceb0a797573ecc",
+                "confidence": 0.9,
+                "culprit_column": "occurred_at",
+                "culprit_table": "rl_raw.events",
+                "diagnosis": "late_data",
+                "evidence_ids": [
+                  "ev:dq:timeliness@0fceb0a797573ecc"
+                ],
+                "summary": "The batch contains events that happened long before the batch was landed, indicating late data. The batch should be kept quarantined until the source sends a corrected one."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_cr3qZ5XYQGki5hQhxbtvRE"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 24526,
+      "outputTokens": 194,
+      "totalTokens": 24720
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:48:41Z"
+}

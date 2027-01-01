@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2231,
+  "redactions": {},
+  "request_sha256": "c4e37f8a1f0e29f4b2676b6c1c87ee29b21e43defd374be0776eed1bdde8de33",
+  "response": {
+    "metrics": {
+      "latencyMs": 2231
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks passed, indicating that there are no issues with the batch. The batch has been published successfully, and all data quality checks have been met. No action is required.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "no_action",
+                "batch_id": "edb8961748ed7927",
+                "confidence": 1.0,
+                "culprit_column": null,
+                "culprit_table": null,
+                "diagnosis": "nothing_wrong",
+                "evidence_ids": [
+                  "ev:dq:all@edb8961748ed7927"
+                ],
+                "summary": "All checks passed, indicating that there are no issues with the batch. The batch has been published successfully, and all data quality checks have been met. No action is required."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_GRBQHzOS9NG11HhST6Jdd2"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 25917,
+      "outputTokens": 165,
+      "totalTokens": 26082
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:42:57Z"
+}

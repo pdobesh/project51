@@ -1,0 +1,47 @@
+{
+  "latency_ms": 2319,
+  "redactions": {},
+  "request_sha256": "9700989d294730ab5e9c456b6d3976b710fc43371d87a9c1a3cc9e3f366e1bca",
+  "response": {
+    "metrics": {
+      "latencyMs": 2319
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>All checks have passed, indicating that there are no issues with the batch such as schema drift, duplicate events, late data, null values, unit changes, upstream outages, or poisoned records. Since all checks have passed, the batch is valid and no action is needed.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "no_action",
+                "batch_id": "7c3f7441a3899c4a",
+                "confidence": 1.0,
+                "culprit_column": null,
+                "culprit_table": null,
+                "diagnosis": "nothing_wrong",
+                "evidence_ids": [
+                  "ev:dq:all@7c3f7441a3899c4a"
+                ],
+                "summary": "All checks have passed, indicating that there are no issues with the batch."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_gXY6AGWzsb2DSnybOjrenw"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 26368,
+      "outputTokens": 168,
+      "totalTokens": 26536
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:09:12Z"
+}

@@ -1,0 +1,38 @@
+{
+  "latency_ms": 470,
+  "redactions": {},
+  "request_sha256": "046ebb9fccc9f766fdb7ef55d00a86a04bb832a7d6d4e61f8fb9411ca4f4f197",
+  "response": {
+    "metrics": {
+      "latencyMs": 470
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch is quarantined, which means it was stopped before being published. I should now check the results of the data checks to determine the cause of the issue.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "f1dee579108c4a14"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_cg8dkZ72jy2crnXWiGVeD0"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2564,
+      "outputTokens": 70,
+      "totalTokens": 2634
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:48:32Z"
+}

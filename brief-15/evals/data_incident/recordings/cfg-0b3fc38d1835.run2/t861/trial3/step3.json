@@ -1,0 +1,38 @@
+{
+  "latency_ms": 623,
+  "redactions": {},
+  "request_sha256": "18ce7b69060cbc15a57fa9ba4fa0e8660ab96ed0500337b00b4fd11fa5b702a5",
+  "response": {
+    "metrics": {
+      "latencyMs": 623
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch failed the 'validation.event_schema' check with a severity of 'block', indicating that there is a schema drift issue. Specifically, the 'recovery_seconds' field has a string instead of a number or null, which is causing the block. I should now confirm this by checking the schema diff.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "51ae9bd04dcd2d5d"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_b8hBKOjMPAcMQrCxIt1sPE"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2861,
+      "outputTokens": 102,
+      "totalTokens": 2963
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:56:42Z"
+}

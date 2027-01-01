@@ -1,0 +1,38 @@
+{
+  "latency_ms": 663,
+  "redactions": {},
+  "request_sha256": "ccee3ea4dd585d41da56d7d22aa9bcd108df49ae0fe11a04efee183d5aa9dd6e",
+  "response": {
+    "metrics": {
+      "latencyMs": 663
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch failed the 'validation.event_schema' check with a severity of 'block', indicating a significant issue with the event schema. The details mention 'required' and 'additional', which suggest that there might be missing required fields or unexpected additional fields. I should now check the schema differences to confirm the nature of the schema drift.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "48fd46b201fd6b23"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_TsZ33aVqO3f88o4eL471sc"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3002,
+      "outputTokens": 108,
+      "totalTokens": 3110
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T14:16:33Z"
+}

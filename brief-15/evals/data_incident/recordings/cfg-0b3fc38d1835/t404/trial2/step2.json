@@ -1,0 +1,47 @@
+{
+  "latency_ms": 594,
+  "redactions": {},
+  "request_sha256": "32238cbb17da9cfecf4b4b98bed987ff522598578e061260f200c342ebb016c2",
+  "response": {
+    "metrics": {
+      "latencyMs": 594
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has been published, so I'll now check the results of the data checks to see if there were any issues. I'll also check for schema drift and other potential problems.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "101b40e57761be03"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_BLuYpXhKELSolZ40aWd08q"
+            }
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "101b40e57761be03"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_k6gwak6oeTliDX2QgEdEDG"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2593,
+      "outputTokens": 104,
+      "totalTokens": 2697
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T13:40:00Z"
+}

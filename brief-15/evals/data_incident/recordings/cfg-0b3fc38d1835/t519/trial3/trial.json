@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.00060398",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "48fd46b201fd6b23",
+    "confidence": 0.95,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@48fd46b201fd6b23"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift issue with missing and additional fields, causing it to be quarantined."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "48fd46b201fd6b23",
+    "confidence": 0.95,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@48fd46b201fd6b23"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift issue with missing and additional fields, causing it to be quarantined."
+  },
+  "route": "agent",
+  "task_id": "t519",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "48fd46b201fd6b23"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:48fd46b201fd6b23"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "48fd46b201fd6b23"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@48fd46b201fd6b23",
+        "ev:dq:validation.event_schema@48fd46b201fd6b23"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 7836,
+    "output_tokens": 364
+  },
+  "violations": []
+}
