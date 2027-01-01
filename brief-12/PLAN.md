@@ -457,6 +457,12 @@ deployment, only its contracts and fixtures; it can start as soon as those are o
 - Status 2026-12-24: `bootstrap/` and `probe.yaml` are ready, and Brief 11's bootstrap reads them. Its probe has run
   (point 18 above section 0). The roles are not deployed, so the denied call is not recorded.
 
+- *Deviation, approved by the owner on 2027-01-01:* the probe is not run again after the permissions change. It runs
+  under the owner's profile, so it does not exercise the new roles. The calls of `probe.yaml` were answered on
+  2026-12-24 (`brief-11/docs/evidence/probe-2026-12-24.json`). The roles have been deployed since: the
+  pipeline and the drills of 2026-12-31 ran under them. What the operator may not do shows in the denied call of
+  2027-01-01 (`docs/evidence/operator-start-execution.txt`).
+
 ### Phase 2 — Offline core (session A, no AWS)
 
 - `checks/*.sql`, `limits.yaml`, `duckdb_compat.sql`, `render_check.py`, the DuckDB harness; a good

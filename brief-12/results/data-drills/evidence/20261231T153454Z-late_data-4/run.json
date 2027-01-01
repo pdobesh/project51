@@ -1,0 +1,101 @@
+{
+ "batches": [
+  {
+   "role": "drill",
+   "batch_id": "547965f295b3826a",
+   "key": "incoming/source=synthetic_drills/dt=2026-12-28/batch=547965f295b3826a/events.ndjson",
+   "t_sent": "2026-12-31T15:34:54.443Z",
+   "status": "published"
+  }
+ ],
+ "executions": [
+  "c853821c-bf1e-07e3-2200-ef329971a363_9d39d032-64bb-3d4d-a5d3-24b39a5e8a2e"
+ ],
+ "queries": [
+  {
+   "query_id": "bd58801e-9a53-443a-93ba-5db9710c6baf",
+   "sql": "SELECT * FROM rl_ops.ops_batches WHERE batch_id = '547965f295b3826a'"
+  },
+  {
+   "query_id": "7a0129cc-5d1b-444c-9451-e8ba4f78d26c",
+   "sql": "SELECT * FROM rl_ops.ops_dq_results WHERE batch_id = '547965f295b3826a'"
+  },
+  {
+   "query_id": "773bc9fe-772e-49c7-936f-ef4ca8020ac2",
+   "sql": "SELECT * FROM rl_ops.ops_quarantine WHERE batch_id = '547965f295b3826a'"
+  },
+  {
+   "query_id": "8b27806a-1860-47cc-a45d-f5dc635a99f7",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:35:45.484043'"
+  },
+  {
+   "query_id": "4ba0c1f4-ed30-4639-9b4f-b6a5772f1b35",
+   "sql": "SELECT * FROM rl_ops.ops_batches WHERE batch_id = '18df4791d46fd061'"
+  },
+  {
+   "query_id": "80a6102f-61f6-4480-b238-e9d696280267",
+   "sql": "SELECT * FROM rl_ops.ops_dq_results WHERE batch_id = '18df4791d46fd061'"
+  },
+  {
+   "query_id": "4e38982b-f315-4dfe-82d7-32a4eb773a60",
+   "sql": "SELECT * FROM rl_ops.ops_quarantine WHERE batch_id = '18df4791d46fd061'"
+  },
+  {
+   "query_id": "cf9d8229-1480-4973-ba1d-d88e0c083525",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "0214859c-2c07-4ddf-9d1f-e8fe085e4353",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "1b59ec4f-7997-42d4-b7cf-1cc17a978a66",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "d3e6b57a-1d7a-48e5-9409-47e6654a8ae9",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "1036edf6-9989-40bc-b2a0-91181300b499",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "b67324bf-9ca2-489a-ad29-6dc84a9da8f4",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "dfa68a4b-23c4-4bf1-8dac-8643d17dca07",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "a90d161a-4e05-4f90-83ec-26cc46bba96a",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "188caf69-6afc-46e7-85ec-0655f3e9483e",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "0a6574f3-c8e1-40ef-9475-cafb847a4b74",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "c6e52b77-441b-499f-aeac-2d056afab22e",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "872aceb4-afa6-4d4f-b761-20d142cde55c",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "b0773327-a85a-428f-a1ef-47ed0e65444c",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  },
+  {
+   "query_id": "f3dce255-ee36-4433-9546-32ff0b2240e5",
+   "sql": "SELECT started_at, finished_at FROM rl_ops.ops_releases WHERE started_at >= TIMESTAMP '2026-12-31 15:32:47.390000'"
+  }
+ ],
+ "abort_reason": null
+}

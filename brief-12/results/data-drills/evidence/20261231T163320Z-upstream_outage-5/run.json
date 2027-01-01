@@ -1,0 +1,26 @@
+{
+ "batches": [
+  {
+   "role": "landing",
+   "batch_id": "b7f5c7bda07a4bd4",
+   "key": "incoming/source=synthetic_drills/dt=2026-12-31/batch=b7f5c7bda07a4bd4/events.ndjson",
+   "t_sent": "2026-12-31T16:33:20.901Z",
+   "status": "published"
+  }
+ ],
+ "executions": [
+  "dad669e0-9d3d-ec20-9765-549654691c9b_bccd1fb3-56b3-6109-0214-2e184dd9bf73",
+  "866b3686-0a59-4ae3-b7cf-9f533f6427e9"
+ ],
+ "queries": [
+  {
+   "query_id": "6e9f3216-41c0-4bf2-a642-05bfdbb9b8b8",
+   "sql": "SELECT * FROM rl_ops.ops_batches WHERE batch_id = 'b7f5c7bda07a4bd4'"
+  },
+  {
+   "query_id": "e9287ea6-3e39-46ea-bfe5-a4f773d616ab",
+   "sql": "SELECT * FROM rl_ops.ops_dq_results WHERE check_name = 'freshness' AND source = 'synthetic_drills' AND recorded_at >= TIMESTAMP '2026-12-31 16:33:22.000000'"
+  }
+ ],
+ "abort_reason": null
+}

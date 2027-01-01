@@ -1,0 +1,2240 @@
+[
+ {
+  "timestamp": "2026-12-31T20:00:46.639000Z",
+  "type": "ExecutionStarted",
+  "id": 1,
+  "previousEventId": 0,
+  "executionStartedEventDetails": {
+   "input": "{\"batch_id\": \"a25291d4d2c10880\", \"reason\": \"recovery drill: wrong values in a synthetic batch\"}",
+   "inputDetails": {
+    "truncated": false
+   },
+   "roleArn": "<arn>"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.661000Z",
+  "type": "PassStateEntered",
+  "id": 2,
+  "previousEventId": 0,
+  "stateEnteredEventDetails": {
+   "name": "Init",
+   "input": "{\"batch_id\": \"a25291d4d2c10880\", \"reason\": \"recovery drill: wrong values in a synthetic batch\"}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.661000Z",
+  "type": "PassStateExited",
+  "id": 3,
+  "previousEventId": 2,
+  "stateExitedEventDetails": {
+   "name": "Init",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.661000Z",
+  "type": "TaskStateEntered",
+  "id": 4,
+  "previousEventId": 3,
+  "stateEnteredEventDetails": {
+   "name": "RenderLookup",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\"}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.661000Z",
+  "type": "TaskScheduled",
+  "id": 5,
+  "previousEventId": 4,
+  "taskScheduledEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "region": "eu-north-1",
+   "parameters": "{\"FunctionName\":\"<arn>\",\"Payload\":{\"action\":\"render\",\"kind\":\"unpublish_lookup\",\"batch\":{\"batch_id\":\"a25291d4d2c10880\"}}}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.708000Z",
+  "type": "TaskStarted",
+  "id": 6,
+  "previousEventId": 5,
+  "taskStartedEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.766000Z",
+  "type": "TaskSucceeded",
+  "id": 7,
+  "previousEventId": 6,
+  "taskSucceededEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "output": "{\"ExecutedVersion\":\"$LATEST\",\"Payload\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"X-Amz-Executed-Version\":[\"$LATEST\"],\"x-amzn-Remapped-Content-Length\":[\"0\"],\"Connection\":[\"keep-alive\"],\"x-amzn-RequestId\":[\"cdb88048-adab-4e16-befd-505dc04f1a52\"],\"Content-Length\":[\"646\"],\"Date\":[\"Thu, 31 Dec 2026 20:00:46 GMT\"],\"X-Amzn-Trace-Id\":[\"Root=1-6b36b46e-14be8d5f4bf4151f0da4501d;Parent=56561db39e7ac516;Sampled=0;Lineage=1:949783e4:0\"],\"Content-Type\":[\"application/json\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"646\",\"Content-Type\":\"application/json\",\"Date\":\"Thu, 31 Dec 2026 20:00:46 GMT\",\"X-Amz-Executed-Version\":\"$LATEST\",\"x-amzn-Remapped-Content-Length\":\"0\",\"x-amzn-RequestId\":\"cdb88048-adab-4e16-befd-505dc04f1a52\",\"X-Amzn-Trace-Id\":\"Root=1-6b36b46e-14be8d5f4bf4151f0da4501d;Parent=56561db39e7ac516;Sampled=0;Lineage=1:949783e4:0\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"cdb88048-adab-4e16-befd-505dc04f1a52\"},\"StatusCode\":200}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.779000Z",
+  "type": "TaskStateExited",
+  "id": 8,
+  "previousEventId": 7,
+  "stateExitedEventDetails": {
+   "name": "RenderLookup",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.779000Z",
+  "type": "ParallelStateEntered",
+  "id": 9,
+  "previousEventId": 8,
+  "stateEnteredEventDetails": {
+   "name": "Lookup",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.779000Z",
+  "type": "ParallelStateStarted",
+  "id": 10,
+  "previousEventId": 9
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.779000Z",
+  "type": "TaskStateEntered",
+  "id": 11,
+  "previousEventId": 10,
+  "stateEnteredEventDetails": {
+   "name": "LookupStart",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.779000Z",
+  "type": "TaskScheduled",
+  "id": 12,
+  "previousEventId": 11,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.818000Z",
+  "type": "TaskStarted",
+  "id": 13,
+  "previousEventId": 12,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.934000Z",
+  "type": "TaskSucceeded",
+  "id": 14,
+  "previousEventId": 13,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.954000Z",
+  "type": "TaskStateExited",
+  "id": 15,
+  "previousEventId": 14,
+  "stateExitedEventDetails": {
+   "name": "LookupStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:46.954000Z",
+  "type": "WaitStateEntered",
+  "id": 16,
+  "previousEventId": 15,
+  "stateEnteredEventDetails": {
+   "name": "LookupWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.017000Z",
+  "type": "WaitStateExited",
+  "id": 17,
+  "previousEventId": 16,
+  "stateExitedEventDetails": {
+   "name": "LookupWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.017000Z",
+  "type": "TaskStateEntered",
+  "id": 18,
+  "previousEventId": 17,
+  "stateEnteredEventDetails": {
+   "name": "LookupPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.017000Z",
+  "type": "TaskScheduled",
+  "id": 19,
+  "previousEventId": 18,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.060000Z",
+  "type": "TaskStarted",
+  "id": 20,
+  "previousEventId": 19,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.089000Z",
+  "type": "TaskSucceeded",
+  "id": 21,
+  "previousEventId": 20,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/a688638a-f087-4785-ab1a-a2f690ac3519.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataScannedInBytes\":1097,\"EngineExecutionTimeInMillis\":716,\"QueryPlanningTimeInMillis\":136,\"QueryQueueTimeInMillis\":57,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":48,\"ServiceProcessingTimeInMillis\":22,\"TotalExecutionTimeInMillis\":843},\"Status\":{\"CompletionDateTime\":1798747247752,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747246909},\"SubstatementType\":\"SELECT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "TaskStateExited",
+  "id": 22,
+  "previousEventId": 21,
+  "stateExitedEventDetails": {
+   "name": "LookupPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\",\"Status\":{\"CompletionDateTime\":1798747247752,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747246909}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "ChoiceStateEntered",
+  "id": 23,
+  "previousEventId": 22,
+  "stateEnteredEventDetails": {
+   "name": "LookupEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\",\"Status\":{\"CompletionDateTime\":1798747247752,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747246909}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "ChoiceStateExited",
+  "id": 24,
+  "previousEventId": 23,
+  "stateExitedEventDetails": {
+   "name": "LookupEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\",\"Status\":{\"CompletionDateTime\":1798747247752,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747246909}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "SucceedStateEntered",
+  "id": 25,
+  "previousEventId": 24,
+  "stateEnteredEventDetails": {
+   "name": "LookupDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\",\"Status\":{\"CompletionDateTime\":1798747247752,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747246909}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "SucceedStateExited",
+  "id": 26,
+  "previousEventId": 25,
+  "stateExitedEventDetails": {
+   "name": "LookupDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\",\"Status\":{\"CompletionDateTime\":1798747247752,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747246909}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 27,
+  "previousEventId": 26
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "ParallelStateExited",
+  "id": 28,
+  "previousEventId": 26,
+  "stateExitedEventDetails": {
+   "name": "Lookup",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "TaskStateEntered",
+  "id": 29,
+  "previousEventId": 28,
+  "stateEnteredEventDetails": {
+   "name": "LookupResult",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.103000Z",
+  "type": "TaskScheduled",
+  "id": 30,
+  "previousEventId": 29,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "region": "eu-north-1",
+   "parameters": "{\"MaxResults\":2,\"QueryExecutionId\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.189000Z",
+  "type": "TaskStarted",
+  "id": 31,
+  "previousEventId": 30,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.295000Z",
+  "type": "TaskSucceeded",
+  "id": 32,
+  "previousEventId": 31,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "output": "{\"NextToken\":\"<secret>\",\"ResultSet\":{\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"status\",\"Name\":\"status\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"removable\",\"Name\":\"removable\",\"Nullable\":\"UNKNOWN\",\"Precision\":5,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"occurred_min\",\"Name\":\"occurred_min\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"occurred_max\",\"Name\":\"occurred_max\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"now_epoch\",\"Name\":\"now_epoch\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"lock_expires_at\",\"Name\":\"lock_expires_at\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"status\"},{\"VarCharValue\":\"removable\"},{\"VarCharValue\":\"occurred_min\"},{\"VarCharValue\":\"occurred_max\"},{\"VarCharValue\":\"now_epoch\"},{\"VarCharValue\":\"lock_expires_at\"}]},{\"Data\":[{\"VarCharValue\":\"published\"},{\"VarCharValue\":\"true\"},{\"VarCharValue\":\"2026-12-31T13:58:03.235000Z\"},{\"VarCharValue\":\"2026-12-31T19:52:33.465000Z\"},{\"VarCharValue\":\"1798747247\"},{\"VarCharValue\":\"1798750847\"}]}]},\"UpdateCount\":0}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.310000Z",
+  "type": "TaskStateExited",
+  "id": 33,
+  "previousEventId": 32,
+  "stateExitedEventDetails": {
+   "name": "LookupResult",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.310000Z",
+  "type": "ChoiceStateEntered",
+  "id": 34,
+  "previousEventId": 33,
+  "stateEnteredEventDetails": {
+   "name": "IsRemovable",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.310000Z",
+  "type": "ChoiceStateExited",
+  "id": 35,
+  "previousEventId": 34,
+  "stateExitedEventDetails": {
+   "name": "IsRemovable",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.310000Z",
+  "type": "TaskStateEntered",
+  "id": 36,
+  "previousEventId": 35,
+  "stateEnteredEventDetails": {
+   "name": "RenderUnpublish",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.310000Z",
+  "type": "TaskScheduled",
+  "id": 37,
+  "previousEventId": 36,
+  "taskScheduledEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "region": "eu-north-1",
+   "parameters": "{\"FunctionName\":\"<arn>\",\"Payload\":{\"action\":\"render\",\"set\":\"unpublish\",\"batch\":{\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"batch_id\":\"a25291d4d2c10880\"}}}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.425000Z",
+  "type": "TaskStarted",
+  "id": 38,
+  "previousEventId": 37,
+  "taskStartedEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.486000Z",
+  "type": "TaskSucceeded",
+  "id": 39,
+  "previousEventId": 38,
+  "taskSucceededEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "output": "{\"ExecutedVersion\":\"$LATEST\",\"Payload\":{\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"}},\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"X-Amz-Executed-Version\":[\"$LATEST\"],\"x-amzn-Remapped-Content-Length\":[\"0\"],\"Connection\":[\"keep-alive\"],\"x-amzn-RequestId\":[\"28543bb1-cbe7-4d41-ab39-43da36313517\"],\"Content-Length\":[\"760\"],\"Date\":[\"Thu, 31 Dec 2026 20:00:49 GMT\"],\"X-Amzn-Trace-Id\":[\"Root=1-6b36b471-7d599dcb259713684ba87960;Parent=593d5b029119b6d1;Sampled=0;Lineage=1:949783e4:0\"],\"Content-Type\":[\"application/json\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"760\",\"Content-Type\":\"application/json\",\"Date\":\"Thu, 31 Dec 2026 20:00:49 GMT\",\"X-Amz-Executed-Version\":\"$LATEST\",\"x-amzn-Remapped-Content-Length\":\"0\",\"x-amzn-RequestId\":\"28543bb1-cbe7-4d41-ab39-43da36313517\",\"X-Amzn-Trace-Id\":\"Root=1-6b36b471-7d599dcb259713684ba87960;Parent=593d5b029119b6d1;Sampled=0;Lineage=1:949783e4:0\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"28543bb1-cbe7-4d41-ab39-43da36313517\"},\"StatusCode\":200}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.499000Z",
+  "type": "TaskStateExited",
+  "id": 40,
+  "previousEventId": 39,
+  "stateExitedEventDetails": {
+   "name": "RenderUnpublish",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.499000Z",
+  "type": "TaskStateEntered",
+  "id": 41,
+  "previousEventId": 40,
+  "stateEnteredEventDetails": {
+   "name": "AcquireLock",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.499000Z",
+  "type": "TaskScheduled",
+  "id": 42,
+  "previousEventId": 41,
+  "taskScheduledEventDetails": {
+   "resourceType": "dynamodb",
+   "resource": "putItem",
+   "region": "eu-north-1",
+   "parameters": "{\"TableName\":\"rl-data-locks\",\"Item\":{\"pk\":{\"S\":\"lock#rl_stg.stg_events\"},\"holder\":{\"S\":\"gha-53029529551-1\"},\"holder_arn\":{\"S\":\"<arn>\"},\"batch_id\":{\"S\":\"a25291d4d2c10880\"},\"acquired_at\":{\"S\":\"2026-12-31T20:00:49.499Z\"},\"expires_at\":{\"N\":\"1798750847\"}},\"ConditionExpression\":\"attribute_not_exists(pk) OR holder = :me\",\"ExpressionAttributeValues\":{\":me\":{\"S\":\"gha-53029529551-1\"}}}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.547000Z",
+  "type": "TaskStarted",
+  "id": 43,
+  "previousEventId": 42,
+  "taskStartedEventDetails": {
+   "resourceType": "dynamodb",
+   "resource": "putItem"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.587000Z",
+  "type": "TaskSucceeded",
+  "id": 44,
+  "previousEventId": 43,
+  "taskSucceededEventDetails": {
+   "resourceType": "dynamodb",
+   "resource": "putItem",
+   "output": "{\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"Server\":[\"Server\"],\"x-amzn-requestid\":[\"DJS5JS0LRVLH8Q0LF3PL1VS1KBVV4KQNSO5AEMVJF66Q9ASUAAJG\"],\"Connection\":[\"keep-alive\"],\"x-amz-crc32\":[\"2745614147\"],\"Content-Length\":[\"2\"],\"Date\":[\"Thu, 31 Dec 2026 20:00:49 GMT\"],\"Content-Type\":[\"application/x-amz-json-1.0\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"2\",\"Content-Type\":\"application/x-amz-json-1.0\",\"Date\":\"Thu, 31 Dec 2026 20:00:49 GMT\",\"Server\":\"Server\",\"x-amz-crc32\":\"2745614147\",\"x-amzn-requestid\":\"DJS5JS0LRVLH8Q0LF3PL1VS1KBVV4KQNSO5AEMVJF66Q9ASUAAJG\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"DJS5JS0LRVLH8Q0LF3PL1VS1KBVV4KQNSO5AEMVJF66Q9ASUAAJG\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.600000Z",
+  "type": "TaskStateExited",
+  "id": 45,
+  "previousEventId": 44,
+  "stateExitedEventDetails": {
+   "name": "AcquireLock",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.600000Z",
+  "type": "ParallelStateEntered",
+  "id": 46,
+  "previousEventId": 45,
+  "stateEnteredEventDetails": {
+   "name": "LockedSection",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.600000Z",
+  "type": "ParallelStateStarted",
+  "id": 47,
+  "previousEventId": 46
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.600000Z",
+  "type": "ParallelStateEntered",
+  "id": 48,
+  "previousEventId": 47,
+  "stateEnteredEventDetails": {
+   "name": "CountRows",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.600000Z",
+  "type": "ParallelStateStarted",
+  "id": 49,
+  "previousEventId": 48
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.600000Z",
+  "type": "TaskStateEntered",
+  "id": 50,
+  "previousEventId": 49,
+  "stateEnteredEventDetails": {
+   "name": "CountRowsStart",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.600000Z",
+  "type": "TaskScheduled",
+  "id": 51,
+  "previousEventId": 50,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.651000Z",
+  "type": "TaskStarted",
+  "id": 52,
+  "previousEventId": 51,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.776000Z",
+  "type": "TaskSucceeded",
+  "id": 53,
+  "previousEventId": 52,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.791000Z",
+  "type": "TaskStateExited",
+  "id": 54,
+  "previousEventId": 53,
+  "stateExitedEventDetails": {
+   "name": "CountRowsStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:49.791000Z",
+  "type": "WaitStateEntered",
+  "id": 55,
+  "previousEventId": 54,
+  "stateEnteredEventDetails": {
+   "name": "CountRowsWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.867000Z",
+  "type": "WaitStateExited",
+  "id": 56,
+  "previousEventId": 55,
+  "stateExitedEventDetails": {
+   "name": "CountRowsWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.867000Z",
+  "type": "TaskStateEntered",
+  "id": 57,
+  "previousEventId": 56,
+  "stateEnteredEventDetails": {
+   "name": "CountRowsPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.867000Z",
+  "type": "TaskScheduled",
+  "id": 58,
+  "previousEventId": 57,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.909000Z",
+  "type": "TaskStarted",
+  "id": 59,
+  "previousEventId": 58,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.971000Z",
+  "type": "TaskSucceeded",
+  "id": 60,
+  "previousEventId": 59,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/207347b6-49ce-42ab-8597-07649edafbfb.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataScannedInBytes\":1002,\"EngineExecutionTimeInMillis\":1677,\"QueryPlanningTimeInMillis\":322,\"QueryQueueTimeInMillis\":61,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":185,\"ServiceProcessingTimeInMillis\":56,\"TotalExecutionTimeInMillis\":1979},\"Status\":{\"CompletionDateTime\":1798747251732,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747249753},\"SubstatementType\":\"SELECT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "TaskStateExited",
+  "id": 61,
+  "previousEventId": 60,
+  "stateExitedEventDetails": {
+   "name": "CountRowsPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\",\"Status\":{\"CompletionDateTime\":1798747251732,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747249753}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "ChoiceStateEntered",
+  "id": 62,
+  "previousEventId": 61,
+  "stateEnteredEventDetails": {
+   "name": "CountRowsEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\",\"Status\":{\"CompletionDateTime\":1798747251732,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747249753}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "ChoiceStateExited",
+  "id": 63,
+  "previousEventId": 62,
+  "stateExitedEventDetails": {
+   "name": "CountRowsEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\",\"Status\":{\"CompletionDateTime\":1798747251732,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747249753}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "SucceedStateEntered",
+  "id": 64,
+  "previousEventId": 63,
+  "stateEnteredEventDetails": {
+   "name": "CountRowsDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\",\"Status\":{\"CompletionDateTime\":1798747251732,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747249753}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "SucceedStateExited",
+  "id": 65,
+  "previousEventId": 64,
+  "stateExitedEventDetails": {
+   "name": "CountRowsDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\",\"Status\":{\"CompletionDateTime\":1798747251732,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747249753}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 66,
+  "previousEventId": 65
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "ParallelStateExited",
+  "id": 67,
+  "previousEventId": 65,
+  "stateExitedEventDetails": {
+   "name": "CountRows",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "TaskStateEntered",
+  "id": 68,
+  "previousEventId": 67,
+  "stateEnteredEventDetails": {
+   "name": "CountRowsResult",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:51.984000Z",
+  "type": "TaskScheduled",
+  "id": 69,
+  "previousEventId": 68,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "region": "eu-north-1",
+   "parameters": "{\"MaxResults\":2,\"QueryExecutionId\":\"207347b6-49ce-42ab-8597-07649edafbfb\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.038000Z",
+  "type": "TaskStarted",
+  "id": 70,
+  "previousEventId": 69,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.172000Z",
+  "type": "TaskSucceeded",
+  "id": 71,
+  "previousEventId": 70,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "output": "{\"NextToken\":\"<secret>\",\"ResultSet\":{\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"batch_rows\",\"Name\":\"batch_rows\",\"Nullable\":\"UNKNOWN\",\"Precision\":19,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"bigint\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"batch_rows\"}]},{\"Data\":[{\"VarCharValue\":\"190\"}]}]},\"UpdateCount\":0}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.185000Z",
+  "type": "TaskStateExited",
+  "id": 72,
+  "previousEventId": 71,
+  "stateExitedEventDetails": {
+   "name": "CountRowsResult",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.185000Z",
+  "type": "ChoiceStateEntered",
+  "id": 73,
+  "previousEventId": 72,
+  "stateEnteredEventDetails": {
+   "name": "HasRows",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.185000Z",
+  "type": "ChoiceStateExited",
+  "id": 74,
+  "previousEventId": 73,
+  "stateExitedEventDetails": {
+   "name": "HasRows",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.185000Z",
+  "type": "ParallelStateEntered",
+  "id": 75,
+  "previousEventId": 74,
+  "stateEnteredEventDetails": {
+   "name": "DeleteRows",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.185000Z",
+  "type": "ParallelStateStarted",
+  "id": 76,
+  "previousEventId": 75
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.185000Z",
+  "type": "TaskStateEntered",
+  "id": 77,
+  "previousEventId": 76,
+  "stateEnteredEventDetails": {
+   "name": "DeleteRowsStart",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.185000Z",
+  "type": "TaskScheduled",
+  "id": 78,
+  "previousEventId": 77,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.231000Z",
+  "type": "TaskStarted",
+  "id": 79,
+  "previousEventId": 78,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.300000Z",
+  "type": "TaskSucceeded",
+  "id": 80,
+  "previousEventId": 79,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.313000Z",
+  "type": "TaskStateExited",
+  "id": 81,
+  "previousEventId": 80,
+  "stateExitedEventDetails": {
+   "name": "DeleteRowsStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:52.313000Z",
+  "type": "WaitStateEntered",
+  "id": 82,
+  "previousEventId": 81,
+  "stateEnteredEventDetails": {
+   "name": "DeleteRowsWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.368000Z",
+  "type": "WaitStateExited",
+  "id": 83,
+  "previousEventId": 82,
+  "stateExitedEventDetails": {
+   "name": "DeleteRowsWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.368000Z",
+  "type": "TaskStateEntered",
+  "id": 84,
+  "previousEventId": 83,
+  "stateEnteredEventDetails": {
+   "name": "DeleteRowsPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.368000Z",
+  "type": "TaskScheduled",
+  "id": 85,
+  "previousEventId": 84,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.413000Z",
+  "type": "TaskStarted",
+  "id": 86,
+  "previousEventId": 85,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.463000Z",
+  "type": "TaskSucceeded",
+  "id": 87,
+  "previousEventId": 86,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/6c9d7228-98b3-4e0a-97ea-b1b22ca96376.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataScannedInBytes\":1002,\"EngineExecutionTimeInMillis\":1081,\"QueryPlanningTimeInMillis\":165,\"QueryQueueTimeInMillis\":55,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":118,\"ServiceProcessingTimeInMillis\":30,\"TotalExecutionTimeInMillis\":1284},\"Status\":{\"CompletionDateTime\":1798747253559,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747252275},\"SubstatementType\":\"DELETE\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "TaskStateExited",
+  "id": 88,
+  "previousEventId": 87,
+  "stateExitedEventDetails": {
+   "name": "DeleteRowsPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\",\"Status\":{\"CompletionDateTime\":1798747253559,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747252275}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "ChoiceStateEntered",
+  "id": 89,
+  "previousEventId": 88,
+  "stateEnteredEventDetails": {
+   "name": "DeleteRowsEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\",\"Status\":{\"CompletionDateTime\":1798747253559,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747252275}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "ChoiceStateExited",
+  "id": 90,
+  "previousEventId": 89,
+  "stateExitedEventDetails": {
+   "name": "DeleteRowsEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\",\"Status\":{\"CompletionDateTime\":1798747253559,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747252275}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "SucceedStateEntered",
+  "id": 91,
+  "previousEventId": 90,
+  "stateEnteredEventDetails": {
+   "name": "DeleteRowsDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\",\"Status\":{\"CompletionDateTime\":1798747253559,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747252275}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "SucceedStateExited",
+  "id": 92,
+  "previousEventId": 91,
+  "stateExitedEventDetails": {
+   "name": "DeleteRowsDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\",\"Status\":{\"CompletionDateTime\":1798747253559,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747252275}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 93,
+  "previousEventId": 92
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "ParallelStateExited",
+  "id": 94,
+  "previousEventId": 92,
+  "stateExitedEventDetails": {
+   "name": "DeleteRows",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "ParallelStateEntered",
+  "id": 95,
+  "previousEventId": 94,
+  "stateEnteredEventDetails": {
+   "name": "CountLeft",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "ParallelStateStarted",
+  "id": 96,
+  "previousEventId": 95
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "TaskStateEntered",
+  "id": 97,
+  "previousEventId": 96,
+  "stateEnteredEventDetails": {
+   "name": "CountLeftStart",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"207347b6-49ce-42ab-8597-07649edafbfb\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.477000Z",
+  "type": "TaskScheduled",
+  "id": 98,
+  "previousEventId": 97,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.536000Z",
+  "type": "TaskStarted",
+  "id": 99,
+  "previousEventId": 98,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.638000Z",
+  "type": "TaskSucceeded",
+  "id": 100,
+  "previousEventId": 99,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.651000Z",
+  "type": "TaskStateExited",
+  "id": 101,
+  "previousEventId": 100,
+  "stateExitedEventDetails": {
+   "name": "CountLeftStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:54.651000Z",
+  "type": "WaitStateEntered",
+  "id": 102,
+  "previousEventId": 101,
+  "stateEnteredEventDetails": {
+   "name": "CountLeftWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.680000Z",
+  "type": "WaitStateExited",
+  "id": 103,
+  "previousEventId": 102,
+  "stateExitedEventDetails": {
+   "name": "CountLeftWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.680000Z",
+  "type": "TaskStateEntered",
+  "id": 104,
+  "previousEventId": 103,
+  "stateEnteredEventDetails": {
+   "name": "CountLeftPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.680000Z",
+  "type": "TaskScheduled",
+  "id": 105,
+  "previousEventId": 104,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.771000Z",
+  "type": "TaskStarted",
+  "id": 106,
+  "previousEventId": 105,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.828000Z",
+  "type": "TaskSucceeded",
+  "id": 107,
+  "previousEventId": 106,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/7b1da3c8-7fa8-40e0-af66-105a00056d07.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataScannedInBytes\":0,\"EngineExecutionTimeInMillis\":665,\"QueryPlanningTimeInMillis\":85,\"QueryQueueTimeInMillis\":79,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":444,\"ServiceProcessingTimeInMillis\":22,\"TotalExecutionTimeInMillis\":1210},\"Status\":{\"CompletionDateTime\":1798747255824,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747254614},\"SubstatementType\":\"SELECT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "TaskStateExited",
+  "id": 108,
+  "previousEventId": 107,
+  "stateExitedEventDetails": {
+   "name": "CountLeftPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\",\"Status\":{\"CompletionDateTime\":1798747255824,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747254614}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "ChoiceStateEntered",
+  "id": 109,
+  "previousEventId": 108,
+  "stateEnteredEventDetails": {
+   "name": "CountLeftEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\",\"Status\":{\"CompletionDateTime\":1798747255824,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747254614}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "ChoiceStateExited",
+  "id": 110,
+  "previousEventId": 109,
+  "stateExitedEventDetails": {
+   "name": "CountLeftEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\",\"Status\":{\"CompletionDateTime\":1798747255824,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747254614}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "SucceedStateEntered",
+  "id": 111,
+  "previousEventId": 110,
+  "stateEnteredEventDetails": {
+   "name": "CountLeftDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\",\"Status\":{\"CompletionDateTime\":1798747255824,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747254614}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "SucceedStateExited",
+  "id": 112,
+  "previousEventId": 111,
+  "stateExitedEventDetails": {
+   "name": "CountLeftDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\",\"Status\":{\"CompletionDateTime\":1798747255824,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747254614}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 113,
+  "previousEventId": 112
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "ParallelStateExited",
+  "id": 114,
+  "previousEventId": 112,
+  "stateExitedEventDetails": {
+   "name": "CountLeft",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "TaskStateEntered",
+  "id": 115,
+  "previousEventId": 114,
+  "stateEnteredEventDetails": {
+   "name": "CountLeftResult",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.842000Z",
+  "type": "TaskScheduled",
+  "id": 116,
+  "previousEventId": 115,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "region": "eu-north-1",
+   "parameters": "{\"MaxResults\":2,\"QueryExecutionId\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:56.878000Z",
+  "type": "TaskStarted",
+  "id": 117,
+  "previousEventId": 116,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.056000Z",
+  "type": "TaskSucceeded",
+  "id": 118,
+  "previousEventId": 117,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "output": "{\"NextToken\":\"<secret>\",\"ResultSet\":{\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"batch_rows\",\"Name\":\"batch_rows\",\"Nullable\":\"UNKNOWN\",\"Precision\":19,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"bigint\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"batch_rows\"}]},{\"Data\":[{\"VarCharValue\":\"0\"}]}]},\"UpdateCount\":0}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.069000Z",
+  "type": "TaskStateExited",
+  "id": 119,
+  "previousEventId": 118,
+  "stateExitedEventDetails": {
+   "name": "CountLeftResult",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.069000Z",
+  "type": "ChoiceStateEntered",
+  "id": 120,
+  "previousEventId": 119,
+  "stateEnteredEventDetails": {
+   "name": "RowsAreGone",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.069000Z",
+  "type": "ChoiceStateExited",
+  "id": 121,
+  "previousEventId": 120,
+  "stateExitedEventDetails": {
+   "name": "RowsAreGone",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.069000Z",
+  "type": "ParallelStateEntered",
+  "id": 122,
+  "previousEventId": 121,
+  "stateEnteredEventDetails": {
+   "name": "ReadSnapshot",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.069000Z",
+  "type": "ParallelStateStarted",
+  "id": 123,
+  "previousEventId": 122
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.069000Z",
+  "type": "TaskStateEntered",
+  "id": 124,
+  "previousEventId": 123,
+  "stateEnteredEventDetails": {
+   "name": "ReadSnapshotStart",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.069000Z",
+  "type": "TaskScheduled",
+  "id": 125,
+  "previousEventId": 124,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.119000Z",
+  "type": "TaskStarted",
+  "id": 126,
+  "previousEventId": 125,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.205000Z",
+  "type": "TaskSucceeded",
+  "id": 127,
+  "previousEventId": 126,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.221000Z",
+  "type": "TaskStateExited",
+  "id": 128,
+  "previousEventId": 127,
+  "stateExitedEventDetails": {
+   "name": "ReadSnapshotStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:57.221000Z",
+  "type": "WaitStateEntered",
+  "id": 129,
+  "previousEventId": 128,
+  "stateEnteredEventDetails": {
+   "name": "ReadSnapshotWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.256000Z",
+  "type": "WaitStateExited",
+  "id": 130,
+  "previousEventId": 129,
+  "stateExitedEventDetails": {
+   "name": "ReadSnapshotWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.256000Z",
+  "type": "TaskStateEntered",
+  "id": 131,
+  "previousEventId": 130,
+  "stateEnteredEventDetails": {
+   "name": "ReadSnapshotPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.256000Z",
+  "type": "TaskScheduled",
+  "id": 132,
+  "previousEventId": 131,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.300000Z",
+  "type": "TaskStarted",
+  "id": 133,
+  "previousEventId": 132,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.326000Z",
+  "type": "TaskSucceeded",
+  "id": 134,
+  "previousEventId": 133,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/ceec592d-51f1-4c99-b8a0-b5bddaf69c20.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataScannedInBytes\":28302,\"EngineExecutionTimeInMillis\":590,\"QueryPlanningTimeInMillis\":40,\"QueryQueueTimeInMillis\":75,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":41,\"ServiceProcessingTimeInMillis\":36,\"TotalExecutionTimeInMillis\":742},\"Status\":{\"CompletionDateTime\":1798747257918,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747257176},\"SubstatementType\":\"SELECT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "TaskStateExited",
+  "id": 135,
+  "previousEventId": 134,
+  "stateExitedEventDetails": {
+   "name": "ReadSnapshotPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\",\"Status\":{\"CompletionDateTime\":1798747257918,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747257176}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "ChoiceStateEntered",
+  "id": 136,
+  "previousEventId": 135,
+  "stateEnteredEventDetails": {
+   "name": "ReadSnapshotEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\",\"Status\":{\"CompletionDateTime\":1798747257918,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747257176}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "ChoiceStateExited",
+  "id": 137,
+  "previousEventId": 136,
+  "stateExitedEventDetails": {
+   "name": "ReadSnapshotEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\",\"Status\":{\"CompletionDateTime\":1798747257918,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747257176}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "SucceedStateEntered",
+  "id": 138,
+  "previousEventId": 137,
+  "stateEnteredEventDetails": {
+   "name": "ReadSnapshotDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\",\"Status\":{\"CompletionDateTime\":1798747257918,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747257176}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "SucceedStateExited",
+  "id": 139,
+  "previousEventId": 138,
+  "stateExitedEventDetails": {
+   "name": "ReadSnapshotDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\",\"Status\":{\"CompletionDateTime\":1798747257918,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747257176}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 140,
+  "previousEventId": 139
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "ParallelStateExited",
+  "id": 141,
+  "previousEventId": 139,
+  "stateExitedEventDetails": {
+   "name": "ReadSnapshot",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"},\"snapshot_query\":{\"query_id\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "TaskStateEntered",
+  "id": 142,
+  "previousEventId": 141,
+  "stateEnteredEventDetails": {
+   "name": "SnapshotResult",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"},\"snapshot_query\":{\"query_id\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.339000Z",
+  "type": "TaskScheduled",
+  "id": 143,
+  "previousEventId": 142,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "region": "eu-north-1",
+   "parameters": "{\"MaxResults\":2,\"QueryExecutionId\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.391000Z",
+  "type": "TaskStarted",
+  "id": 144,
+  "previousEventId": 143,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.504000Z",
+  "type": "TaskSucceeded",
+  "id": 145,
+  "previousEventId": 144,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "output": "{\"NextToken\":\"<secret>\",\"ResultSet\":{\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"snapshot_after\",\"Name\":\"snapshot_after\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"snapshot_before\",\"Name\":\"snapshot_before\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"snapshot_after\"},{\"VarCharValue\":\"snapshot_before\"}]},{\"Data\":[{\"VarCharValue\":\"2474015670764030267\"},{\"VarCharValue\":\"5575944219960626527\"}]}]},\"UpdateCount\":0}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.517000Z",
+  "type": "TaskStateExited",
+  "id": 146,
+  "previousEventId": 145,
+  "stateExitedEventDetails": {
+   "name": "SnapshotResult",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"},\"snapshot_query\":{\"query_id\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"},\"snapshots\":{\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.517000Z",
+  "type": "PassStateEntered",
+  "id": 147,
+  "previousEventId": 146,
+  "stateEnteredEventDetails": {
+   "name": "RemovalDone",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"count_query\":{\"query_id\":\"7b1da3c8-7fa8-40e0-af66-105a00056d07\"},\"before\":{\"rows\":\"190\"},\"delete\":{\"query_id\":\"6c9d7228-98b3-4e0a-97ea-b1b22ca96376\"},\"left\":{\"rows\":\"0\"},\"snapshot_query\":{\"query_id\":\"ceec592d-51f1-4c99-b8a0-b5bddaf69c20\"},\"snapshots\":{\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.517000Z",
+  "type": "PassStateExited",
+  "id": 148,
+  "previousEventId": 147,
+  "stateExitedEventDetails": {
+   "name": "RemovalDone",
+   "output": "{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.517000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 149,
+  "previousEventId": 148
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.517000Z",
+  "type": "ParallelStateExited",
+  "id": 150,
+  "previousEventId": 148,
+  "stateExitedEventDetails": {
+   "name": "LockedSection",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}]}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.517000Z",
+  "type": "TaskStateEntered",
+  "id": 151,
+  "previousEventId": 150,
+  "stateEnteredEventDetails": {
+   "name": "ReleaseLock",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}]}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.517000Z",
+  "type": "TaskScheduled",
+  "id": 152,
+  "previousEventId": 151,
+  "taskScheduledEventDetails": {
+   "resourceType": "dynamodb",
+   "resource": "deleteItem",
+   "region": "eu-north-1",
+   "parameters": "{\"TableName\":\"rl-data-locks\",\"Key\":{\"pk\":{\"S\":\"lock#rl_stg.stg_events\"}},\"ConditionExpression\":\"holder = :me\",\"ExpressionAttributeValues\":{\":me\":{\"S\":\"gha-53029529551-1\"}}}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.573000Z",
+  "type": "TaskStarted",
+  "id": 153,
+  "previousEventId": 152,
+  "taskStartedEventDetails": {
+   "resourceType": "dynamodb",
+   "resource": "deleteItem"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.600000Z",
+  "type": "TaskSucceeded",
+  "id": 154,
+  "previousEventId": 153,
+  "taskSucceededEventDetails": {
+   "resourceType": "dynamodb",
+   "resource": "deleteItem",
+   "output": "{\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"Server\":[\"Server\"],\"x-amzn-requestid\":[\"6CIGFT8VSA3TJ8CTBHJUAQAG8NVV4KQNSO5AEMVJF66Q9ASUAAJG\"],\"Connection\":[\"keep-alive\"],\"x-amz-crc32\":[\"2745614147\"],\"Content-Length\":[\"2\"],\"Date\":[\"Thu, 31 Dec 2026 20:00:59 GMT\"],\"Content-Type\":[\"application/x-amz-json-1.0\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"2\",\"Content-Type\":\"application/x-amz-json-1.0\",\"Date\":\"Thu, 31 Dec 2026 20:00:59 GMT\",\"Server\":\"Server\",\"x-amz-crc32\":\"2745614147\",\"x-amzn-requestid\":\"6CIGFT8VSA3TJ8CTBHJUAQAG8NVV4KQNSO5AEMVJF66Q9ASUAAJG\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"6CIGFT8VSA3TJ8CTBHJUAQAG8NVV4KQNSO5AEMVJF66Q9ASUAAJG\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.614000Z",
+  "type": "TaskStateExited",
+  "id": 155,
+  "previousEventId": 154,
+  "stateExitedEventDetails": {
+   "name": "ReleaseLock",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}]}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.614000Z",
+  "type": "TaskStateEntered",
+  "id": 156,
+  "previousEventId": 155,
+  "stateEnteredEventDetails": {
+   "name": "RenderRow",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"SELECT\\n    coalesce(max(status), '') AS status,\\n    CASE WHEN max(status) = 'error' OR (max(status) = 'published' AND max(rows_inserted) > 0)\\n         THEN 'true' ELSE 'false' END AS removable,\\n    coalesce(max(replace(CAST(occurred_min AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_min,\\n    coalesce(max(replace(CAST(occurred_max AS VARCHAR), ' ', 'T') || 'Z'), '') AS occurred_max,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) AS VARCHAR) AS now_epoch,\\n    CAST(CAST(to_unixtime(current_timestamp) AS BIGINT) + 3600 AS VARCHAR) AS lock_expires_at\\nFROM rl_ops.v_batch_status\\nWHERE batch_id = 'a25291d4d2c10880'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}]}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.614000Z",
+  "type": "TaskScheduled",
+  "id": 157,
+  "previousEventId": 156,
+  "taskScheduledEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "region": "eu-north-1",
+   "parameters": "{\"FunctionName\":\"<arn>\",\"Payload\":{\"action\":\"render\",\"kind\":\"unpublished_row\",\"batch\":{\"batch_id\":\"a25291d4d2c10880\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"removal\":{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"execution_name\":\"gha-53029529551-1\",\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"}}}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.663000Z",
+  "type": "TaskStarted",
+  "id": 158,
+  "previousEventId": 157,
+  "taskStartedEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.723000Z",
+  "type": "TaskSucceeded",
+  "id": 159,
+  "previousEventId": 158,
+  "taskSucceededEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "output": "{\"ExecutedVersion\":\"$LATEST\",\"Payload\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"X-Amz-Executed-Version\":[\"$LATEST\"],\"x-amzn-Remapped-Content-Length\":[\"0\"],\"Connection\":[\"keep-alive\"],\"x-amzn-RequestId\":[\"ab6fc9a4-fb9b-4c57-b059-58490d416c24\"],\"Content-Length\":[\"1227\"],\"Date\":[\"Thu, 31 Dec 2026 20:00:59 GMT\"],\"X-Amzn-Trace-Id\":[\"Root=1-6b36b47b-092a0b3e08426ddd5b2c9654;Parent=18411bf90d50b327;Sampled=0;Lineage=1:949783e4:0\"],\"Content-Type\":[\"application/json\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"1227\",\"Content-Type\":\"application/json\",\"Date\":\"Thu, 31 Dec 2026 20:00:59 GMT\",\"X-Amz-Executed-Version\":\"$LATEST\",\"x-amzn-Remapped-Content-Length\":\"0\",\"x-amzn-RequestId\":\"ab6fc9a4-fb9b-4c57-b059-58490d416c24\",\"X-Amzn-Trace-Id\":\"Root=1-6b36b47b-092a0b3e08426ddd5b2c9654;Parent=18411bf90d50b327;Sampled=0;Lineage=1:949783e4:0\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"ab6fc9a4-fb9b-4c57-b059-58490d416c24\"},\"StatusCode\":200}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.739000Z",
+  "type": "TaskStateExited",
+  "id": 160,
+  "previousEventId": 159,
+  "stateExitedEventDetails": {
+   "name": "RenderRow",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}]}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.739000Z",
+  "type": "ParallelStateEntered",
+  "id": 161,
+  "previousEventId": 160,
+  "stateEnteredEventDetails": {
+   "name": "WriteRow",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}]}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.739000Z",
+  "type": "ParallelStateStarted",
+  "id": 162,
+  "previousEventId": 161
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.739000Z",
+  "type": "TaskStateEntered",
+  "id": 163,
+  "previousEventId": 162,
+  "stateEnteredEventDetails": {
+   "name": "WriteRowStart",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}]}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.739000Z",
+  "type": "TaskScheduled",
+  "id": 164,
+  "previousEventId": 163,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.787000Z",
+  "type": "TaskStarted",
+  "id": 165,
+  "previousEventId": 164,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.857000Z",
+  "type": "TaskSucceeded",
+  "id": 166,
+  "previousEventId": 165,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.873000Z",
+  "type": "TaskStateExited",
+  "id": 167,
+  "previousEventId": 166,
+  "stateExitedEventDetails": {
+   "name": "WriteRowStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:00:59.873000Z",
+  "type": "WaitStateEntered",
+  "id": 168,
+  "previousEventId": 167,
+  "stateEnteredEventDetails": {
+   "name": "WriteRowWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.919000Z",
+  "type": "WaitStateExited",
+  "id": 169,
+  "previousEventId": 168,
+  "stateExitedEventDetails": {
+   "name": "WriteRowWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.919000Z",
+  "type": "TaskStateEntered",
+  "id": 170,
+  "previousEventId": 169,
+  "stateEnteredEventDetails": {
+   "name": "WriteRowPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.919000Z",
+  "type": "TaskScheduled",
+  "id": 171,
+  "previousEventId": 170,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.945000Z",
+  "type": "TaskStarted",
+  "id": 172,
+  "previousEventId": 171,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.968000Z",
+  "type": "TaskSucceeded",
+  "id": 173,
+  "previousEventId": 172,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/a43aa0b3-1ab8-4529-b561-9c43079db629\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataManifestLocation\":\"s3://<bucket>/ingest/a43aa0b3-1ab8-4529-b561-9c43079db629-manifest.csv\",\"DataScannedInBytes\":4077,\"EngineExecutionTimeInMillis\":1150,\"QueryPlanningTimeInMillis\":174,\"QueryQueueTimeInMillis\":43,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":85,\"ServiceProcessingTimeInMillis\":27,\"TotalExecutionTimeInMillis\":1305},\"Status\":{\"CompletionDateTime\":1798747261137,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747259832},\"SubstatementType\":\"INSERT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "TaskStateExited",
+  "id": 174,
+  "previousEventId": 173,
+  "stateExitedEventDetails": {
+   "name": "WriteRowPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\",\"Status\":{\"CompletionDateTime\":1798747261137,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747259832}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "ChoiceStateEntered",
+  "id": 175,
+  "previousEventId": 174,
+  "stateEnteredEventDetails": {
+   "name": "WriteRowEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\",\"Status\":{\"CompletionDateTime\":1798747261137,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747259832}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "ChoiceStateExited",
+  "id": 176,
+  "previousEventId": 175,
+  "stateExitedEventDetails": {
+   "name": "WriteRowEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\",\"Status\":{\"CompletionDateTime\":1798747261137,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747259832}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "SucceedStateEntered",
+  "id": 177,
+  "previousEventId": 176,
+  "stateEnteredEventDetails": {
+   "name": "WriteRowDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\",\"Status\":{\"CompletionDateTime\":1798747261137,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747259832}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "SucceedStateExited",
+  "id": 178,
+  "previousEventId": 177,
+  "stateExitedEventDetails": {
+   "name": "WriteRowDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\",\"Status\":{\"CompletionDateTime\":1798747261137,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798747259832}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 179,
+  "previousEventId": 178
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "ParallelStateExited",
+  "id": 180,
+  "previousEventId": 178,
+  "stateExitedEventDetails": {
+   "name": "WriteRow",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}],\"last_write\":{\"query_id\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "SucceedStateEntered",
+  "id": 181,
+  "previousEventId": 180,
+  "stateEnteredEventDetails": {
+   "name": "Unpublished",
+   "input": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}],\"last_write\":{\"query_id\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.983000Z",
+  "type": "SucceedStateExited",
+  "id": 182,
+  "previousEventId": 181,
+  "stateExitedEventDetails": {
+   "name": "Unpublished",
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}],\"last_write\":{\"query_id\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T20:01:01.998000Z",
+  "type": "ExecutionSucceeded",
+  "id": 183,
+  "previousEventId": 182,
+  "executionSucceededEventDetails": {
+   "output": "{\"lock_attempts\":{\"count\":0},\"lock_release\":{\"released_at\":\"2026-12-31T20:00:59.517Z\"},\"reason\":\"recovery drill: wrong values in a synthetic batch\",\"batch_id\":\"a25291d4d2c10880\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_batches (\\n    batch_id, source, dt, s3_key, version_id, object_sha256, bytes, row_count,\\n    status, reason, stage, label, label_table, label_column, execution_name,\\n    landed_at, published_at, occurred_min, occurred_max,\\n    rows_inserted, rows_existing, rows_deleted, snapshot_before, snapshot_after,\\n    lock_acquired_at, lock_released_at, recorded_at\\n)\\nSELECT\\n    b.batch_id, b.source, b.dt, b.s3_key, b.version_id, b.object_sha256, b.bytes, b.row_count,\\n    'unpublished' AS status,\\n    'recovery drill: wrong values in a synthetic batch' AS reason,\\n    b.stage, b.label, b.label_table, b.label_column,\\n    'gha-53029529551-1' AS execution_name,\\n    b.landed_at, b.published_at, b.occurred_min, b.occurred_max,\\n    b.rows_inserted, b.rows_existing,\\n    190 AS rows_deleted,\\n    5575944219960626527 AS snapshot_before,\\n    2474015670764030267 AS snapshot_after,\\n    TIMESTAMP '2026-12-31 20:00:49.499000' AS lock_acquired_at,\\n    TIMESTAMP '2026-12-31 20:00:59.517000' AS lock_released_at,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\nFROM rl_ops.v_batch_status b\\nWHERE b.batch_id = 'a25291d4d2c10880' AND b.status <> 'unpublished'\\n\"},\"lookup_query\":{\"query_id\":\"a688638a-f087-4785-ab1a-a2f690ac3519\"},\"found\":{\"lock_expires_at\":\"1798750847\",\"occurred_min\":\"2026-12-31T13:58:03.235000Z\",\"occurred_max\":\"2026-12-31T19:52:33.465000Z\",\"removable\":\"true\",\"status\":\"published\",\"now_epoch\":\"1798747247\"},\"sql\":{\"count_rows\":\"SELECT count(*) AS batch_rows\\nFROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"delete_rows\":\"DELETE FROM rl_stg.stg_events\\nWHERE batch_id = 'a25291d4d2c10880'\\nAND occurred_at BETWEEN TIMESTAMP '2026-12-31 13:58:03.235000' AND TIMESTAMP '2026-12-31 19:52:33.465000'\\n\",\"snapshot\":\"SELECT\\ncoalesce(max(CASE WHEN rn = 1 THEN snapshot_id END), '') AS snapshot_after,\\ncoalesce(max(CASE WHEN rn = 2 THEN snapshot_id END), '') AS snapshot_before\\nFROM (\\nSELECT CAST(snapshot_id AS VARCHAR) AS snapshot_id,\\nrow_number() OVER (ORDER BY committed_at DESC) AS rn\\nFROM \\\"rl_stg\\\".\\\"stg_events$snapshots\\\"\\n) s\\n\"},\"lock\":{\"acquired_at\":\"2026-12-31T20:00:49.499Z\"},\"removal\":[{\"rows_deleted\":\"190\",\"snapshot_before\":\"5575944219960626527\",\"snapshot_after\":\"2474015670764030267\"}],\"last_write\":{\"query_id\":\"a43aa0b3-1ab8-4529-b561-9c43079db629\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ }
+]
