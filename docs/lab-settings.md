@@ -40,16 +40,15 @@ The roles of these briefs keep the path `/rl/data/` and the names from the assig
 | Setting | Value in `project50` | `project51` on 2026-12-23 |
 |---|---|---|
 | Visibility | public | public |
-| Ruleset `main-protection` on the default branch, no bypass | no deletion, no force push, pull request required (0 approvals), rebase only, required check | **missing**, created after the first push |
+| Ruleset `main-protection` on the default branch, no bypass | no deletion, no force push, pull request required (0 approvals), rebase only, required check | set up: no deletion, no force push, pull request required, required checks `ci` and `evals-data` (rules read 2027-01-01, bypass list not read) |
 | Merge methods | rebase only | same |
 | Actions | GitHub-owned actions and `hashicorp/setup-terraform@*` only, SHA pinning required | same |
 | Default workflow token | read, cannot approve pull requests | same |
 | Secret scanning and push protection | on | same |
 
 The owner changes repository settings, as in Brief 10. The required check here is the summary job `ci`
-of the shared `ci.yml` (Brief 11), and later `evals-data` (Brief 15). A required check never has a path
-filter, a matrix or a changed name. The ruleset is created after the first push, because it would
-reject a direct push to `main`.
+of the shared `ci.yml` (Brief 11), and since 2026-12-31 `evals-data` (Brief 15). A required check never has a path
+filter, a matrix or a changed name.
 
 ## GitHub Actions
 
@@ -99,8 +98,6 @@ The IAM OIDC provider `token.actions.githubusercontent.com` exists in the accoun
 
 ## Open
 
-- **Shared checkout.** Sessions now commit in one checkout on `main`. Decided 2026-12-23: after the first
-  push and before the ruleset is created, each brief gets its own branch and git worktree. Still to do.
 - **Lambda runtime.** Decided 2026-12-23: Python 3.12 for every function, as in CI. An exception needs an
   ADR.
 - **AgentCore, EventBridge Scheduler and Bedrock access** on the Free plan are confirmed by the probe.

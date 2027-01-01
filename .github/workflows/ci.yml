@@ -105,16 +105,14 @@ jobs:
       - name: offline checks
         run: bash brief-15/ci/offline.sh
 
-  # The data contracts against the commit before: the base of the pull request, or the last commit of main before the
-  # push. datacontract-cli brings boto3 into an environment of its own. The owner allowed that on 2026-12-24 for these two
-  # jobs only, as an exception to docs/lab-settings.md: they have no AWS access either. The offline
-  # checks of every brief still refuse boto3.
+  # The data contracts against the commit before: on a pull request the main that it is merged into, on main the last
+  # commit before the push. datacontract-cli brings boto3 into an environment of its own. The owner allowed that on
+  # 2026-12-24 for these two jobs only, as an exception to docs/lab-settings.md: they have no AWS access either. The
+  # offline checks of every brief still refuse boto3.
   contracts-12:
     name: contracts-12
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env: &base
-      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - *no-aws
       - &checkout-history
@@ -123,11 +121,27 @@ jobs:
           fetch-depth: 0 # the commit to compare with, or all of it for the secret scan
           persist-credentials: false
       - *python
-      - &no-base
-        name: the first push has nothing to compare with
+      # The checkout of a pull request is the merge commit that GitHub made: its first parent is the newest commit of
+      # main. github.event.pull_request.base.sha can be main of the day when the pull request was opened.
+      - &base
+        name: the commit to compare with
+        env:
+          BEFORE: ${{ github.event.before }}
+          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          # GitHub gives 40 zeros when the branch did not exist before. Any other commit that is missing is an error.
-          if [[ "$BASE" =~ ^0{40}$ ]]; then echo "BASE=" >> "$GITHUB_ENV"; fi
+          base=""
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            base="$BEFORE"
+          elif [ "$(git rev-parse --verify --quiet HEAD^2)" = "${PULL_REQUEST_HEAD:-none}" ]; then
+            base="$(git rev-parse HEAD^1)"
+          fi
+          if [ -z "$base" ]; then
+            echo "::error::no commit to compare with: the checkout is not the merge commit of this pull request; push again"
+            exit 1
+          fi
+          # GitHub gives 40 zeros when the branch did not exist before: the first push has nothing to compare with.
+          if [[ "$base" =~ ^0{40}$ ]]; then base=""; fi
+          echo "BASE=$base" >> "$GITHUB_ENV"
       - name: lint, and breaking changes
         run: bash brief-12/ci/contracts.sh
 
@@ -135,12 +149,11 @@ jobs:
     name: contracts-14
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env: *base
     steps:
       - *no-aws
       - *checkout-history
       - *python
-      - *no-base
+      - *base
       - name: lint, and breaking changes
         run: bash brief-14/ci/contracts.sh
 
