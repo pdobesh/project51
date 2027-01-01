@@ -15,9 +15,7 @@ What only the owner does:
 
 1. Done on 2026-12-31: the workflow is on `main`, and its first run there was green.
 2. Done on 2026-12-31: `evals-data` is a required check of the ruleset `main-protection`, accepted only from GitHub Actions.
-3. Open: make the live recordings. Until the first recording is committed the gate only warns that there is none, except when a change
-   gives another configuration hash while the recorded tasks are on `main`: that fails at once. After the first recording (and in any case
-   once there is a `reference.json`) it fails for every configuration without one.
+3. Done on 2027-01-01: the live recordings are committed. Since then the gate fails for every configuration without a recording.
 
 The job `evals-data` needs no role, no environment, no secret and no repository variable. Its steps are the ones of
 `python -m triage_evals.gate`, so the same result can be had locally:

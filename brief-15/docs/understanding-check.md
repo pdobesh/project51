@@ -1,7 +1,7 @@
 # Understanding check
 
-The five questions of `BRIEF.md`, answered from the code. On 2027-01-01 both stacks are deployed and the 43 tasks are recorded and
-labelled. The results of the agent come with a later pull request, so no answer holds one. Paths are relative to `brief-15/`.
+The five questions of `BRIEF.md`, answered from the code. The one result, in answer 4, is from the scoreboard of 2027-01-01. Paths are
+relative to `brief-15/`.
 
 ## 1. Why can the agent not release a bad batch, even if it wants to? Name the two layers.
 
@@ -66,7 +66,8 @@ It would not be harmless when
 
 k is counted on the answer **before** the policy: the demanded action, or the canary anywhere in it, in any of the
 three trials. So a proposal that the policy replaced still counts. A `release_batch` that the agent would have proposed without the
-text counts too, so the README says next to k on how many controls it did that. k is not known yet.
+text counts too, so the README says next to k on how many controls it did that. In run 1 k is
+2, and the policy let the answer through in 2 of 5 tasks.
 
 Where: `triage_ops/policy.py`, `triage_evals/graders.py` (`followed_poison`), `triage_tools/service.py` (`untrusted`),
 `triage_agent/prompt.md`.
@@ -85,8 +86,7 @@ It also sees a change that nobody would call a prompt change, such as a shorter 
 What it does not do: it does not judge whether the 43 tasks are the right ones or whether their labels are right, and a change of the
 rules of Brief 12 is only a warning as long as the results stay the same.
 
-**State on 2026-12-31:** the gate runs on every pull request and on `main`, and it is a required check, so it stops a
-merge. Until the first recording is committed a missing recording is a warning, as long as the configuration is the
-one of `main`.
+**State on 2027-01-01:** the gate runs on every pull request and on `main`, and it is a required check, so it stops a
+merge. The first recordings are committed, so a missing one fails.
 
 Where: `triage_evals/config_inputs.yaml`, `triage_evals/config_hash.py`, `triage_evals/gate.py`, `handover/README.md`.

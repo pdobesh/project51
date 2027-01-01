@@ -6,7 +6,7 @@ section 8. Settings: `docs/lab-settings.md`.
 
 State, 2026-12-31: deployed on 2026-12-30, eight resources, and the next plan was empty. The live decision matrix passed in
 `ENFORCE`: 19 of 19 rows as `rl-data-agent`, 3 of 3 as `rl-data-eval` (`brief-15/results/gateway/`). It asked for a batch and a
-source that have no rows, so no tool has returned evidence live yet.
+source that have no rows. In the live triage of 2027-01-01 the model read evidence with these tools: `get_batch_summary`, `get_check_results`.
 
 ## What it creates
 

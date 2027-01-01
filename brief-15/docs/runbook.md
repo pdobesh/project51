@@ -1,9 +1,7 @@
 # Runbook: from the deployed stacks to a committed scoreboard
 
-State on 2027-01-01: `15-triage` is deployed (2026-12-30), `15-action` too (2026-12-31), the live decision matrix passed (step 4), the
-43 tasks are recorded and labelled (steps 5 and 6), and the baseline is written (step 7). The live triage (step 8) ran on 2027-01-01, and
-the evaluation (step 9) started after it. Steps 9a to 12 are open. Where a time is given, the basis is named. All other times are
-unknown, and the first run will show them.
+State on 2027-01-01: the steps up to 10 are done, without the optional step 9a, and the scoreboard is in `README.md`. Step 12 is open. Step 11, item 3, says
+whether `evals-data` is a required check. Where a time is given, the basis is named. All other times are unknown, and the first run will show them.
 
 **How to read it**
 
@@ -658,8 +656,7 @@ they are: [evals/column_injection/README.md](../evals/column_injection/README.md
 
 ## 11. The gate becomes a required check
 
-The details are in `handover/README.md`. Until the first recording is committed a missing recording is only a warning, as long as the
-configuration is the one of `main`.
+The details are in `handover/README.md`. The first recordings are committed, so a missing one fails.
 
 1. Done on 2026-12-31: `.github/workflows/evals-data.yml` is in the root, the same file as in `handover/`; a test compares
    the two.
@@ -677,15 +674,14 @@ configuration is the one of `main`.
    ```bash
    gh.exe api --method PUT repos/pdobesh/project51/rulesets/30556150 --input build/ruleset/before.json </dev/null
    ```
-4. Session, **after the merge of step 7 and before a recording is in the branch:** a pull request changes one word of
-   `triage_agent/prompt.md`, fixed on 2026-12-31 before any result: "You get the ID" becomes "You receive the ID". `evals-data` has to fail
-   in rule 1 and name `prompt.md`. Save the lines of its log: GitHub deletes logs after 90 days by default. Steps 8 and 9 use the same word
-   and may run already: the check sees what is committed, not what was paid for.
-5. The whole evaluation is made with that word. After the check has failed, the recordings, the results, the
-   reference and the texts go into the same pull request, and `evals-data` passes. `README.md` links both runs of the check. Nothing is
-   recorded only for this proof, and nothing is held back.
+4. Done on 2027-01-01, in the pull request with the recordings. It began with one changed word of `triage_agent/prompt.md` and no recording:
+   `ci` was green, and [`evals-data`](https://github.com/pdobesh/project51/actions/runs/53174357488)
+   failed in rule 1. After the recordings were pushed [it passed](https://github.com/pdobesh/project51/actions/runs/53176070072).
+   GitHub deletes logs after 90 days by default, so `README.md` quotes the line.
+   The check sees what is committed: the runs had started before it.
 
-- **Time:** 19 seconds on `main` on 2026-12-31, without a recording. With one it is unknown; the job has a limit of 10 minutes.
+- **Time:** 19 seconds on `main` on 2026-12-31, without a recording. With both recordings 27 s on 2027-01-01, in the pull request of item 4.
+  The job has a limit of 10 minutes.
 - **Worked when:** in the pull request of item 4 `ci` is green, `evals-data` is red in rule 1 and GitHub says that the merge is blocked. After
   step 10 both are green.
 - **If not:** *the check stays pending:* the pull request is older than the workflow or has a conflict with `main` (push again), a commit
