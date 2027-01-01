@@ -1,0 +1,47 @@
+{
+  "latency_ms": 1449,
+  "redactions": {},
+  "request_sha256": "56d1851ca8dab759c6e59a7c0567489847b79fc7cdd10b9f54250e984eb152b0",
+  "response": {
+    "metrics": {
+      "latencyMs": 1449
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch failed the 'validation.event_schema' check, which indicates a schema drift. The evidence_id of the check result will be used to support the diagnosis.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "action": "keep_quarantined",
+                "batch_id": "4cbfb79fdf1d1a9c",
+                "confidence": 0.9,
+                "culprit_column": null,
+                "culprit_table": "rl_raw.events",
+                "diagnosis": "schema_drift",
+                "evidence_ids": [
+                  "ev:dq:validation.event_schema@4cbfb79fdf1d1a9c"
+                ],
+                "summary": "The batch failed the 'validation.event_schema' check, indicating a schema drift. The batch should remain quarantined until the issue is resolved."
+              },
+              "name": "submit_proposal",
+              "toolUseId": "tooluse_gr8WLxfNuGDgooqWrKIE2U"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3015,
+      "outputTokens": 166,
+      "totalTokens": 3181
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T18:46:20Z"
+}

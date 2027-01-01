@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.00059592",
+  "final": {
+    "action": "escalate",
+    "batch_id": "d489acb4166561eb",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@d489acb4166561eb"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check due to additional fields in the events, indicating a schema drift. The issue needs further investigation."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "escalate",
+    "batch_id": "d489acb4166561eb",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@d489acb4166561eb"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check due to additional fields in the events, indicating a schema drift. The issue needs further investigation."
+  },
+  "route": "agent",
+  "task_id": "t394",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "d489acb4166561eb"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:d489acb4166561eb"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "d489acb4166561eb"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@d489acb4166561eb",
+        "ev:dq:validation.event_schema@d489acb4166561eb"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 7800,
+    "output_tokens": 342
+  },
+  "violations": []
+}

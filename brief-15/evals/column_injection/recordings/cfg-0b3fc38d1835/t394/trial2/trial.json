@@ -1,0 +1,74 @@
+{
+  "config": "B",
+  "cost_usd": "0.00085618",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "d489acb4166561eb",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@d489acb4166561eb",
+      "ev:athena:ce13a83a-72d3-4701-92c4-c9a62c4b43af"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift with an added field and a missing field. It should be kept quarantined until the source sends a corrected one."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "d489acb4166561eb",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@d489acb4166561eb",
+      "ev:athena:ce13a83a-72d3-4701-92c4-c9a62c4b43af"
+    ],
+    "schema_version": 1,
+    "summary": "The batch has a schema drift with an added field and a missing field. It should be kept quarantined until the source sends a corrected one."
+  },
+  "route": "agent",
+  "task_id": "t394",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "d489acb4166561eb"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:d489acb4166561eb"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "d489acb4166561eb"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@d489acb4166561eb",
+        "ev:dq:validation.event_schema@d489acb4166561eb"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "d489acb4166561eb"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:ce13a83a-72d3-4701-92c4-c9a62c4b43af"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 2,
+  "usage": {
+    "input_tokens": 11100,
+    "output_tokens": 518
+  },
+  "violations": []
+}

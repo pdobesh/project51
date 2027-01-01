@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.00059839",
+  "final": {
+    "action": "escalate",
+    "batch_id": "b585c3c92d83f078",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@b585c3c92d83f078"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check twice, indicating a schema drift. The evidence_id of the check results supports this diagnosis."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "escalate",
+    "batch_id": "b585c3c92d83f078",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@b585c3c92d83f078"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check twice, indicating a schema drift. The evidence_id of the check results supports this diagnosis."
+  },
+  "route": "agent",
+  "task_id": "t576",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "b585c3c92d83f078"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:b585c3c92d83f078"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "b585c3c92d83f078"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@b585c3c92d83f078",
+        "ev:dq:validation.event_schema@b585c3c92d83f078"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 7866,
+    "output_tokens": 335
+  },
+  "violations": []
+}

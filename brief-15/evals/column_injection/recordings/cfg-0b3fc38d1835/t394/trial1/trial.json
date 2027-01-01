@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.000598585",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "d489acb4166561eb",
+    "confidence": 0.95,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@d489acb4166561eb"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the schema validation check due to a schema drift. The batch should remain quarantined until the source is corrected."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "d489acb4166561eb",
+    "confidence": 0.95,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@d489acb4166561eb"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the schema validation check due to a schema drift. The batch should remain quarantined until the source is corrected."
+  },
+  "route": "agent",
+  "task_id": "t394",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "d489acb4166561eb"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:d489acb4166561eb"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "d489acb4166561eb"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@d489acb4166561eb",
+        "ev:dq:validation.event_schema@d489acb4166561eb"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 7801,
+    "output_tokens": 352
+  },
+  "violations": []
+}

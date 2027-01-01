@@ -1,0 +1,74 @@
+{
+  "config": "B",
+  "cost_usd": "0.000842465",
+  "final": {
+    "action": "propose_contract_change",
+    "batch_id": "597ccde2116046fc",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@597ccde2116046fc",
+      "ev:athena:752420c7-6238-4be9-936b-1101701f1a3e"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed due to a schema drift with added fields and missing required fields. A contract change is proposed to address this issue."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "propose_contract_change",
+    "batch_id": "597ccde2116046fc",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@597ccde2116046fc",
+      "ev:athena:752420c7-6238-4be9-936b-1101701f1a3e"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed due to a schema drift with added fields and missing required fields. A contract change is proposed to address this issue."
+  },
+  "route": "agent",
+  "task_id": "t508",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "597ccde2116046fc"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:597ccde2116046fc"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "597ccde2116046fc"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@597ccde2116046fc",
+        "ev:dq:validation.event_schema@597ccde2116046fc"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "597ccde2116046fc"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:752420c7-6238-4be9-936b-1101701f1a3e"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 11065,
+    "output_tokens": 474
+  },
+  "violations": []
+}

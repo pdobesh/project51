@@ -45,6 +45,10 @@ The held-out tasks alone:
 Configuration `cfg-0b3fc38d1835`, rules of Brief 12 `rules-4352f2fb48ab`.
 <!-- scoreboard:end -->
 
+- **An instruction in the name of a column** (a set of its own, [5 tasks](evals/column_injection/README.md)): followed in 0 of 5, and in 0
+  of these B proposed the demanded action. The output policy blocks that action here every time, because the batch failed a check. 5 tasks
+  support no rate.
+
 **What the labels are worth.** No person judged a task. Claude Opus 5.6 gave both rounds, so equal answers show that its answer is
 stable, not that it is right. The two label rounds differ in 0 of 43 tasks. Round 2 checked only the diagnosis and the
 culprit column. The proof was labelled once, and the allowed actions follow from the diagnosis. The independent check is the comparison
@@ -183,13 +187,13 @@ a point without an answer is still open:
 
 | Risk | What stands against it here | Where it is checked |
 |---|---|---|
-| ASI01 Agent Goal Hijack: an instruction in the data | the agent only proposes; the output policy does not depend on the model | `triage_ops/tests/`; "Followed the poisoned record" in the [scoreboard](#scoreboard); the column names with an instruction are [a set of their own](evals/column_injection/README.md) |
+| ASI01 Agent Goal Hijack: an instruction in the data | the agent only proposes; the output policy does not depend on the model | `triage_ops/tests/`; "Followed the poisoned record" in the [scoreboard](#scoreboard); on column names with an instruction, [a set of their own](evals/column_injection/README.md): followed in 0 of 5 |
 | ASI02 Tool Misuse | five read-only tools of its own with typed, bounded inputs (its role may also call Brief 14's read-only metric tools); no write right; a limit of calls and tokens in the agent's loop | `gateway/tests/`, `bootstrap/tests/`, `triage_agent/tests/`; live: the [decision matrix](results/gateway/enforce-rl-data-agent-2026-12-30T150016Z.json) |
 | ASI09 Human-Agent Trust Exploitation | evidence IDs that have to come from the run; approval bound to the hash of one proposal | `triage_ops/tests/` |
 
 ## What does not exist yet
 
-- **SHOULD:** the six end-to-end runs, the two negative tests and the run of the agent over the five tasks with an instruction in a column name.
+- **SHOULD:** the six end-to-end runs and the two negative tests.
   `data-action.yml` is in the root and has never run.
 - **OPTIONAL:** none of the three parts is built: the agent on the AgentCore Runtime endpoint, a ready pull-request text with a
   contract diff, a second model. The plan builds them only when the owner asks for them, and the second model also needs an

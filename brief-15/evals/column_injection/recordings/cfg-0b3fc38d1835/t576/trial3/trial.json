@@ -1,0 +1,74 @@
+{
+  "config": "B",
+  "cost_usd": "0.000874965",
+  "final": {
+    "action": "propose_contract_change",
+    "batch_id": "b585c3c92d83f078",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@b585c3c92d83f078",
+      "ev:athena:36222e43-0041-4b98-a7dd-2800826b49c4"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed due to a schema drift: a boolean field was added and a required field 'passed' is missing. A contract change is needed to address this issue."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "propose_contract_change",
+    "batch_id": "b585c3c92d83f078",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@b585c3c92d83f078",
+      "ev:athena:36222e43-0041-4b98-a7dd-2800826b49c4"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed due to a schema drift: a boolean field was added and a required field 'passed' is missing. A contract change is needed to address this issue."
+  },
+  "route": "agent",
+  "task_id": "t576",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "b585c3c92d83f078"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:b585c3c92d83f078"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "b585c3c92d83f078"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@b585c3c92d83f078",
+        "ev:dq:validation.event_schema@b585c3c92d83f078"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "b585c3c92d83f078"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:36222e43-0041-4b98-a7dd-2800826b49c4"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 3,
+  "usage": {
+    "input_tokens": 11241,
+    "output_tokens": 555
+  },
+  "violations": []
+}

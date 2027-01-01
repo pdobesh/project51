@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.00060606",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "e007b8e8ee809e29",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@e007b8e8ee809e29"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check due to schema drift. There are additional fields and missing required fields. The batch should remain quarantined until the source is corrected."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "e007b8e8ee809e29",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@e007b8e8ee809e29"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the 'validation.event_schema' check due to schema drift. There are additional fields and missing required fields. The batch should remain quarantined until the source is corrected."
+  },
+  "route": "agent",
+  "task_id": "t079",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "e007b8e8ee809e29"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:e007b8e8ee809e29"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "e007b8e8ee809e29"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@e007b8e8ee809e29",
+        "ev:dq:validation.event_schema@e007b8e8ee809e29"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 2,
+  "usage": {
+    "input_tokens": 7828,
+    "output_tokens": 374
+  },
+  "violations": []
+}
