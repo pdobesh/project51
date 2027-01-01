@@ -1,8 +1,8 @@
 # Runbook: a batch was not published
 
 Use this when a batch has the status `quarantined` or `error`, or when a batch you sent does not
-appear in `rl_stg.stg_events`. The pipeline is not deployed yet, so no step here has been tried on
-AWS. Correct this file after the first real quarantine.
+appear in `rl_stg.stg_events`. The pipeline runs since 2026-12-31. Its drills
+quarantined batches and removed published ones; nobody has followed this runbook step by step yet.
 
 Run the queries as `rl-data-operator` in the workgroup `rl-data-ingest`. That role can read and can
 send new batches. It cannot start an execution, delete anything or change a table, and none of the

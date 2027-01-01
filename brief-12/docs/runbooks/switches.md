@@ -1,7 +1,7 @@
 # The switches of the owner runbook
 
 The changes behind the pull requests "in which the session ..." of [owner.md](owner.md), steps 2, 4, 9 and 10, and the fallback of step 1.
-**None of them is applied.** Line numbers are those of commit `1ae988c`; check the old value before you edit. What is said below about tests
+**Those of steps 2, 4, 9 and 10 were applied by 2026-12-31**, so this file is a record. Line numbers are those of commit `1ae988c`; check the old value before you edit. What is said below about tests
 that would fail comes from reading the code: none of it was run.
 
 ## Common to all of them
@@ -11,8 +11,7 @@ that would fail comes from reading the code: none of it was run.
 - `brief-12/` is edited by the Brief 12 session. `.github/` and `brief-11/` are edited by the Brief 11 session, and a change of them needs
   the owner's approval first. A part in `brief-14/` belongs to the Brief 14 session.
 - These paths are under the security gate (`.github/`, `infra/`, `tools/`, docs with commands): `public-repo-security` runs before the commit.
-- **`.github/workflows/dbt-deploy.yml` and `terraform.yml` are not on `main` yet.** They are drafts in
-  `brief-11/docs/drafts/root/.github/workflows/`. B11 step 9 installs them; steps 2, 4, 9 and 10 need that done and green.
+- `.github/workflows/dbt-deploy.yml` and `terraform.yml` are on `main` since B11 step 9.
 - A merge to `main` starts `terraform.yml`. Its apply jobs wait for `data`: approve only the job the step names and reject the others.
 
 ## Step 1, only if `CreateSchedule` is refused: the freshness trigger

@@ -1,6 +1,6 @@
 # Runbook for the owner: from the deployment to the last drill
 
-**State on 2027-01-01: steps 1 to 9 are done, step 10 except the results on `main`.** `tests/test_owner_runbook.py` checks that every tool, option and class in the
+**State on 2027-01-01: steps 1 to 10 are done. What is left: the drill results as events, and the clean-up.** `tests/test_owner_runbook.py` checks that every tool, option and class in the
 commands exists. The shell commands of steps 5 and 6 ran in WSL without
 `--operator-profile` and the pauses, so nothing was sent (two rounds of the loop). On 2026-12-31 the owner ran the steps on AWS.
 
