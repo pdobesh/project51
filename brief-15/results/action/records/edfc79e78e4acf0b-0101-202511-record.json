@@ -1,0 +1,83 @@
+{
+  "calls": [
+    {
+      "characters": 7847,
+      "input_tokens": 2249,
+      "output_tokens": 79
+    },
+    {
+      "characters": 8584,
+      "input_tokens": 2581,
+      "output_tokens": 74
+    },
+    {
+      "characters": 64556,
+      "input_tokens": 25704,
+      "output_tokens": 142
+    }
+  ],
+  "config": "B",
+  "cost_usd": "0.00206141",
+  "final": {
+    "action": "no_action",
+    "batch_id": "edfc79e78e4acf0b",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@edfc79e78e4acf0b"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed, indicating that the batch is valid and no action is needed."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "no_action",
+    "batch_id": "edfc79e78e4acf0b",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@edfc79e78e4acf0b"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed, indicating that the batch is valid and no action is needed."
+  },
+  "route": "agent",
+  "task_id": null,
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "edfc79e78e4acf0b"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:edfc79e78e4acf0b"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "edfc79e78e4acf0b"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@edfc79e78e4acf0b",
+        "ev:dq:completeness@edfc79e78e4acf0b",
+        "ev:dq:distribution@edfc79e78e4acf0b",
+        "ev:dq:schema@edfc79e78e4acf0b",
+        "ev:dq:timeliness@edfc79e78e4acf0b",
+        "ev:dq:uniqueness@edfc79e78e4acf0b"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 30534,
+    "output_tokens": 295
+  },
+  "violations": []
+}

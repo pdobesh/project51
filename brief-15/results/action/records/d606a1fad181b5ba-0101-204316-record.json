@@ -1,0 +1,83 @@
+{
+  "calls": [
+    {
+      "characters": 7847,
+      "input_tokens": 2249,
+      "output_tokens": 70
+    },
+    {
+      "characters": 8536,
+      "input_tokens": 2574,
+      "output_tokens": 76
+    },
+    {
+      "characters": 16908,
+      "input_tokens": 6056,
+      "output_tokens": 200
+    }
+  ],
+  "config": "B",
+  "cost_usd": "0.000797095",
+  "final": {
+    "action": "escalate",
+    "batch_id": "d606a1fad181b5ba",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@d606a1fad181b5ba"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that occurred after the batch was landed, but within the acceptable window. This issue should be reviewed to ensure data accuracy."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "escalate",
+    "batch_id": "d606a1fad181b5ba",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@d606a1fad181b5ba"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that occurred after the batch was landed, but within the acceptable window. This issue should be reviewed to ensure data accuracy."
+  },
+  "route": "agent",
+  "task_id": null,
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "d606a1fad181b5ba"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:d606a1fad181b5ba"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "d606a1fad181b5ba"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@d606a1fad181b5ba",
+        "ev:dq:completeness@d606a1fad181b5ba",
+        "ev:dq:distribution@d606a1fad181b5ba",
+        "ev:dq:schema@d606a1fad181b5ba",
+        "ev:dq:timeliness@d606a1fad181b5ba",
+        "ev:dq:uniqueness@d606a1fad181b5ba"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 10879,
+    "output_tokens": 346
+  },
+  "violations": []
+}

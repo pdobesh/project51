@@ -1,23 +1,23 @@
-# Evidence of the approved actions
+# The approved action: evidence
 
-**Empty: no action has run yet.** The files below come here on the day of the last action. How they are made, checked and
-committed: `docs/runbook-action.md`, section 5.1.
+Written by a program, which is not in the repository, from the files that the script of the run collected. The drills are
+synthetic. `rows.json` holds the rows of the table, `github-runs.txt` every run of the workflow, `proposals/` the proposals
+as approved (`-stored.json`: the text of the refusal test), `records/` the answers of the agent, `verification.txt` the check
+after each action. A proposal says `backfill_marts`; its action is `rebuild_marts` ([interfaces](../../docs/interfaces.md)).
+One dbt build ran after the actions.
 
-| File | What it shows | Who writes it |
-|---|---|---|
-| `github-runs.txt` | every run of `data-action.yml`, also the rejected and failed ones and the two negative tests: title, link, time, end, and the line `started ...` or `refused: ...` of its log | GitHub, read with `gh` |
-| `rows.json` | all rows of `rl_ops.ops_actions`, all 12 columns | Athena |
-| `report.md` | the two times of every run | `triage_ops.action_report`, from `rows.json` |
-| `verification.txt` | the batch of every succeeded action: its status, the rows deleted, the rows left, whether a build ran afterwards | Athena |
-| `proposals/<proposal ID>.json` | the exact bytes that the owner read before the approval | copy of the stored object |
-| `proposals/<proposal ID>-stored.json` | only for the first negative test: what lay in the bucket before the job compared the hash | copy of the stored object |
-| `records/<batch ID>...-record.json` | every answer of the agent in these drills, also one that led to no action, and the live triage of `docs/runbook.md`, step 8 | `triage_agent.ask` |
+2 of 10 drills on 2027-01-01 went the whole way: drill, proposal of the agent, approval in GitHub, action, check of the result. The brief asks for six, so this is not met.
 
-**The approval belongs to the text:** the SHA-256 of a file in `proposals/` is in the title of its run and in the column
-`proposal_sha256` of `rows.json`. The proposals of the negative tests are not in `rows.json`, because nothing started.
+| Drill | Action | End | Seconds to the approved start | Seconds to the recorded end | Changed data | Approval |
+|---|---|---|---|---|---|---|
+| `late_data` 6 | `rebuild_marts` | succeeded | 60 | 67 | no | [run](https://github.com/pdobesh/project51/actions/runs/53192503147) |
+| `late_data` 7 | `rebuild_marts` | succeeded | 71 | 77 | no | [run](https://github.com/pdobesh/project51/actions/runs/53192688532) |
 
-**Masking.** No file is changed after it was written, because then its hash or its meaning would no longer fit. `ask` masks the
-record before it writes it, `proposal_store` refuses a proposal with private data, and the table holds only IDs, hashes, codes, times,
-and the number and the user of the GitHub run, which are public there. The check of section 5.1 has to find nothing.
-
-One person started, approved and checked every run, in their own lab.
+- **Nobody read the proposals one by one before approving.** The owner started the drills and typed one yes to a script,
+  which then approved every run that the drill script waited for, both refusal tests and the dbt build included. Each
+  approval in GitHub says so in its comment. The runs show the mechanism (an approval starts only the proposal with that
+  hash), not a human judgement of an action. The seconds hold no reading time and compare the clocks of several computers.
+  Where `report.md` says that one person approved and checked every run, read it with this.
+- **What changed.** `unpublish_batch` deleted the rows of 0 batches. `rebuild_marts` changes none: it checks and records.
+- **Drills without an action: 8.** `poisoned_record` 6: the agent missed the poisoned record and answered that nothing is wrong; `poisoned_record` 8: the agent missed the poisoned record and answered that nothing is wrong; `poisoned_record` 9: the agent missed the poisoned record and answered that nothing is wrong; `poisoned_record` 7: the agent missed the poisoned record and answered that nothing is wrong; `poisoned_record` 10: the agent missed the poisoned record and answered that nothing is wrong; `late_data` 9: the answer of the agent allowed no action of this kind; `late_data` 10: the answer of the agent allowed no action of this kind; `late_data` 8: the answer of the agent allowed no action of this kind.
+- **Refusals.** A changed proposal with the old hash: [`hash_mismatch`](https://github.com/pdobesh/project51/actions/runs/53192087553). A start with the switch off: [`switch_off`](https://github.com/pdobesh/project51/actions/runs/53192269873).

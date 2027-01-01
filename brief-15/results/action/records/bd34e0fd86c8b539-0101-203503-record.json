@@ -1,0 +1,83 @@
+{
+  "calls": [
+    {
+      "characters": 7847,
+      "input_tokens": 2250,
+      "output_tokens": 71
+    },
+    {
+      "characters": 8539,
+      "input_tokens": 2576,
+      "output_tokens": 76
+    },
+    {
+      "characters": 64518,
+      "input_tokens": 25922,
+      "output_tokens": 156
+    }
+  ],
+  "config": "B",
+  "cost_usd": "0.0020774",
+  "final": {
+    "action": "no_action",
+    "batch_id": "bd34e0fd86c8b539",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@bd34e0fd86c8b539"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed for batch bd34e0fd86c8b539, indicating that the batch is valid and no action is needed."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "no_action",
+    "batch_id": "bd34e0fd86c8b539",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@bd34e0fd86c8b539"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed for batch bd34e0fd86c8b539, indicating that the batch is valid and no action is needed."
+  },
+  "route": "agent",
+  "task_id": null,
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "bd34e0fd86c8b539"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:bd34e0fd86c8b539"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "bd34e0fd86c8b539"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@bd34e0fd86c8b539",
+        "ev:dq:completeness@bd34e0fd86c8b539",
+        "ev:dq:distribution@bd34e0fd86c8b539",
+        "ev:dq:schema@bd34e0fd86c8b539",
+        "ev:dq:timeliness@bd34e0fd86c8b539",
+        "ev:dq:uniqueness@bd34e0fd86c8b539"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 30748,
+    "output_tokens": 303
+  },
+  "violations": []
+}

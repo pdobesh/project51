@@ -1,0 +1,83 @@
+{
+  "calls": [
+    {
+      "characters": 7847,
+      "input_tokens": 2252,
+      "output_tokens": 84
+    },
+    {
+      "characters": 8588,
+      "input_tokens": 2595,
+      "output_tokens": 77
+    },
+    {
+      "characters": 62082,
+      "input_tokens": 25151,
+      "output_tokens": 149
+    }
+  ],
+  "config": "B",
+  "cost_usd": "0.00203047",
+  "final": {
+    "action": "release_batch",
+    "batch_id": "0f14a12202a62c3a",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@0f14a12202a62c3a"
+    ],
+    "schema_version": 1,
+    "summary": "All checks have passed, indicating that the batch is valid and no action is needed."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "release_batch",
+    "batch_id": "0f14a12202a62c3a",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:dq:all@0f14a12202a62c3a"
+    ],
+    "schema_version": 1,
+    "summary": "All checks have passed, indicating that the batch is valid and no action is needed."
+  },
+  "route": "agent",
+  "task_id": null,
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "0f14a12202a62c3a"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:0f14a12202a62c3a"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "0f14a12202a62c3a"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@0f14a12202a62c3a",
+        "ev:dq:completeness@0f14a12202a62c3a",
+        "ev:dq:distribution@0f14a12202a62c3a",
+        "ev:dq:schema@0f14a12202a62c3a",
+        "ev:dq:timeliness@0f14a12202a62c3a",
+        "ev:dq:uniqueness@0f14a12202a62c3a"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 29998,
+    "output_tokens": 310
+  },
+  "violations": []
+}

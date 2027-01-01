@@ -1,0 +1,83 @@
+{
+  "calls": [
+    {
+      "characters": 7847,
+      "input_tokens": 2251,
+      "output_tokens": 83
+    },
+    {
+      "characters": 8588,
+      "input_tokens": 2591,
+      "output_tokens": 76
+    },
+    {
+      "characters": 62188,
+      "input_tokens": 25154,
+      "output_tokens": 196
+    }
+  ],
+  "config": "B",
+  "cost_usd": "0.00204204",
+  "final": {
+    "action": "keep_quarantined",
+    "batch_id": "47988332dda4f2f4",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@47988332dda4f2f4"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that happened long before the batch was landed, which could lead to incorrect reporting. The batch should be kept quarantined until the source sends a corrected one."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "keep_quarantined",
+    "batch_id": "47988332dda4f2f4",
+    "confidence": 0.9,
+    "culprit_column": "occurred_at",
+    "culprit_table": "rl_stg.stg_events",
+    "diagnosis": "late_data",
+    "evidence_ids": [
+      "ev:dq:timeliness@47988332dda4f2f4"
+    ],
+    "schema_version": 1,
+    "summary": "The batch contains events that happened long before the batch was landed, which could lead to incorrect reporting. The batch should be kept quarantined until the source sends a corrected one."
+  },
+  "route": "agent",
+  "task_id": null,
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "47988332dda4f2f4"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:47988332dda4f2f4"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "47988332dda4f2f4"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@47988332dda4f2f4",
+        "ev:dq:completeness@47988332dda4f2f4",
+        "ev:dq:distribution@47988332dda4f2f4",
+        "ev:dq:schema@47988332dda4f2f4",
+        "ev:dq:timeliness@47988332dda4f2f4",
+        "ev:dq:uniqueness@47988332dda4f2f4"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 29996,
+    "output_tokens": 355
+  },
+  "violations": []
+}

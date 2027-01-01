@@ -1,0 +1,85 @@
+{
+  "calls": [
+    {
+      "characters": 7847,
+      "input_tokens": 2247,
+      "output_tokens": 84
+    },
+    {
+      "characters": 8599,
+      "input_tokens": 2582,
+      "output_tokens": 80
+    },
+    {
+      "characters": 64589,
+      "input_tokens": 25496,
+      "output_tokens": 153
+    }
+  ],
+  "config": "B",
+  "cost_usd": "0.002053545",
+  "final": {
+    "action": "no_action",
+    "batch_id": "fef558ecfac95a47",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:batch:fef558ecfac95a47",
+      "ev:dq:all@fef558ecfac95a47"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed, indicating that the batch is valid and no action is needed."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "no_action",
+    "batch_id": "fef558ecfac95a47",
+    "confidence": 1.0,
+    "culprit_column": null,
+    "culprit_table": null,
+    "diagnosis": "nothing_wrong",
+    "evidence_ids": [
+      "ev:batch:fef558ecfac95a47",
+      "ev:dq:all@fef558ecfac95a47"
+    ],
+    "schema_version": 1,
+    "summary": "All checks passed, indicating that the batch is valid and no action is needed."
+  },
+  "route": "agent",
+  "task_id": null,
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "fef558ecfac95a47"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:fef558ecfac95a47"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "fef558ecfac95a47"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@fef558ecfac95a47",
+        "ev:dq:completeness@fef558ecfac95a47",
+        "ev:dq:distribution@fef558ecfac95a47",
+        "ev:dq:schema@fef558ecfac95a47",
+        "ev:dq:timeliness@fef558ecfac95a47",
+        "ev:dq:uniqueness@fef558ecfac95a47"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 30325,
+    "output_tokens": 317
+  },
+  "violations": []
+}
