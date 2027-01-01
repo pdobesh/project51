@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
+import itertools
 import json
+import shutil
+import time
 from pathlib import Path
 
 import pytest
 
 from triage_evals import rules
+from triage_evals.live import alone
 from triage_tools import blind_labels, label, service, snapshot, task_status, vocabulary
 from triage_tools.tests import helpers
 from triage_tools.tests.test_label import DAY_1, DAY_2, DAY_3, add, stored, truth
@@ -179,10 +184,13 @@ def test_a_final_answer_that_the_evidence_contradicts_is_settled_again(root, cap
     folder, wrong = add(root, "t903"), {"diagnosis": "late_data", "culprit_column": "occurred_at"}
     for step, day in (("1", DAY_1), ("2", DAY_2), ("settle", DAY_3)):
         assert run(root, step, day, {"t903": answer("t903", short=step == "2", **wrong)}, capsys)[0] == 0
-    first = (root.parent / "labelling" / "settle.json").read_bytes()
+    records = root.parent / "labelling"
+    first = (records / "settle.json").read_bytes()
+    (records / "settle-2.json.part").write_text("{}", encoding="utf-8")  # left by an import that was killed: no record, so it does not count
     code, printed = run(root, "settle", dt.date(2027, 1, 7), {"t903": answer("t903")}, capsys)
     assert (code, printed) == (0, "1 answers saved, the record is settle-2.json\n")
-    assert snapshot.load_label(folder)["diagnosis"] == "upstream_outage" and (root.parent / "labelling" / "settle.json").read_bytes() == first
+    assert snapshot.load_label(folder)["diagnosis"] == "upstream_outage" and (records / "settle.json").read_bytes() == first
+    assert sorted(path.name for path in records.iterdir()) == ["round1.json", "round2.json", "settle-2.json", "settle.json"]
 
 
 @pytest.mark.parametrize("closed", ["tasks/t904/label.yaml", "labelling/round1.json"])
@@ -205,6 +213,132 @@ def test_a_file_that_cannot_be_written_takes_the_whole_round_back(root, capsys, 
     assert {path: path.read_bytes() for path in before} == before
     monkeypatch.undo()
     assert run(root, "1", DAY_1, given, capsys)[0] == 0  # the same command again
+
+
+@pytest.mark.parametrize("for_good", [True, False])
+def test_a_label_that_cannot_be_put_back_is_named(root, capsys, monkeypatch, for_good):
+    """The record cannot be written, and from then on another program has a label open."""
+    before = {folder / "label.yaml": (folder / "label.yaml").read_bytes() for folder in (add(root, "t902"), add(root, "t904"))}
+    given, closed = {model: answer(model) for model in ("t902", "t904")}, {root.parent / "labelling" / "round1.json"}
+
+    def refusing(write):
+        def refuse(self, *args, **more):
+            if closed & {self, *args}:
+                closed.add(root / "t902" / "label.yaml")
+                raise PermissionError
+            return write(self, *args, **more)
+        return refuse
+
+    for name in ("write_bytes", "write_text", "replace"):
+        monkeypatch.setattr(Path, name, refusing(getattr(Path, name)))
+    monkeypatch.setattr(time, "sleep", lambda seconds: for_good or closed.discard(root / "t902" / "label.yaml"))
+    code, printed = run(root, "1", DAY_1, given, capsys)
+    assert code == 1 and printed.endswith("nothing was saved\n") != for_good
+    assert printed.startswith("t902: label.yaml still has the new text. ") == for_good and "t904" not in printed
+    assert [path.parent.name for path in before if path.read_bytes() != before[path]] == ["t902"] * for_good
+    closed.clear()
+    code, printed = run(root, "1", DAY_1, given, capsys)
+    assert code == 0 and ("an import was cut off; its labels have the old text again" in printed) == for_good
+    assert [path.name for path in (root.parent / "labelling").iterdir()] == ["round1.json"]
+
+
+@pytest.mark.parametrize("how", ["killed", "Ctrl+C", "full disk"])
+def test_an_import_that_stops_at_any_file_is_whole_after_the_same_command(root, capsys, monkeypatch, tmp_path_factory, how):
+    """It stops before a file is opened to write, renamed or deleted, or right after it was opened. A killed process does nothing more."""
+    given = {add(root, model).name: answer(model) for model in ("t902", "t904")}
+    worlds = tmp_path_factory.mktemp("worlds")
+    shutil.copytree(root.parent, worlds / "0")
+    assert run(root, "1", DAY_1, given, capsys)[0] == 0
+    # The typing is not under test here, and it takes most of the time.
+    monkeypatch.setattr(blind_labels, "give", lambda folder, *_: shutil.copyfile(root / folder.name / "label.yaml", folder / "label.yaml"))
+
+    def command(world: Path) -> tuple[str, dict[str, bytes]]:
+        with contextlib.suppress(KeyboardInterrupt):
+            blind_labels.main(["--round", "1", "--tasks", str(world / "tasks"), "--records", str(world / "labelling"),
+                               "--answers", str(root.parent / f"sheets-1-{DAY_1}"), "--by", BY], lambda: DAY_1)
+        return capsys.readouterr().out, files(world)
+
+    def files(world: Path) -> dict[str, bytes]:
+        return {path.relative_to(world).as_posix(): path.read_bytes() for path in world.rglob("*") if path.is_file()}
+
+    def watched(name: str, change):
+        def watch(self, *args, **more):
+            ours = worlds in self.parents and (name != "open" or "w" in more.get("mode", args[0] if args else "r"))
+            if ours:
+                stop()
+            out = change(self, *args, **more)
+            if ours and name == "open":
+                stop()
+            return out
+        return watch
+
+    def stop() -> None:
+        if next(places) == n:
+            if how == "killed":
+                shutil.copytree(world, worlds / f"{n} killed")
+            raise OSError(28, "No space left on device") if how == "full disk" else KeyboardInterrupt
+
+    nothing, whole = files(worlds / "0"), command(Path(shutil.copytree(worlds / "0", worlds / "whole")))[1]
+    for n in itertools.count(1):
+        world, places = Path(shutil.copytree(worlds / "0", worlds / str(n))), itertools.count(1)
+        with monkeypatch.context() as patch:
+            for name in ("open", "replace", "unlink"):
+                patch.setattr(Path, name, watched(name, getattr(Path, name)))
+            printed, found = command(world)
+        if next(places) <= n:  # it was not stopped
+            break
+        if how == "killed":
+            world = worlds / f"{n} killed"
+            found = files(world)
+        else:
+            saved = {name: text for name, text in found.items() if name.endswith((".yaml", ".json"))}
+            assert saved in (nothing, whole) and (saved == nothing or "nothing was saved" not in printed), (n, printed)
+        assert [path.name for path in snapshot.task_folders(world / "tasks")] == [*given]
+        printed, again = command(world)
+        assert again == whole, (n, printed)
+        assert ("an import was cut off" in printed) == any(name.endswith(".part") for name in found), (n, printed)
+    assert n > 10
+
+
+def test_a_label_that_was_changed_since_then_is_not_put_back(root, capsys):
+    """What a killed import leaves. After it somebody has corrected the label of t904."""
+    labels = {model: add(root, model) / "label.yaml" for model in ("t902", "t904")}
+    old = {model: path.read_text(encoding="utf-8") for model, path in labels.items()}
+    texts = {model: [text, f"{text}# new"] for model, text in old.items()}
+    (root.parent / "labelling").mkdir()
+    (root.parent / "labelling" / "round1.json.part").write_text(json.dumps(texts), encoding="utf-8")
+    labels["t902"].write_text(f"{old['t902']}# new", encoding="utf-8", newline="\n")
+    labels["t904"].write_text(f"{old['t904']}# corrected", encoding="utf-8", newline="\n")
+    common = ["--round", "1", "--tasks", str(root), "--records", str(root.parent / "labelling")]
+    assert blind_labels.main([*common, "--sheets", str(root.parent / "sheets")], today=lambda: DAY_1) == 0
+    assert capsys.readouterr().out.startswith("round1.json.part: an import was cut off; its labels have the old text again, except")
+    assert {model: path.read_text(encoding="utf-8") for model, path in labels.items()} == {**old, "t904": f"{old['t904']}# corrected"}
+    assert list((root.parent / "labelling").iterdir()) == []
+
+
+def test_what_an_import_left_behind_leads_to_no_file_outside_the_set(root, capsys):
+    """It holds names of tasks. The repository is public: a path in such a file must not make the next start write over a program."""
+    add(root, "t904")
+    program, part = root.parent / "program.py", root.parent / "labelling" / "round1.json.part"
+    program.write_text("new", encoding="utf-8")
+    part.parent.mkdir()
+    for name in ("../program.py", str(program), "t999"):
+        part.write_text(json.dumps({name: ["old", "new"]}), encoding="utf-8")
+        assert blind_labels.main(["--round", "1", "--tasks", str(root), "--records", str(part.parent), "--sheets", str(root.parent / "sheets")],
+                                 today=lambda: DAY_1) == 1
+        printed = capsys.readouterr().out
+        assert "no task of this set" in printed and printed.endswith("nothing was saved\n")
+        assert program.read_text(encoding="utf-8") == "new" and part.exists() and not (root.parent / "sheets").exists()
+
+
+def test_two_imports_at_the_same_moment(root, capsys):
+    """The second one would take the first one for an import that was cut off."""
+    folder = add(root, "t904")
+    blind_labels.write_sheets([folder], "1", root.parent / f"sheets-1-{DAY_1}", 1)
+    with alone(root.parent / "labelling"):
+        code, printed = run(root, "1", DAY_1, {"t904": answer("t904")}, capsys)
+    assert code == 1 and printed.startswith("another process is writing labelling") and stored(folder)["rounds"] == []
+    assert run(root, "1", DAY_1, {"t904": answer("t904")}, capsys)[0] == 0
 
 
 def test_the_record_names_the_instructions_that_were_read(root, capsys, tmp_path, monkeypatch):

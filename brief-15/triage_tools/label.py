@@ -31,6 +31,7 @@ import argparse
 import datetime as dt
 import hashlib
 import itertools
+import os
 import re
 import sys
 import textwrap
@@ -396,19 +397,30 @@ def read_label(folder: Path) -> tuple[str, dict]:
     return text, label
 
 
+def write_whole(path: Path, text: str) -> None:
+    """All of the text or nothing, also after a power cut: it is on the disk beside its place before it gets its name. For a label that is
+    beside the set: a file more in the folder would make the task invalid."""
+    folder = path.parent
+    beside = folder.parent.parent / f".label-{folder.name}" if path.name == snapshot.LABEL_FILE else folder / f"{path.name}.new"
+    try:
+        with beside.open("w", encoding="utf-8", newline="\n") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        beside.replace(path)
+    except BaseException:  # also Ctrl+C
+        beside.unlink(missing_ok=True)
+        raise
+
+
 def write_label(folder: Path, before: str, label: dict, settled: str | None = None) -> None:
-    """The label with the comment at its top. Beside the set and renamed: a file more in the folder would make the task invalid."""
+    """The label with the comment at its top."""
     path = folder / snapshot.LABEL_FILE
     if path.read_text(encoding="utf-8") != before:
         raise ValueError("label.yaml was changed by another program meanwhile")
     header = [line for line in itertools.takewhile(lambda line: line.startswith("#"), before.splitlines()) if not line.startswith(SETTLED)]
     header += [f"{SETTLED}{settled}."] if settled else []
-    whole = folder.parent.parent / f".label-{folder.name}"
-    try:
-        whole.write_text("\n".join([*header, yaml.safe_dump(label, sort_keys=False, allow_unicode=True)]), encoding="utf-8", newline="\n")
-        whole.replace(path)
-    finally:
-        whole.unlink(missing_ok=True)
+    write_whole(path, "\n".join([*header, yaml.safe_dump(label, sort_keys=False, allow_unicode=True)]))
 
 
 def input_problems(label: dict, value: dict, task_id: str) -> list[str]:
