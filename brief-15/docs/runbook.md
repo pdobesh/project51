@@ -714,9 +714,9 @@ The details are in `handover/README.md`. The first recordings are committed, so 
      ```
   2. Check that `freshness_enabled` of `12-ingest` is `false` (step 10 of `../../brief-12/docs/runbooks/owner.md`). Otherwise every check
      reports an outage and costs a query.
-  3. Commit, through a pull request and after `public-repo-security`: the rows of `rl_ops.ops_actions` (the query is in section 5 of
-     `docs/runbook-action.md`), the proposals, the links to the workflow runs and the records of `triage_agent.ask`
-     (`build/*-record.json`), all masked, in `results/action/`. The stored proposals are masked already: change no byte, or their hash is
+  3. Check that `results/action/` on `main` has the evidence of the actions. If not, do section 5.1 of `docs/runbook-action.md` now: it
+     collects the rows of `rl_ops.ops_actions`, the proposals, the links to the workflow runs and the records of `triage_agent.ask`,
+     and checks that nothing private is in them. The stored proposals are masked already: change no byte, or their hash is
      another one. All of it has to be on `main` before step 19 of Brief 11's runbook: step 20 deletes the workgroup of that query and the
      history of the executions, step 21 the table, step 22 the proposals.
   4. Remove with steps 19 to 24 of `../../brief-11/docs/runbook-owner.md`, before 2027-05-09: first `15-action`, while no execution of

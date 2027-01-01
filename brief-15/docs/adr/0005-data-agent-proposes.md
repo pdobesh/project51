@@ -69,8 +69,8 @@ read the same evidence and suggest what to do. Two facts decide how far it may g
 ## What does not run yet
 
 - **The approved action in use**: the state machine `rl-data-action` is deployed with 0 executions, and the table
-  `rl_ops.ops_actions` exists. The workflow `data-action.yml` is only in `handover/`, so no approval can start an action
-  yet. The owner approved `unpublish_batch` for a poisoned record on 2026-12-23.
+  `rl_ops.ops_actions` exists. The workflow `data-action.yml` is in the root of the repository and has never run. The owner
+  approved `unpublish_batch` for a poisoned record on 2026-12-23.
 
 ## Consequences
 

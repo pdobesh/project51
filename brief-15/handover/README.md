@@ -7,7 +7,7 @@ two are the same: `triage_evals/tests/test_workflow.py` and `triage_ops/tests/te
 | Here | Destination | What it is | Who applies it, and when |
 |---|---|---|---|
 | `.github/workflows/evals-data.yml` | `.github/workflows/evals-data.yml` | the release gate `evals-data`: replay without AWS | Brief 11 owns the shared root files (its `PLAN.md`, 10.3). A workflow of Brief 15's own is the agreed exception. **Done on 2026-12-31**: the copy is in the root. Change both files together; a test compares them. |
-| `.github/workflows/data-action.yml` | `.github/workflows/data-action.yml` | one approved action on data, started by hand: environment `data-ops`, role `rl-data-ci-action` | The same exception for a brief's own workflow; Brief 11 is told first. **Not in the root yet.** When: **last**, just before the first run (steps 7 and 8 under "`data-action`" below). |
+| `.github/workflows/data-action.yml` | `.github/workflows/data-action.yml` | one approved action on data, started by hand: environment `data-ops`, role `rl-data-ci-action` | The same exception for a brief's own workflow. **Done**, last of all, just before the first run: the copy is in the root. Change both files together; a test compares them. |
 
 ## `evals-data`
 
@@ -48,8 +48,9 @@ What only the owner does, in this order:
 5. Done on 2026-12-26: the secret `ACCOUNT_ID` exists. It is the only one.
 6. Done: `tools/oidc_env.sh` is in the root and knows `rl-data-ci-action`, and `brief-15/requirements-action.txt` is committed.
    The job stops without them.
-7. Open: merge the pull request (a branch of Brief 15, checked by `public-repo-security`): this change touches a workflow
-   that can get an AWS role.
-8. Open: start with the two negative tests of the runbook. They must fail before a run that succeeds means anything.
+7. Done with the merge of the pull request that wrote this line: the workflow is in the root. A later change goes the same way,
+   both files and `public-repo-security`, because this workflow can get an AWS role.
+8. Open: start with the two negative tests of the runbook. They must fail before a run that succeeds means anything. The
+   evidence of all runs goes to `results/action/` (section 5.1 of the runbook).
 
 `data-action` is never a required check: it has access to AWS and is started by hand.
