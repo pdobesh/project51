@@ -1,6 +1,6 @@
 # Changelog of the data contracts of Brief 12
 
-## 1.0.0 (not deployed yet)
+## 1.0.0 (deployed on 2026-12-31)
 
 - **`rl_stg.stg_events` changes its writer.** After step 4 of the [owner's runbook](../docs/runbooks/owner.md) the state machine
   `rl-data-ingest` writes the table with `MERGE`, and dbt declares it as a source (`stg_events_external: true`). The DuckDB target

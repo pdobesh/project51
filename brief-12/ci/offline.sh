@@ -43,12 +43,15 @@ PY
 
 echo "== generated files are what their sources say"
 "$python" tools/build_check_fixtures.py --check
-"$python" tools/data_results_table.py --check
+"$python" tools/data_results_table.py --check --require-runs
 "$python" tools/build_change_feed.py --check
 
-# Two test files build throwaway dbt projects and take most of the time, so each runs beside the rest.
+# Two test files build throwaway dbt projects and take most of the time, so each runs beside the rest. So does the
+# search for values to mask: the evidence is about 80 MB.
 echo "== tests"
 mkdir -p build
+"$python" tools/redact.py --check results docs postmortems > build/redact-check.log 2>&1 &
+masking=$!
 "$python" -m pytest tests/test_dbt_handover.py > build/dbt-tests.log 2>&1 &
 dbt=$!
 "$python" -m pytest tests/test_change_feed.py > build/change-feed-tests.log 2>&1 &
@@ -57,6 +60,9 @@ status=0
 "$python" -m pytest --ignore=tests/test_dbt_handover.py --ignore=tests/test_change_feed.py || status=1
 wait "$dbt" || status=1
 wait "$feed" || status=1
+wait "$masking" || status=1
+echo "== nothing to mask in the committed evidence"
+cat build/redact-check.log
 echo "== tests of the dbt handover"
 cat build/dbt-tests.log
 echo "== tests of the change feed"

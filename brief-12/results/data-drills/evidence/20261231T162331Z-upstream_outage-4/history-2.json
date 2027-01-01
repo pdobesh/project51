@@ -1,0 +1,1019 @@
+[
+ {
+  "timestamp": "2026-12-31T16:32:53.122000Z",
+  "type": "ExecutionStarted",
+  "id": 1,
+  "previousEventId": 0,
+  "executionStartedEventDetails": {
+   "input": "{\"version\":\"0\",\"id\":\"866b3683-b259-4ae3-b7cf-9f533f6427e9\",\"detail-type\":\"Scheduled Event\",\"source\":\"aws.scheduler\",\"account\":\"<bucket>\",\"time\":\"2026-12-31T16:32:50Z\",\"region\":\"eu-north-1\",\"resources\":[\"<arn>\"],\"detail\":\"{}\"}",
+   "inputDetails": {
+    "truncated": false
+   },
+   "roleArn": "<arn>"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.140000Z",
+  "type": "PassStateEntered",
+  "id": 2,
+  "previousEventId": 0,
+  "stateEnteredEventDetails": {
+   "name": "Init",
+   "input": "{\"version\":\"0\",\"id\":\"866b3683-b259-4ae3-b7cf-9f533f6427e9\",\"detail-type\":\"Scheduled Event\",\"source\":\"aws.scheduler\",\"account\":\"<bucket>\",\"time\":\"2026-12-31T16:32:50Z\",\"region\":\"eu-north-1\",\"resources\":[\"<arn>\"],\"detail\":\"{}\"}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.140000Z",
+  "type": "PassStateExited",
+  "id": 3,
+  "previousEventId": 2,
+  "stateExitedEventDetails": {
+   "name": "Init",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.140000Z",
+  "type": "TaskStateEntered",
+  "id": 4,
+  "previousEventId": 3,
+  "stateEnteredEventDetails": {
+   "name": "RenderLookup",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\"}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.140000Z",
+  "type": "TaskScheduled",
+  "id": 5,
+  "previousEventId": 4,
+  "taskScheduledEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "region": "eu-north-1",
+   "parameters": "{\"FunctionName\":\"<arn>\",\"Payload\":{\"action\":\"render\",\"kind\":\"freshness_lookup\",\"sources\":[\"synthetic_drills\"],\"window_seconds\":480,\"now\":\"2026-12-31T16:32:53.122Z\"}}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.179000Z",
+  "type": "TaskStarted",
+  "id": 6,
+  "previousEventId": 5,
+  "taskStartedEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.245000Z",
+  "type": "TaskSucceeded",
+  "id": 7,
+  "previousEventId": 6,
+  "taskSucceededEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "output": "{\"ExecutedVersion\":\"$LATEST\",\"Payload\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"X-Amz-Executed-Version\":[\"$LATEST\"],\"x-amzn-Remapped-Content-Length\":[\"0\"],\"Connection\":[\"keep-alive\"],\"x-amzn-RequestId\":[\"93f91488-ea8c-4cdc-b9bd-11e762e42896\"],\"Content-Length\":[\"872\"],\"Date\":[\"Thu, 31 Dec 2026 16:32:53 GMT\"],\"X-Amzn-Trace-Id\":[\"Root=1-6b3683b5-31060d0f07823bb81744d1d7;Parent=3d277ef9f4062829;Sampled=0;Lineage=1:949783e4:0\"],\"Content-Type\":[\"application/json\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"872\",\"Content-Type\":\"application/json\",\"Date\":\"Thu, 31 Dec 2026 16:32:53 GMT\",\"X-Amz-Executed-Version\":\"$LATEST\",\"x-amzn-Remapped-Content-Length\":\"0\",\"x-amzn-RequestId\":\"93f91488-ea8c-4cdc-b9bd-11e762e42896\",\"X-Amzn-Trace-Id\":\"Root=1-6b3683b5-31060d0f07823bb81744d1d7;Parent=3d277ef9f4062829;Sampled=0;Lineage=1:949783e4:0\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"93f91488-ea8c-4cdc-b9bd-11e762e42896\"},\"StatusCode\":200}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.257000Z",
+  "type": "TaskStateExited",
+  "id": 8,
+  "previousEventId": 7,
+  "stateExitedEventDetails": {
+   "name": "RenderLookup",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.257000Z",
+  "type": "ParallelStateEntered",
+  "id": 9,
+  "previousEventId": 8,
+  "stateEnteredEventDetails": {
+   "name": "Lookup",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.257000Z",
+  "type": "ParallelStateStarted",
+  "id": 10,
+  "previousEventId": 9
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.257000Z",
+  "type": "TaskStateEntered",
+  "id": 11,
+  "previousEventId": 10,
+  "stateEnteredEventDetails": {
+   "name": "LookupStart",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.257000Z",
+  "type": "TaskScheduled",
+  "id": 12,
+  "previousEventId": 11,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.301000Z",
+  "type": "TaskStarted",
+  "id": 13,
+  "previousEventId": 12,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.427000Z",
+  "type": "TaskSucceeded",
+  "id": 14,
+  "previousEventId": 13,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.443000Z",
+  "type": "TaskStateExited",
+  "id": 15,
+  "previousEventId": 14,
+  "stateExitedEventDetails": {
+   "name": "LookupStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:53.443000Z",
+  "type": "WaitStateEntered",
+  "id": 16,
+  "previousEventId": 15,
+  "stateEnteredEventDetails": {
+   "name": "LookupWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.489000Z",
+  "type": "WaitStateExited",
+  "id": 17,
+  "previousEventId": 16,
+  "stateExitedEventDetails": {
+   "name": "LookupWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.489000Z",
+  "type": "TaskStateEntered",
+  "id": 18,
+  "previousEventId": 17,
+  "stateEnteredEventDetails": {
+   "name": "LookupPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.489000Z",
+  "type": "TaskScheduled",
+  "id": 19,
+  "previousEventId": 18,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.542000Z",
+  "type": "TaskStarted",
+  "id": 20,
+  "previousEventId": 19,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.586000Z",
+  "type": "TaskSucceeded",
+  "id": 21,
+  "previousEventId": 20,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/27aa96ee-9ae4-4ec4-8767-79584ce55f90.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataScannedInBytes\":0,\"EngineExecutionTimeInMillis\":1662,\"QueryQueueTimeInMillis\":63,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":221,\"TotalExecutionTimeInMillis\":2175},\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":1798734773404},\"SubstatementType\":\"SELECT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.598000Z",
+  "type": "TaskStateExited",
+  "id": 22,
+  "previousEventId": 21,
+  "stateExitedEventDetails": {
+   "name": "LookupPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":1798734773404}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.598000Z",
+  "type": "ChoiceStateEntered",
+  "id": 23,
+  "previousEventId": 22,
+  "stateEnteredEventDetails": {
+   "name": "LookupEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":1798734773404}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.598000Z",
+  "type": "ChoiceStateExited",
+  "id": 24,
+  "previousEventId": 23,
+  "stateExitedEventDetails": {
+   "name": "LookupEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":1798734773404}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:55.598000Z",
+  "type": "WaitStateEntered",
+  "id": 25,
+  "previousEventId": 24,
+  "stateEnteredEventDetails": {
+   "name": "LookupWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":1798734773404}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.667000Z",
+  "type": "WaitStateExited",
+  "id": 26,
+  "previousEventId": 25,
+  "stateExitedEventDetails": {
+   "name": "LookupWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":1798734773404}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.667000Z",
+  "type": "TaskStateEntered",
+  "id": 27,
+  "previousEventId": 26,
+  "stateEnteredEventDetails": {
+   "name": "LookupPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"State\":\"RUNNING\",\"SubmissionDateTime\":1798734773404}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.667000Z",
+  "type": "TaskScheduled",
+  "id": 28,
+  "previousEventId": 27,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.717000Z",
+  "type": "TaskStarted",
+  "id": 29,
+  "previousEventId": 28,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.755000Z",
+  "type": "TaskSucceeded",
+  "id": 30,
+  "previousEventId": 29,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/27aa96ee-9ae4-4ec4-8767-79584ce55f90.csv\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataScannedInBytes\":29100,\"EngineExecutionTimeInMillis\":2395,\"QueryPlanningTimeInMillis\":379,\"QueryQueueTimeInMillis\":63,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":221,\"ServiceProcessingTimeInMillis\":64,\"TotalExecutionTimeInMillis\":2743},\"Status\":{\"CompletionDateTime\":1798734776147,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734773404},\"SubstatementType\":\"SELECT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "TaskStateExited",
+  "id": 31,
+  "previousEventId": 30,
+  "stateExitedEventDetails": {
+   "name": "LookupPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"CompletionDateTime\":1798734776147,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734773404}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "ChoiceStateEntered",
+  "id": 32,
+  "previousEventId": 31,
+  "stateEnteredEventDetails": {
+   "name": "LookupEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"CompletionDateTime\":1798734776147,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734773404}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "ChoiceStateExited",
+  "id": 33,
+  "previousEventId": 32,
+  "stateExitedEventDetails": {
+   "name": "LookupEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"CompletionDateTime\":1798734776147,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734773404}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "SucceedStateEntered",
+  "id": 34,
+  "previousEventId": 33,
+  "stateEnteredEventDetails": {
+   "name": "LookupDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"CompletionDateTime\":1798734776147,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734773404}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "SucceedStateExited",
+  "id": 35,
+  "previousEventId": 34,
+  "stateExitedEventDetails": {
+   "name": "LookupDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\",\"Status\":{\"CompletionDateTime\":1798734776147,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734773404}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 36,
+  "previousEventId": 35
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "ParallelStateExited",
+  "id": 37,
+  "previousEventId": 35,
+  "stateExitedEventDetails": {
+   "name": "Lookup",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "TaskStateEntered",
+  "id": 38,
+  "previousEventId": 37,
+  "stateEnteredEventDetails": {
+   "name": "LookupResult",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.768000Z",
+  "type": "TaskScheduled",
+  "id": 39,
+  "previousEventId": 38,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "region": "eu-north-1",
+   "parameters": "{\"MaxResults\":2,\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.816000Z",
+  "type": "TaskStarted",
+  "id": 40,
+  "previousEventId": 39,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.944000Z",
+  "type": "TaskSucceeded",
+  "id": 41,
+  "previousEventId": 40,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "output": "{\"NextToken\":\"<secret>\",\"ResultSet\":{\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"stale_count\",\"Name\":\"stale_count\",\"Nullable\":\"UNKNOWN\",\"Precision\":19,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"bigint\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"source\",\"Name\":\"source\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"last_landed_at\",\"Name\":\"last_landed_at\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"age_seconds\",\"Name\":\"age_seconds\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"stale_count\"},{\"VarCharValue\":\"source\"},{\"VarCharValue\":\"last_landed_at\"},{\"VarCharValue\":\"age_seconds\"}]},{\"Data\":[{\"VarCharValue\":\"1\"},{\"VarCharValue\":\"synthetic_drills\"},{\"VarCharValue\":\"2026-12-31T16:23:35Z\"},{\"VarCharValue\":\"558\"}]}]},\"UpdateCount\":0}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.957000Z",
+  "type": "TaskStateExited",
+  "id": 42,
+  "previousEventId": 41,
+  "stateExitedEventDetails": {
+   "name": "LookupResult",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.957000Z",
+  "type": "ChoiceStateEntered",
+  "id": 43,
+  "previousEventId": 42,
+  "stateEnteredEventDetails": {
+   "name": "IsFresh",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.957000Z",
+  "type": "ChoiceStateExited",
+  "id": 44,
+  "previousEventId": 43,
+  "stateExitedEventDetails": {
+   "name": "IsFresh",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.957000Z",
+  "type": "TaskStateEntered",
+  "id": 45,
+  "previousEventId": 44,
+  "stateEnteredEventDetails": {
+   "name": "StaleResult",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:57.957000Z",
+  "type": "TaskScheduled",
+  "id": 46,
+  "previousEventId": 45,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "region": "eu-north-1",
+   "parameters": "{\"MaxResults\":2,\"QueryExecutionId\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.011000Z",
+  "type": "TaskStarted",
+  "id": 47,
+  "previousEventId": 46,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.149000Z",
+  "type": "TaskSucceeded",
+  "id": 48,
+  "previousEventId": 47,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryResults",
+   "output": "{\"NextToken\":\"<secret>\",\"ResultSet\":{\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"stale_count\",\"Name\":\"stale_count\",\"Nullable\":\"UNKNOWN\",\"Precision\":19,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"bigint\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"source\",\"Name\":\"source\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"last_landed_at\",\"Name\":\"last_landed_at\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"},{\"CaseSensitive\":true,\"CatalogName\":\"hive\",\"Label\":\"age_seconds\",\"Name\":\"age_seconds\",\"Nullable\":\"UNKNOWN\",\"Precision\":2147483647,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"varchar\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"stale_count\"},{\"VarCharValue\":\"source\"},{\"VarCharValue\":\"last_landed_at\"},{\"VarCharValue\":\"age_seconds\"}]},{\"Data\":[{\"VarCharValue\":\"1\"},{\"VarCharValue\":\"synthetic_drills\"},{\"VarCharValue\":\"2026-12-31T16:23:35Z\"},{\"VarCharValue\":\"558\"}]}]},\"UpdateCount\":0}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.163000Z",
+  "type": "TaskStateExited",
+  "id": 49,
+  "previousEventId": 48,
+  "stateExitedEventDetails": {
+   "name": "StaleResult",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.163000Z",
+  "type": "TaskStateEntered",
+  "id": 50,
+  "previousEventId": 49,
+  "stateEnteredEventDetails": {
+   "name": "RenderFinding",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"SELECT\\n    count(*) AS stale_count,\\n    coalesce(max(CASE WHEN rn = 1 THEN source END), '') AS source,\\n    coalesce(max(CASE WHEN rn = 1\\n                      THEN replace(substr(CAST(last_landed_at AS VARCHAR), 1, 19), ' ', 'T') || 'Z'\\n                 END), '') AS last_landed_at,\\n    coalesce(max(CASE WHEN rn = 1 THEN CAST(age_seconds AS VARCHAR) END), '') AS age_seconds\\nFROM (\\n    SELECT source, last_landed_at, age_seconds,\\n           row_number() OVER (ORDER BY age_seconds DESC, source) AS rn\\n    FROM (\\n        SELECT source,\\n               max(landed_at) AS last_landed_at,\\n               date_diff('second', max(landed_at), TIMESTAMP '2026-12-31 16:32:53.122000') AS age_seconds\\n        FROM rl_ops.ops_batches\\n        WHERE source IN ('synthetic_drills')\\n        GROUP BY source\\n    ) newest\\n    WHERE age_seconds > 480\\n) stale\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.163000Z",
+  "type": "TaskScheduled",
+  "id": 51,
+  "previousEventId": 50,
+  "taskScheduledEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "region": "eu-north-1",
+   "parameters": "{\"FunctionName\":\"<arn>\",\"Payload\":{\"action\":\"render\",\"kind\":\"freshness_result\",\"window_seconds\":480,\"now\":\"2026-12-31T16:32:53.122Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"}}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.272000Z",
+  "type": "TaskStarted",
+  "id": 52,
+  "previousEventId": 51,
+  "taskStartedEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.325000Z",
+  "type": "TaskSucceeded",
+  "id": 53,
+  "previousEventId": 52,
+  "taskSucceededEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "output": "{\"ExecutedVersion\":\"$LATEST\",\"Payload\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"X-Amz-Executed-Version\":[\"$LATEST\"],\"x-amzn-Remapped-Content-Length\":[\"0\"],\"Connection\":[\"keep-alive\"],\"x-amzn-RequestId\":[\"3e52192f-91db-4af3-9a7d-e6c1b8c6daed\"],\"Content-Length\":[\"701\"],\"Date\":[\"Thu, 31 Dec 2026 16:32:58 GMT\"],\"X-Amzn-Trace-Id\":[\"Root=1-6b3683ba-1ac797b1272b1f97085844a0;Parent=3a30939744ef2e2f;Sampled=0;Lineage=1:949783e4:0\"],\"Content-Type\":[\"application/json\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"701\",\"Content-Type\":\"application/json\",\"Date\":\"Thu, 31 Dec 2026 16:32:58 GMT\",\"X-Amz-Executed-Version\":\"$LATEST\",\"x-amzn-Remapped-Content-Length\":\"0\",\"x-amzn-RequestId\":\"3e52192f-91db-4af3-9a7d-e6c1b8c6daed\",\"X-Amzn-Trace-Id\":\"Root=1-6b3683ba-1ac797b1272b1f97085844a0;Parent=3a30939744ef2e2f;Sampled=0;Lineage=1:949783e4:0\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"3e52192f-91db-4af3-9a7d-e6c1b8c6daed\"},\"StatusCode\":200}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.342000Z",
+  "type": "TaskStateExited",
+  "id": 54,
+  "previousEventId": 53,
+  "stateExitedEventDetails": {
+   "name": "RenderFinding",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.342000Z",
+  "type": "ParallelStateEntered",
+  "id": 55,
+  "previousEventId": 54,
+  "stateEnteredEventDetails": {
+   "name": "WriteFinding",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.342000Z",
+  "type": "ParallelStateStarted",
+  "id": 56,
+  "previousEventId": 55
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.342000Z",
+  "type": "TaskStateEntered",
+  "id": 57,
+  "previousEventId": 56,
+  "stateEnteredEventDetails": {
+   "name": "WriteFindingStart",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.342000Z",
+  "type": "TaskScheduled",
+  "id": 58,
+  "previousEventId": 57,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"WorkGroup\":\"rl-data-ingest\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/\"},\"QueryString\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.385000Z",
+  "type": "TaskStarted",
+  "id": 59,
+  "previousEventId": 58,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.524000Z",
+  "type": "TaskSucceeded",
+  "id": 60,
+  "previousEventId": 59,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "startQueryExecution",
+   "output": "{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.539000Z",
+  "type": "TaskStateExited",
+  "id": 61,
+  "previousEventId": 60,
+  "stateExitedEventDetails": {
+   "name": "WriteFindingStart",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:32:58.539000Z",
+  "type": "WaitStateEntered",
+  "id": 62,
+  "previousEventId": 61,
+  "stateEnteredEventDetails": {
+   "name": "WriteFindingWait",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.584000Z",
+  "type": "WaitStateExited",
+  "id": 63,
+  "previousEventId": 62,
+  "stateExitedEventDetails": {
+   "name": "WriteFindingWait",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.584000Z",
+  "type": "TaskStateEntered",
+  "id": 64,
+  "previousEventId": 63,
+  "stateEnteredEventDetails": {
+   "name": "WriteFindingPoll",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.584000Z",
+  "type": "TaskScheduled",
+  "id": 65,
+  "previousEventId": 64,
+  "taskScheduledEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "region": "eu-north-1",
+   "parameters": "{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}",
+   "timeoutInSeconds": 60
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.642000Z",
+  "type": "TaskStarted",
+  "id": 66,
+  "previousEventId": 65,
+  "taskStartedEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.700000Z",
+  "type": "TaskSucceeded",
+  "id": 67,
+  "previousEventId": 66,
+  "taskSucceededEventDetails": {
+   "resourceType": "athena",
+   "resource": "getQueryExecution",
+   "output": "{\"QueryExecution\":{\"EngineVersion\":{\"EffectiveEngineVersion\":\"Athena engine version 3\",\"SelectedEngineVersion\":\"Athena engine version 3\"},\"Query\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\",\"QueryExecutionContext\":{},\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\",\"ResultConfiguration\":{\"OutputLocation\":\"s3://<bucket>/ingest/76018b90-95cd-489e-91fa-9a2c73c92cda\"},\"ResultReuseConfiguration\":{\"ResultReuseByAgeConfiguration\":{\"Enabled\":false}},\"StatementType\":\"DML\",\"Statistics\":{\"DataManifestLocation\":\"s3://<bucket>/ingest/76018b90-95cd-489e-91fa-9a2c73c92cda-manifest.csv\",\"DataScannedInBytes\":0,\"EngineExecutionTimeInMillis\":1061,\"QueryPlanningTimeInMillis\":103,\"QueryQueueTimeInMillis\":51,\"ResultReuseInformation\":{\"ReusedPreviousResult\":false},\"ServicePreProcessingTimeInMillis\":106,\"ServiceProcessingTimeInMillis\":31,\"TotalExecutionTimeInMillis\":1249},\"Status\":{\"CompletionDateTime\":1798734779746,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734778497},\"SubstatementType\":\"INSERT\",\"WorkGroup\":\"rl-data-ingest\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "TaskStateExited",
+  "id": 68,
+  "previousEventId": 67,
+  "stateExitedEventDetails": {
+   "name": "WriteFindingPoll",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\",\"Status\":{\"CompletionDateTime\":1798734779746,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734778497}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "ChoiceStateEntered",
+  "id": 69,
+  "previousEventId": 68,
+  "stateEnteredEventDetails": {
+   "name": "WriteFindingEnded",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\",\"Status\":{\"CompletionDateTime\":1798734779746,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734778497}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "ChoiceStateExited",
+  "id": 70,
+  "previousEventId": 69,
+  "stateExitedEventDetails": {
+   "name": "WriteFindingEnded",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\",\"Status\":{\"CompletionDateTime\":1798734779746,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734778497}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "SucceedStateEntered",
+  "id": 71,
+  "previousEventId": 70,
+  "stateEnteredEventDetails": {
+   "name": "WriteFindingDone",
+   "input": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\",\"Status\":{\"CompletionDateTime\":1798734779746,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734778497}}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "SucceedStateExited",
+  "id": 72,
+  "previousEventId": 71,
+  "stateExitedEventDetails": {
+   "name": "WriteFindingDone",
+   "output": "{\"QueryExecution\":{\"QueryExecutionId\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\",\"Status\":{\"CompletionDateTime\":1798734779746,\"State\":\"SUCCEEDED\",\"SubmissionDateTime\":1798734778497}}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "ParallelStateSucceeded",
+  "id": 73,
+  "previousEventId": 72
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "ParallelStateExited",
+  "id": 74,
+  "previousEventId": 72,
+  "stateExitedEventDetails": {
+   "name": "WriteFinding",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"},\"last_write\":{\"query_id\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "TaskStateEntered",
+  "id": 75,
+  "previousEventId": 74,
+  "stateEnteredEventDetails": {
+   "name": "Diagnose",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"},\"last_write\":{\"query_id\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.714000Z",
+  "type": "TaskScheduled",
+  "id": 76,
+  "previousEventId": 75,
+  "taskScheduledEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "region": "eu-north-1",
+   "parameters": "{\"FunctionName\":\"<arn>\",\"Payload\":{\"freshness\":{\"window_seconds\":480,\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"}}}",
+   "timeoutInSeconds": 300
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.756000Z",
+  "type": "TaskStarted",
+  "id": 77,
+  "previousEventId": 76,
+  "taskStartedEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke"
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.950000Z",
+  "type": "TaskSucceeded",
+  "id": 78,
+  "previousEventId": 77,
+  "taskSucceededEventDetails": {
+   "resourceType": "lambda",
+   "resource": "invoke",
+   "output": "{\"ExecutedVersion\":\"$LATEST\",\"Payload\":{\"label\":\"upstream_outage\",\"table\":\"rl_ops.ops_batches\",\"column\":\"landed_at\",\"rule\":\"freshness_window_exceeded\"},\"SdkHttpMetadata\":{\"AllHttpHeaders\":{\"X-Amz-Executed-Version\":[\"$LATEST\"],\"x-amzn-Remapped-Content-Length\":[\"0\"],\"Connection\":[\"keep-alive\"],\"x-amzn-RequestId\":[\"46436f57-65a6-4356-ad2c-b66e46d2742f\"],\"Content-Length\":[\"119\"],\"Date\":[\"Thu, 31 Dec 2026 16:33:00 GMT\"],\"X-Amzn-Trace-Id\":[\"Root=1-6b3683bc-2c11591a391f60ef1fbaff5e;Parent=376c64adc871f821;Sampled=0;Lineage=1:9bc4d7ad:0\"],\"Content-Type\":[\"application/json\"]},\"HttpHeaders\":{\"Connection\":\"keep-alive\",\"Content-Length\":\"119\",\"Content-Type\":\"application/json\",\"Date\":\"Thu, 31 Dec 2026 16:33:00 GMT\",\"X-Amz-Executed-Version\":\"$LATEST\",\"x-amzn-Remapped-Content-Length\":\"0\",\"x-amzn-RequestId\":\"46436f57-65a6-4356-ad2c-b66e46d2742f\",\"X-Amzn-Trace-Id\":\"Root=1-6b3683bc-2c11591a391f60ef1fbaff5e;Parent=376c64adc871f821;Sampled=0;Lineage=1:9bc4d7ad:0\"},\"HttpStatusCode\":200},\"SdkResponseMetadata\":{\"RequestId\":\"46436f57-65a6-4356-ad2c-b66e46d2742f\"},\"StatusCode\":200}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.965000Z",
+  "type": "TaskStateExited",
+  "id": 79,
+  "previousEventId": 78,
+  "stateExitedEventDetails": {
+   "name": "Diagnose",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"},\"last_write\":{\"query_id\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"},\"diagnosis\":{\"column\":\"landed_at\",\"rule\":\"freshness_window_exceeded\",\"label\":\"upstream_outage\",\"table\":\"rl_ops.ops_batches\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.965000Z",
+  "type": "SucceedStateEntered",
+  "id": 80,
+  "previousEventId": 79,
+  "stateEnteredEventDetails": {
+   "name": "FindingRecorded",
+   "input": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"},\"last_write\":{\"query_id\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"},\"diagnosis\":{\"column\":\"landed_at\",\"rule\":\"freshness_window_exceeded\",\"label\":\"upstream_outage\",\"table\":\"rl_ops.ops_batches\"}}",
+   "inputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.965000Z",
+  "type": "SucceedStateExited",
+  "id": 81,
+  "previousEventId": 80,
+  "stateExitedEventDetails": {
+   "name": "FindingRecorded",
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"},\"last_write\":{\"query_id\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"},\"diagnosis\":{\"column\":\"landed_at\",\"rule\":\"freshness_window_exceeded\",\"label\":\"upstream_outage\",\"table\":\"rl_ops.ops_batches\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ },
+ {
+  "timestamp": "2026-12-31T16:33:00.985000Z",
+  "type": "ExecutionSucceeded",
+  "id": 82,
+  "previousEventId": 81,
+  "executionSucceededEventDetails": {
+   "output": "{\"window_seconds\":480,\"sources\":[\"synthetic_drills\"],\"now\":\"2026-12-31T16:32:53.122Z\",\"q\":{\"sql\":\"INSERT INTO rl_ops.ops_dq_results (\\n    batch_id, source, dt, check_name, event_type, column_name, severity,\\n    failing_rows, row_count, metric_name, metric_value, limit_value,\\n    recorded_at\\n)\\nSELECT\\n    CAST(NULL AS VARCHAR) AS batch_id,\\n    'synthetic_drills' AS source,\\n    '2026-12-31' AS dt,\\n    'freshness' AS check_name,\\n    CAST(NULL AS VARCHAR) AS event_type,\\n    'synthetic_drills' AS column_name,\\n    'warn' AS severity,\\n    0 AS failing_rows,\\n    0 AS row_count,\\n    'age_seconds' AS metric_name,\\n    CAST(558 AS DOUBLE) AS metric_value,\\n    CAST(480 AS DOUBLE) AS limit_value,\\n    CAST(current_timestamp AT TIME ZONE 'UTC' AS TIMESTAMP(6)) AS recorded_at\\n\"},\"lookup_query\":{\"query_id\":\"27aa96ee-9ae4-4ec4-8767-79584ce55f90\"},\"lookup\":{\"stale_count\":\"1\"},\"stale\":{\"last_landed_at\":\"2026-12-31T16:23:35Z\",\"source\":\"synthetic_drills\",\"age_seconds\":\"558\"},\"last_write\":{\"query_id\":\"76018b90-95cd-489e-91fa-9a2c73c92cda\"},\"diagnosis\":{\"column\":\"landed_at\",\"rule\":\"freshness_window_exceeded\",\"label\":\"upstream_outage\",\"table\":\"rl_ops.ops_batches\"}}",
+   "outputDetails": {
+    "truncated": false
+   }
+  }
+ }
+]

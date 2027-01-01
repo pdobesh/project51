@@ -1,8 +1,8 @@
 # Runbook for the owner: from the deployment to the last drill
 
-**State on 2026-12-31: steps 1 to 3 are done; step 4 has its pull request.** `tests/test_owner_runbook.py` checks that every tool, option and class in the
+**State on 2027-01-01: steps 1 to 9 are done, step 10 except the results on `main`.** `tests/test_owner_runbook.py` checks that every tool, option and class in the
 commands exists. The shell commands of steps 5 and 6 ran in WSL without
-`--operator-profile` and the pauses, so nothing was sent (two rounds of the loop). The others have not been run.
+`--operator-profile` and the pauses, so nothing was sent (two rounds of the loop). On 2026-12-31 the owner ran the steps on AWS.
 
 It continues [Brief 11's runbook](../../../brief-11/docs/runbook-owner.md), whose steps are called "B11 step" here.
 
@@ -102,6 +102,26 @@ $PY -m pip install --require-hashes --no-deps --only-binary=:all: -r requirement
 ```bash
 $PY tools/data_drill.py --class control --runs 2
 ```
+
+- **Once, at any time before the clean-up:** show that the operator cannot start an execution. The call has no dry
+  run. If it were allowed, `rl-data-unpublish` would find no batch with this ID and remove nothing. The answer
+  holds your account ID, so it goes to a file under `build/` (not in Git) and only the masked copy is shown:
+
+```bash
+ACCOUNT=$(aws.exe sts get-caller-identity --query Account --output text --profile "$OPERATOR" | tr -d '\r')
+```
+
+```bash
+mkdir -p build/denied && aws.exe stepfunctions start-execution --state-machine-arn "arn:aws:states:eu-north-1:$ACCOUNT:stateMachine:rl-data-unpublish" --input '{"batch_id":"abcdefabcdefabcd","reason":"permission test"}' --region eu-north-1 --profile "$OPERATOR" </dev/null >build/denied/operator-start-execution.txt 2>&1
+```
+
+```bash
+$PY tools/redact.py build/denied --out docs/evidence && cat docs/evidence/operator-start-execution.txt
+```
+
+  Good result: `AccessDeniedException` for `states:StartExecution`, with `<account-id>` in place of the number.
+  If it shows an execution instead, tell the session and do not go on. Any other error, for example an expired
+  sign-in, proves nothing: delete `build/denied` and `docs/evidence/operator-start-execution.txt`, sign in and repeat.
 
 ## Step 4: Hand `stg_events` over and switch the pipeline on
 
@@ -262,6 +282,18 @@ $PY tools/data_drill.py --class upstream_outage --runs 5 --operator-profile "$OP
 
 ## Step 10: Switch off
 
+- **Before:** you have read every result file once, those of step 8 too (the brief's step for you). This prints them all; `q` ends:
+
+```bash
+find results/data-drills -maxdepth 1 -name '*.json' -print -exec cat {} \; -exec echo \; | less
+```
+
+```bash
+find results/data-drills/recovery -name '*.json' -print -exec cat {} \; -exec echo \; | less
+```
+
+  Look for a run that is `aborted`, a `control` that was blocked, a wrong label and `insufficient_history`. Do
+  not edit or delete a file. Tell the session that you have read them, and what looked wrong.
 - **Before:** the 43 tasks of Brief 15 are recorded (its runbook, step 5), if you do that brief.
 - **Before:** the lag of the batches, for the acceptance check of the brief. Run this in the Athena console after the last dbt build,
   download the result as CSV and save it as `results/data-drills/lag/mart_ingest_lag.csv`:
@@ -272,8 +304,8 @@ FROM rl_mart.mart_ingest_lag ORDER BY dt, source
 ```
 - **Do:** merge the pull request in which the session sets `freshness_enabled` back to `false`, and approve `apply-12-ingest`. The rule for
   landed objects may stay on: it costs nothing while nothing lands, and Brief 15 needs it.
-- **Then the session** fills the results table, writes the postmortem and commits the masked evidence. The files in
-  `results/data-drills/` have to be committed before B11 step 22, which empties the buckets.
+- **Then the session** fills the results table, writes the postmortem and commits the masked evidence. All of `results/` has to be on `main`
+  before B11 step 19: `data-drills/`, `run-records/` and `column-injection/`.
 
 ## Later: the drill results as events
 

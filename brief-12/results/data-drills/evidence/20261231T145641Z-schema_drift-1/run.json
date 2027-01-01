@@ -1,0 +1,29 @@
+{
+ "batches": [
+  {
+   "role": "drill",
+   "batch_id": "48fd46b201fd6b23",
+   "key": "incoming/source=synthetic_drills/dt=2026-12-31/batch=48fd46b201fd6b23/events.ndjson",
+   "t_sent": "2026-12-31T14:56:42.191Z",
+   "status": "quarantined"
+  }
+ ],
+ "executions": [
+  "87994b73-47f3-b1e4-d5fe-15a5af5d2f1b_cceb64b4-5e8c-bf51-46ee-560bb0d5c13c"
+ ],
+ "queries": [
+  {
+   "query_id": "3402d9f2-974b-4ec2-ad51-4edca7cf0a1e",
+   "sql": "SELECT * FROM rl_ops.ops_batches WHERE batch_id = '48fd46b201fd6b23'"
+  },
+  {
+   "query_id": "34b6b099-7c26-4612-a845-025da1695c88",
+   "sql": "SELECT * FROM rl_ops.ops_dq_results WHERE batch_id = '48fd46b201fd6b23'"
+  },
+  {
+   "query_id": "5c45f9d2-9415-415c-bd66-fe8000535685",
+   "sql": "SELECT * FROM rl_ops.ops_quarantine WHERE batch_id = '48fd46b201fd6b23'"
+  }
+ ],
+ "abort_reason": null
+}

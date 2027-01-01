@@ -1,0 +1,53 @@
+{
+ "batches": [
+  {
+   "role": "earlier-0",
+   "batch_id": "cdc41440fb1a3736",
+   "key": "incoming/source=synthetic_drills/dt=2026-12-31/batch=cdc41440fb1a3736/events.ndjson",
+   "t_sent": "2026-12-31T15:04:51.400Z",
+   "status": "published"
+  },
+  {
+   "role": "earlier-1",
+   "batch_id": "3a004dbdf26c6c5a",
+   "key": "incoming/source=synthetic_drills/dt=2026-12-31/batch=3a004dbdf26c6c5a/events.ndjson",
+   "t_sent": "2026-12-31T15:05:39.962Z",
+   "status": "published"
+  },
+  {
+   "role": "drill",
+   "batch_id": "b5fc367f59997e66",
+   "key": "incoming/source=synthetic_drills/dt=2026-12-31/batch=b5fc367f59997e66/events.ndjson",
+   "t_sent": "2026-12-31T15:06:28.766Z",
+   "status": "published"
+  }
+ ],
+ "executions": [
+  "a136167b-2dd6-1142-4658-0bc3789d0e9e_ea8d7a61-259e-1ce5-d0cb-63d9dd947a1a",
+  "c8b2069e-c0b2-dac2-d4cb-5c72beb97b34_9a7308e1-b808-f2fe-ec3a-92801434c499",
+  "251ee85a-fae4-709e-c25c-a32d551fff68_1cc1367c-6637-8d15-83a2-6a1253a3cbd9"
+ ],
+ "queries": [
+  {
+   "query_id": "00ab1654-a4bf-4add-ac6a-f6039b673827",
+   "sql": "SELECT * FROM rl_ops.ops_batches WHERE batch_id = 'cdc41440fb1a3736'"
+  },
+  {
+   "query_id": "612e0efb-e673-43ac-80d9-c37fb777aae6",
+   "sql": "SELECT * FROM rl_ops.ops_batches WHERE batch_id = '3a004dbdf26c6c5a'"
+  },
+  {
+   "query_id": "03f3196d-4f6f-4cb0-98b8-21e8386970e1",
+   "sql": "SELECT * FROM rl_ops.ops_batches WHERE batch_id = 'b5fc367f59997e66'"
+  },
+  {
+   "query_id": "b4bbc42b-5fa8-4ec7-a7fa-9d46d754d58c",
+   "sql": "SELECT * FROM rl_ops.ops_dq_results WHERE batch_id = 'b5fc367f59997e66'"
+  },
+  {
+   "query_id": "a06f0570-3208-4805-99fb-7c9aa028ad6a",
+   "sql": "SELECT * FROM rl_ops.ops_quarantine WHERE batch_id = 'b5fc367f59997e66'"
+  }
+ ],
+ "abort_reason": null
+}

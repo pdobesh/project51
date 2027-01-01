@@ -1,7 +1,7 @@
 # ADR 0002: Audit a batch before it is published
 
-Date: 2026-12-23. Status: accepted with the plan of Brief 12. Nothing here has run on AWS yet; the
-drills of Session B measure whether it holds.
+Date: 2026-12-23. Status: accepted with the plan of Brief 12. Deployed on
+2026-12-31; the drills of that day are in the [README](../../README.md).
 
 ## Context
 
