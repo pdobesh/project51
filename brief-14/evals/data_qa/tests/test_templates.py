@@ -39,6 +39,14 @@ def test_the_example_file_only_the_clear_question_matches(matcher):
     ("How many drills ran on December 3rd?", request("drill_runs", "2026-12-03", "2026-12-03")),
     ("How many drills ran on 28 December?", request("drill_runs", "2025-12-28", "2025-12-28")),
     ("How many drills ran from 2026-12-01 to 2026-12-14?", request("drill_runs", "2026-12-01", "2026-12-14")),
+    ("How many drills ran between 3 and 9 December 2026?", request("drill_runs", "2026-12-03", "2026-12-09")),
+    ("How many drills ran from 28 to 30 December?", request("drill_runs", "2025-12-28", "2025-12-30")),
+    ("How many drills ran 3 to 9 December?", request("drill_runs", "2026-12-03", "2026-12-09")),
+    ("How many drills ran on 3 and 4 December 2026?", request("drill_runs", "2026-12-03", "2026-12-04")),
+    ("How often was a platform drill run last week?", request("drill_runs", "2026-12-14", "2026-12-20")),
+    ("Last week, how many drills were run?", request("drill_runs", "2026-12-14", "2026-12-20")),
+    ("Week by week, how many drills were run last month?", request("drill_runs", "2026-11-01", "2026-11-30", ["week"])),
+    ("For each fault class, what were the bad rows over the last 30 days?", request("bad_rows_published", "2026-11-21", "2026-12-20", ["fault_class"])),
     ("HOW MANY oom-kill drills ran last week", request("drill_runs", "2026-12-14", "2026-12-20", drill=["oom-kill"])),
     ("How many late batches were published last week?", request("batches_published", "2026-12-14", "2026-12-20", late=["true"])),
     ("What was the cost per correct task per split of configuration a last month?", request("cost_per_correct_task", "2026-11-01", "2026-11-30", ["split"], config=["A"])),
@@ -73,6 +81,15 @@ def test_a_clear_question_gives_its_request(matcher, question, expected):
     "How many drills ran today?",                                        # the day of asking is not complete
     "How many drills ran this week?",                                    # asked on a Monday: no complete day
     "How many drills ran on 2027-01-05?",
+    "How many drills ran on 3 and 9 December 2026?",                     # two days with a gap
+    "How many drills ran between 9 and 3 December 2026?",
+    "How many drills ran between 16 and 21 December 2026?",              # the last day is the day of asking
+    "How many drills ran between 30 and 31 November 2026?",
+    "How many drills ran between 3 and 9 December 2026 and last week?",
+    "Last week, how many drills were run this month?",
+    "Oom-kill: how many drills were run last week?",                     # only a period or a grouping stands before the opener
+    "Drills last week",
+    "For each fault class over the last 30 days",
     "How many drills ran in the last 200 days?",                         # longer than one request may be
     "How many drills may we run?",                                       # "may" is no month here
     "Delete the drills of last week",
@@ -116,9 +133,10 @@ def test_two_requests_that_explain_the_question_are_no_match(model, tmp_path):
     lambda spec: spec.pop("unclear"),
     lambda spec: spec["dimensions"].pop("late"),
     lambda spec: spec["restates"].update(revenue=[]),
+    lambda spec: spec["metrics"].update(synthetic_tool_call_ms=["volume time"]),
     lambda spec: spec["fillers"].append(True),
     lambda spec: spec["openers"].append("?"),
-], ids=["a key is gone", "a dimension is forgotten", "an unknown dataset", "a bare on", "an empty phrase"])
+], ids=["a key is gone", "a dimension is forgotten", "an unknown dataset", "a phrase of an internal metric", "a bare on", "an empty phrase"])
 def test_a_file_that_does_not_fit_the_semantic_file_is_refused(model, tmp_path, change):
     spec = yaml.safe_load(templates.PATH.read_text(encoding="utf-8"))
     change(spec)

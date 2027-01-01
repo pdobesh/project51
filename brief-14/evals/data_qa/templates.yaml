@@ -5,7 +5,8 @@
 # one way only. So a word is added here only if it asks for nothing: a word that a request cannot express
 # (which, average, most, not, and, compare, delete) stays out, and a question that holds it is refused.
 #
-# The metric phrases are not here: they are the synonyms of semantic/rl_semantic.yaml.
+# The metric phrases are the synonyms of semantic/rl_semantic.yaml. That file is deployed with the tool, so the
+# few other ways to say the same are here, under `metrics`.
 #
 # HELD-OUT RULE: written from the file format, the semantic file and questions.example.yaml. It may be changed
 # after reading questions.yaml, never after reading questions.heldout.yaml or a held-out transcript.
@@ -13,9 +14,9 @@
 version: 1
 
 # How a question starts. "Which" and "when" are not here: they ask for one row picked from the others.
-openers: [how many, how much, what was, what were, what is, what are, what, show, show me, give me]
+openers: [how many, how much, how often, what was, what were, what is, what are, what, show, show me, give me]
 
-fillers: [a, an, are, at, been, did, during, for, had, has, have, "in", is, of, "on", the, there, was, we, were]
+fillers: [a, an, are, at, been, did, during, for, had, has, have, "in", is, of, "on", over, the, there, was, we, were]
 
 # Phrases that sound like a period and leave open which one: the last full week, or the last seven days.
 unclear: [the last week, the last month, the last quarter, the past week, the past month]
@@ -24,9 +25,20 @@ unclear: [the last week, the last month, the last quarter, the past week, the pa
 restates:
   drill_runs: [drill, drills, platform drill, platform drills, run, runs, ran]
   gate_summary: [evaluation, evaluations, task, tasks, evaluated, run, ran]
-  ingest_lag: [batch, batches, event batches, published]
+  ingest_lag: [batch, batches, event batches, published, add, added]
   data_drills: [data drill, data drills, data incident drills, drill, drills, run, runs, ran]
-  tool_calls: [tool call, tool calls, calls, made]
+  tool_calls: [tool call, tool calls, calls, made, agents, execute, executed]
+
+# Per public metric: other ways to say what its synonyms say. Nothing that could also mean another metric. Written
+# on 2027-01-01 after reading the 30 development questions, before any agent run.
+metrics:
+  drill_runs: [drill run, platform drill run]
+  drills_detected_within_limit: [detected within their limit, detected within the time limit, detected within their time limit, noticed in time]
+  median_detection_seconds: [median detection time in seconds, median seconds to detection]
+  median_recovery_seconds: [median recovery time in seconds, median seconds to recovery]
+  rows_published: [rows added]
+  data_drill_runs: [incident drills]
+  tool_calls: [times did agents call, times did the agents call, calls of tools]
 
 # "per drill", "for each week". Two of them are "per configuration and split" or "per source each week".
 group_words: [per, by, each, every, for each, for every]
@@ -54,14 +66,14 @@ filters:
   within_limit: {}
   config: ["configuration {value}", "config {value}"]
   split: ["{value}", "split {value}", "the {value} split"]
-  source: ["{value}", "source {value}"]
+  source: ["{value}", "source {value}", "from {value}"]
   late: {"true": [late]}
-  fault_class: ["{value}", "fault class {value}"]
+  fault_class: ["{value}", "fault class {value}", "class {value}"]
   tool: ["{value}"]
 
 # Per period of agent/periods.py: how a question names it. The dates are computed there, so arms T and R mean
 # the same days by "last week". The matcher also reads "last 14 days", "in November", "in November 2026",
-# "on 2026-12-14", "on 14 December" and "from 2026-12-01 to 2026-12-14".
+# "on 2026-12-14", "on 14 December", "from 2026-12-01 to 2026-12-14", "between 3 and 9 December 2026" and "on 3 and 4 December".
 periods:
   yesterday: [yesterday]
   last week: [last week]

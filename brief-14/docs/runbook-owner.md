@@ -625,7 +625,9 @@ want all 120.
 - **Before:** the results are on `main`. The stack `15-triage` is gone, because its target hangs on this gateway.
   `11-lake` still exists. The injection check is saved, or you decided against it: it needs the role `rl-data-agent`.
   Step 19 of [Brief 11's runbook](../../brief-11/docs/runbook-owner.md) comes first: it disables the
-  workflows, among them `brief-11-terraform` and `brief-11-dbt-deploy`.
+  workflows, among them `brief-11-terraform` and `brief-11-dbt-deploy`. Then rows 1 and 2 of its step 20.
+- **Where:** in the shared checkout `/mnt/c/pokusy/project51/brief-14`, not in the folder of steps 9 to 13. The `git.exe` checks of
+  step 20 of Brief 11's runbook have to pass.
 - **Order:** the header of `../brief-11/tools/teardown.py` has the order for the whole lab. For this brief: the tables of
   `rl_serve` and the files under `serve/` go before this stack. If the database goes first, Glue forgets the tables and
   their files stay in the bucket.
@@ -655,17 +657,19 @@ WSLENV=AWS_PROFILE AWS_PROFILE=<your profile> terraform.exe destroy
 ```
 
 - **Read the plan before you confirm.** It must name only what the table in `infra/14-serve/README.md` lists. This
-  deletes for good the query history of the workgroup, the budget and all four parameter values.
+  deletes for good the query history and results of the workgroup, the budget, all four parameter values and the log groups
+  of the stack. Counted in the code, not in a plan: 24 resources, 28 with the target `sql`.
 - **Time and cost:** no file states them.
 - **If not:**
   - The gateway cannot be deleted because of a target: the stack of Brief 15 is still there.
   - `DeleteWorkloadIdentity` is refused: the profile needs that right. Whether it is needed at all is not known yet.
   - The state is locked: find out who holds the lock before you touch it.
 - **The check of step 6 does not see everything:** it does not look for the log deliveries of the gateway. Look for them yourself:
-  `aws.exe logs describe-delivery-sources` and `aws.exe logs describe-delivery-destinations`, both with `--region eu-north-1`. The same for the workload identity with the
-  name of the gateway: `aws.exe bedrock-agentcore-control list-workload-identities --region eu-north-1`. Whether it goes with the
-  gateway is not known.
-- **Afterwards:** `13-kb`, `12-ingest` and `11-lake` may go, in this order. The recordings, the results and the saved
+  `aws.exe logs describe-delivery-sources` and `aws.exe logs describe-delivery-destinations`, both with `--region eu-north-1`. The same for a workload identity whose name
+  starts with `rl-data-tools-`: `aws.exe bedrock-agentcore-control list-workload-identities --region eu-north-1`. Whether it goes
+  with the gateway is not known. Names with `rl-tools-` belong to another project.
+- **Afterwards:** go on with rows 5 and 6 of step 20 of Brief 11's runbook (`13-kb`, `12-ingest`), then its steps 21 to 24.
+  `11-lake` goes only after the other tables are dropped and the buckets are empty. The recordings, the results and the saved
   evidence stay in Git.
 
 ## What this runbook does not cover
