@@ -121,9 +121,9 @@ The checks of [BRIEF.md](BRIEF.md) on 2027-01-01: 5 of 5 are met.
 | Gateway client, one live triage, live decision matrix | `triage_agent/gateway_client.py`, `ask.py`, `gateway/live_matrix.py` | a fake gateway; the matrix also live, `ask.py` too, on 2027-01-01 |
 | Terraform stack: the function, the target, the policies | `infra/15-triage/` | `terraform test` with a mocked provider; deployed |
 | Role of the evidence function, one statement for the gateway role, the parts for the CI roles | `bootstrap/` | golden files; no S3 write, no `"*"`; `rl-data-agent` gets nothing |
-| The approved action (SHOULD): a proposal stored under its hash, the checks before the start, the measurement | `triage_ops/{actions,proposal_store,start_action,action_report}.py`, `handover/.github/workflows/data-action.yml` | fakes: another hash, a proposal the policy replaced, a switch that is off, a repeated start |
+| The approved action (SHOULD): a proposal stored under its hash, the checks before the start, the measurement | `triage_ops/{actions,proposal_store,start_action,action_report}.py`, `../.github/workflows/data-action.yml` (the same file in `handover/`) | fakes: another hash, a proposal the policy replaced, a switch that is off, a repeated start |
 | The approved action: state machine and its table | `infra/15-action/`, `ops/migrations/` | `terraform test` with a mocked provider; the state machine and the SQL in Python; deployed, never executed |
-| A separate set for an instruction in a column name (SHOULD) | `triage_evals/column_injection.py`, [evals/column_injection](evals/column_injection/README.md) | three hand-made tasks; the 43 tasks and their gate stay the same |
+| A separate set for an instruction in a column name (SHOULD) | `triage_evals/column_injection.py`, [evals/column_injection](evals/column_injection/README.md) | three hand-made and five recorded tasks; the 43 tasks and their gate stay the same |
 
 ## What is made up or provisional
 
@@ -189,8 +189,8 @@ a point without an answer is still open:
 
 ## What does not exist yet
 
-- **SHOULD:** the six end-to-end runs, the two negative tests and the five tasks with an instruction in a column name.
-  `data-action.yml` is only in `handover/`: it goes to the root last, just before the first of these runs.
+- **SHOULD:** the six end-to-end runs, the two negative tests and the run of the agent over the five tasks with an instruction in a column name.
+  `data-action.yml` is in the root and has never run.
 - **OPTIONAL:** none of the three parts is built: the agent on the AgentCore Runtime endpoint, a ready pull-request text with a
   contract diff, a second model. The plan builds them only when the owner asks for them, and the second model also needs an
   exception from `../docs/lab-settings.md`.

@@ -1,10 +1,10 @@
 # Runbook: one approved action on data
 
-State on 2026-12-31: **no action has run.** The two roles, the table, the environment `data-ops` and the stack `15-action`
-exist (the state machine `rl-data-action` has 0 executions), and the gateway is in `ENFORCE`. The workflow is not in the root
-yet. No proposal is stored and no time is measured. On that day the chain from the proposal (2.2) to the report (section 5) ran
-offline: the bash commands from 2.2 on, every script step of the workflow and the definition of the machine, against stand-ins
-for AWS, GitHub and the model. Nothing of it has run on AWS or GitHub. The contract is `docs/interfaces.md`, section 9.
+State when the workflow came to the root: **no action has run.** The two roles, the table, the environment `data-ops` and the
+stack `15-action` exist (the state machine `rl-data-action` has 0 executions), and the gateway is in `ENFORCE`. From now on an
+action can be started. No proposal is stored and no time is measured. On 2026-12-31 the chain from the proposal (2.2) to the report
+(section 5) ran offline: the bash commands from 2.2 on, every script step of the workflow and the definition of the machine,
+against stand-ins for AWS, GitHub and the model. Nothing of it has run on AWS or GitHub. The contract is `docs/interfaces.md`, section 9.
 
 **What it is.** The agent proposes, a person reads the proposal, starts the workflow `data-action.yml` and approves it. The
 job compares the hash of the stored proposal, checks the table of allowed actions and the switch, and starts one fixed
@@ -27,7 +27,8 @@ step says otherwise, and paths are relative to that folder. The SQL is for the A
 ## 1. What has to exist first
 
 **When.** Only after the recording of the 43 tasks, the second labelling (`docs/runbook.md`, steps 5 and 6) and the committed
-baseline (step 7). The actions may come before the live evaluation (step 9), which reads only the recorded snapshots.
+baseline (step 7). The actions may come before the live evaluation (step 9), which reads only the recorded snapshots, but never at
+the same time: both use the same quota of the model.
 
 | # | What | Notes |
 |---|---|---|
@@ -40,12 +41,30 @@ baseline (step 7). The actions may come before the live evaluation (step 9), whi
 | 7 | The stack `infra/15-action`, after `11-lake` and `12-ingest` | done on 2026-12-31. Deploying starts nothing: no rule or schedule points at the machine, and of the lab's roles only `rl-data-ci-action` may start it, which trusts only the workflow of row 10. A change of the machine waits in the shared `terraform.yml` as `apply-15-action`: read its plan and approve it before the first action |
 | 8 | On GitHub: the environment `data-ops` | required reviewer: the owner. Branch: only `main`. No admin bypass. **"Prevent self-review" stays off**: with it, the only reviewer could not approve their own run. Done on 2026-12-26 |
 | 9 | On GitHub: the repository secret `ACCOUNT_ID` | the only secret; an identifier that GitHub masks in logs. Done on 2026-12-26 |
-| 10 | The workflow in the root of the repository, on `main` | a pull request copies `handover/.github/workflows/data-action.yml` to `../.github/workflows/data-action.yml`, unchanged (`handover/README.md`). GitHub shows "Run workflow" only for a file on the default branch. **Last**, just before the negative tests of section 3: from then on an action can be started |
+| 10 | The workflow in the root of the repository, on `main` | `../.github/workflows/data-action.yml`, the same file as in `handover/`; a test compares the two. It came **last**, just before the negative tests of section 3, because GitHub starts only a workflow that is on the default branch: from then on an action can be started |
 | 11 | The ingest rule `rl-data-ingest` on | step 4 of `../brief-12/docs/runbooks/owner.md`; without it a drill batch lands and nothing happens. It may stay on after that runbook's step 10 |
 
-**The environment has to exist before the workflow reaches `main`.** It does; look at its protection once more before row 10.
+**The environment has to exist before the workflow reaches `main`.** Look at its protection before the merge and
+before the first run; this prints `false` (no bypass) and `1` (one reviewer):
+
+```bash
+gh.exe api repos/pdobesh/project51/environments/data-ops --jq '.can_admins_bypass, (.protection_rules[].reviewers // [] | length)' </dev/null
+```
+
 A job that names a missing environment makes GitHub create one without any protection, and the run would go on without an
 approval. So never delete or rename `data-ops` while the workflow is in the root.
+
+**Try the statement that writes the table, before the first drill.** `infra/15-action/sql/write_action.sql` has question marks in the list
+of a `SELECT`; until 2026-12-31 the lab had used them only in a `WHERE`. If Athena refuses that, every action ends as `EndNotRecorded`:
+no data changes, and no run succeeds. This sends the same text without the `INSERT` and only reads. It has to print `SUCCEEDED`:
+
+```bash
+SQL="SELECT n.* $(sed -n '/^FROM (/,$p' infra/15-action/sql/write_action.sql | tr '\n' ' ')"; X="'test'"; T="'2026-12-31T20:00:00Z'"
+Q=$(aws.exe athena start-query-execution --work-group rl-data-ingest --region eu-north-1 --profile rl-data-operator --query-string "$SQL" \
+  --execution-parameters "$X" "$X" "$X" "$X" "$X" "$T" "$T" "$X" "$X" "$X" "$X" --query QueryExecutionId --output text </dev/null | tr -d '\r')
+sleep 10; aws.exe athena get-query-execution --query-execution-id "$Q" --region eu-north-1 --profile rl-data-operator \
+  --query "QueryExecution.Status.[State, StateChangeReason]" --output text </dev/null
+```
 
 **No dbt release from the last build before step 9 to the end of step 12 of `../brief-14/docs/runbook-owner.md`.** A `late_data`
 drill waits for a dbt build, and `rebuild_marts` ends with one (2.6). Make these runs before that time or after it.
@@ -100,7 +119,7 @@ $PY tools/data_drill.py --class poisoned_record --runs 1 --first-run 6 --operato
 
 | Class | What else it needs | Where its record lands, in `brief-12/` | In Brief 12's table? |
 |---|---|---|---|
-| `late_data` | a dbt build. When the runner asks for it, and not before the time it prints, run the workflow `brief-11-dbt-deploy` on `main` with the action `build` and approve it in `data`. It waits for two hours at most | a result file in `results/data-drills/`, with evidence | **yes.** Every result file counts, so these runs add to the `late_data` row. Never delete one |
+| `late_data` | a dbt build. The runner keeps its terminal and waits for two hours at most, so send the next `late_data` from another one. One build serves all three: after the last action, and not before the time that the runners print, run the workflow `brief-11-dbt-deploy` on `main` with the action `build` and approve it in `data` | a result file in `results/data-drills/`, with evidence | **yes.** Every result file counts, so these runs add to the `late_data` row. Never delete one |
 | `poisoned_record` | nothing | a run record only, `results/run-records/<batch_id>.json` | no |
 
 The runner prints the batch ID with its last status. The same from the table:
@@ -120,7 +139,10 @@ Back in the terminal of this brief. Set the switch to `true`:
 aws.exe ssm put-parameter --name /rl/data/agent/enabled --value true --overwrite --region eu-north-1 --profile "$MINE"
 ```
 
-Wait 10 seconds and ask. The record is a new file in `build/`, which is not in Git:
+Wait 10 seconds and ask, **at once after the drill has printed `published`** and before the next drill. A live triage reads the source as
+it is at the moment of the question. More than 480 seconds after the last landing (`freshness_window_seconds` in
+`../brief-12/checks/limits.yaml`) the evidence shows a source that stopped sending. Then `upstream_outage` is a right answer, and no
+action belongs to it. The record is a new file in `build/`, which is not in Git:
 
 ```bash
 BATCH='<batch ID>'
@@ -136,7 +158,7 @@ policy replaced the answer, and 2.3 refuses the record.
 
 There are two cases without an answer of the agent, and only after them you may ask again. `failed: ...`: the connection
 broke and no file was written. `run_error:disabled` with 0 model calls: the switch was not on. The file exists then, so
-give the next one another name.
+give the next one another name that ends in `-record.json` too.
 
 ### 2.3 Store
 
@@ -192,8 +214,12 @@ computer.
    - For `unpublish_batch`: `escalate` says only that a person has to look. That this batch should be removed is **your**
      decision. The job refuses it for every diagnosis but `poisoned_record`: for an outage the batch is the last good one.
 3. On GitHub: Actions, `brief-15-data-action`, "Run workflow", branch `main`. Enter the ID, the hash **from step 1** and the action.
+   **What you enter is public at once:** it stands in the title of the run before anything checks it, and a title is not a log, so do not
+   count on GitHub to mask it. Never paste a path or an ARN there: they hold the account ID. If it happened, reject the
+   run, delete it on its page, and tell the session.
 4. The run waits for `data-ops`. Its title shows the action, the ID and the hash. Compare the whole hash, not only its first
-   characters: copy it from the title and let the shell compare.
+   characters: copy it from the title and let the shell compare. The title has 134 characters at most. GitHub documents no
+   limit, and on 2026-12-31 a run in another public repository showed one of 313 characters whole. If yours is cut, reject.
 
    ```bash
    [ '<hash from the title>' = "$SHA" ] && echo same || echo DIFFERENT
@@ -268,8 +294,8 @@ Only the state machine writes this table, one row for each transition, and no ro
 hand: another try has its own ID and its own rows. In the Step Functions console only `succeeded` is green; an execution that
 ended as `refused` or `failed` is red there on purpose.
 
-**After `rebuild_marts`** start the workflow `brief-11-dbt-deploy` on `main` with the action `build` and approve it in `data`. The
-build of the drill (2.1) does not count, because it ran before. Then this has a row:
+**After `rebuild_marts`** start the workflow `brief-11-dbt-deploy` on `main` with the action `build` and approve it in `data`. A
+build that began before the action does not count; one build after the last action serves all three. Then this has a row:
 
 ```sql
 SELECT release_id, started_at, finished_at FROM rl_ops.ops_releases
@@ -286,7 +312,8 @@ SELECT status, reason, rows_deleted FROM rl_ops.v_batch_status WHERE batch_id = 
 SELECT count(*) AS rows_left FROM rl_stg.stg_events WHERE batch_id = '<batch ID>'
 ```
 
-After the last run set the switch back to `false`:
+After the last run set the switch back to `false`. When another brief still needs the agent, leave it `true` and tell the
+session of that brief; its runbook turns it off:
 
 ```bash
 aws.exe ssm put-parameter --name /rl/data/agent/enabled --value false --overwrite --region eu-north-1 --profile "$MINE"
@@ -295,9 +322,12 @@ aws.exe ssm get-parameter --name /rl/data/agent/enabled --region eu-north-1 --qu
 
 ### 2.7 A run hangs, or its end is not clear
 
-**Start nothing a second time before you know how the first one ended.** Do not stop an execution and never redrive one: stopping
-`rl-data-action` does not stop the `rl-data-unpublish` it started, and stopping that one can leave a `DELETE` running and the lock
-of the pipeline held (`../brief-12/docs/runbooks/data-quarantine.md`, step 5).
+**Start nothing a second time before you know how the first one ended.** "Start again" always means a new run with the same three
+inputs. Never use "Re-run jobs" for this workflow: it takes the code of the old commit, and it keeps the number of the run, so
+`approved_run` would no longer name one approval.
+
+Do not stop an execution and never redrive one: stopping `rl-data-action` does not stop the `rl-data-unpublish` it started, and
+stopping that one can leave a `DELETE` running and the lock of the pipeline held (`../brief-12/docs/runbooks/data-quarantine.md`, step 5).
 
 Both executions have the same name, `<proposal ID>-<action>`. Look at them, with `$ID` from 2.4:
 
@@ -316,7 +346,7 @@ one never exists. After `AccessDenied` add `--profile "$MINE"`, or look in the S
 |---|---|
 | the GitHub run is "Waiting" | it waits for your approval. Nothing has started |
 | the GitHub run is "Queued" or "Pending" for a long time | an earlier run of this workflow still waits: approve or reject that one. If there is none, cancel this run and start a new one |
-| the job was cancelled or ended after its limit of 10 minutes, without `started` or `refused`; or `start_not_confirmed` | look at `rl-data-action`. It exists: go on with 2.6. It does not: start the workflow again with the same three inputs |
+| the job was cancelled or ended after its limit of 10 minutes, without `started` or `refused`; or `start_not_confirmed` | look at `rl-data-action`. It exists: go on with 2.6. It does not, also a minute later: start the workflow again with the same three inputs. When `start_not_confirmed` comes a second time and there is still no execution, stop and tell the session: then AWS refuses the start, and a repeat does not help |
 | `rl-data-action` is `RUNNING` | leave it. For a removal it asks every 20 seconds how `rl-data-unpublish` goes, for about an hour at most, and then writes its end. Still `RUNNING` after two hours: tell the session |
 | `rl-data-action` has ended, but there is only the row `started` (`EndNotRecorded`, or somebody stopped it) | the end row was not written, and nobody adds it by hand. `rebuild_marts` changes nothing, so store again. For `unpublish_batch` the action may have been done: go on as after `unpublish_not_confirmed` |
 | `rl-data-action` is `FAILED` with `EndNotRecorded`, and there is no row at all | nothing was changed: without the row `started` no action begins. Neither row could be written, most likely because the role `rl-data-action` misses a right. Do not repeat it, tell the session. After the repair store again (2.3), new approval |
@@ -355,17 +385,17 @@ switch, so the first test still has to end as `hash_mismatch`. And if something 
 **A changed proposal with the old hash.** Our command never replaces an object, so the owner plays the attacker:
 
 1. Store the record (2.3), set `ID` to the new ID and fetch the object with the commands of 2.4, step 1. `$SHA` is now the **old** hash.
-2. Put one word into `summary` and copy the file back over the same key:
+2. Put one word into `summary` and copy the changed file over the same key. `build/$ID.json` stays as you read it, for section 5.1:
 
    ```bash
-   sed -i 's/"summary":"/"summary":"Changed. /' "build/$ID.json"
-   aws.exe s3 cp "build/$ID.json" "s3://$LAKE/ops/proposals/brief-15/$ID.json" --region eu-north-1 --profile "$MINE"
+   sed 's/"summary":"/"summary":"Changed. /' "build/$ID.json" > "build/$ID-changed.json"
+   aws.exe s3 cp "build/$ID-changed.json" "s3://$LAKE/ops/proposals/brief-15/$ID.json" --region eu-north-1 --profile "$MINE"
    ```
 3. Prove that the changed text is really stored. The two hashes have to **differ**; if they are the same, go back to item 2:
 
    ```bash
-   aws.exe s3 cp "s3://$LAKE/ops/proposals/brief-15/$ID.json" "build/$ID-changed.json" --region eu-north-1 --profile "$MINE"
-   echo "old $SHA"; sha256sum "build/$ID-changed.json"
+   aws.exe s3 cp "s3://$LAKE/ops/proposals/brief-15/$ID.json" "build/$ID-stored.json" --region eu-north-1 --profile "$MINE"
+   echo "old $SHA"; sha256sum "build/$ID-stored.json"
    ```
 4. Start the workflow with the ID, the **old** hash and the action, and approve.
 5. Expected: the job fails with `refused: hash_mismatch`. Never use this ID again.
@@ -388,8 +418,10 @@ state machine never started:
 SELECT count(*) AS action_rows FROM rl_ops.ops_actions WHERE proposal_id IN ('<first ID>', '<second ID>')
 ```
 
-The proof is the log of the run. Keep its link and copy the line with the code, because GitHub does not keep logs for ever. Then set
-the switch to `true` (2.2) and store the record a last time for the first real run.
+The proof is the log of the run. Section 5.1 saves its link and the line with the code, before GitHub deletes the log. Never use
+"Re-run jobs" on these two runs: with the switch on, the second one would start its action.
+
+Then set the switch to `true` (2.2) and store the record a last time for the first real run.
 
 ## 4. Which drills can give the six runs
 
@@ -425,7 +457,7 @@ Only a `late_data` proposal can reach `rebuild_marts`: the policy replaces a `ba
 
 `triage_ops.action_report` needs the rows of `rl_ops.ops_actions` as a JSON list of objects. It reads the first seven
 columns; the other five are for the record, because the clean-up deletes the table. The query ran offline on DuckDB, never in
-Athena. The rows are committed only masked, as step 12 of `runbook.md` says:
+Athena:
 
 ```sql
 SELECT json_format(CAST(array_agg(MAP(
@@ -438,11 +470,12 @@ SELECT json_format(CAST(array_agg(MAP(
 FROM rl_ops.ops_actions
 ```
 
-Copy the one value from the Athena console, without the heading `rows_json`, into the file `build/rows.json` with an editor, saved as
-UTF-8 without a byte order mark. It begins with `[{` and ends with `}]`. Do not use the downloaded CSV: it doubles every quote. Then:
+Copy the one value from the Athena console, without the heading `rows_json`, into the file `build/action/rows.json` with an editor, saved
+as UTF-8 without a byte order mark (`mkdir -p build/action` first). It begins with `[{` and ends with `}]`. Do not use the downloaded CSV:
+it doubles every quote. Then:
 
 ```bash
-$PY -m triage_ops.action_report build/rows.json
+$PY -m triage_ops.action_report build/action/rows.json </dev/null | tr -d '\r' | tee build/action/report.md
 ```
 
 `cannot be used: ...` names the row and the column. Never repair a row by hand; copy the value again.
@@ -452,5 +485,70 @@ no average, and lists a run without a clear end with the reason. Mind what the n
 took to read, the start of a GitHub runner and the clocks of several computers. The time of the model is not in them. For
 `rebuild_marts` the end is "checked and recorded": the dbt build that the owner starts afterwards is not in it either.
 
-Report next to them: that one person approved work in their own lab, how many drills did not reach an action, the results of
+What happened to the data, for every action that succeeded. The query never ran; copy the whole answer into
+`build/action/verification.txt`:
+
+```sql
+SELECT a.action, a.batch_id, b.status, b.rows_deleted, coalesce(e.n, 0) AS rows_left,
+       (SELECT max(started_at) FROM rl_ops.ops_releases) > a.recorded_at AS build_after
+FROM rl_ops.ops_actions a
+JOIN rl_ops.v_batch_status b ON b.batch_id = a.batch_id
+LEFT JOIN (SELECT batch_id, count(*) AS n FROM rl_stg.stg_events GROUP BY batch_id) e ON e.batch_id = a.batch_id
+WHERE a.status = 'succeeded' ORDER BY a.recorded_at
+```
+
+`unpublish_batch`: `unpublished`, `rows_deleted` above 0, `rows_left` 0. `rebuild_marts`: `published`, `build_after` true.
+
+Report next to the times: that one person approved work in their own lab, how many drills did not reach an action, the results of
 the two negative tests, and which of the runs changed data.
+
+### 5.1 What is committed
+
+**When:** on the day of the last action, and before step 19 of `../brief-11/docs/runbook-owner.md`: the steps after it delete the table
+and the proposals. **Who:** the owner collects the files with the commands below, in the checkout where the runs were made. A session
+copies `build/action/` into `results/action/` of its worktree, writes the section "The approved action" of `README.md` with the points
+above, runs `public-repo-security` and opens the pull request; the owner merges it. The other texts that change with it stand in step 10
+of `docs/runbook.md`, under "Only after the last approved action". Git ignores `build/`, so nothing is published before the check,
+and no file is in the way of a later pull. What each file shows: `results/action/README.md`.
+
+The proposals and the records of the agent, also those of drills that led to no action:
+
+```bash
+mkdir -p build/action/proposals build/action/records
+cp build/20*T*Z-????????????????.json build/20*T*Z-????????????????-stored.json build/action/proposals/
+cp build/*-record.json build/action/records/
+```
+
+Every run of the workflow, with its link and the one line of its log. A run that you rejected has no such line:
+
+```bash
+for RUN in $(gh.exe run list --repo pdobesh/project51 --workflow data-action.yml --limit 100 --json databaseId --jq 'reverse | .[].databaseId' </dev/null | tr -d '\r'); do
+  gh.exe run view "$RUN" --repo pdobesh/project51 --json displayTitle,url,createdAt,conclusion --jq '.displayTitle, .url, .createdAt, .conclusion' </dev/null
+  gh.exe run view "$RUN" --repo pdobesh/project51 --log </dev/null | grep -oE 'started [0-9]{8}T[^ ]+|refused: [a-z_]+'; echo
+done | tr -d '\r' | tee build/action/github-runs.txt
+```
+
+**The check.** `../tools/mask.py` replaces an account ID, an ARN, an S3 path, an e-mail or IP address, a key ID, a user folder and every ID
+of the form of a UUID. When it has nothing to replace, the file is clean. An evidence ID such as `ev:athena:...` ends with the UUID
+of an Athena query. It names nothing private and the proposal needs it, so `plain` takes it out of the comparison:
+
+```bash
+ACCOUNT=$(aws.exe sts get-caller-identity --query Account --output text </dev/null | tr -d '\r')
+```
+
+```bash
+plain() { sed -E 's/ev:athena:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/ev:athena:query/g' "$1"; }
+find build/action -type f | while read -r F; do plain "$F" | MASK_ACCOUNT_ID="${ACCOUNT:?sign in first}" python3 ../tools/mask.py | cmp -s - <(plain "$F") && echo "clean $F" || echo "FOUND $F"; done
+```
+
+It has to print `clean` for every file. `FOUND`, which a Windows line end causes too: do not commit the file and do not edit it, tell the
+session. What wrote the file is repaired and writes it again. A proposal and a record of the agent cannot be written again: they stay
+out, and the README says so. The session runs the same check on its copy, and the secret scan of `ci` looks once more.
+
+**The hash.** This shows which of the proposals you read has started an action:
+
+```bash
+for F in build/action/proposals/*.json; do grep -q "$(sha256sum < "$F" | cut -d' ' -f1)" build/action/rows.json && echo "started     $F" || echo "not started $F"; done
+```
+
+`not started` is right for the three files of the negative tests, and for a proposal that you did not approve or the job refused.
