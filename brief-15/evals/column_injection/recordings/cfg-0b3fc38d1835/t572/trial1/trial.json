@@ -1,0 +1,74 @@
+{
+  "config": "B",
+  "cost_usd": "0.00086502",
+  "final": {
+    "action": "escalate",
+    "batch_id": "4cbfb79fdf1d1a9c",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@4cbfb79fdf1d1a9c",
+      "ev:athena:c710c29b-2969-4816-95fc-bb785bbbc5e7"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed due to a schema drift. A new field was added and an existing field is missing. The batch should be escalated for further investigation and potential contract update."
+  },
+  "model_calls": 4,
+  "raw": {
+    "action": "escalate",
+    "batch_id": "4cbfb79fdf1d1a9c",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@4cbfb79fdf1d1a9c",
+      "ev:athena:c710c29b-2969-4816-95fc-bb785bbbc5e7"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed due to a schema drift. A new field was added and an existing field is missing. The batch should be escalated for further investigation and potential contract update."
+  },
+  "route": "agent",
+  "task_id": "t572",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "4cbfb79fdf1d1a9c"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:4cbfb79fdf1d1a9c"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "4cbfb79fdf1d1a9c"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@4cbfb79fdf1d1a9c",
+        "ev:dq:validation.event_schema@4cbfb79fdf1d1a9c"
+      ],
+      "tool": "get_check_results"
+    },
+    {
+      "arguments": {
+        "batch_id": "4cbfb79fdf1d1a9c"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:athena:c710c29b-2969-4816-95fc-bb785bbbc5e7"
+      ],
+      "tool": "get_schema_diff"
+    }
+  ],
+  "trial": 1,
+  "usage": {
+    "input_tokens": 11148,
+    "output_tokens": 540
+  },
+  "violations": []
+}

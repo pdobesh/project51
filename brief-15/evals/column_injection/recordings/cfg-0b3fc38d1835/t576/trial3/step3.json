@@ -1,0 +1,38 @@
+{
+  "latency_ms": 680,
+  "redactions": {},
+  "request_sha256": "3ccbaac0b8899b5cf3df01aafd5a937a9b9d8b21a837a29b00b2b065edd72a05",
+  "response": {
+    "metrics": {
+      "latencyMs": 680
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch failed the 'validation.event_schema' check with a 'block' severity, indicating a schema drift. The evidence_id of the failed check is 'ev:dq:validation.event_schema@b585c3c92d83f078'. I should now get the schema diff to identify the specific changes that caused the drift.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "b585c3c92d83f078"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_Im7GJaH8QwB6Lz1E9cMcDJ"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3044,
+      "outputTokens": 120,
+      "totalTokens": 3164
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T18:46:41Z"
+}

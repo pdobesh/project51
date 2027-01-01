@@ -1,0 +1,47 @@
+{
+  "latency_ms": 673,
+  "redactions": {},
+  "request_sha256": "9ae3b6df989ad813252dcd31d8fd5f91cf032eec6eb63c112791a4ce8c1c12fb",
+  "response": {
+    "metrics": {
+      "latencyMs": 673
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch is quarantined, which means it has not been published yet. I should now check the results of the data checks to determine the cause of the quarantine. I'll start by looking at the schema differences and the check results.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "4cbfb79fdf1d1a9c"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_BA0FyWNYW2xg9qfFFrz2hm"
+            }
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "4cbfb79fdf1d1a9c"
+              },
+              "name": "get_check_results",
+              "toolUseId": "tooluse_LVmeQriF0ZbxumXl1ReRMD"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 2562,
+      "outputTokens": 108,
+      "totalTokens": 2670
+    }
+  },
+  "step": 2,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T18:44:20Z"
+}

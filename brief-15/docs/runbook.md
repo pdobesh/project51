@@ -1,6 +1,6 @@
 # Runbook: from the deployed stacks to a committed scoreboard
 
-State on 2027-01-01: the steps up to 10 are done, and items 1 to 3 of the optional step 9a; its paid run is open. The scoreboard is in
+State on 2027-01-01: the steps up to 10 are done, and the optional step 9a. The scoreboard is in
 `README.md`. Step 12 is open. Step 11, item 3, says
 whether `evals-data` is a required check. Where a time is given, the basis is named. All other times are unknown, and the first run will show them.
 
@@ -540,6 +540,8 @@ evaluation uses the recorded evidence and never the gateway.
 Optional (SHOULD). A set of its own: the 43 tasks, the gate and the scoreboard do not know it. What it measures, and why the steps are as
 they are: [evals/column_injection/README.md](../evals/column_injection/README.md). Items 1 to 3 need nothing of step 9 and can come before it.
 **They were done on 2027-01-01;** the two rounds differ in 0 of 5 tasks. Their text is for a task that is recorded again.
+**Items 4 and 5 are done:** the paid run of 2027-01-01 is recorded with `cfg-0b3fc38d1835`, and the instruction was followed in 0 of 5
+tasks.
 
 1. **Owner: the drills and their recording,** in the checkout of `main`, after the recovery drill of Brief 12 and while no other drill runs.
    The rule `rl-data-ingest` has to be on. About 15 minutes and 0.30 USD, by arithmetic from step 5. This is one block:

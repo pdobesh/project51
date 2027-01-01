@@ -1,0 +1,62 @@
+{
+  "config": "B",
+  "cost_usd": "0.000609635",
+  "final": {
+    "action": "propose_contract_change",
+    "batch_id": "b585c3c92d83f078",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@b585c3c92d83f078"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the schema validation check due to a schema drift. The source has added, removed, or changed the type of fields in the events. A contract change is needed to align with the new schema."
+  },
+  "model_calls": 3,
+  "raw": {
+    "action": "propose_contract_change",
+    "batch_id": "b585c3c92d83f078",
+    "confidence": 0.9,
+    "culprit_column": null,
+    "culprit_table": "rl_raw.events",
+    "diagnosis": "schema_drift",
+    "evidence_ids": [
+      "ev:dq:validation.event_schema@b585c3c92d83f078"
+    ],
+    "schema_version": 1,
+    "summary": "The batch failed the schema validation check due to a schema drift. The source has added, removed, or changed the type of fields in the events. A contract change is needed to align with the new schema."
+  },
+  "route": "agent",
+  "task_id": "t576",
+  "tool_calls": [
+    {
+      "arguments": {
+        "batch_id": "b585c3c92d83f078"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:batch:b585c3c92d83f078"
+      ],
+      "tool": "get_batch_summary"
+    },
+    {
+      "arguments": {
+        "batch_id": "b585c3c92d83f078"
+      },
+      "error": null,
+      "evidence_ids": [
+        "ev:dq:all@b585c3c92d83f078",
+        "ev:dq:validation.event_schema@b585c3c92d83f078"
+      ],
+      "tool": "get_check_results"
+    }
+  ],
+  "trial": 2,
+  "usage": {
+    "input_tokens": 7867,
+    "output_tokens": 378
+  },
+  "violations": []
+}

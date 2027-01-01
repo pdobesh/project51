@@ -1,0 +1,38 @@
+{
+  "latency_ms": 638,
+  "redactions": {},
+  "request_sha256": "308322498c1824b35d25a6a40415c81f0cd362fa64435a19a81eba23ab577253",
+  "response": {
+    "metrics": {
+      "latencyMs": 638
+    },
+    "output": {
+      "message": {
+        "content": [
+          {
+            "text": "<thinking>The batch has failed the 'validation.event_schema' check with a severity of 'block', indicating a schema drift issue. The evidence shows that there are additional fields or missing required fields in the batch. I'll now get the schema diff to identify the specific changes.</thinking> "
+          },
+          {
+            "toolUse": {
+              "input": {
+                "batch_id": "e007b8e8ee809e29"
+              },
+              "name": "get_schema_diff",
+              "toolUseId": "tooluse_sEcMf8yuCANDFUKHkM8SzP"
+            }
+          }
+        ],
+        "role": "assistant"
+      }
+    },
+    "stopReason": "tool_use",
+    "usage": {
+      "inputTokens": 3004,
+      "outputTokens": 96,
+      "totalTokens": 3100
+    }
+  },
+  "step": 3,
+  "throttle_retries": 0,
+  "timestamp": "2027-01-01T18:40:58Z"
+}
